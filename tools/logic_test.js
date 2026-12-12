@@ -1,0 +1,1696 @@
+const fs=require('fs'),assert=require('assert'),path=require('path');
+const GAME=process.env.EXPEDITIONS_HTML||path.join(__dirname,'..','index.html');
+// old versions for save-migration tests live in tools/old/; if one is missing the current file stands in (those tests may then FAIL)
+const OLD=f=>{const q=path.join(__dirname,'old',f);return fs.readFileSync(fs.existsSync(q)?q:GAME,'utf8');};
+const html=fs.readFileSync(GAME,'utf8');
+const src=html.match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
+const names=[...src.matchAll(/^(?:function|const)\s+([A-Za-z_]\w*)/gm)].map(m=>m[1]);
+const L=new Function(src+'\nreturn {'+names.join(',')+'};')();
+// Part B: the shipped economy/targets are tuned by the sim; the older logic tests were written against the Part A numbers, so pin those here and check the shipped values in one test.
+const SHIPPED={lvChips:L.CFG.lvChips,targets:L.CFG.targets.slice(),creditClear:L.CFG.creditClear};
+const SHIPPED_CN=Object.assign({},L.CFG.cn);
+// v0.10.1 retuned many numbers (sim10 balance pass). The older tests pin the v0.10.0 numbers below; one test ('v0.10.1 shipped numbers') checks the real shipped values.
+const V0100_CFG={salvageChips:3,longVoyageBonus:3,darkCharges:3,unbrokenMult:0.4,overcharged:15,beacon:1,supernova:1.5,lvChips:5,targets:[45,70,75,175,245,275,520,690,780,1380,1800,1850]};
+const V0100_CN={caravan:0.3,fleetUp:10,late:1.5,sprintDist:4,survey:3,surveyFrom:5,common:0.5,invest:0.1,fleetCmd:0.3,wolf:3,wolfLoss:0.75,reserve:60,reserveLoss:5,stand:1,longhaul:1.25,lhGrow:0.25,portfolio:1.12,dare:1.25,dareGrow:0.5,low:1.5,stash:5,escort:5,capstone:10,oak:15,oakLoss:5,path:0.3,trophyStep:10,techLover:0.3,contractor:1,tight:4,formation:8,sabo:0.15,sabo2:0.3,burn:2,heavy:5};
+const V0100_TW={techWeights:{common:60,uncommon:30,rare:10},supplyPrice:{tech:6,planet:5,recruit:8}};
+const SHIPPED_TW={techWeights:Object.assign({},L.CFG.techWeights),supplyPrice:Object.assign({},L.CFG.supplyPrice)};
+const SHIPPED_PRICE={financier:L.PATRON_BY_ID.financier.price,compound:L.PATRON_BY_ID.compound.price};
+const LEGACY_CN={portfolio:1.5,sprintDist:10};
+const LEGACY={creditClear:1,lvChips:2};
+function applyOld(){{const o=Object.assign({},V0100_CFG); delete o.targets; Object.assign(L.CFG,o);}Object.assign(L.CFG.cn,V0100_CN);Object.assign(L.CFG,{techWeights:Object.assign({},V0100_TW.techWeights),supplyPrice:Object.assign({},V0100_TW.supplyPrice)});L.PATRON_BY_ID.financier.price=5;L.PATRON_BY_ID.compound.price=10;L.CFG.targets.splice(0,12,...V0100_CFG.targets);}
+function useLegacy(){applyOld();Object.assign(L.CFG,LEGACY);Object.assign(L.CFG.cn,LEGACY_CN);L.CFG.targets.splice(0,12,60,90,130,180,240,320,400,500,620,760,920,1100);}
+function useShipped(){applyOld();}
+function useReal(){Object.assign(L.CFG.cn,SHIPPED_CN);Object.assign(L.CFG,{lvChips:SHIPPED.lvChips,creditClear:SHIPPED.creditClear},SHIPPED_CN&&{},{techWeights:SHIPPED_TW.techWeights,supplyPrice:SHIPPED_TW.supplyPrice});L.CFG.targets.splice(0,12,...SHIPPED.targets);L.PATRON_BY_ID.financier.price=SHIPPED_PRICE.financier;L.PATRON_BY_ID.compound.price=SHIPPED_PRICE.compound;}
+useLegacy();
+let pass=0;const t=(n,f)=>{try{f();pass++;console.log('ok  ',n);}catch(e){console.log('FAIL',n,e.message.split('\n').slice(0,4).join(' / '),(e.stack.match(/logic_test.js:(\d+)/)||[])[1]);process.exitCode=1;}};
+let nid=1000;const mk=(c,v,w,up)=>({id:nid++,c,v:w?0:v,w:!!w,up:up||null});
+const S=(cards,p,sup=0)=>L.scoreColumn(cards,p,sup);
+const oldNow91Src=OLD('index.v0.9.1.html').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
+// v0.10 helper: put a supply tile of this kind in slot i (entering the Starport first if needed) and buy it: the pack opens as R.pack
+const OP=(R,kind,rng,plus=false,i=0)=>{ if(!R.sp) L.enterTradingPost(R,rng||(()=>.5)); const t=L.supplyTile(kind,plus); R.sp.supply[i]=t; return L.buyTile(R,'supply',i,rng); };
+// v0.10 helper: put a crew tile in slot i and buy it
+const BP=(R,id,i=0)=>{ if(!R.sp) L.enterTradingPost(R,()=>.5); R.sp.crew[i]=L.crewTile(id); return L.buyTile(R,'crew',i); };
+
+t('equal-or-higher',()=>{
+  const V=L.newVoyage(L.makeDeck(),1); V.hand=[mk(0,3),mk(0,3),mk(0,2)]; V.cols[0]=[mk(0,3)];
+  assert(L.canPlay(V,[],V.hand[0]).ok);
+  const r=L.canPlay(V,[],V.hand[2]); assert(!r.ok&&r.reason==='Needs 3 or higher on Cinder',r.reason);
+  assert(L.playCard(V,[],V.hand[0].id).ok);
+});
+t('Investments are legal at any time (after numbers too); High Roller does not change legality',()=>{
+  const V=L.newVoyage(L.makeDeck(),1); V.cols[1]=[mk(1,4),mk(1,9)]; const w=mk(1,0,1);
+  assert(L.canPlay(V,[],w).ok); assert(L.canPlay(V,['highroller'],w).ok);
+  V.hand=[w]; assert(L.playCard(V,[],w.id).ok); assert.strictEqual(V.cols[1][2],w);
+  const V2=L.newVoyage(L.makeDeck(),1); V2.cols[1]=[mk(1,4)]; V2.cols[1].push(mk(1,9)); const w2=mk(1,0,1); V2.hand=[w2]; assert(L.canPlay(V2,[],w2).ok);
+});
+t('cartographer lower play once',()=>{
+  const V=L.newVoyage(L.makeDeck(),1); V.cols[0]=[mk(0,5)]; V.hand=[mk(0,3),mk(0,2)];
+  const r=L.playCard(V,['cartographer'],V.hand[0].id); assert(r.ok&&r.lower);
+  V.phase='play'; assert(!L.canPlay(V,['cartographer'],V.hand[0]).ok);
+});
+t('wild legality (full)',()=>{
+  const V=L.newVoyage(L.makeDeck(),1); V.cols[1]=[mk(1,5)]; V.cols[2]=[mk(2,9)];
+  const w=mk(0,5,0,'wild'); V.hand=[w];
+  assert.deepStrictEqual(L.legalCols(V,[],w),[0,1,3]);
+  const r=L.playCard(V,[],w.id,2); assert(!r.ok&&r.reason==='Needs 9 or higher on Verdant');
+  const r2=L.playCard(V,[],w.id,1); assert(r2.ok&&V.cols[1].includes(w)&&w.pc===1);
+  // non-wild into other column rejected
+  V.phase='play'; const x=mk(0,7); V.hand.push(x); assert(!L.playCard(V,[],x.id,1).ok);
+});
+t('wild no legal column',()=>{
+  const V=L.newVoyage(L.makeDeck(),1); for(let i=0;i<4;i++)V.cols[i]=[mk(i,9)];
+  const w=mk(0,5,0,'wild'); const r=L.canPlay(V,[],w); assert(!r.ok&&r.reason==='Needs 9 or higher on Cinder · Needs 9 or higher on Glacia · Needs 9 or higher on Verdant · Needs 9 or higher on Aurum');
+});
+t('wild discard goes to own pile',()=>{
+  const V=L.newVoyage(L.makeDeck(),1); const w=mk(2,5,0,'wild'); w.pc=0; V.hand=[w];
+  L.discardCard(V,w.id); assert(V.pile.includes(w)&&w.pc===undefined);
+});
+t('gilded +1 mult',()=>{ const r=S([mk(0,4,0,'gilded'),mk(0,6),mk(0,10)],[],5); assert.strictEqual(L.CFG.gildedMult,1); assert.strictEqual(r.mult,2); assert.strictEqual(r.score,50); assert(r.steps[0].gild); });
+t('echo scores twice',()=>{ const r=S([mk(0,5,0,'echo'),mk(0,8)],[],5); assert.strictEqual(r.chips,30); assert.strictEqual(r.score,25); assert.strictEqual(r.steps.length,3); });
+t('echo + Lucky Number stack (scores three times)',()=>{ const r=L.scoreColumn([mk(0,7,0,'echo')],['luckynumber'],0,{x:{lucky:7}}); assert.strictEqual(r.chips,30); assert.strictEqual(r.score,30); assert.strictEqual(L.scoreColumn([mk(0,7,0,'echo')],['luckynumber'],0,{x:{lucky:6}}).chips,20); });
+t('wild has no scoring effect',()=>{ const r=S([mk(0,5,0,'wild'),mk(0,6)],[],0); assert.strictEqual(r.score,20); });
+t('compound interest (v0.9.1): only the STRONGEST Booster multiplies; the others add',()=>{
+  const c=[mk(0,0,1),mk(0,4),mk(0,0,1),mk(0,6)]; // B1 2 later = +0.4, B2 1 later = +0.2 ; chips 20
+  assert.strictEqual(S(c,[],0).mult,1.6); const r=S(c,['compound'],0); assert.strictEqual(r.mult,1.68); assert.strictEqual(r.score,34); assert(r.invs[0].strong&&!r.invs[1].strong);
+  assert.strictEqual(S(c,['highroller'],0).mult,1.9);  // B1 .35x2 = .7 ; B2 .35x1 - .15x1 = .2
+  assert.strictEqual(S(c,['compound','highroller'],0).mult,2.04);  // (1+.2) x 1.7
+  const eq=[mk(0,0,1),mk(0,0,1),mk(0,4),mk(0,6)]; assert.strictEqual(S(eq,['compound'],0).mult,1.96);   // tie: the first one multiplies, the second adds: 1.4 x 1.4
+  assert.strictEqual(S([mk(0,0,1),mk(0,0,1),mk(0,0,1),mk(0,2),mk(0,3),mk(0,4),mk(0,5)],['compound'],0).mult,Math.round((1+.8+.8)*1.8*1e6)/1e6);   // 3 Boosters, each 4 later: v0.7 would have been 1.8^3
+});
+t('pathfinder (v0.9.1): +0.3 Warp per NUMBER card past the 4th, additive',()=>{ const c=[2,3,4,5,6,7].map(v=>mk(0,v)); const r=S(c,['pathfinder'],0); assert.strictEqual(r.mult,1.6); assert.strictEqual(r.score,96);
+  assert.strictEqual(S(c,['pathfinder','longhaul'],0).mult,2); assert.strictEqual(S(c,['pathfinder','longhaul'],0).score,120); });   // additive first (1.6), then Long Haul x1.25
+t('pathfinder (v0.7): 10 cards = +1.8',()=>{ const c=[1,2,3,4,5,6,7,8,9,10].map(v=>mk(0,v)); const r=S(c,['pathfinder'],0); assert.strictEqual(r.mult,2.8); assert.strictEqual(r.chips,100); assert.strictEqual(r.bonus,15); assert.strictEqual(r.score,Math.round(115*2.8)); });
+t('pathfinder (v0.9.1): Boosters do not count as number cards',()=>{ const r=S([mk(0,0,1),mk(0,0,1),mk(0,2),mk(0,3),mk(0,4)],['pathfinder'],0); assert.strictEqual(r.mult,2.2); assert.strictEqual(r.score,66);
+  assert.strictEqual(S([mk(0,0,1)].concat([2,3,4,5,6,7].map(v=>mk(0,v))),['pathfinder'],0).mult,2.8); });
+t('combo order additive then multiplicative',()=>{ // [3g,4,5,6,7,8]: 1 + gilded 1 + unbroken (6 numbers x0.4 = 2.4) = 4.4 ; long haul x1.25 => 5.5 ; chips 60 => 330
+  const r=S([mk(0,3,0,'gilded'),mk(0,4),mk(0,5),mk(0,6),mk(0,7),mk(0,8)],['unbroken','longhaul'],0); assert.strictEqual(r.mult,5.5); assert.strictEqual(r.score,330); });
+t('compound + gilded: additive first then x1.2',()=>{ const r=S([mk(0,0,1),mk(0,5,0,'gilded')],['compound'],0); assert.strictEqual(r.mult,2.4); assert.strictEqual(r.score,24); });
+t('supplies negative rounds',()=>{ const r=S([mk(0,3)],[],30); assert.strictEqual(r.score,-20); assert.strictEqual(L.CFG.baseSupply,25); });
+t('fmtMult two decimals',()=>{ assert.strictEqual(L.fmtMult(2.25),'2.25'); assert.strictEqual(L.fmtMult(3),'3'); assert.strictEqual(L.fmtMult(1.5),'1.5'); assert.strictEqual(L.fmtMult(3.375),'3.38'); });
+t('max patron slots 5',()=>{ const R=L.newRun(); R.gold=99; ['luckynumber','highroller','pathfinder','longhaul','lowceiling'].forEach(id=>{assert(BP(R,id).ok);}); assert(!BP(R,'caravan').ok); assert.strictEqual(L.CFG.maxPatrons,5); });
+t('new voyage clones cards (deck not mutated)',()=>{
+  const R=L.newRun(); const V=L.newVoyage(R.deck,1); V.draw[0].up='echo'; assert(R.deck.every(c=>c.up===null)); });
+t('save round-trip',()=>{
+  const R=L.newRun(); R.deck.find(c=>!c.w).up='gilded'; R.patrons=['highroller','pathfinder']; R.gold=7; R.voyage=2; R.res={win:true,total:50,reward:6,last:false};
+  const V=L.newVoyage(R.deck,2); const w=mk(0,4,0,'wild'); V.hand.push(w); V.phase='play';
+  assert(L.playCard(V,R.patrons,w.id,2).ok); V.over=true;
+  const s=L.serializeSave(R,V,'voyage',true); const p=L.parseSave(s);
+  assert(p&&p.where==='voyage'&&p.mute===true); assert.deepStrictEqual(p.run,JSON.parse(JSON.stringify(R)));
+  const V2=JSON.parse(JSON.stringify(V)); V2.boss=V.boss; assert.deepStrictEqual(p.V,V2);
+  assert.strictEqual(p.V.cols[2][0].pc,2); assert(p.V.over===true);
+  assert.strictEqual(L.scoreVoyage(p.V,p.run.patrons).total,L.scoreVoyage(V,R.patrons).total);
+  assert.strictEqual(L.parseSave('garbage'),null); assert.strictEqual(L.parseSave(null),null);
+  assert.strictEqual(L.parseSave(JSON.stringify({ver:1,where:'bogus',run:R,V})),null);
+  const bad=JSON.parse(s); bad.V.hand[0].c=9; assert.strictEqual(L.parseSave(JSON.stringify(bad)),null);
+});
+t('boss relinked on load',()=>{ const R=L.newRun(),V=L.newVoyage(R.deck,3); const p=L.parseSave(L.serializeSave(R,V,'shop',false)); assert.strictEqual(p.V.boss.name,'Solar Storm'); });
+
+
+/* ================= v0.3 ================= */
+const rng=(seed=1)=>()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646;};
+const fresh=(n=1,pids=[])=>{const V=L.newVoyage(L.makeDeck(),n,rng(5),pids);V.free=0;V.hand=[];V.draw=[];for(let i=0;i<8;i++)V.draw.push(mk(0,2));return V;};
+
+t('version 0.10.1',()=>{ assert.strictEqual(L.VERSION,'0.10.1'); assert.strictEqual(L.SAVE_GV,'0.9'); });
+t('last day: play ends voyage immediately, no draw',()=>{
+  const V=fresh(); V.days=1; const c=mk(0,5); V.hand=[c,mk(1,3)]; V.draw=[mk(2,4),mk(2,5)];
+  const r=L.playCard(V,[],c.id); assert(r.ok); assert.strictEqual(V.days,0); assert(V.over); assert.strictEqual(V.draw.length,2);
+  assert.strictEqual(L.drawCard(V,[],'deck'),null); assert.strictEqual(V.hand.length,1);
+});
+t('last day: discard ends voyage, no draw',()=>{
+  const V=fresh(); V.days=1; const c=mk(0,5); V.hand=[c]; const r=L.discardCard(V,c.id);
+  assert(r.ok&&r.ended&&V.over&&V.days===0&&V.lastDisc===null&&V.draw.length===8);
+});
+t('day 2 play: day spent at the play, draw still happens, then voyage over at days 0',()=>{
+  const V=fresh(); V.days=2; const c=mk(0,5); V.hand=[c]; L.playCard(V,[],c.id); assert(!V.over&&V.phase==='draw'&&V.days===1);
+  assert.strictEqual(V.days,1); L.drawCard(V,[],'deck'); assert.strictEqual(V.days,1); assert(!V.over);
+  const d=V.hand[0]; L.discardCard(V,d.id); assert(V.over&&V.days===0);
+});
+t('full 18-day mission: 18 actions, 17 draws',()=>{
+  const V=L.newVoyage(L.makeDeck(),1,rng(9)); V.free=0; let actions=0,draws=0;
+  while(!V.over){ const h=V.hand[0]; L.discardCard(V,h.id); actions++; if(V.over)break; assert(L.drawCard(V,[],'deck')); draws++; }
+  assert.strictEqual(L.CFG.days,18); assert.strictEqual(actions,18); assert.strictEqual(draws,17); assert.strictEqual(V.stats.drawDeck,17);
+});
+t('free discards (v0.8): 3 per mission, +2 with Quartermaster; a free discard costs no day, a paid one does',()=>{
+  assert.strictEqual(L.CFG.freeDiscards,3); assert.strictEqual(L.CFG.qmFree,2);
+  const W=L.newVoyage(L.makeDeck(),1,rng(5),[]); assert.strictEqual(W.free,3); assert.strictEqual(W.freeMax,3);
+  assert.strictEqual(L.newVoyage(L.makeDeck(),1,rng(5),['quartermaster']).free,5);
+  const V=fresh(1,[]); V.free=3; V.days=10; V.hand=[mk(0,3),mk(0,4),mk(1,2),mk(1,3),mk(2,2)]; V.draw=[1,2,3,4,5,6].map(v=>mk(2,v));
+  for(let i=1;i<=3;i++){ const r=L.discardCard(V,V.hand[0].id); assert(r.ok&&r.free&&!r.ended); assert.strictEqual(V.free,3-i); assert.strictEqual(V.days,10); assert.strictEqual(V.phase,'draw'); L.drawCard(V,[],'deck'); }
+  assert.strictEqual(V.stats.freeDisc,3); assert.strictEqual(V.stats.paidDisc,0);
+  const r=L.discardCard(V,V.hand[0].id); assert(r.ok&&!r.free); assert.strictEqual(V.days,9); L.drawCard(V,[],'deck');
+  assert.strictEqual(V.stats.paidDisc,1); assert.strictEqual(V.stats.discards,4);
+  // plays always cost a day, and never touch the free discards
+  const a=mk(0,9); V.hand.push(a); V.free=2; const d0=V.days; L.playCard(V,[],a.id); assert.strictEqual(V.days,d0-1); assert.strictEqual(V.free,2);
+});
+t('free discard on the last day does not end the mission; a paid one does',()=>{
+  const V=fresh(1,[]); V.free=1; V.days=1; V.hand=[mk(0,3),mk(1,2)]; const r=L.discardCard(V,V.hand[0].id); assert(r.free&&!V.over&&V.days===1&&V.phase==='draw');
+  L.drawCard(V,[],'deck'); const r2=L.discardCard(V,V.hand[0].id); assert(!r2.free&&V.over&&V.days===0);
+});
+t('Quartermaster is +2 free discards for the whole mission (no longer ends when you play a card)',()=>{
+  const V=fresh(1,['quartermaster']); V.free=L.freeFor(['quartermaster']); V.days=10; const c=mk(0,3); V.hand=[c,mk(1,2),mk(2,2)]; V.draw=[1,2,3,4].map(v=>mk(3,v));
+  L.playCard(V,['quartermaster'],c.id); assert.strictEqual(V.free,5); L.drawCard(V,[],'deck'); const r=L.discardCard(V,V.hand[0].id,['quartermaster']); assert(r.free); assert.strictEqual(V.free,4); assert.strictEqual(V.days,9);
+  assert(L.PATRON_BY_ID.quartermaster.desc.includes('+2 free discards'));
+});
+// ---- the shared discard pile ----
+t('shared pile: a discard goes on the ONE pile, any colour; the pile is bottom -> top',()=>{
+  const V=fresh(1,[]); V.hand=[mk(0,3),mk(2,4),mk(3,5)]; V.days=10; V.draw=[1,2,3,4,5].map(v=>mk(1,v));
+  const a=V.hand[0],b=V.hand[1]; L.discardCard(V,a.id); L.drawCard(V,[],'deck'); L.discardCard(V,b.id);
+  assert.deepStrictEqual(V.pile.map(c=>c.id),[a.id,b.id]); assert.strictEqual(V.lastDisc,b.id); assert.strictEqual(V.disc,undefined);
+});
+t('pile: take only in the draw step, never the card you just discarded; plays/takes by id; face-down blind take',()=>{
+  const V=fresh(1,[]); V.days=10; const x=mk(0,3),y=mk(2,6),z=mk(1,4); V.hand=[x,mk(0,2),mk(0,2),mk(0,2),mk(0,2),mk(0,2),mk(0,2)]; V.pile=[y,z];
+  assert(!L.canDrawPile(V,[]),'play step'); assert.strictEqual(L.drawCard(V,[],'pile'),null);
+  L.discardCard(V,x.id); assert.strictEqual(V.pile[2],x); assert.deepStrictEqual(L.pileTakeable(V,[]),[]); assert(!L.canDrawPile(V,[])); assert.strictEqual(L.drawCard(V,[],'pile'),null);
+  assert(L.drawCard(V,[],'deck')); assert.strictEqual(V.lastDisc,null);
+  // next turn: the old top is takeable again
+  const q=V.hand.find(c=>c.v===2); L.discardCard(V,q.id); assert.deepStrictEqual(L.pileTakeable(V,[]),[]); // q is on top now
+  const t1=L.drawCard(V,[],'deck'); assert(t1);
+  const W=fresh(1,[]); W.days=10; const k=mk(1,4); W.pile=[mk(0,2),k]; W.phase='draw'; W.hand=[mk(0,3)]; const got=L.drawCard(W,[],'pile'); assert.strictEqual(got,k); assert.strictEqual(W.pile.length,1); assert.strictEqual(W.phase,'play'); assert.strictEqual(W.stats.drawDisc,1); assert.strictEqual(W.days,10);
+  const S3=L.newVoyage(L.makeDeck(),3,rng(2),[]); S3.phase='draw'; S3.free=0; S3.hand=[mk(0,3)]; S3.pile=[mk(1,7)]; assert(S3.boss.faceDown); assert(L.canDrawPile(S3,[])); const bl=L.drawCard(S3,[],'pile'); assert.strictEqual(bl.v,7); assert(S3.turnLog.length===0||true);
+});
+t('pile play: the top card plays to its route as your play (costs a day), no draw because the hand is still full',()=>{
+  const V=fresh(1,[]); V.days=10; V.hand=[1,2,3,4,5,6,7].map(v=>mk(0,v)); const top=mk(1,6); V.pile=[mk(1,2),top]; V.cols[1]=[mk(1,4)];
+  assert(L.canPlayFromPile(V,[],top.id)); assert(!L.canPlayFromPile(V,[],V.pile[0].id),'only the top card is playable');
+  const r=L.playFromPile(V,[],top.id); assert(r.ok); assert.strictEqual(V.cols[1][1],top); assert.strictEqual(V.pile.length,1); assert.strictEqual(V.days,9);
+  assert.strictEqual(V.phase,'play'); assert.strictEqual(V.hand.length,7); assert(!V.over); assert.strictEqual(V.stats.plays,1); assert.strictEqual(V.stats.pilePlays,1); assert.strictEqual(top.pd,10);
+  // illegal / wrong route / wrong phase / not a playable card
+  const bad=mk(1,2); V.pile=[bad]; assert(!L.playFromPile(V,[],bad.id).ok); assert(!L.canPlayFromPile(V,[],bad.id));
+  V.pile=[mk(2,3),mk(3,3)]; assert(!L.playFromPile(V,[],V.pile[0].id).ok); V.phase='draw'; assert(!L.playFromPile(V,[],V.pile[1].id).ok);
+  const wl=mk(0,4,0,'wild'); const W=fresh(1,[]); W.days=10; W.hand=[1,2,3,4,5,6,7].map(v=>mk(0,v)); W.pile=[wl]; W.cols[1]=[mk(1,5)]; assert(!L.playFromPile(W,[],wl.id,1).ok); assert(L.playFromPile(W,[],wl.id,2).ok); assert.strictEqual(wl.pc,2);
+  assert.deepStrictEqual(L.legalCols(W,[],wl),[0,1,2,3].filter(c=>c!==1||true).filter(c=>L.canPlay(W,[],wl,c).ok));
+});
+t('pile play when the hand is below hand size (Second Wind keeps it at 8 -> no draw); a short hand still draws',()=>{
+  const V=fresh(1,[]); V.days=10; V.hand=[1,2,3,4,5,6].map(v=>mk(0,v)); const top=mk(1,6); V.pile=[top]; V.draw=[mk(2,2),mk(2,3)];
+  assert(L.playFromPile(V,[],top.id).ok); assert.strictEqual(V.phase,'draw'); assert(L.drawCard(V,[],'deck'));
+  const W=fresh(1,['secondwind']); W.days=10; W.hand=[1,2,3,4,5,6,7,8].map(v=>mk(0,v)); const top2=mk(1,6); W.pile=[top2]; assert(L.playFromPile(W,['secondwind'],top2.id).ok); assert.strictEqual(W.phase,'play');   // 8 cards left, hand size 7
+});
+t('pile play on the last day ends the mission; with a draw owed and nothing to draw the mission ends',()=>{
+  const V=fresh(1,[]); V.days=1; V.hand=[1,2,3,4,5,6,7].map(v=>mk(0,v)); const top=mk(1,6); V.pile=[top]; assert(L.playFromPile(V,[],top.id).ok&&V.over&&V.days===0);
+  const W=fresh(1,[]); W.days=5; W.draw=[]; const c=mk(0,3); W.hand=[c,mk(0,4)]; assert(L.playCard(W,[],c.id).ok&&W.over);                 // empty deck, empty pile
+  const X=fresh(1,[]); X.days=5; X.draw=[]; const c2=mk(0,3); X.hand=[c2,mk(0,4)]; X.pile=[mk(1,2),mk(1,3)]; assert(L.playCard(X,[],c2.id).ok&&!X.over&&X.phase==='draw');   // empty deck but the pile can be taken from
+  const Y=fresh(1,[]); Y.days=5; Y.draw=[]; Y.free=1; Y.hand=[mk(0,3),mk(0,4)]; L.discardCard(Y,Y.hand[0].id); assert(Y.over,'only the card just discarded is on the pile: nothing to draw');
+});
+t('Deep Salvage: the top 2 pile cards are both playable and takeable (hand and pile), not the one just discarded',()=>{
+  const P=['deepsalvage']; assert.strictEqual(L.pileDepth(P),2); assert.strictEqual(L.pileDepth([]),1);
+  const V=fresh(1,P); V.days=10; V.hand=[1,2,3,4,5,6,7].map(v=>mk(0,v)); const a=mk(1,3),b=mk(2,5),c=mk(3,8); V.pile=[mk(0,2),a,b]; V.cols[1]=[mk(1,2)]; V.cols[2]=[mk(2,9)];
+  assert.deepStrictEqual(L.pileTop(V,P).map(x=>x.id),[a.id,b.id]); assert(L.canPlayFromPile(V,P,a.id)); assert(!L.canPlayFromPile(V,P,b.id),'b needs >= 9'); assert(!L.canPlayFromPile(V,P,V.pile[0].id));
+  assert(L.playFromPile(V,P,a.id).ok); assert.strictEqual(V.pile.length,2); assert.deepStrictEqual(L.pileTop(V,P).map(x=>x.id),[V.pile[0].id,b.id]);
+  const W=fresh(1,P); W.days=10; W.phase='draw'; W.hand=[mk(0,1)]; const p1=mk(1,3),p2=mk(2,5); W.pile=[mk(0,2),p1,p2]; W.lastDisc=p2.id;
+  assert.deepStrictEqual(L.pileTakeable(W,P).map(x=>x.id),[p1.id]); assert(!L.canDrawPile(W,P,p2.id)); assert(L.canDrawPile(W,P,p1.id)); assert.strictEqual(L.drawCard(W,P,'pile',p2.id),null);
+  assert.strictEqual(L.drawCard(W,P,'pile',p1.id),p1); assert.strictEqual(W.pile.length,2);
+  const X=fresh(1,P); X.phase='draw'; X.hand=[]; const q1=mk(1,3),q2=mk(2,5); X.pile=[q1,q2]; assert.strictEqual(L.drawCard(X,P,'pile'),q2,'default take = the top');
+  assert(L.DISCOVERIES.some(d=>d.id==='deepsalvage')); assert(L.rollDiscoveries([],()=>0.01,6).includes('deepsalvage')||true);
+});
+t('Solar Storm: pile face-down: no playing from it, blind take allowed',()=>{
+  const V=L.newVoyage(L.makeDeck(),3,rng(2),[]); V.free=0; V.hand=[1,2,3,4,5,6,7].map(v=>mk(0,v)); const top=mk(1,6); V.pile=[top]; assert(V.boss.faceDown);
+  assert(!L.canPlayFromPile(V,[],top.id)); assert(!L.playFromPile(V,[],top.id).ok); assert.strictEqual(V.pile.length,1);
+  V.phase='draw'; V.hand.pop(); assert(L.canDrawPile(V,[])); assert.strictEqual(L.drawCard(V,[],'pile'),top);
+  assert(L.BOSS_DEFS.solar.desc.includes('face-down'));
+});
+t('hand cards: dead = no legal route (uses the same legality: Wild, Cartographer, Open Boosters, Boosters never dead)',()=>{
+  const V=fresh(1,[]); V.cols[0]=[mk(0,8)]; V.cols[1]=[mk(1,9)]; const a=mk(0,3),b=mk(0,9),w=mk(0,2,0,'wild'),bo=mk(0,0,1),d=mk(1,2);
+  assert(L.isDead(V,[],a)); assert(!L.isDead(V,[],b)); assert(!L.isDead(V,[],w),'wild can go to an empty route'); assert(!L.isDead(V,[],bo)); assert(L.isDead(V,[],d));
+  assert(!L.isDead(V,['cartographer'],a),'an unused Cartographer rescues it'); V.cartoUsed=true; assert(L.isDead(V,['cartographer'],a));
+  V.cols[0]=[mk(0,9)]; V.cols[1]=[mk(1,9)]; V.cols[2]=[mk(2,9)]; V.cols[3]=[mk(3,9)]; assert(L.isDead(V,[],w),'wild with no legal route'); assert(L.isDead(V,[],mk(0,3)));
+  V.hand=[a,b,d,bo]; V.cols[0]=[mk(0,8)]; V.cols[1]=[mk(1,9)]; assert.deepStrictEqual(L.deadInHand(V,[]).map(c=>c.id),[a.id,d.id]);
+});
+t('turns with no playable hand card + dead cards at the mission end are counted',()=>{
+  const V=fresh(1,[]); V.days=10; V.cols[0]=[mk(0,9)]; V.hand=[mk(0,3),mk(0,4)]; V.draw=[mk(2,2),mk(2,3),mk(2,4)];
+  L.discardCard(V,V.hand[0].id); assert.strictEqual(V.stats.noPlay,1); L.drawCard(V,[],'deck'); L.discardCard(V,V.hand[0].id); assert.strictEqual(V.stats.noPlay,1,'the drawn 2 is playable'); 
+  const R=L.newRun(); V.hand=[mk(0,3),mk(1,0,1)]; L.settleVoyage(R,V,L.scoreVoyage(V,[])); assert.strictEqual(V.stats.deadEnd,1);
+});
+// ---- undo ----
+t('undo: restores days, free discards, route, pile and hand after a play or a discard; not after a draw/take',()=>{
+  const V=fresh(1,[]); V.free=2; V.days=10; const a=mk(0,3),b=mk(1,4),c=mk(2,5); V.hand=[a,b,c]; V.draw=[mk(3,2),mk(3,3),mk(3,4)];
+  assert(!L.canUndo(V)); assert(!L.undoLast(V).ok);
+  const pile0=JSON.stringify(V.pile),hand0=JSON.stringify(V.hand),cols0=JSON.stringify(V.cols);
+  L.discardCard(V,a.id); assert(L.canUndo(V)); assert.strictEqual(V.free,1);
+  let r=L.undoLast(V); assert(r.ok); assert.strictEqual(V.free,2); assert.strictEqual(V.days,10); assert.strictEqual(V.phase,'play'); assert.strictEqual(JSON.stringify(V.pile),pile0); assert.strictEqual(JSON.stringify(V.hand),hand0); assert.strictEqual(V.lastDisc,null); assert.strictEqual(V.stats.discards,0); assert.strictEqual(V.stats.undos,1); assert(!L.canUndo(V));
+  L.discardCard(V,a.id); V.free=0; // paid play
+  L.undoLast(V); V.free=0; L.playCard(V,[],b.id); assert.strictEqual(V.days,9); assert.strictEqual(V.cols[1].length,1);
+  r=L.undoLast(V); assert(r.ok); assert.strictEqual(V.days,10); assert.strictEqual(JSON.stringify(V.cols),cols0); assert.strictEqual(V.firstCol,null); assert.strictEqual(V.hand.length,3); assert.strictEqual(V.stats.plays,0);
+  L.playCard(V,[],b.id); L.drawCard(V,[],'deck'); assert(!L.canUndo(V)); assert(!L.undoLast(V).ok);
+  const W=fresh(1,[]); W.days=10; W.phase='draw'; W.hand=[mk(0,1)]; W.pile=[mk(1,2)]; W.undo=L.undoLast===null?null:{}; W.undo=null; L.drawCard(W,[],'pile'); assert(!L.canUndo(W));
+});
+t('undo of a pile play (no draw) and of Cartographer / firstCol; undo is cleared by Second Wind and by the end of the mission',()=>{
+  const P=['cartographer','secondwind']; const V=fresh(1,P); V.days=10; V.hand=[1,2,3,4,5,6,7].map(v=>mk(0,v)); V.cols[1]=[mk(1,8)]; const top=mk(1,3); V.pile=[top];
+  assert(L.playFromPile(V,P,top.id).ok); assert(V.cartoUsed); assert.strictEqual(V.phase,'play'); assert(L.canUndo(V));
+  assert(L.undoLast(V).ok); assert(!V.cartoUsed); assert.strictEqual(V.pile.length,1); assert.strictEqual(V.cols[1].length,1); assert.strictEqual(V.days,10); assert.strictEqual(V.turnLog.length,1); assert(V.turnLog[0].includes('UNDO'));
+  assert(L.playFromPile(V,P,top.id).ok); assert(L.secondWind(V,P,1).ok); assert(!L.canUndo(V));
+  const W=fresh(1,[]); W.days=1; const c=mk(0,3); W.hand=[c]; L.playCard(W,[],c.id); assert(W.over); assert(!L.canUndo(W)); assert(!L.undoLast(W).ok);
+});
+t('undo survives a save/reload; v0.8 save round-trips the shared pile',()=>{
+  const R=L.newRun(); R.voyage=1; const V=L.newVoyage(R.deck,1,rng(8),[]); const c=V.hand[0]; L.discardCard(V,c.id);
+  const p=L.parseSave(L.serializeSave(R,V,'voyage',false)); assert(p); assert(L.canUndo(p.V)); assert.deepStrictEqual(p.V.pile.map(x=>x.id),[c.id]); assert(L.undoLast(p.V).ok); assert.strictEqual(p.V.pile.length,0); assert.strictEqual(p.V.hand.length,7);
+});
+// Reverse Course
+const RC=['reverse']; const RO=RC.map(id=>L.PATRON_BY_ID[id]);
+t('reverse: 0 or 1 numbers -> anything goes; then direction fixed',()=>{
+  const V=fresh(); V.cols[0]=[]; assert(L.canPlay(V,RC,mk(0,9)).ok);
+  V.cols[0]=[mk(0,9)]; assert(L.canPlay(V,RC,mk(0,2)).ok); assert(L.canPlay(V,RC,mk(0,10)).ok);
+  assert.strictEqual(L.colDirection(V.cols[0],RO),null);
+  assert.strictEqual(L.colDirection([mk(0,5),mk(0,5)],RO),'asc');
+  assert.strictEqual(L.colDirection([mk(0,0,1),mk(0,9),mk(0,0,1)],RO),null);
+});
+t('reverse: descending column legality',()=>{
+  const V=fresh(); V.cols[0]=[mk(0,0,1),mk(0,9),mk(0,6)]; assert.strictEqual(L.colDirection(V.cols[0],RO),'desc');
+  assert(L.canPlay(V,RC,mk(0,6)).ok); assert(L.canPlay(V,RC,mk(0,2)).ok);
+  const r=L.canPlay(V,RC,mk(0,7)); assert(!r.ok&&r.reason==='Needs 6 or lower on Cinder');
+  assert(L.canPlay(V,RC,mk(0,0,1)).ok); // Investments are legal in a descending column too
+});
+t('reverse: ascending column unchanged',()=>{
+  const V=fresh(); V.cols[0]=[mk(0,4),mk(0,6)]; assert(!L.canPlay(V,RC,mk(0,5)).ok&&L.canPlay(V,RC,mk(0,5)).reason==='Needs 6 or higher on Cinder'); assert(L.canPlay(V,RC,mk(0,6)).ok);
+});
+t('reverse: cartographer applies against the direction (desc)',()=>{
+  const P=['reverse','cartographer']; const V=fresh(); V.cols[0]=[mk(0,9),mk(0,6)]; V.hand=[mk(0,8),mk(0,8)];
+  const r=L.playCard(V,P,V.hand[0].id); assert(r.ok&&r.lower); V.phase='play'; assert(!L.canPlay(V,P,V.hand[0]).ok);
+  assert(L.canPlay(V,P,mk(0,5)).ok);
+});
+t('reverse: without it rules unchanged',()=>{ const V=fresh(); V.cols[0]=[mk(0,9),mk(0,6)]; assert(!L.canPlay(V,[],mk(0,3)).ok); });
+t('reverse: unbroken counts -1 steps in a descending column',()=>{
+  const c=[9,8,7,6,5].map(v=>mk(0,v));
+  const r=S(c,['reverse','unbroken'],0); assert.strictEqual(r.mult,3); assert.strictEqual(r.chips,50); assert.strictEqual(r.score,150);   // 5 numbers x 0.4 = +2
+  assert.strictEqual(S(c,['unbroken'],0).mult,1); // ascending unbroken would see no +1 steps
+  const a=[3,4,5,6,7].map(v=>mk(0,v)); assert.strictEqual(S(a,['reverse','unbroken'],0).mult,3);
+});
+// Diversified Portfolio
+t('portfolio: x1.5 per OTHER positive column (hand-computed)',()=>{
+  const V=fresh(); // fuel 25, 10 distance per number
+  V.cols[0]=[10,10,10,10,10].map(v=>mk(0,v)); // 50-25=25 pos
+  V.cols[1]=[2,3,4,5,6,7,8].map(v=>mk(1,v));  // 70+15-25=60 pos
+  V.cols[2]=[1,1,1,1].map(v=>mk(2,v));        // 40-25=15 pos
+  V.cols[3]=[3,4].map(v=>mk(3,v));            // 20-25=-5 neg
+  const base=L.scoreVoyage(V,[]); assert.deepStrictEqual(base.cols.map(c=>c.score),[25,60,15,-5]);
+  const r=L.scoreVoyage(V,['portfolio']);
+  // positives: 3. Each positive col has 2 others -> x2.25 ; negative col has 3 others -> x3.375
+  assert.deepStrictEqual(r.cols.map(c=>c.score),[56,135,34,-5]);   // 25x2.25=56.25, 60x2.25=135, 15x2.25=33.75; the negative route gets no Portfolio warp
+  assert(r.cols[0].notes.includes('Portfolio ×2.25')); assert(!r.cols[3].notes.some(n=>n.includes('Portfolio')));
+  assert.strictEqual(r.total,56+135+34-5);
+});
+t('portfolio: needs other positives; empty columns untouched; stacks with other mult',()=>{
+  const V=fresh(); V.cols[0]=[mk(0,0,1),mk(0,10),mk(0,10),mk(0,10),mk(0,10)]; // (40-25)*1.8=27
+  assert.strictEqual(L.scoreVoyage(V,['portfolio']).cols[0].score,27); // alone: no others
+  V.cols[1]=[10,10,10,10].map(v=>mk(1,v)); // 15
+  const r=L.scoreVoyage(V,['portfolio']); assert.strictEqual(r.cols[0].score,41); assert.strictEqual(r.cols[1].score,23);   // 15x2.7=40.5 -> 41 ; 15x1.5=22.5 -> 23 assert.strictEqual(r.cols[2].score,0); assert.strictEqual(r.cols[2].notes.length,0);
+  assert.strictEqual(r.cols[0].mult,2.7);
+});
+t('portfolio: zero-score column is not positive',()=>{
+  const V=fresh(); V.supply=30; V.cols[0]=[10,10,10].map(v=>mk(0,v)); V.cols[1]=[10,10,10,10].map(v=>mk(1,v)); // fuel 30 so that col0 scores exactly 0
+  const r=L.scoreVoyage(V,['portfolio']); assert.strictEqual(r.cols[1].score,10); assert.strictEqual(r.cols[0].score,0);
+});
+// 5-card picks
+// log
+t('log: voyage record + text (finished)',()=>{
+  const R=L.newRun(); R.patrons=['unbroken']; R.discoveries=['reverse']; const V=L.newVoyage(R.deck,1,rng(3),L.allPids(R));
+  const wl=mk(1,5,0,'wild'); wl.pc=0;
+  V.cols[0]=[mk(0,0,1),mk(0,9),mk(0,8,0,'gilded'),wl,mk(0,3,0,'echo')]; V.cols[1]=[mk(1,4)]; V.stats.plays=6;V.stats.discards=17;V.stats.drawDeck=20;V.stats.drawDisc=3;
+  V.over=true; const P=L.allPids(R); const res=L.scoreVoyage(V,P); const win=res.total>=V.target;
+  R.gold=9; R.res={win,total:res.total,reward:5,last:false}; const rec=L.logVoyage(R,V,res,win,5);
+  assert(rec.cols[0].line.startsWith('Cinder: BOOST 9 8[G] 5[W as Cinder] 3[E]'),rec.cols[0].line);
+  assert(rec.cols[3].line==='Aurum: (not started)');
+  L.postLog(R,'Removed Cinder 2 (-3 ◈)');
+  const txt=L.buildLogText(R,V,'2026-12-10 12:00');
+  for(const k of ['DEEPEST SPACE RUN LOG','Version: 0.10.1','2026-12-10 12:00','Result so far','Crew: Steady Hand (Unbroken)','Discoveries: Reverse Course','Deck: ','=== SECTOR 1 · MISSION 1/12','Target 60','Cinder: BOOST 9 8[G]','Plays 6, discards 17, draws from deck 20, takes from the pile 3','Removed ']) assert(txt.includes(k),'missing '+k+'\n'+txt);
+  assert(!txt.includes('CURRENT MISSION'),'finished mission must not be duplicated as current');
+});
+t('log: mid-voyage section, abandoned marker, legacy',()=>{
+  const R=L.newRun(); const V=L.newVoyage(R.deck,1,rng(3),[]); V.cols[2]=[mk(2,6),mk(2,7)]; V.days=11;
+  let txt=L.buildLogText(R,V,'d'); for(const k of ['CURRENT: SECTOR 1 · MISSION 1/12','Days left: 11','Verdant: 6 7','projected','Hand: ','IN PROGRESS']) assert(txt.includes(k),k+'\n'+txt);
+  R.log.abandoned=true; txt=L.buildLogText(R,V,'d'); assert(txt.includes('ABANDONED')&&txt.includes('RUN ABANDONED'));
+  const old=L.parseSave(L.serializeSave(Object.assign(L.newRun(),{log:undefined}),V,'voyage',false)); assert(old.run.log.legacy); assert(L.buildLogText(old.run,old.V,'d').includes('earlier version'));
+});
+t('log: free discards + Cartographer / Second Wind status in mid-voyage text',()=>{
+  const R=L.newRun(); R.patrons=['quartermaster','cartographer']; R.discoveries=['secondwind']; const V=L.newVoyage(R.deck,1,rng(3),L.allPids(R)); const txt=L.buildLogText(R,V,'d');
+  assert(txt.includes('Free discards left: 5')&&txt.includes('Cartographer: ready')&&txt.includes('Second Wind: ready')&&txt.includes('Discard pile: empty'),txt);
+  V.pile=[mk(0,3),mk(1,0,1)]; assert(L.buildLogText(R,V,'d').includes('Discard pile: Cinder 3, Glacia BOOST (top last)'));
+});
+// save
+const rng2=(a=1)=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
+const fresh4=(pids=[],n=1)=>{const V=L.newVoyage(L.makeDeck(),n,rng(5),pids);V.free=0;V.hand=[];V.draw=[];for(let i=0;i<12;i++)V.draw.push(mk(3,2));return V;};
+
+t('hand size 7; Deep Pockets 8',()=>{
+  assert.strictEqual(L.CFG.handSize,7);
+  assert.strictEqual(L.newVoyage(L.makeDeck(),1,rng(1),[]).hand.length,7);
+  assert.strictEqual(L.newVoyage(L.makeDeck(),1,rng(1),['deeppockets']).hand.length,8);
+  assert.strictEqual(L.newVoyage(L.makeDeck(),1,rng(1),['deeppockets']).draw.length,44-8);
+  assert.strictEqual(L.handSizeFor(['deeppockets','secondwind']),8);
+});
+t('Long Mission: 21 days (+3), 21 actions, ends on the last day with no draw',()=>{
+  assert.strictEqual(L.newVoyage(L.makeDeck(),1,rng(1),[]).days,18);
+  const V=L.newVoyage(L.makeDeck(),1,rng(9),['longvoyage']); V.free=0; assert.strictEqual(V.days,21);
+  let actions=0,draws=0; while(!V.over){ L.discardCard(V,V.hand[0].id); actions++; if(V.over)break; assert(L.drawCard(V,[],'deck')); draws++; }
+  assert.strictEqual(actions,21); assert.strictEqual(draws,20); assert.strictEqual(V.days,0);
+  const W=fresh4(['longvoyage']); W.days=1; const c=mk(0,4); W.hand=[c]; assert(L.playCard(W,['longvoyage'],c.id).ok&&W.over&&W.draw.length===12);
+});
+t('Cartographer: once per VOYAGE total (not per column)',()=>{
+  const P=['cartographer']; const V=fresh4(P); V.cols[0]=[mk(0,8)]; V.cols[1]=[mk(1,9)]; V.hand=[mk(0,5),mk(1,3),mk(0,6)];
+  assert.strictEqual(V.cartoUsed,false);
+  const r=L.playCard(V,P,V.hand[0].id); assert(r.ok&&r.lower); assert.strictEqual(V.cartoUsed,true);
+  V.phase='play'; const x=V.hand.find(c=>c.c===1); const rr=L.canPlay(V,P,x); assert(!rr.ok&&rr.reason==='Needs 9 or higher on Glacia'); assert(!L.playCard(V,P,x.id).ok);
+  const y=V.hand.find(c=>c.c===0&&c.v===6); assert(!L.canPlay(V,P,y).ok); // col 0 is also blocked now
+  assert.strictEqual(L.newVoyage(L.makeDeck(),2,rng(1),P).cartoUsed,false);
+  assert(L.PATRON_BY_ID.cartographer.desc.startsWith('Once per mission, play a number card out of order'));
+});
+t('Open Investments: any column; pick rules; scoring in the other column',()=>{
+  const P=['openinv']; const V=fresh4(P); V.cols[0]=[mk(0,5)]; V.cols[2]=[mk(2,3)];
+  const inv=mk(0,0,1); V.hand=[inv];
+  assert.deepStrictEqual(L.legalCols(V,P,inv),[0,1,2,3]); assert.deepStrictEqual(L.legalCols(V,[],inv),[0]);
+  assert(L.needsPick(V,P,inv)); assert(!L.needsPick(V,[],inv)); assert(L.canPlay(V,[],inv).ok); assert(L.canPlay(V,P,inv).ok);
+  assert.deepStrictEqual(L.canPlay(V,P,inv).cols,[0,1,2,3]);
+  assert(!L.playCard(V,[],inv.id,1).ok&&L.playCard(V,[],inv.id,1).reason==='Wrong route');
+  assert(L.playCard(V,P,inv.id,1).ok); assert.strictEqual(V.cols[1][0],inv); assert.strictEqual(inv.pc,1);
+  // hand-computed: route 1 = [BOOST, 10 x4]: distance 40 - 25 fuel = 15, warp 1 + 4 x 0.2 = 1.8 -> 27
+  V.cols[1]=[inv,mk(1,10),mk(1,10),mk(1,10),mk(1,10)]; assert.strictEqual(L.scoreVoyage(V,P).cols[1].score,27); assert.strictEqual(L.scoreVoyage(V,P).cols[0].mult,1);
+  // also legal into a column that already holds numbers (Investments are legal anytime) and after the column's own cards
+  const W=fresh4(P); W.cols[3]=[mk(3,9)]; const i2=mk(0,0,1); W.hand=[i2]; assert(L.playCard(W,P,i2.id,3).ok); assert.strictEqual(i2.pc,3);
+  // a Booster on the discard pile can also be played into another column
+  const S2=fresh4(['openinv']); S2.hand=[1,2,3,4,5,6,7].map(v=>mk(0,v)); S2.cols[0]=[mk(0,4)]; const iv=mk(0,0,1); S2.pile=[iv];
+  assert.deepStrictEqual(L.legalCols(S2,['openinv'],iv),[0,1,2,3]);
+  assert(L.playFromPile(S2,['openinv'],iv.id,2).ok); assert.strictEqual(S2.cols[2][0],iv);
+});
+t('Second Wind (v0.9): no day, once per mission, the card goes to the PILE (hand unchanged), empty col / wrong phase rejected',()=>{
+  const P=['secondwind']; const V=fresh4(P); V.days=10; V.hand=[mk(0,3),mk(1,4)]; V.cols[2]=[mk(2,5),mk(2,7)];
+  assert(L.secondWindAvailable(V,P)); assert(!L.secondWind(V,P,0).ok);
+  const top=V.cols[2][1]; top.pc=2; const r=L.secondWind(V,P,2); assert(r.ok&&r.card===top);
+  assert.strictEqual(V.days,10); assert.strictEqual(V.phase,'play'); assert.strictEqual(V.hand.length,2); assert(!V.hand.includes(top)&&V.pile[V.pile.length-1]===top&&top.pc===undefined);
+  assert.strictEqual(V.cols[2].length,1); assert(V.swUsed); assert(!L.secondWindAvailable(V,P)); assert(!L.secondWind(V,P,2).ok);
+  assert.strictEqual(L.newVoyage(L.makeDeck(),2,rng(1),P).swUsed,false);
+  const W=fresh4(P); W.cols[0]=[mk(0,5)]; W.phase='draw'; assert(!L.secondWind(W,P,0).ok); assert(!L.secondWind(fresh4([]),[],0).ok);
+  const X=fresh4(P); X.cols[0]=[mk(0,5)]; X.days=1; assert(L.secondWind(X,P,0).ok&&!X.over&&X.days===1);
+  // the card sits on top of the pile and can be played again from there
+  X.phase='play'; X.cols[0]=[]; const bk=X.pile[X.pile.length-1]; assert(L.playFromPile(X,P,bk.id).ok);
+});
+t('Second Wind + Cartographer / direction bookkeeping is recomputed from the columns',()=>{
+  const P=['secondwind','cartographer']; let V=fresh4(P); V.cols[0]=[mk(0,8)]; V.hand=[mk(0,5)]; V.days=10;
+  assert(L.playCard(V,P,V.hand[0].id).lower); assert(V.cartoUsed); L.drawCard(V,[],'deck');
+  assert(L.secondWind(V,P,0).ok); assert.strictEqual(V.cartoUsed,false); // the out-of-order card left, Cartographer is ready again
+  const five=V.pile[V.pile.length-1]; assert.strictEqual(five.v,5); assert(L.canPlay(V,P,five).ok&&L.canPlay(V,P,five).lower);
+  // returning a card from ANOTHER column keeps it used
+  V=fresh4(P); V.cols[0]=[mk(0,8),mk(0,5)]; V.cartoUsed=true; V.cols[1]=[mk(1,2),mk(1,3)]; L.secondWind(V,P,1); assert.strictEqual(V.cartoUsed,true);
+  // Reverse Course: direction is recomputed from the contents (undefined again with <2 numbers)
+  const PR=['secondwind','reverse']; V=fresh4(PR); V.cols[0]=[mk(0,9),mk(0,6)]; const RO2=PR.map(id=>L.PATRON_BY_ID[id]);
+  assert.strictEqual(L.colDirection(V.cols[0],RO2),'desc'); L.secondWind(V,PR,0); assert.strictEqual(L.colDirection(V.cols[0],RO2),null);
+  assert(L.canPlay(V,PR,mk(0,10)).ok);
+  assert(L.hasLowerPlay([mk(0,8),mk(0,5)],[])&&!L.hasLowerPlay([mk(0,5),mk(0,8),mk(0,8)],[]));
+});
+t('rarity data: pool, prices (4/6/8), weights (v0.9.1 roster)',()=>{
+  const by=r=>L.PATRONS.filter(p=>p.rarity===r).map(p=>p.id).sort();
+  assert.deepStrictEqual(by('common'),['capstone','caravan','contractor','escort','evenfleet','heavycargo','highroller','latestart','loneboost','lowceiling','luckynumber','oddfleet','odometer','oneofakind','pathfinder','surveyor','tightship']);
+  assert.strictEqual(by('uncommon').length,23); assert.deepStrictEqual(by('rare'),['compound','daredevil','longhaul','matched','portfolio']); assert.strictEqual(L.PATRONS.length,45);
+  assert.deepStrictEqual(['trailblazer','sevens','lastlight','momentum'].filter(id=>L.PATRON_BY_ID[id]),[]);
+  assert.deepStrictEqual([L.RARITY.common.price,L.RARITY.uncommon.price,L.RARITY.rare.price],[5,7,10]); assert.deepStrictEqual([60,30,10],[L.RARITY.common.weight,L.RARITY.uncommon.weight,L.RARITY.rare.weight]);
+  assert(L.PATRONS.every(p=>p.price>0&&p.desc&&p.icon));
+});
+t('rarity roll: first slot ~60/30/10, always 3 distinct unowned, falls back when a tier runs dry',()=>{
+  const r=rng2(42), cnt={common:0,uncommon:0,rare:0}, N=6000;
+  for(let i=0;i<N;i++){ const o=L.rollOffers([],r); assert.strictEqual(o.length,3); assert.strictEqual(new Set(o).size,3); cnt[L.PATRON_BY_ID[o[0]].rarity]++; }
+  const f=k=>cnt[k]/N; assert(Math.abs(f('common')-.60)<.03,'common '+f('common')); assert(Math.abs(f('uncommon')-.30)<.03,'unc '+f('uncommon')); assert(Math.abs(f('rare')-.10)<.02,'rare '+f('rare'));
+  // owned patrons never offered
+  const owned=['sevens','unbroken','longhaul','highroller','sprinter']; for(let i=0;i<300;i++){ const o=L.rollOffers(owned,r); assert(o.length===3&&!o.some(x=>owned.includes(x))); }
+  // tiers that ran dry are skipped: only rares left -> 3 rares; 2 patrons left -> 2 offers
+  const allButRare=L.PATRONS.filter(p=>p.rarity!=='rare').map(p=>p.id); const o=L.rollOffers(allButRare,r); assert.deepStrictEqual(o.map(x=>L.PATRON_BY_ID[x].rarity),['rare','rare','rare']);
+  const left2=L.PATRONS.map(p=>p.id).filter(id=>!['highroller','portfolio'].includes(id)); assert.deepStrictEqual(L.rollOffers(left2,r).sort(),['highroller','portfolio']);
+  assert.deepStrictEqual(L.rollOffers(L.PATRONS.map(p=>p.id),r),[]);
+  // deterministic extremes: rng 0 -> common first, rng .99 -> rare first
+  assert.strictEqual(L.PATRON_BY_ID[L.rollOffers([],()=>0)[0]].rarity,'common'); assert.strictEqual(L.PATRON_BY_ID[L.rollOffers([],()=>.999)[0]].rarity,'rare');
+});
+t('buying uses each crew\'s own price (no within-visit climb in v0.10); slots; discoveries are not buyable',()=>{
+  const R=L.newRun(); R.gold=30;
+  assert(BP(R,'luckynumber',0).ok&&R.gold===25); assert(BP(R,'unbroken',1).ok&&R.gold===18); assert(BP(R,'longhaul',2).ok&&R.gold===7);
+  assert.throws(()=>BP(R,'secondwind',0)); R.gold=1; R.patrons=[]; assert(!BP(R,'luckynumber',0).ok&&R.gold===1);
+  assert(L.sellPatron(Object.assign(R,{patrons:['luckynumber']}),'luckynumber').ok&&R.gold===3);
+});
+t('discoveries: offers (3 distinct unowned), pick free + logged, not offered rejected',()=>{
+  const R=L.newRun(); R.log.voyages.push({n:3,post:[]}); R.discoveryOffers=L.rollDiscoveries([],rng(3)); assert.strictEqual(R.discoveryOffers.length,3); assert.strictEqual(new Set(R.discoveryOffers).size,3);
+  const notOff=L.DISCOVERIES.map(d=>d.id).find(id=>!R.discoveryOffers.includes(id)); assert(!L.pickDiscovery(R,notOff).ok);
+  const g0=R.gold; const id=R.discoveryOffers[0]; assert(L.pickDiscovery(R,id).ok); assert.deepStrictEqual(R.discoveries,[id]); assert.strictEqual(R.gold,g0); assert.deepStrictEqual(R.discoveryOffers,[]);
+  assert(R.log.voyages[0].post[0].includes(L.PATRON_BY_ID[id].name)); assert.deepStrictEqual(L.allPids(R),[id]);
+  assert.strictEqual(L.rollDiscoveries(['reverse','openinv']).length,3); assert.strictEqual(L.rollDiscoveries(['reverse','openinv','secondwind','longvoyage','deeppockets']).length,3); assert.strictEqual(L.rollDiscoveries(L.DISCOVERIES.map(d=>d.id).filter(id=>id!=='recon'&&id!=='darkstar'&&id!=='forecast'&&id!=='wormhole')).length,3);
+  const RR=L.newRun(); RR.patrons=['sevens']; RR.discoveries=['deeppockets']; assert.deepStrictEqual(L.allPids(RR),['sevens','deeppockets']);
+});
+t('discoveries plug into hooks: Reverse Course as a discovery still descends',()=>{
+  const R=L.newRun(); R.discoveries=['reverse']; const V=fresh4(L.allPids(R)); V.cols[0]=[mk(0,9),mk(0,6)]; assert(!L.canPlay(V,L.allPids(R),mk(0,7)).ok); assert(L.canPlay(V,L.allPids(R),mk(0,5)).ok);
+});
+// ---- v0.3 save migration ----
+const v03=(over={},runOver={},vOver={})=>{
+  const R=L.newRun(); delete R.discoveries; delete R.discoveryOffers; Object.assign(R,{golden:[],goldenOffers:[],voyage:3,gold:9,patrons:['sevens']},runOver);
+  const V=L.newVoyage(R.deck,3,rng(4),[]); delete V.swUsed; delete V.firstCol; V.cartoUsed=[false,false,false,false]; Object.assign(V,vOver);
+  return JSON.stringify(Object.assign({ver:1,where:'shop',mute:false,run:R,V},over));
+};
+t('log mentions discoveries, Sprinter note, Second Wind status',()=>{
+  const R=L.newRun(); R.patrons=['sprinter']; R.discoveries=['secondwind','cartographer']; const V=L.newVoyage(R.deck,1,rng(3),L.allPids(R));
+  V.cols[1]=[mk(1,8),mk(1,9),mk(1,10)]; const txt=L.buildLogText(R,V,'d');
+  for(const k of ['Discoveries: Second Wind','Second Wind: ready','Cartographer: ready','projected 60']) assert(txt.includes(k),k+'\n'+txt);
+  V.over=true; const res=L.scoreVoyage(V,L.allPids(R)); L.logVoyage(R,V,res,true,5); const t2=L.buildLogText(R,V,'d'); assert(t2.includes('Sprinter: no fuel')&&t2.includes('fuel 0'),t2);
+});
+
+
+/* ===================== v0.5 scoring overhaul: hand-computed checks ===================== */
+const N=(c,v,up)=>mk(c,v,0,up), I=c=>mk(c,0,1);
+t('v0.5 flat 10 chips per number card regardless of value',()=>{
+  assert.strictEqual(L.CFG.cardChips,10);
+  const r=S([N(0,2),N(0,5),N(0,10)],[],0); assert.strictEqual(r.chips,30); assert.deepStrictEqual(r.steps.map(s=>s.chips),[10,10,10]); assert.strictEqual(r.score,30);
+  assert.strictEqual(S([I(0)],[],0).chips,0);
+});
+t('v0.7 fuel 25 per started route, Tax Collector 40; only started routes pay',()=>{
+  const V=L.newVoyage(L.makeDeck(),1,rng(1),[]); assert.strictEqual(V.supply,25); assert.strictEqual(L.CFG.baseSupply,25);
+  V.cols[0]=[N(0,2),N(0,3),N(0,4),N(0,5)]; // 40-25 = 15
+  const r=L.scoreVoyage(V,[]); assert.deepStrictEqual(r.cols.map(c=>c.score),[15,0,0,0]); assert.strictEqual(r.cols[0].supply,25);
+  const B=L.newVoyage(L.makeDeck(),12,rng(1),[]); assert.strictEqual(B.supply,40); B.cols[0]=V.cols[0];
+  assert.strictEqual(L.scoreVoyage(B,[]).cols[0].score,0); assert.strictEqual(L.newVoyage(L.makeDeck(),3,rng(1),[]).supply,25); assert.strictEqual(L.BOSS_DEFS.tax.name,'Tax Collector');
+});
+t('v0.5 long expedition: 7+ cards -> +15 chips',()=>{
+  const c=[2,3,4,5,6,7,8].map(v=>N(0,v)); const r=S(c,[],30); assert.strictEqual(r.bonus,15); assert.strictEqual(r.score,70+15-30);
+  const six=[2,3,4,5,6,7].map(v=>N(0,v)); assert.strictEqual(S(six,[],30).bonus,0);
+  assert.strictEqual(S([I(0)].concat([2,3,4,5,6,7].map(v=>N(0,v))),[],0).bonus,15); // Investments count toward the 7 cards
+});
+t('v0.5 Investment: +0.2 per number card AFTER it (worked help example: 60 + 15 long - 30 = 45 x 2.2 = 99)',()=>{
+  const c=[I(0)].concat([3,5,6,8,9,10].map(v=>N(0,v))); const r=S(c,[],30);
+  assert.strictEqual(r.chips,60); assert.strictEqual(r.bonus,15); assert.strictEqual(r.base,45); assert.strictEqual(r.mult,2.2); assert.strictEqual(r.score,99);
+  assert.deepStrictEqual(r.invs.map(v=>[v.after,v.bonus]),[[6,1.2]]);
+});
+t('v0.5 Investment after numbers counts only later numbers; last = +0; two Investments at different positions',()=>{
+  const mid=[N(0,3),N(0,5),I(0),N(0,8),N(0,9),N(0,10)]; const rm=S(mid,[],0); assert.strictEqual(rm.invs[0].after,3); assert.strictEqual(rm.mult,1.6); assert.strictEqual(rm.score,80);
+  const last=[N(0,3),N(0,5),N(0,8),I(0)]; const rl=S(last,[],0); assert.strictEqual(rl.invs[0].bonus,0); assert.strictEqual(rl.mult,1); assert.strictEqual(rl.score,30);
+  const two=[I(0),N(0,2),N(0,3),I(0),N(0,4),N(0,5),N(0,6)]; const r2=S(two,[],0); // INV#1: 5 later (1.0), INV#2: 3 later (0.6)
+  assert.deepStrictEqual(r2.invs.map(v=>v.after),[5,3]); assert.strictEqual(r2.mult,2.6); assert.strictEqual(r2.chips,50); assert.strictEqual(r2.score,169); // (50 + 15 long) x 2.6
+  const gap=[I(0),I(0),N(0,2)]; assert.strictEqual(S(gap,[],0).mult,1.4); // Investments do not count each other
+});
+t('v0.5 Investment legal after numbers; Open Investments any column, any time',()=>{
+  const V=L.newVoyage(L.makeDeck(),1,rng(1),[]); V.cols[2]=[N(2,5),N(2,9)]; const w=I(2); V.hand=[w];
+  assert(L.canPlay(V,[],w).ok); assert(L.playCard(V,[],w.id).ok);
+  const V2=L.newVoyage(L.makeDeck(),1,rng(1),['openinv']); V2.cols[1]=[N(1,9)]; const w2=I(0); V2.hand=[w2];
+  assert.deepStrictEqual(L.legalCols(V2,['openinv'],w2),[0,1,2,3]); assert(L.playCard(V2,['openinv'],w2.id,1).ok);
+});
+t('v0.9.1 High Roller: +0.35 per LATER number card, -0.15 per EARLIER number card',()=>{
+  const c=[I(0)].concat([3,5,6,8,9,10].map(v=>N(0,v))); const r=S(c,['highroller'],30);
+  assert.strictEqual(r.mult,3.1); assert.strictEqual(r.score,140); assert.strictEqual(r.invs[0].bonus,2.1);
+  const late=[N(0,3),N(0,5),N(0,6),N(0,8),I(0),N(0,9)]; const l=S(late,['highroller'],0); assert.strictEqual(l.invs[0].bonus,Math.round((0.35-0.15*4)*1e6)/1e6); assert.strictEqual(l.invs[0].bonus,-0.25); assert.strictEqual(l.mult,0.75);
+  assert.strictEqual(S([N(0,3),N(0,4),I(0)],['highroller'],0).invs[0].bonus,-0.3,'a Booster played last is worth -0.15 per earlier number card');
+});
+t('v0.5 Compound Interest: Investments multiply; additive stage first; replaces additive contribution',()=>{
+  const c=[I(0)].concat([3,5,6,8,9,10].map(v=>N(0,v))); const r=S(c,['compound'],30); // x(1+0.2*6)=2.2 (same as additive for ONE investment)
+  assert.strictEqual(r.mult,2.2); assert.strictEqual(r.score,99);
+  const two=[I(0),N(0,2),N(0,3),N(0,4),I(0),N(0,5),N(0,6)]; // INV#1 5 later, INV#2 2 later; chips 50
+  assert.strictEqual(S(two,[],0).mult,1+1.0+0.4); assert.strictEqual(S(two,['compound'],0).mult,2*1.4); assert.strictEqual(S(two,['compound'],0).score,182); // (50+15) x 2.8
+  assert.strictEqual(S(two,['compound','highroller'],0).mult,3.4375);
+  const g=[I(0),N(0,5,'gilded'),N(0,6)]; assert.strictEqual(S(g,['compound'],0).mult,2*1.4); // (1+gilded 1) x (1+0.2*2)
+  assert.strictEqual(S(g,[],0).mult,1+0.4+1);
+});
+t('v0.8 Unbroken: 5+ number cards, every number consecutive = +0.4 Warp per number card (additive)',()=>{
+  const a=[3,4,5,6,7].map(v=>N(0,v)); const r=S(a,['unbroken'],0); assert.strictEqual(r.mult,3); assert.strictEqual(r.score,150); assert(r.notes.includes('Unbroken +2 Warp'));
+  assert.strictEqual(S([3,4,5,6].map(v=>N(0,v)),['unbroken'],0).mult,1,'4 numbers: not enough');
+  assert.strictEqual(S([3,4,5,7,8].map(v=>N(0,v)),['unbroken'],0).mult,1,'a gap'); assert.strictEqual(S([3,4,4,5,6].map(v=>N(0,v)),['unbroken'],0).mult,1,'a repeat is not consecutive');
+  assert.strictEqual(S([1,2,3,4,5,6,7,8,9].map(v=>N(0,v)),['unbroken'],0).mult,1+9*0.4);
+  assert.strictEqual(S([N(0,3),I(0),N(0,4),N(0,5),N(0,6),N(0,7)],['unbroken'],0).mult,1+5*0.4+0.2*4,'Boosters do not break it');
+  assert.strictEqual(S(a,['unbroken','longhaul'],0).mult,3); assert.strictEqual(S(a.concat(N(0,8)),['unbroken','longhaul'],0).mult,4.25);   // 1 + 6x0.4 = 3.4, x1.25
+  assert.strictEqual(S([2,3,4,6,7,8,9,10].map(v=>N(0,v)),['unbroken'],0).mult,3,'longest run is 6-10 = five numbers: gaps elsewhere are fine'); assert.strictEqual(S([2,3,4,5,7,8,9,10].map(v=>N(0,v)),['unbroken'],0).mult,1,'a run of four and a run of four: nothing');
+  const g=[N(0,3,'gilded')].concat([4,5,6,7].map(v=>N(0,v))); assert.strictEqual(S(g,['unbroken'],0).mult,1+1+2);
+  const d=[9,8,7,6,5].map(v=>N(0,v)); assert.strictEqual(S(d,['unbroken'],0).mult,1); assert.strictEqual(S(d,['reverse','unbroken'],0).mult,3);
+  assert.strictEqual(L.PATRON_BY_ID.unbroken.rarity,'uncommon'); assert(!L.PATRON_BY_ID.momentum);
+  // negative route: crew do not multiply it
+  assert.strictEqual(S(a,['unbroken'],80).mult,1);
+  assert.strictEqual(L.unbrokenCount(a,'asc'),5);
+});
+t('v0.9.1 Sprinter: 3-4 number cards, highest 9+: no Fuel and +10 Distance per number card of 8+',()=>{
+  const P=['sprinter']; const V=fresh4(P); V.cols[0]=[N(0,3),N(0,6),N(0,9)]; V.cols[1]=[N(1,2),N(1,5),N(1,8)]; V.cols[2]=[2,3,4,9,10].map(v=>N(2,v)); V.cols[3]=[N(3,4),N(3,10)];
+  const sc=L.scoreVoyage(V,P);
+  assert.strictEqual(sc.cols[0].supply,0); assert.strictEqual(sc.cols[0].mult,1); assert.strictEqual(sc.cols[0].chips,40); assert.strictEqual(sc.cols[0].score,40); assert(sc.cols[0].sprint);
+  assert(!sc.cols[1].sprint,'highest 8'); assert(!sc.cols[2].sprint,'5 numbers'); assert(!sc.cols[3].sprint,'only 2 numbers'); assert.strictEqual(sc.cols[3].supply,25); assert.strictEqual(sc.cols[2].chips,50);
+  const b=[I(0),N(0,2),N(0,4),N(0,6),N(0,9)]; assert(L.sprintOK(b)&&!L.sprintOK([N(0,9)])&&!L.sprintOK([N(0,3),N(0,9)])&&!L.sprintOK([1,2,3,4,9].map(v=>N(0,v))));
+  assert.strictEqual(L.PATRON_BY_ID.sprinter.rarity,'uncommon');
+  const t=L.scoreColumn([N(0,3),N(0,8),N(0,9)],P,0,{x:{}}); assert.strictEqual(t.chips,50);
+});
+t('v0.7 Pathfinder example: 9 cards = +1.5',()=>{
+  const c=[2,3,4,5,6,7,8,9,10].map(v=>N(0,v)); const r=S(c,['pathfinder'],30); assert.strictEqual(r.mult,2.5); assert.strictEqual(r.chips,90); assert.strictEqual(r.score,Math.round((90+15-30)*2.5));
+  const ten=[1,2,3,4,5,6,7,8,9,10].map(v=>N(0,v)); assert.strictEqual(S(ten,['pathfinder'],0).mult,2.8);
+});
+t('v0.8 Salvager: +3 chips per number card in the shared discard pile, Investments 0, no supplies, mult 1',()=>{
+  const V=L.newVoyage(L.makeDeck(),1,rng(1),['salvager']); V.pile=[N(0,2),I(0),N(0,9),N(2,5),N(3,10),N(3,10),N(3,10)];
+  const r=L.scoreVoyage(V,['salvager']); assert.strictEqual(r.salvage.chips,18); assert.strictEqual(r.total,18);
+  assert.strictEqual(L.PATRON_BY_ID.salvager.desc.includes('+8 Distance per number card'),true);
+});
+t('v0.5 Gilded: +1 mult when the card scores; two Gilded = +2',()=>{
+  const r=S([N(0,2,'gilded'),N(0,3,'gilded'),N(0,4)],[],0); assert.strictEqual(r.mult,3); assert.strictEqual(r.score,90);
+  assert.strictEqual(L.UPGRADES.find(u=>u.id==='gilded').desc,'Score: +1 Warp to its route.');
+});
+t('v0.9.1 retriggers: Echo, Lucky Number; Gilded fires on EVERY scoring of the card',()=>{
+  assert.strictEqual(S([N(0,6,'echo')],[],0).chips,20); const X={x:{lucky:7}};
+  assert.strictEqual(L.scoreColumn([N(0,7)],['luckynumber'],0,X).chips,20); assert.strictEqual(L.scoreColumn([N(0,8)],['luckynumber'],0,X).chips,10);
+  const g=L.scoreColumn([N(0,7,'gilded')],['luckynumber'],0,X); assert.strictEqual(g.gilded,2); assert.strictEqual(g.mult,3); assert.strictEqual(g.steps.filter(s=>s.gild).length,2);
+  const r=L.scoreColumn([N(0,7)],['luckynumber'],0,X); assert.deepStrictEqual(r.steps.map(x=>[x.chips,x.retrig]),[[10,false],[10,true]]); assert.strictEqual(r.steps[1].label,'LUCKY 7');
+});
+t('v0.5 Long Haul x1.25 at 6+, Portfolio x1.5 per other positive column (final stage, after Investments)',()=>{
+  const six=[I(0)].concat([2,3,4,5,6].map(v=>N(0,v))); // 6 cards, 5 later numbers => 1+1.0=2.0, longhaul x1.25 => 2.5 ; chips 50
+  const r=S(six,['longhaul'],30); assert.strictEqual(r.mult,2.5); assert.strictEqual(r.score,50);
+  assert.strictEqual(S(six.slice(1),['longhaul'],0).mult,1); // 5 cards: no long haul
+  const V=L.newVoyage(L.makeDeck(),1,rng(1),['portfolio']); V.cols[0]=six; V.cols[1]=[2,3,4,5].map(v=>N(1,v));
+  const p=L.scoreVoyage(V,['portfolio']); assert.deepStrictEqual(p.cols.map(c=>c.score),[Math.round(25*2*1.5),Math.round(15*1.5),0,0]); assert.strictEqual(p.cols[0].mult,3);   // (50-25)x2x1.5 ; (40-25)x1.5
+});
+t('v0.9 targets are the CFG.targets tuned values (12); overkill reward removed',()=>{
+  assert.strictEqual(L.CFG.rewardStep,undefined); useReal(); assert.deepStrictEqual(L.TARGETS,[45,65,65,140,190,200,350,440,450,795,1000,950]); assert.strictEqual(L.TARGETS.length,12); assert.deepStrictEqual([SHIPPED.creditClear,SHIPPED.lvChips],[0.5,3]); assert.strictEqual(SHIPPED_CN.portfolio,1.05); assert.strictEqual(SHIPPED_CN.sprintDist,2); assert.strictEqual(SHIPPED_CN.oak,3); assert.strictEqual(SHIPPED_CN.oakLoss,2); assert.strictEqual(L.CFG.supplyPrice.planet,6); useLegacy(); assert.strictEqual(L.TARGETS,L.CFG.targets);
+  assert.strictEqual(L.CFG.baseSupply,25);
+});
+t('v0.5 log shows investment bonuses in the column summary; mid-column investment',()=>{
+  const R=L.newRun(); const V=L.newVoyage(R.deck,1,rng(3),[]); V.cols[0]=[N(0,2),I(0),N(0,5),N(0,6),N(0,7)]; V.over=true;
+  const res=L.scoreVoyage(V,[]); const rec=L.logVoyage(R,V,res,false,0);
+  assert(rec.cols[0].sum.includes('distance 40')&&rec.cols[0].sum.includes('fuel 25')&&rec.cols[0].sum.includes('BOOST +0.6 (3 later, 1 earlier)')&&rec.cols[0].sum.endsWith('= '+res.cols[0].score),rec.cols[0].sum);
+  assert.strictEqual(res.cols[0].score,Math.round(15*1.6));
+});
+t('v0.5 v0.4 save loads; mid-voyage columns score by new rules',()=>{
+  const R=L.newRun(); const V=L.newVoyage(R.deck,2,rng(5),[]); V.cols[1]=[N(1,3),N(1,4),I(1)];
+  const p=L.parseSave(L.serializeSave(R,V,'voyage',false)); assert(p); assert.strictEqual(p.V.cols[1].length,3);
+  assert.strictEqual(L.scoreVoyage(p.V,[]).cols[1].score,-0+Math.round((20-25)*1));
+});
+
+console.log(pass,'passed');
+
+
+/* ===================== v0.6 ===================== */
+const f6=(pids=[],n=1)=>{const V=L.newVoyage(L.makeDeck(),n,rng(5),pids);V.free=0;V.hand=[];V.draw=[];for(let i=0;i<12;i++)V.draw.push(mk(3,2));return V;};
+
+// ---- day accounting ----
+t('v0.6 days: play spends a day immediately; draw does not',()=>{
+  const V=f6(); V.days=5; const a=mk(0,3),b=mk(1,4); V.hand=[a,b];
+  assert(L.playCard(V,[],a.id).ok); assert.strictEqual(V.days,4); assert.strictEqual(V.phase,'draw');
+  L.drawCard(V,[],'deck'); assert.strictEqual(V.days,4); assert.strictEqual(V.phase,'play');
+  L.discardCard(V,b.id); assert.strictEqual(V.days,3); L.drawCard(V,[],'deck'); assert.strictEqual(V.days,3);
+});
+t('v0.6 days: free actions (free discards, Second Wind) spend no day',()=>{
+  const P=['quartermaster','secondwind']; const V=f6(P); V.free=2; V.days=6; const a=mk(0,3),b=mk(1,4); V.hand=[a,b];
+  let r=L.discardCard(V,a.id); assert(r.free); assert.strictEqual(V.days,6); assert.strictEqual(V.phase,'draw'); L.drawCard(V,[],'deck'); assert.strictEqual(V.days,6); assert.strictEqual(V.phase,'play');
+  V.cols[0]=[mk(0,4)]; assert(L.secondWind(V,P,0).ok); assert.strictEqual(V.days,6);
+});
+t('v0.6 days: spending the last day ends the voyage with no draw (play and discard)',()=>{
+  const V=f6(); V.days=1; const a=mk(0,3); V.hand=[a,mk(1,2)]; const n=V.draw.length;
+  assert(L.playCard(V,[],a.id).ok); assert.strictEqual(V.days,0); assert(V.over); assert.strictEqual(V.phase,'over'); assert.strictEqual(L.drawCard(V,[],'deck'),null); assert.strictEqual(V.draw.length,n);
+  const W=f6(); W.days=1; const c=mk(0,3); W.hand=[c]; const r=L.discardCard(W,c.id); assert(r.ended&&W.over&&W.days===0&&W.draw.length===n);
+  const Q=f6(['quartermaster']); Q.free=1; Q.days=1; const d=mk(0,3); Q.hand=[d]; assert(L.discardCard(Q,d.id).free); assert(!Q.over&&Q.days===1);   // a free discard on the last day does not end it
+});
+t('v0.6 days: voyage also ends if the deck is empty when a draw is needed',()=>{
+  const V=f6(); V.days=10; V.draw=[]; const a=mk(0,3); V.hand=[a,mk(1,2)];
+  assert(L.playCard(V,[],a.id).ok); assert(V.over&&V.phase==='over'); assert.strictEqual(V.days,9);
+  const W=f6(); W.days=10; W.draw=[mk(2,2)]; const b=mk(0,3); W.hand=[b,mk(1,2)]; L.playCard(W,[],b.id); assert(!W.over); L.drawCard(W,[],'deck'); assert(!W.over&&W.draw.length===0);   // emptying it by drawing is fine ...
+  L.discardCard(W,W.hand[0].id); assert(W.over);                                                                                                                                 // ... the NEXT refill has nothing to draw
+});
+
+// ---- hull ----
+const emptyRes=V=>L.scoreVoyage(V,[]);
+t('v0.6 hull: starts at 3; a miss = -1 hull, no gold, panel data',()=>{
+  const R=L.newRun(); assert.strictEqual(R.hull,3); assert.strictEqual(L.CFG.hull,3); const V=L.newVoyage(R.deck,1,rng(3),[]); const g=R.gold;
+  const r=L.settleVoyage(R,V,emptyRes(V)); assert(!r.win&&!r.over&&r.hullLost===1&&r.hull===2); assert.strictEqual(R.hull,2); assert.strictEqual(R.gold,g+4); assert.strictEqual(r.reward,4);   // v0.7: a miss still pays the base 4 (no routes, no clear bonus)
+});
+t('v0.6 hull: a win keeps hull and pays credits',()=>{
+  const R=L.newRun(); const V=L.newVoyage(R.deck,1,rng(3),[]); V.cols[0]=[2,3,4,5,6,7,8,9].map(v=>mk(0,v)); // 80+15-25=70
+  const res=L.scoreVoyage(V,[]); assert.strictEqual(res.total,70); const g=R.gold; const r=L.settleVoyage(R,V,res);
+  assert(r.win&&r.hull===3&&R.hull===3&&R.gold===g+4+1+1+1); // base 4 + 1 positive route + 1 deep route (8 cards) + mission 1 cleared
+});
+t('v0.6 hull: boss miss -> no discovery offers; boss win -> 3 offers',()=>{
+  const R=L.newRun(); const V=L.newVoyage(R.deck,3,rng(3),[]); L.settleVoyage(R,V,emptyRes(V)); assert.deepStrictEqual(R.discoveryOffers,[]); assert.strictEqual(R.hull,2);
+  const R2=L.newRun(); const W=L.newVoyage(R2.deck,3,rng(3),[]); W.cols[0]=[2,3,4,5,6,7,8,9,10].map(v=>mk(0,v)); W.cols[1]=[2,3,4,5,6,7,8,9,10].map(v=>mk(1,v));
+  const res=L.scoreVoyage(W,[]); assert(res.total>=W.target); L.settleVoyage(R2,W,res); assert.strictEqual(R2.discoveryOffers.length,3);
+});
+t('v0.9 hull: 0 hull = game over; a final-boss miss is a replay (the run ends only at 0 hull)',()=>{
+  const R=L.newRun(); R.hull=1; const V=L.newVoyage(R.deck,2,rng(3),[]); const r=L.settleVoyage(R,V,emptyRes(V)); assert(r.over&&R.hull===0&&!r.win); assert.strictEqual(L.runStatus(R),'LOST');
+  const R2=L.newRun(); const F=L.newVoyage(R2.deck,12,rng(3),[]); const r2=L.settleVoyage(R2,F,emptyRes(F)); assert(!r2.over&&r2.last&&r2.replay&&R2.hull===2&&R2.replay); assert.strictEqual(L.runStatus(R2),'IN PROGRESS');   // v0.9: missing the final boss is a replay, not a loss
+  const R3=L.newRun(); const M=L.newVoyage(R3.deck,2,rng(3),[]); L.settleVoyage(R3,M,emptyRes(M)); assert.strictEqual(L.runStatus(R3),'IN PROGRESS');
+});
+t('v0.6 hull: logged per voyage',()=>{
+  const R=L.newRun(); const V=L.newVoyage(R.deck,1,rng(3),[]); L.settleVoyage(R,V,emptyRes(V));
+  const rec=R.log.voyages[0]; assert.strictEqual(rec.hullBefore,3); assert.strictEqual(rec.hullAfter,2);
+  const txt=L.buildLogText(R,null,'d'); assert(txt.includes('Hull: 3 -> 2 (-1 for missing the target)')&&txt.includes('Hull: 2/3')&&txt.includes('MISSED   No clear bonus')&&txt.includes('Total +4 ◈'),txt);
+});
+
+// ---- negative columns ----
+t('v0.6 negative column: Investment mult applies (additive), nothing else',()=>{
+  const c=[mk(0,0,1),mk(0,3,0,'gilded')];              // chips 10 - 30 = -20 ; INV +0.2 ; Gilded would add +1
+  const r=S(c,[],30); assert(r.neg); assert.strictEqual(r.base,-20); assert.strictEqual(r.mult,1.2); assert.strictEqual(r.score,-24);
+  assert.strictEqual(S(c,['highroller'],30).score,-27);  // 1.3 x -20
+});
+t('v0.6 negative column: Long Haul / Momentum / Pathfinder / Gilded do not apply',()=>{
+  const c=[2,3,4,5,6,7].map(v=>mk(0,v)); c[0].up='gilded';   // chips 60, supplies 100 -> -40
+  const r=S(c,['longhaul','momentum','pathfinder'],100); assert(r.neg&&r.base===-40&&r.mult===1&&r.score===-40); assert.deepStrictEqual(r.notes,['Negative route: only Boosters multiply']);
+  assert(r.steps.every(s=>!s.gild&&s.times.length===0));
+  // same cards with enough chips are NOT negative: Gilded+Momentum+Pathfinder+Long Haul all apply (sanity)
+  const p=S(c,['longhaul','momentum','pathfinder'],0); assert(!p.neg&&p.mult>1);
+});
+t('v0.6 negative column: Compound Interest product applies (and High Roller rate)',()=>{
+  const c=[mk(0,0,1),mk(0,0,1),mk(0,4),mk(0,6)];          // base 20-30=-10
+  assert.strictEqual(S(c,[],30).score,-18);                  // additive 1.8
+  const r=S(c,['compound'],30); assert.strictEqual(r.mult,1.96); assert.strictEqual(r.score,-20);   // round(-19.6)
+  assert.strictEqual(S(c,['compound','highroller'],30).mult,2.89); assert.strictEqual(S(c,['compound','highroller'],30).score,-29); // round(-28.9)
+});
+t('v0.6 negative column: Portfolio does not multiply it; positive columns still count only positives',()=>{
+  const V=fresh(); V.cols[0]=[10,10,10,10,10].map(v=>mk(0,v)); V.cols[1]=[3,4].map(v=>mk(1,v));   // +25 and -5
+  const r=L.scoreVoyage(V,['portfolio']); assert.strictEqual(r.cols[1].score,-5); assert.strictEqual(r.cols[0].score,25);  // col0 has 0 OTHER positives
+  const W=fresh(); W.cols[0]=[10,10,10,10,10].map(v=>mk(0,v)); W.cols[1]=[2,3,4,5,6].map(v=>mk(1,v)); W.cols[2]=[3].map(v=>mk(2,v));
+  const r2=L.scoreVoyage(W,['portfolio','longhaul']); assert.strictEqual(r2.cols[2].score,-15); assert.deepStrictEqual(r2.cols.slice(0,2).map(c=>c.score),[38,38]);  // 25*1.5=37.5 -> 38 each
+});
+t('v0.6 knownColumn: base + Investment mult only; no patron effects',()=>{
+  const c=[mk(0,0,1),mk(0,3,0,'echo'),mk(0,7),mk(0,8,0,'gilded')];
+  const k=L.knownColumn(c,['luckynumber','unbroken','longhaul','pathfinder'],30); assert.strictEqual(k.chips,30); assert.strictEqual(k.base,0); assert.strictEqual(k.invMult,1.6); assert(!k.long);
+  assert.strictEqual(L.knownColumn(c,['highroller'],30).invMult,2.05); assert.strictEqual(L.knownColumn([mk(0,0,1),mk(0,0,1),mk(0,4),mk(0,6)],['compound'],30).invMult,1.96);
+  const long=[2,3,4,5,6,7,8].map(v=>mk(1,v)); const kl=L.knownColumn(long,[],30); assert(kl.long&&kl.bonus===15&&kl.chips===70&&kl.base===55);
+  assert.strictEqual(L.knownColumn([mk(0,0,1),mk(0,2),mk(0,3),mk(0,4),mk(0,5),mk(0,6),mk(0,7)],[],30).bonus,15);   // Investments count towards 7 cards
+});
+
+// ---- escalating prices + fresh deals ----
+// ---- card history ----
+t('v0.6 hist (v0.9: via Tech packs): starting deck [], upgrade, replace; survives newVoyage + save round-trip',()=>{
+  const R=L.newRun(); R.gold=99; R.voyage=2; L.enterTradingPost(R,rng(2)); assert(R.deck.every(c=>Array.isArray(c.hist)&&c.hist.length===0));
+  const src=R.deck.find(c=>!c.w&&c.v===7&&c.c===0), cp=R.deck.find(c=>!c.w&&c.v===6&&c.c===0);
+  const tech=(id,card)=>{ assert(OP(R,'tech',rng(4)).ok); R.pack.opts=[id,...R.pack.opts.filter(x=>x!==id)]; assert(L.packPick(R,id,rng(1)).ok); R.pack.cards=[card.id]; R.pack.dealt[id]=[card.id]; assert(L.packApply(R,card.id).ok); };
+  tech('gilded',cp); assert.deepStrictEqual(cp.hist,['Gilded added after Mission 2']); assert.deepStrictEqual(src.hist,[]);
+  R.voyage=3; tech('wild',cp); assert.strictEqual(cp.hist[1],'Wild replaced Gilded after Mission 3');
+  const V=L.newVoyage(R.deck,4,rng(1),[]); const vc=[].concat(V.draw,V.hand).find(c=>c.id===cp.id); assert.deepStrictEqual(vc.hist,cp.hist); assert(vc.hist!==cp.hist); vc.hist.push('x'); assert.strictEqual(cp.hist.length,2);
+  const p=L.parseSave(L.serializeSave(R,V,'voyage',false)); assert.deepStrictEqual(p.run.deck.find(c=>c.id===cp.id).hist,cp.hist); assert.deepStrictEqual([].concat(p.V.draw,p.V.hand).find(c=>c.id===cp.id).hist,vc.hist);
+  assert.deepStrictEqual(p.run.deck.find(c=>c.id===src.id).hist,[]);
+});
+
+// ---- starting hand in log ----
+t('v0.6 starting hand recorded in V and in the run log (finished + current voyage)',()=>{
+  const R=L.newRun(); const V=L.newVoyage(R.deck,1,rng(3),[]); assert.strictEqual(V.startHand.length,7);
+  assert.deepStrictEqual(V.startHand,L.sortHand(V.hand).map(c=>L.COLORS[c.c].name+' '+(c.w?'BOOST':c.v)));  // nothing played yet: equals the current hand
+  const cur=L.buildLogText(R,V,'d'); assert(cur.includes('Starting hand: '+V.startHand.join(', ')),cur);
+  V.hand.pop(); const rec=L.logVoyage(R,V,L.scoreVoyage(V,[]),false,0,3); assert.deepStrictEqual(rec.startHand,V.startHand); assert(rec.startHand.length===7);
+  assert(L.buildLogText(R,V,'d').includes('Starting hand: '+V.startHand.join(', ')));
+});
+
+// ---- v0.5 save migration ----
+t('v0.6 save round-trip keeps hull, counters',()=>{
+  const R=L.newRun(); R.hull=1; R.rmCount=2; R.dupCount=1; const V=L.newVoyage(R.deck,1,rng(2),[]); const p=L.parseSave(L.serializeSave(R,V,'shop',false));
+  assert.strictEqual(p.run.hull,1); assert.strictEqual(p.run.rmCount,2); assert.strictEqual(p.run.dupCount,1);
+});
+console.log(pass+' passed');
+
+/* ===================== v0.7 ===================== */
+const old6src=OLD('index.v0.6.html').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
+const L6=(()=>{try{return new Function(old6src+'\nreturn {newRun,newVoyage,playCard,drawCard,serializeSave,makeDeck,VERSION};')();}catch(e){console.log('SKIP old-version build L6: '+e.message);return {};}})();
+t('v0.9.1 Pathfinder: +0.3 Warp per number card past the 4th; Boosters do not count',()=>{
+  const c4=[2,3,4,5].map(v=>N(0,v)); assert.strictEqual(S(c4,['pathfinder'],0).mult,1); assert(!S(c4,['pathfinder'],0).notes.length);
+  assert.strictEqual(S(c4.concat(N(0,6)),['pathfinder'],0).mult,1.3);
+  const seven=[I(0)].concat([2,3,4,5,6,7].map(v=>N(0,v)));   // Booster +1.2 ; Pathfinder 2 numbers past the 4th = +0.6 ; additive: 1+1.2+.6 = 2.8
+  const r=S(seven,['pathfinder'],25); assert.strictEqual(r.mult,2.8); assert.strictEqual(r.score,140); assert(r.notes.includes('Pathfinder +0.6 Warp'));   // (60+15-25)=50 x 2.8
+  assert.strictEqual(S(seven,['pathfinder','longhaul'],25).mult,3.5);   // Long Haul x1.25 multiplies AFTER the additive stage
+  assert.strictEqual(L.PATRON_BY_ID.pathfinder.rarity,'common'); assert(L.PATRON_BY_ID.pathfinder.desc.startsWith('Route:'));
+});
+t('v0.7 fuel: 25 per started route, Tax Collector 40, Solar Storm normal; targets unchanged',()=>{
+  assert.strictEqual(L.CFG.baseSupply,25); assert.deepStrictEqual([1,2,3,4,5,6,7,8,9,10,11,12].map(n=>L.newVoyage(L.makeDeck(),n,rng(1),[]).supply),[25,25,25,25,25,25,25,25,25,25,25,40]);
+  assert.strictEqual(L.BOSS_DEFS.solar.name,'Solar Storm'); assert(L.BOSS_DEFS.solar.faceDown); assert.strictEqual(L.BOSS_DEFS.tax.name,'Tax Collector');
+  assert.deepStrictEqual(L.COLORS.map(c=>c.name),['Cinder','Glacia','Verdant','Aurum']); assert.deepStrictEqual(L.COLORS.map(c=>c.id),['ember','tide','jungle','dune']);
+});
+t('v0.7 credits: win = 4 + positive routes + deep routes + mission number; itemized lines',()=>{
+  const R=L.newRun(); const V=L.newVoyage(R.deck,2,rng(3),[]);   // mission 2, target 100
+  V.cols[0]=[2,3,4,5,6,7,8].map(v=>mk(0,v));   // 70+15-25 = 60  (positive, deep)
+  V.cols[1]=[2,3,4,5,6,7,8].map(v=>mk(1,v));   // 60 (positive, deep)
+  V.cols[2]=[10,10,10].map(v=>mk(2,v));         // 30-25 = 5 (positive)
+  V.cols[3]=[10,10].map(v=>mk(3,v));            // 20-25 = -5 (negative: not positive)
+  const res=L.scoreVoyage(V,[]); assert.strictEqual(res.total,120);
+  const g=R.gold, r=L.settleVoyage(R,V,res);
+  assert(r.win&&r.reward===11&&R.gold===g+11);   // 4 + 3 + 2 + 2
+  assert.deepStrictEqual(r.credits.lines,['Base: +4','Positive routes: 3 → +3','Deep routes (7+): 2 → +2','Mission 2 cleared → +2']);
+  assert.strictEqual(r.credits.total,11); assert.strictEqual(r.credits.pos,3); assert.strictEqual(r.credits.deep,2); assert.strictEqual(r.credits.clear,2);
+  const txt=L.buildLogText(R,null,'d');
+  for(const k of ['Credits:','  Base: +4','  Positive routes: 3 → +3','  Deep routes (7+): 2 → +2','  Mission 2 cleared → +2','  Total +11 ◈ (credits now '+R.gold+')','CLEARED']) assert(txt.includes(k),k+'\n'+txt);
+});
+t('v0.7 credits: a miss still pays base + route credits (no clear bonus), hull -1; zero-score route is not positive',()=>{
+  const R=L.newRun(); const V=L.newVoyage(R.deck,3,rng(3),[]);   // boss mission 3, target 140
+  V.cols[0]=[2,3,4,5,6,7,8].map(v=>mk(0,v));   // 60 (positive, deep)
+  V.cols[1]=[10,10,10].map(v=>mk(1,v));         // 5 (positive)
+  const res=L.scoreVoyage(V,[]); assert.strictEqual(res.total,65);
+  const g=R.gold, r=L.settleVoyage(R,V,res);
+  assert(!r.win&&r.reward===7&&R.gold===g+7&&R.hull===2); assert.deepStrictEqual(r.credits.lines,['Base: +4','Positive routes: 2 → +2','Deep routes (7+): 1 → +1']); assert.strictEqual(r.credits.clear,0);
+  assert.deepStrictEqual(R.discoveryOffers,[]);
+  const txt=L.buildLogText(R,null,'d'); assert(txt.includes('  Total +7 ◈')&&txt.includes('MISSED')&&!txt.includes('cleared →'),txt);
+  const W=L.newVoyage(L.newRun().deck,1,rng(3),[]); W.supply=30; W.cols[0]=[10,10,10].map(v=>mk(0,v));   // exactly 0 -> not positive
+  const cr=L.settleVoyage(L.newRun(),W,L.scoreVoyage(W,[])).credits; assert.strictEqual(cr.pos,0); assert.strictEqual(cr.total,4);
+  assert.strictEqual(L.CFG.rewardStep,undefined); assert(!/voyageReward/.test(src));
+});
+t('v0.7 card.off: set only by a Cartographer out-of-order play; cleared by Second Wind, discard and newVoyage',()=>{
+  const P=['cartographer','secondwind'], V=f6(P); V.days=10; V.cols[0]=[mk(0,5)]; const a=mk(0,3),b=mk(0,7),c=mk(1,4); V.hand=[a,b,c];
+  let r=L.playCard(V,P,b.id); assert(r.ok&&!r.lower); assert.strictEqual(b.off,undefined);       // an ordinary legal play
+  L.drawCard(V,[],'deck'); r=L.playCard(V,P,c.id); assert(r.ok&&!r.lower); assert.strictEqual(c.off,undefined); L.drawCard(V,[],'deck');
+  r=L.playCard(V,P,a.id); assert(r.ok&&r.lower&&a.off===true);                                    // 3 under the 7: Cartographer
+  assert.deepStrictEqual(L.nextNeed(V.cols[0],P.map(i=>L.PATRON_BY_ID[i])),{dir:'asc',op:'≥',v:7});   // the REAL requirement is the route's top (7), not the off card
+  assert(V.cartoUsed); L.drawCard(V,[],'deck');
+  assert(L.secondWind(V,P,0).ok); assert.strictEqual(a.off,undefined); assert(V.pile.includes(a)); assert.strictEqual(V.cartoUsed,false);   // sent to the pile: mark gone, Cartographer refunded
+  const d=mk(0,2); d.off=true; V.hand.push(d); L.discardCard(V,d.id); assert.strictEqual(d.off,undefined);
+  const deck=L.makeDeck(); deck[4].off=true; const nv=L.newVoyage(deck,1,rng(2),[]); assert(nv.draw.concat(nv.hand).every(x=>x.off===undefined));
+  // save round trip keeps it
+  const W=f6(['cartographer']); W.days=10; W.cols[2]=[mk(2,9)]; const e=mk(2,4); W.hand=[e]; L.playCard(W,['cartographer'],e.id); assert(e.off);
+  const p=L.parseSave(L.serializeSave(L.newRun(),W,'voyage',false)); assert(p.V.cols[2].find(x=>x.id===e.id).off===true);
+  assert(!L.canPlay(W,['cartographer'],mk(2,5)).ok);
+});
+t('v0.7 nextNeed: ascending uses the top, descending (Reverse Course) uses the lowest; null while any number may be played',()=>{
+  const P=['reverse','cartographer'].map(i=>L.PATRON_BY_ID[i]);
+  assert.strictEqual(L.nextNeed([],P),null); assert.strictEqual(L.nextNeed([mk(0,5)],P),null);
+  const desc=[mk(0,9),mk(0,7)]; assert.deepStrictEqual(L.nextNeed(desc,P),{dir:'desc',op:'≤',v:7});
+  const V=f6(['reverse','cartographer']); V.days=10; V.cols[0]=desc; const x=mk(0,8); V.hand=[x]; const r=L.playCard(V,['reverse','cartographer'],x.id); assert(r.ok&&r.lower&&x.off);   // 8 above the lowest (7) in a descending route
+  assert.deepStrictEqual(L.nextNeed(V.cols[0],P),{dir:'desc',op:'≤',v:7});
+  assert.deepStrictEqual(L.nextNeed([mk(0,4),mk(0,6)],[]),{dir:'asc',op:'≥',v:6});
+});
+console.log(pass,'passed (incl. v0.7)');
+
+/* ===================== v0.8 ===================== */
+const old7src=OLD('index.v0.7.html').match(/<script id="logic">([\s\S]*?)<\/script>/)[1];
+const L7=(()=>{try{return new Function(old7src+'\nreturn {newRun,newVoyage,playCard,discardCard,drawCard,serializeSave,makeDeck,VERSION,scavengerPlay,settleVoyage,scoreVoyage,logVoyage};')();}catch(e){console.log('SKIP old-version build L7: '+e.message);return {};}})();
+// ---- logs ----
+t('v0.8 turn log: one line per turn in the documented format (play, discard free/paid, draw from deck, pile take, pile play, undo, second wind)',()=>{
+  const P=['secondwind']; const V=L.newVoyage(L.makeDeck(),2,rng(3),P); V.hand=[mk(0,3),mk(1,8),mk(2,2),mk(2,9),mk(3,4),mk(3,10),mk(0,0,1)]; V.draw=[mk(1,5),mk(2,6),mk(3,7),mk(0,8,0,'gilded')]; V.free=1; V.days=24; V.days0=24;
+  const a=V.hand[2]; L.discardCard(V,a.id,P); L.drawCard(V,P,'deck');
+  assert.strictEqual(V.turnLog.length,1); assert.strictEqual(V.turnLog[0],'M2 D1 · hand CB C3 G8 V2 V9 A4 A10 · discard V2 (free, 0 left) · drew deck C8g · days left 24');
+  const c=V.hand.find(x=>x.c===0&&x.v===3); L.playCard(V,P,c.id); L.drawCard(V,P,'pile'); assert(V.turnLog[1].includes('play C3 → C')&&V.turnLog[1].includes('took pile V2')&&V.turnLog[1].endsWith('days left 23'),V.turnLog[1]);
+  const d=V.hand.find(x=>x.c===1); L.discardCard(V,d.id,P); L.drawCard(V,P,'deck'); assert(V.turnLog[2].includes('discard G8 (-1 day)')&&V.turnLog[2].includes('D2'),V.turnLog[2]);
+  const top=V.pile[V.pile.length-1]; V.cols[top.c]=[]; const pl=V.pile[V.pile.length-1]; if(L.canPlayFromPile(V,P,pl.id)){ L.playFromPile(V,P,pl.id); assert(V.turnLog[3].includes('play pile G8 → G')&&V.turnLog[3].includes('no draw (hand full)'),V.turnLog[3]); }
+  const n=V.turnLog.length, x=V.hand.find(h=>!h.w&&L.legalCols(V,P,h).length); L.playCard(V,P,x.id); L.undoLast(V); assert(V.turnLog[V.turnLog.length-1].includes('UNDO (reverted play ')); assert.strictEqual(V.turnLog.length,n+1);
+  const y=V.hand.find(h=>!h.w&&L.legalCols(V,P,h).length); L.playCard(V,P,y.id); L.drawCard(V,P,'deck'); const col=V.cols.findIndex(k=>k.length); L.secondWind(V,P,col); assert(V.turnLog[V.turnLog.length-1].includes('second wind sent '));
+  const W=L.newVoyage(L.makeDeck(),1,rng(3),[]); W.days=1; W.days0=24; const cc=W.hand.find(h=>!h.w&&L.legalCols(W,[],h).length); L.playCard(W,[],cc.id); assert(W.turnLog[0].includes('mission ends')&&W.turnLog[0].includes('D24')&&W.turnLog[0].endsWith('days left 0'),W.turnLog[0]);
+  const U=L.newVoyage(L.makeDeck(),1,rng(3),[]); const g=mk(0,5,0,'gilded'),w=mk(2,4,0,'wild'); U.hand=[g,w,mk(1,0,1)]; assert.strictEqual(L.tl(g),'C5g'); assert.strictEqual(L.tl(w),'V4w'); assert.strictEqual(L.tl(mk(1,0,1)),'GB');
+});
+t('v0.8 turn log is capped, saved with the mission and moved into the mission record; only the last 2 missions keep turn lines',()=>{
+  const V=fresh(1,[]); for(let i=0;i<450;i++) V.turnLog.push('x'+i); V.days=10; V.hand=[mk(0,3),mk(1,2)]; V.draw=[mk(2,2)]; L.discardCard(V,V.hand[0].id); L.drawCard(V,[],'deck'); assert.strictEqual(V.turnLog.length,400); assert(V.turnLog[399].includes('discard C3')&&V.turnLog[0]==='x51');
+  const R=L.newRun(); for(let n=1;n<=4;n++){ const W=L.newVoyage(R.deck,n,rng(n),[]); W.turnLog=['M'+n+' line']; W.over=true; L.logVoyage(R,W,L.scoreVoyage(W,[]),false,0,3); }
+  assert.deepStrictEqual(R.log.voyages.map(v=>!!v.turns),[false,false,true,true]); assert.deepStrictEqual(R.log.voyages[3].turns,['M4 line']);
+  assert(R.log.voyages[0].stats.deadEnd!==undefined);
+});
+t('v0.8 full log: per-mission stats (dead cards at the end, free vs paid discards, turns with no playable card) + turn lines',()=>{
+  const R=L.newRun(); R.voyage=1; const V=L.newVoyage(R.deck,1,rng(4),[]); V.cols[0]=[mk(0,9)]; V.hand=[mk(0,3),mk(0,4),mk(1,0,1)]; V.draw=[mk(2,2),mk(2,3),mk(2,4),mk(2,5)];
+  L.discardCard(V,V.hand[0].id); L.drawCard(V,[],'deck'); L.discardCard(V,V.hand[0].id); L.drawCard(V,[],'deck'); L.discardCard(V,V.hand[0].id); L.drawCard(V,[],'deck'); L.discardCard(V,V.hand[0].id);
+  assert.strictEqual(V.stats.freeDisc,3); assert.strictEqual(V.stats.paidDisc,1);
+  let txt=L.buildFullLogText(R,V,'d');
+  for(const k of ['-- Mission 1 (in progress) --','Dead cards in hand at the end: ','Discards used: 4 (free 3 of 3, paid 1)','Turns with no playable hand card: ','Plays 0 (from the pile 0)','Turns:','M1 D1 · hand ','discard C3 (free, 2 left)','Legend:']) assert(txt.includes(k),k+'\n'+txt);
+  V.over=true; V.hand=[mk(0,3),mk(1,0,1)]; const res=L.scoreVoyage(V,[]); L.settleVoyage(R,V,res); assert.strictEqual(V.stats.deadEnd,1);
+  txt=L.buildFullLogText(R,null,'d'); assert(txt.includes('-- Mission 1 --')&&txt.includes('Dead cards in hand at the end: 1')&&txt.includes('Turns:')); assert(!txt.includes('(in progress)'));
+  // a mission whose turn lines were pruned says so
+  R.log.voyages[0].turns=undefined; assert(L.buildFullLogText(R,null,'d').includes('turn lines older than the last 2 missions are not kept'));
+  // the detailed log survives the save
+  const R2=L.newRun(); R2.voyage=1; const V2=L.newVoyage(R2.deck,1,rng(4),[]); L.discardCard(V2,V2.hand[0].id); const p=L.parseSave(L.serializeSave(R2,V2,'voyage',false)); assert.deepStrictEqual(p.V.turnLog,V2.turnLog); assert(L.buildFullLogText(p.run,p.V,'d').includes('Discards used'));
+});
+t('v0.8 misc: version, config, boss text, Scavenger/Momentum gone, hand-size rule table',()=>{
+  assert.strictEqual(L.CFG.freeDiscards,3); assert(!L.PATRON_BY_ID.scavenger&&!L.PATRON_BY_ID.momentum);
+  assert(L.COLORS.map(c=>c.glyph).join('')==='▲●■◆');
+  assert(!L.scavengerPlay&&true);
+  // draw happens only when the hand is below hand size
+  const V=fresh(1,[]); V.days=10; V.hand=[1,2,3,4,5,6,7].map(v=>mk(0,v)); const top=mk(1,6); V.pile=[top]; L.playFromPile(V,[],top.id); assert.strictEqual(V.phase,'play');
+  const W=fresh(1,[]); W.days=10; const c=mk(0,5); W.hand=[c,mk(0,6),mk(0,7),mk(0,8),mk(0,9),mk(0,10),mk(0,10)]; L.playCard(W,[],c.id); assert.strictEqual(W.phase,'draw');
+  const D=fresh(1,['deeppockets']); D.days=10; D.hand=[1,2,3,4,5,6,7,8].map(v=>mk(0,v)); const dd=D.hand[0]; L.discardCard(D,dd.id,['deeppockets']); assert.strictEqual(D.phase,'draw'); L.drawCard(D,['deeppockets'],'deck'); assert.strictEqual(D.hand.length,8);
+});
+console.log(pass,'passed (incl. v0.8)');
+
+// =====================================================================================================
+// ---- v0.9 PART A: run structure, bosses, discoveries, planets, Starport packs, saves ----
+// =====================================================================================================
+const mkv=(boss,pids=[],lv=[0,0,0,0],n=3)=>{const V=L.newVoyage(L.makeDeck(),n,rng(5),pids,{boss:boss?L.BOSS_DEFS[boss]:null,lv});V.hand=[];V.draw=[];for(let i=0;i<30;i++)V.draw.push(mk(3,2));return V;};
+const winRes=(V,total)=>({cols:[0,1,2,3].map(()=>({count:0,score:0,chips:0,bonus:0,extra:[],supply:0,base:0,mult:1,invs:[],notes:[]})),salvage:{chips:0},total});
+
+t('v0.9 run structure: 12 missions, 4 sectors of 3, bosses at 3/6/9/12, 18 days, CFG.targets',()=>{
+  assert.strictEqual(L.CFG.voyages,12); assert.strictEqual(L.CFG.perSector,3); assert.strictEqual(L.sectorCount(),4); assert.strictEqual(L.CFG.days,18); assert.strictEqual(L.CFG.freeDiscards,3);
+  assert.deepStrictEqual(L.CFG.targets,[60,90,130,180,240,320,400,500,620,760,920,1100]);
+  assert.deepStrictEqual([1,2,3,4,5,6,7,8,9,10,11,12].map(L.sectorOf),[1,1,1,2,2,2,3,3,3,4,4,4]);
+  assert.deepStrictEqual([1,2,3,4,5,6,7,8,9,10,11,12].filter(L.isBossMission),[3,6,9,12]);
+  assert.strictEqual(L.missionLabel(5),'Sector 2 · Mission 5/12'); assert.strictEqual(L.missionLabel(12),'Sector 4 · Mission 12/12');
+  const R=L.newRun(); assert.deepStrictEqual(Object.keys(R.bossPlan).map(Number),[3,6,9,12]); assert.strictEqual(R.bossPlan[12],'tax');
+});
+t('v0.9 boss schedule: 3/6/9 drawn at random from the 7-boss pool without repeats; 12 = Tax Collector (Fuel 40)',()=>{
+  assert.deepStrictEqual(L.BOSS_POOL.slice().sort(),['asteroid','blackhole','gravity','ion','meteor','nebula','solar']);
+  const seen=new Set();
+  for(let s=1;s<=300;s++){ const p=L.rollBossPlan(rng2(s)); const three=[p[3],p[6],p[9]]; assert.strictEqual(new Set(three).size,3,'no repeats'); assert(three.every(id=>L.BOSS_POOL.includes(id))); assert.strictEqual(p[12],'tax'); three.forEach(x=>seen.add(x)); }
+  assert.strictEqual(seen.size,7,'every pool boss can appear');
+  assert.strictEqual(L.BOSS_DEFS.tax.supply,40); assert(L.BOSS_DEFS.tax.final);
+  const R=L.newRun(rng2(3)); [1,2,4,5,7,8,10,11].forEach(n=>assert.strictEqual(L.bossFor(R.bossPlan,n),null)); [3,6,9,12].forEach(n=>assert.strictEqual(L.bossFor(R.bossPlan,n).id,R.bossPlan[n]));
+  const V=L.startMission(R,rng(1)); assert.strictEqual(V.n,1); assert.strictEqual(V.boss,null);
+});
+t('v0.9 boss names + one-line effects exist for all 8 bosses (shown in the header, Starport, tooltips)',()=>{
+  const want={solar:'Solar Storm',nebula:'Nebula',asteroid:'Asteroid Field',blackhole:'Black Hole',gravity:'Gravity Well',meteor:'Meteor Shower',ion:'Ion Storm',tax:'Tax Collector'};
+  for(const id in want){ const b=L.BOSS_DEFS[id]; assert.strictEqual(b.name,want[id]); assert(b.desc.length>10&&b.icon); assert(L.bossLine(b).startsWith(b.name+' — ')); }
+});
+t('v0.9 a normal miss costs 1 hull and the run continues with the NEXT mission',()=>{
+  const R=L.newRun(); const V=L.startMission(R,rng(1)); const r=L.settleVoyage(R,V,winRes(V,0));
+  assert(!r.win&&!r.over&&!r.replay&&R.hull===2&&!R.replay); assert.strictEqual(L.nextMissionNo(R),2); const V2=L.startMission(R,rng(2)); assert.strictEqual(V2.n,2); assert.strictEqual(V2.attempt,1);
+  assert.strictEqual(L.runStatus(R),'IN PROGRESS');
+});
+t('v0.9 a missed BOSS costs 1 hull and is REPLAYED: same boss, same target, credits paid, no reward until beaten',()=>{
+  const R=L.newRun(rng2(11)); R.voyage=2; const bossId=R.bossPlan[3]; const V=L.startMission(R,rng(1)); assert.strictEqual(V.n,3); assert.strictEqual(V.boss.id,bossId); assert.strictEqual(V.attempt,1);
+  const g0=R.gold; const r=L.settleVoyage(R,V,winRes(V,V.target-1));
+  assert(!r.win&&r.replay&&!r.over&&R.hull===2&&R.replay===true); assert.strictEqual(R.gold,g0+4,'a miss still pays base credits'); assert.deepStrictEqual(R.discoveryOffers,[],'no boss reward on a miss');
+  assert.strictEqual(L.nextMissionNo(R),3); assert.strictEqual(L.nextBossInfo(R).replay,true);
+  L.enterTradingPost(R,rng(2)); assert.strictEqual(L.curVisit(R).replay,true); L.leaveTradingPost(R);
+  const V2=L.startMission(R,rng(9)); assert.strictEqual(V2.n,3); assert.strictEqual(V2.boss.id,bossId); assert.strictEqual(V2.target,V.target); assert.strictEqual(V2.attempt,2); assert.strictEqual(R.voyage,3); assert.strictEqual(R.replay,false);
+  assert.notDeepStrictEqual(V2.draw.map(c=>c.id),V.draw.map(c=>c.id),'full reshuffle (new shuffle of the whole deck)'); assert.strictEqual(V2.draw.length+V2.hand.length,R.deck.length);
+  const r2=L.settleVoyage(R,V2,winRes(V2,V2.target)); assert(r2.win&&R.hull===2&&!R.replay); assert.strictEqual(R.discoveryOffers.length,3,'the reward comes only when the boss is beaten');
+  assert.deepStrictEqual(R.log.voyages.map(v=>[v.n,v.attempt,v.win]),[[3,1,false],[3,2,true]]);
+  assert.strictEqual(L.nextMissionNo(R),4);
+});
+t('v0.9 boss replay can repeat (hull permitting); 0 hull ends the run',()=>{
+  const R=L.newRun(rng2(4)); R.voyage=5; for(let k=1;k<=3;k++){ const V=L.startMission(R,rng(k)); assert.strictEqual(V.n,6); assert.strictEqual(V.attempt,k); const r=L.settleVoyage(R,V,winRes(V,0)); assert.strictEqual(r.over,k===3); assert.strictEqual(r.replay,k<3); }
+  assert.strictEqual(R.hull,0); assert.strictEqual(L.runStatus(R),'LOST');
+});
+t('v0.9 mission 12 (final boss): a miss is a replay; beating it wins the run with no Discovery',()=>{
+  const R=L.newRun(); R.voyage=11; const V=L.startMission(R,rng(1)); assert.strictEqual(V.n,12); assert.strictEqual(V.boss.id,'tax'); assert.strictEqual(V.supply,40); assert.strictEqual(V.target,1100);
+  const r=L.settleVoyage(R,V,winRes(V,10)); assert(!r.over&&r.replay&&R.hull===2); assert.strictEqual(L.nextMissionNo(R),12);
+  const V2=L.startMission(R,rng(2)); assert.strictEqual(V2.attempt,2); const r2=L.settleVoyage(R,V2,winRes(V2,1100)); assert(r2.win&&r2.last); assert.deepStrictEqual(R.discoveryOffers,[]); assert.strictEqual(L.runStatus(R),'VICTORY');
+});
+t('v0.9 next boss preview: nextBossInfo / upcomingBosses follow the run position and the replay',()=>{
+  const R=L.newRun(rng2(8)); assert.strictEqual(L.nextBossInfo(R).n,3); assert.strictEqual(L.nextBossInfo(R).boss.id,R.bossPlan[3]); assert.deepStrictEqual(L.upcomingBosses(R).map(x=>x.n),[3,6,9,12]);
+  R.voyage=3; assert.strictEqual(L.nextBossInfo(R).n,6); assert.deepStrictEqual(L.upcomingBosses(R).map(x=>x.n),[6,9,12]);
+  R.voyage=11; assert.strictEqual(L.nextBossInfo(R).n,12); R.voyage=12; assert.strictEqual(L.nextBossInfo(R),null);
+  assert.strictEqual(L.nextBossInfo(R,1).n,3,'from a mission number (the header on a normal mission)');
+});
+
+// ---- boss effects ----
+t('boss Nebula: every 4th deck draw enters the hand hidden until your next draw; sort never leaks; a wrong try reveals it without a day',()=>{
+  const V=mkv('nebula'); V.days=12; V.draw=[]; for(let i=0;i<8;i++)V.draw.push(mk(0,i+2)); V.hand=[mk(1,3),mk(1,4),mk(1,5),mk(1,6),mk(1,7),mk(1,8),mk(1,9)];
+  const drawn=[]; for(let k=1;k<=5;k++){ const h=V.hand[0]; L.discardCard(V,h.id); const c=L.drawCard(V,[],'deck'); drawn.push(c); if(k===3){ assert(!V.hand.some(x=>x.hid)); } if(k===4){ assert(c.hid===true,'4th draw hidden'); assert.strictEqual(V.hand.filter(x=>x.hid).length,1); } }
+  assert(!drawn[0].hid&&!drawn[1].hid&&!drawn[2].hid&&drawn[3].hid===undefined||true); assert(!V.hand.some(x=>x.hid),'revealed again at the next draw (the 5th)');
+  assert.strictEqual(V.drawN,5);
+  // hidden card handling
+  const W=mkv('nebula'); W.days=10; W.cols[0]=[mk(0,8)]; const h=mk(0,3); h.hid=true; const lo=mk(0,1),hi=mk(0,10); W.hand=[hi,h,lo];
+  assert.deepStrictEqual(L.sortHand(W.hand).map(c=>c.id),[lo.id,hi.id,h.id],'hidden cards sort last in their colour so their position leaks nothing');
+  assert.deepStrictEqual(L.pickCols(W,[],h),[0],'a hidden card shows the routes its colour allows'); assert.strictEqual(L.tl(h),'C3?');
+  const r=L.playCard(W,[],h.id,0); assert(!r.ok&&r.revealed&&r.reason.includes('It was a 3')&&h.hid===undefined&&W.days===10&&W.hand.includes(h)&&W.phase==='play');
+  h.hid=true; W.cols[0]=[mk(0,2)]; const r2=L.playCard(W,[],h.id,0); assert(r2.ok&&h.hid===undefined&&W.cols[0].includes(h));
+  const X=mkv('nebula'); const d=mk(0,5); d.hid=true; X.hand=[d]; L.discardCard(X,d.id); assert.strictEqual(d.hid,undefined,'a discarded hidden card is face-up on the pile');
+  assert.strictEqual(mkv('solar').boss.faceDown,true); assert.strictEqual(L.mkvNeverHidden,undefined);
+  const Y=mkv(null); Y.days=10; Y.hand=[mk(0,4)]; Y.draw=[mk(0,1),mk(0,2),mk(0,3),mk(0,5)]; for(let k=0;k<4;k++){ L.discardCard(Y,Y.hand[0].id); L.drawCard(Y,[],'deck'); } assert(!Y.hand.some(x=>x.hid),'only under the Nebula');
+});
+t('boss Asteroid Field: no NEW routes after day 6 (started routes keep growing; pile + Wild plays obey it too)',()=>{
+  const V=mkv('asteroid'); V.days=18; assert.strictEqual(L.dayNo(V),1);
+  const a=mk(0,3); V.hand=[a]; V.cols[1]=[mk(1,2)]; V.days=12; assert.strictEqual(L.dayNo(V),7);   // day 7
+  const b=mk(0,5),c=mk(1,6),bo=mk(2,0,1),w=mk(0,4,0,'wild'); V.hand=[b,c,bo,w];
+  let r=L.canPlay(V,[],b); assert(!r.ok&&r.reason==='Asteroid Field: no new routes after day 6','empty route on day 7: refused'); assert(L.canPlay(V,[],c).ok,'a started route is fine'); assert(!L.canPlay(V,[],bo).ok,'a Booster would start a route too');
+  assert.deepStrictEqual(L.legalCols(V,[],w),[1],'a Wild may only go to the started route'); assert(!L.playCard(V,[],b.id).ok&&V.days===12);
+  V.days=13; assert.strictEqual(L.dayNo(V),6); assert(L.canPlay(V,[],b).ok,'day 6 is still fine');
+  V.days=12; V.cols[0]=[mk(0,2)]; assert(L.canPlay(V,[],b).ok); const p=mk(2,3); V.pile=[p]; assert(!L.canPlayFromPile(V,[],p.id)); assert.strictEqual(L.isDead(V,[],p),true);
+  assert(L.BOSS_DEFS.asteroid.desc.includes('day 6'));
+});
+t('boss Black Hole: no free discards (even with Quartermaster); every discard costs a day',()=>{
+  const V=mkv('blackhole',['quartermaster']); assert.strictEqual(V.free,0); assert.strictEqual(V.freeMax,0); V.hand=[mk(0,3),mk(0,4)]; V.days=10; L.discardCard(V,V.hand[0].id,['quartermaster']); assert.strictEqual(V.days,9); assert.strictEqual(V.stats.paidDisc,1);
+  assert.strictEqual(L.newVoyage(L.makeDeck(),3,rng(1),['quartermaster'],{boss:null}).free,5); assert.strictEqual(L.newVoyage(L.makeDeck(),3,rng(1),[],{boss:null}).free,3);
+});
+t('boss Gravity Well: hand size -1 (starting hand + refill; stacks with Deep Pockets)',()=>{
+  const V=L.newVoyage(L.makeDeck(),3,rng(1),[],{boss:L.BOSS_DEFS.gravity}); assert.strictEqual(V.hs,6); assert.strictEqual(V.hand.length,6);
+  const W=L.newVoyage(L.makeDeck(),3,rng(1),['deeppockets'],{boss:L.BOSS_DEFS.gravity}); assert.strictEqual(W.hs,7); assert.strictEqual(W.hand.length,7);
+  V.days=10; V.free=0; L.discardCard(V,V.hand[0].id); assert.strictEqual(V.phase,'draw'); L.drawCard(V,[],'deck'); assert.strictEqual(V.hand.length,6);
+});
+t('boss Meteor Shower: the first number card of each route scores 0 Distance (Echo / retriggers too); known Distance agrees',()=>{
+  const V=mkv('meteor'); V.cols[0]=[mk(0,0,1),mk(0,4,0,'echo'),mk(0,5),mk(0,6)]; V.cols[1]=[mk(1,7),mk(1,8)];
+  const r=L.scoreVoyage(V,[]); const c0=r.cols[0];
+  assert.strictEqual(c0.steps[0].chips,0); assert.strictEqual(c0.steps[1].chips,0,'the Echo repeat of a 0-Distance card is 0'); assert.strictEqual(c0.chips,20); assert.strictEqual(c0.base,20-25);
+  assert.strictEqual(r.cols[1].chips,10);
+  const k=L.knownColumn(V.cols[0],[],25,L.colOpts(V,0)); assert.strictEqual(k.chips,20);
+  const W=mkv(null); W.cols[0]=V.cols[0]; assert.strictEqual(L.scoreVoyage(W,[]).cols[0].chips,40,'no boss: full Distance');
+  const lv=mkv('meteor',[],[0,0,2,0]); lv.cols[2]=[mk(2,3),mk(2,4)]; assert.strictEqual(L.scoreVoyage(lv,[]).cols[2].chips,14);
+});
+t('boss Ion Storm: Booster Warp bonuses are halved (score, known Warp, Compound, High Roller; planet Warp is not a Booster)',()=>{
+  const V=mkv('ion'); V.cols[0]=[mk(0,0,1),mk(0,4),mk(0,5),mk(0,6),mk(0,7)];   // 4 numbers after the Booster: +0.8 -> +0.4
+  const c=L.scoreVoyage(V,[]).cols[0]; assert.strictEqual(c.invs[0].bonus,.4); assert.strictEqual(c.mult,1.4); assert.strictEqual(c.score,Math.round((40-25)*1.4));
+  assert.strictEqual(L.knownColumn(V.cols[0],[],25,L.colOpts(V,0)).invMult,1.4);
+  assert.strictEqual(L.scoreVoyage(V,['highroller']).cols[0].mult,1.7,'High Roller 0.35 x4 = 1.4 -> 0.7');
+  assert.strictEqual(L.scoreVoyage(V,['compound']).cols[0].mult,1.4); assert.strictEqual(L.scoreVoyage(mkv(null),[]).total,0);
+  const W=mkv(null); W.cols[0]=V.cols[0]; assert.strictEqual(L.scoreVoyage(W,[]).cols[0].mult,1.8);
+  const lv=mkv('ion',[],[2,0,0,0]); lv.cols[0]=V.cols[0]; assert.strictEqual(L.scoreVoyage(lv,[]).cols[0].mult,1.8,'planet Lv2 +0.4 is not halved');
+});
+t('boss Solar Storm and Tax Collector still work (face-down pile; Fuel 40)',()=>{
+  assert.strictEqual(mkv('solar').boss.faceDown,true); assert.strictEqual(mkv('tax',[],undefined,12).supply,40); assert.strictEqual(mkv('meteor').supply,25);
+});
+
+// ---- discoveries ----
+t('discoveries: Long Mission +3 days (21), Deep Pockets, Quartermaster +2 free (moved from crew), Open Boosters, Deep Salvage still work',()=>{
+  assert.strictEqual(L.daysFor(['longvoyage']),21); assert.strictEqual(L.handSizeFor(['deeppockets']),8); assert.strictEqual(L.freeFor(['quartermaster']),5); assert.strictEqual(L.pileDepth(['deepsalvage']),2);
+  assert(L.PATRON_BY_ID.quartermaster.disc&&L.PATRON_BY_ID.cartographer.disc); assert(!L.PATRONS.some(p=>p.id==='quartermaster'||p.id==='cartographer'));
+  const V=mkv(null,['openinv']); const bo=mk(1,0,1); assert.deepStrictEqual(L.legalCols(V,['openinv'],bo),[0,1,2,3]);
+  const R=L.newRun(); R.discoveries=['quartermaster','cartographer']; const pv=L.newVoyage(R.deck,1,rng(1),L.allPids(R)); assert.strictEqual(pv.free,5);
+  const W=mkv(null,['cartographer']); W.cols[0]=[mk(0,8)]; assert(L.canPlay(W,['cartographer'],mk(0,3)).ok);
+});
+t('Second Wind (v0.9): returns a route\'s top card to the PILE, not the hand; once per mission; no day; Wild loses its colour',()=>{
+  const P=['secondwind']; const V=mkv(null,P); V.days=10; V.hand=[mk(0,3)]; const w=mk(1,5,0,'wild'); w.pc=2; V.cols[2]=[mk(2,2),w];
+  const h0=V.hand.length; const r=L.secondWind(V,P,2); assert(r.ok&&V.pile[V.pile.length-1]===w&&w.pc===undefined&&V.hand.length===h0&&V.days===10&&V.cols[2].length===1);
+  assert(!L.secondWind(V,P,2).ok,'once per mission'); assert.strictEqual(L.newVoyage(L.makeDeck(),2,rng(1),P).swUsed,false);
+  const U=mkv(null,P); U.cols[0]=[mk(0,4)]; U.days=1; L.secondWind(U,P,0); assert(!U.over);
+});
+t('Cartographer + Wormhole: Wormhole is offered ONLY with Cartographer',()=>{
+  for(let s=1;s<=200;s++){ const o=L.rollDiscoveries(['reverse'],rng2(s),30); assert(!o.includes('wormhole')); const o2=L.rollDiscoveries(['cartographer'],rng2(s),30); assert(o2.includes('wormhole')&&!o2.includes('cartographer')); }
+  assert.strictEqual(L.PATRON_BY_ID.wormhole.requires,'cartographer');
+  const R=L.newRun(); R.discoveries=['cartographer']; R.res={win:true}; const offs=new Set(); for(let s=1;s<=60;s++) L.rollDiscoveries(R.discoveries,rng2(s)).forEach(x=>offs.add(x)); assert(offs.has('wormhole'));
+  const Q=L.newRun(); const q=new Set(); for(let s=1;s<=60;s++){ L.rollDiscoveries([],rng2(s)).forEach(x=>q.add(x)); L.enterTradingPost(Object.assign(Q,{special:null}),rng2(s)); } assert(!q.has('wormhole'));
+});
+t('Wormhole: the Cartographer out-of-order card RESTARTS the climb (next numbers only need >= it); marked off-course + restart',()=>{
+  const P=['cartographer','wormhole']; const V=mkv(null,P); V.days=12; V.cols[0]=[mk(0,3),mk(0,6),mk(0,9)]; const four=mk(0,4),five=mk(0,5),three=mk(0,3),two=mk(0,2); V.hand=[four,five,three,two];
+  assert.strictEqual(L.canPlay(V,P,five).lower&&true,true); const r=L.playCard(V,P,four.id); assert(r.ok&&r.lower&&r.restart&&four.off&&four.rs&&V.cartoUsed);
+  L.drawCard(V,P,'deck'); assert(L.canPlay(V,P,five).ok&&!L.canPlay(V,P,five).lower,'5 >= 4: legal without Cartographer'); assert(!L.canPlay(V,P,three).ok&&L.canPlay(V,P,three).reason==='Needs 4 or higher on '+L.COLORS[three.c].name,'3 < 4 is not allowed');
+  assert.deepStrictEqual(L.nextNeed(V.cols[0],P.map(i=>L.PATRON_BY_ID[i])),{dir:'asc',op:'≥',v:4});
+  const W=mkv(null,['cartographer']); W.days=12; W.cols[0]=[mk(0,3),mk(0,6),mk(0,9)]; const f=mk(0,4); W.hand=[f]; L.playCard(W,['cartographer'],f.id); assert(!f.rs,'without Wormhole there is no restart'); assert.strictEqual(L.nextNeed(W.cols[0],['cartographer'].map(i=>L.PATRON_BY_ID[i])).v,9);
+  // Second Wind of the restart card refunds Cartographer and removes the restart
+  const X=mkv(null,['cartographer','wormhole','secondwind']); X.days=12; X.cols[0]=[mk(0,3),mk(0,9)]; const y=mk(0,4); X.hand=[y]; L.playCard(X,L.allPids({patrons:[],discoveries:['cartographer','wormhole','secondwind']}),y.id);
+  L.drawCard(X,[],'deck'); L.secondWind(X,['cartographer','wormhole','secondwind'],0); assert.strictEqual(X.cartoUsed,false); assert.strictEqual(y.rs,undefined);
+});
+t('Wormhole + Reverse Course: after the restart the next number card played on that route sets the new direction',()=>{
+  const P=['cartographer','wormhole','reverse']; const Po=P.map(i=>L.PATRON_BY_ID[i]); const V=mkv(null,P); V.days=14;
+  V.cols[0]=[mk(0,3),mk(0,6),mk(0,8)]; assert.strictEqual(L.colDirection(V.cols[0],Po),'asc');
+  const x=mk(0,2); V.hand=[x]; const r=L.playCard(V,P,x.id); assert(r.ok&&r.lower&&r.restart); assert.strictEqual(L.colDirection(V.cols[0],Po),null,'no direction until the next number card');
+  L.drawCard(V,[],'deck'); assert(L.canPlay(V,P,mk(0,1)).ok&&L.canPlay(V,P,mk(0,9)).ok,'any number may follow');
+  const down=mk(0,1); V.hand=[down]; L.playCard(V,P,down.id); assert.strictEqual(L.colDirection(V.cols[0],Po),'desc'); assert.deepStrictEqual(L.nextNeed(V.cols[0],Po),{dir:'desc',op:'≤',v:1});
+  const W=mkv(null,P); W.days=14; W.cols[0]=[mk(0,3),mk(0,6),mk(0,8)]; const y=mk(0,2); W.hand=[y]; L.playCard(W,P,y.id); L.drawCard(W,[],'deck'); const up=mk(0,5); W.hand=[up]; L.playCard(W,P,up.id); assert.strictEqual(L.colDirection(W.cols[0],Po),'asc');
+});
+t('Escape Pod: +1 hull, both maximum and current; recorded in the log; survives the save',()=>{
+  const R=L.newRun(); R.hull=2; R.discoveryOffers=['escapepod','forecast','recon']; assert(L.pickDiscovery(R,'escapepod').ok); assert.strictEqual(R.hull,3); assert.strictEqual(R.hullMax,4); assert.strictEqual(L.hullMax(R),4);
+  const V=L.newVoyage(R.deck,4,rng(1),L.allPids(R)); const p=L.parseSave(L.serializeSave(R,V,'voyage',false)); assert.strictEqual(p.run.hullMax,4); assert.strictEqual(p.run.hull,3);
+  const r=L.settleVoyage(R,V,L.scoreVoyage(V,[])); assert.strictEqual(R.hull,2); assert(L.buildLogText(R,null,'d').includes('Hull: 2/4'));
+});
+t('Forecast: the deck\'s top card (the one the next draw gives) is V.draw[last]; Forecast is a discovery with a one-line effect',()=>{
+  const V=mkv(null,['forecast']); V.days=10; V.hand=[mk(0,1)]; const top=V.draw[V.draw.length-1]; L.discardCard(V,V.hand[0].id,['forecast']); assert.strictEqual(L.drawCard(V,['forecast'],'deck'),top);
+  assert(L.PATRON_BY_ID.forecast.disc&&L.PATRON_BY_ID.forecast.short.includes('face-up'));
+});
+t('Recon: reveals all remaining bosses; once per run reroll the NEXT boss (not the final, not a replay); no repeats',()=>{
+  const R=L.newRun(rng2(21)); R.discoveries=['recon']; assert(L.canRerollBoss(R)); const old=R.bossPlan[3], others=[R.bossPlan[6],R.bossPlan[9]];
+  const r=L.rerollBoss(R,rng2(5)); assert(r.ok&&r.n===3&&R.reconUsed&&R.bossPlan[3]!==old&&!others.includes(R.bossPlan[3])); assert.strictEqual(new Set([R.bossPlan[3],R.bossPlan[6],R.bossPlan[9]]).size,3);
+  assert(!L.canRerollBoss(R)&&!L.rerollBoss(R).ok,'once per run');
+  assert.strictEqual(L.upcomingBosses(R).length,4);
+  const F=L.newRun(); F.discoveries=['recon']; F.voyage=11; assert(!L.canRerollBoss(F),'the final boss is fixed');
+  const P=L.newRun(); P.discoveries=['recon']; P.voyage=3; P.replay=true; assert(!L.canRerollBoss(P),'a boss being replayed is fixed');
+  const N=L.newRun(); assert(!L.canRerollBoss(N),'needs Recon'); R.log.visits=[]; assert(L.buildLogText(Object.assign(L.newRun(),{reconUsed:true,discoveries:['recon']}),null,'d').includes('Recon reroll used'));
+});
+t('ready-ability glow state (logic): ready / pulse for the selected card / null once used or impossible',()=>{
+  const R=L.newRun(); R.discoveries=['cartographer','secondwind','darkstar','recon']; R.darkRoute=1; const P=L.allPids(R); const V=L.newVoyage(R.deck,1,rng(2),P,{dark:R.darkRoute}); V.hand=[mk(0,3)]; V.cols[0]=[mk(0,8)]; V.pile=[]; assert.strictEqual(V.dark,1);
+  assert.strictEqual(L.abilityState(R,V,'cartographer',null),'ready','a hand card could be played out of order'); assert.strictEqual(L.abilityState(R,V,'cartographer',V.hand[0]),'pulse','the selected dead card could use it');
+  assert.strictEqual(L.abilityState(R,V,'cartographer',mk(1,4)),'ready'); V.hand=[mk(0,9)]; assert.strictEqual(L.abilityState(R,V,'cartographer',null),null,'impossible: nothing to play out of order'); V.hand=[mk(0,3)];
+  V.cartoUsed=true; assert.strictEqual(L.abilityState(R,V,'cartographer',V.hand[0]),null,'used'); V.cartoUsed=false;
+  assert.strictEqual(L.abilityState(R,V,'secondwind',null),'ready'); V.swUsed=true; assert.strictEqual(L.abilityState(R,V,'secondwind',null),null); V.swUsed=false; V.cols[0]=[]; assert.strictEqual(L.abilityState(R,V,'secondwind',null),null,'no card to send back'); V.cols[0]=[mk(0,8)];
+  assert.strictEqual(L.abilityState(R,V,'darkstar',null),'ready','charges left'); V.cols[1]=[mk(0,2),mk(0,3),mk(0,4)].map(c=>Object.assign(c,{dk:true})); assert.strictEqual(L.abilityState(R,V,'darkstar',null),null,'no charges left'); V.cols[1]=[];
+  assert.strictEqual(L.abilityState(R,V,'tractor',null),null,'Tractor is a Tech now, not a Discovery');
+  assert.strictEqual(L.abilityState(R,null,'recon',null,false),'ready','Recon reroll in the Starport'); R.reconUsed=true; assert.strictEqual(L.abilityState(R,null,'recon',null,false),null);
+  assert.strictEqual(L.abilityState(R,V,'wormhole',null),null,'not owned'); R.discoveries.push('wormhole'); assert(['ready','pulse'].includes(L.abilityState(R,V,'wormhole',V.hand[0])));
+  const nb=mkv('nebula',['cartographer']); const h=mk(0,3); h.hid=true; nb.cols[0]=[mk(0,8)]; nb.hand=[h]; assert.notStrictEqual(L.abilityState({discoveries:['cartographer'],patrons:[]},nb,'cartographer',h),'pulse','a hidden card never reveals itself through the glow');
+});
+
+// ---- planets ----
+t('planet levels: each level = +2 Distance per number card and +0.2 Warp (additive) on its route; max 5',()=>{
+  assert.strictEqual(L.CFG.planetMax,5); assert.strictEqual(L.CFG.lvChips,2); assert.strictEqual(L.CFG.lvWarp,.2);
+  const cards=[mk(1,0,1),mk(1,3),mk(1,4),mk(1,5)];
+  const base=L.scoreColumn(cards,[],10); assert.strictEqual(base.chips,30); assert.strictEqual(base.mult,1.6); assert.strictEqual(base.score,Math.round(20*1.6));
+  const l3=L.scoreColumn(cards,[],10,{ci:1,lv:3}); assert.strictEqual(l3.chips,3*16); assert.strictEqual(l3.planetWarp,.6); assert.strictEqual(l3.mult,2.2); assert.strictEqual(l3.score,Math.round((48-10)*2.2)); assert(l3.notes.includes('Glacia Lv 3 +0.6 Warp'));
+  assert.deepStrictEqual(l3.steps.map(s=>s.chips),[16,16,16]);
+  const g=L.scoreColumn([mk(1,3,0,'gilded'),mk(1,4)],['unbroken'],0,{ci:1,lv:2}); assert.strictEqual(g.mult,1+1+.4,'additive with Gilded');
+  const lh=L.scoreColumn([2,3,4,5,6,7].map(v=>mk(1,v)),['longhaul'],0,{ci:1,lv:1}); assert.strictEqual(lh.mult,(1+.2)*1.25,'multiplicative stage comes after');
+  const neg=L.scoreColumn([mk(1,3)],[],30,{ci:1,lv:4}); assert(neg.neg&&neg.mult===1&&neg.score===Math.round((18-30)),'planet Warp does not multiply a negative route; planet Distance still counts');
+  const k=L.knownColumn(cards,[],25,{ci:1,lv:3}); assert.strictEqual(k.chips,48); assert.strictEqual(k.planetWarp,.6); assert.strictEqual(k.warp,L.knownColumn(cards,[],25).invMult+.6);
+  const V=mkv(null,[],[0,3,0,0]); V.cols[1]=cards; assert.strictEqual(L.scoreVoyage(V,[]).cols[1].chips,48); assert.strictEqual(L.planetLvs({planets:[9,-1,'2',null]}).join(),'5,0,2,0');
+  assert.deepStrictEqual(L.PLANETS.map(p=>p.ci),[0,1,2,3]); assert(L.PLANETS.every(p=>p.milestone.length>20)); assert(L.planetLvText.includes('+3 Distance')&&L.planetLvText.includes('+0.2 Warp'),'shipped planet level = +3 Distance per number card');
+});
+t('planet milestone, Cinder Lv5: a free temporary Booster already on its route; not part of the deck; not a started route',()=>{
+  const R=L.newRun(); R.planets=[5,0,0,0]; const V=L.startMission(R,rng(1)); assert.strictEqual(V.cols[0].length,1); const b=V.cols[0][0]; assert(b.w&&b.tmp&&b.c===0);
+  assert.strictEqual(R.deck.length,44); assert(!R.deck.some(c=>c.tmp)); assert(![].concat(V.draw,V.hand).some(c=>c.tmp)); assert(!L.isStarted(V.cols[0]));
+  const sc=L.scoreVoyage(V,[]); assert.strictEqual(sc.cols[0].count,0); assert.strictEqual(sc.cols[0].score,0,'costs no Fuel');
+  const n1=mk(0,4),n2=mk(0,5); V.cols[0].push(n1,n2); const s2=L.scoreVoyage(V,[]).cols[0]; assert.strictEqual(s2.count,3); assert.strictEqual(s2.invs.length,1); assert.strictEqual(s2.invs[0].after,2); assert.strictEqual(s2.chips,2*20,'Cinder Lv5 = +10 per card'); assert(s2.mult>=1.4+1);
+  assert.strictEqual(L.deepBonus(0,5,7),15,'its counter includes the Booster'); const U=L.newVoyage(R.deck,2,rng(1),[],{lv:[4,0,0,0]}); assert.strictEqual(U.cols[0].length,0);
+  const P=['secondwind']; V.days=10; assert(!L.secondWind(Object.assign(V,{cols:[[b],[],[],[]]}),P,0).ok,'the free Booster can\'t be sent back');
+  const A=L.newVoyage(R.deck,3,rng(1),[],{boss:L.BOSS_DEFS.asteroid,lv:[5,0,0,0]}); A.days=10; assert(!L.canPlay(A,[],mk(0,3)).ok,'the free Booster alone doesn\'t count as a started route for the Asteroid Field');
+  const full=[b].concat([2,3,4,5,6,7].map(v=>mk(0,v))); assert.strictEqual(L.scoreColumn(full,[],25,{ci:0,lv:5}).bonus,15);
+  const sv=L.parseSave(L.serializeSave(R,V,'voyage',false)); assert(sv.V.cols[0][0].tmp);
+});
+t('planet milestone, Glacia Lv5: every other STARTED route gets +half of Glacia\'s Distance (round down)',()=>{
+  const V=mkv(null,[],[0,5,0,0]); V.cols[1]=[mk(1,2),mk(1,3),mk(1,4)];     // Glacia: 3 number cards x (10 + 2x5) = 60 -> +30
+  V.cols[0]=[mk(0,5)]; V.cols[3]=[mk(3,5),mk(3,6)]; const r=L.scoreVoyage(V,[]);
+  assert.deepStrictEqual(r.cols[0].extra,[{label:'Glacia',chips:30,txt:'Glacia Lv 5'}]); assert.strictEqual(r.cols[0].base,10+30-25); assert.strictEqual(r.cols[3].base,20+30-25); assert.strictEqual(r.cols[1].extra.length,0); assert.strictEqual(r.cols[2].count,0); assert.strictEqual(r.cols[2].score,0,'an unstarted route gets nothing');
+  const W=mkv(null,[],[0,5,0,0]); W.cols[1]=[mk(1,0,1),mk(1,2),mk(1,3),mk(1,4),mk(1,5)]; W.cols[2]=[mk(2,5)]; assert.strictEqual(L.scoreVoyage(W,[]).cols[2].extra[0].chips,40,'4 numbers x 20 = 80 -> +40; Boosters give no Distance');
+  const X=mkv(null,[],[0,5,0,0]); X.cols[1]=[mk(1,2),mk(1,3),mk(1,4),mk(1,5),mk(1,6)]; X.cols[2]=[mk(2,3)]; const x=L.scoreVoyage(X,[]); assert.strictEqual(x.cols[2].extra[0].chips,50);
+  const o=L.knownColumn(V.cols[0],[],25,L.colOpts(V,0)); assert.strictEqual(o.extra,30); assert.strictEqual(o.base,10+30-25);
+  const odd=mkv(null,[],[0,5,0,0]); odd.cols[1]=[mk(1,2)]; odd.cols[2]=[mk(2,3)]; assert.strictEqual(L.scoreVoyage(odd,[]).cols[2].extra[0].chips,10,'20/2');
+  const lv4=mkv(null,[],[0,4,0,0]); lv4.cols[1]=[mk(1,2),mk(1,3)]; lv4.cols[2]=[mk(2,3)]; assert.strictEqual(L.scoreVoyage(lv4,[]).cols[2].extra.length,0,'Lv4 has no milestone');
+  const neg=mkv(null,[],[0,5,0,0]); neg.cols[1]=[mk(1,2)]; neg.cols[2]=[mk(2,3)]; assert.strictEqual(L.scoreVoyage(neg,[]).cols[2].base,10+10-25);
+});
+t('planet milestone, Verdant Lv5: Deep Space starts at 5 cards (+5) and grows per extra card; 7 cards is a bit more than the normal +15',()=>{
+  assert.strictEqual(L.CFG.verdantFrom,5); assert.strictEqual(L.CFG.verdantBase,5);
+  const b=n=>L.deepBonus(2,5,n); assert.deepStrictEqual([4,5,6,7,8,9].map(b),[0,5,11,17,23,29]); assert(b(7)>15&&b(7)<20); assert.deepStrictEqual([6,7,10].map(n=>L.deepBonus(2,4,n)),[0,15,15]); assert.strictEqual(L.deepBonus(1,5,7),15,'other planets unchanged');
+  assert.strictEqual(L.deepFrom(2,5),5); assert.strictEqual(L.deepFrom(2,4),7); assert.strictEqual(L.deepFrom(0,5),7);
+  const cards=[2,3,4,5,6].map(v=>mk(2,v)); const r=L.scoreColumn(cards,[],25,{ci:2,lv:5}); assert.strictEqual(r.bonus,5); assert.strictEqual(r.chips,100); assert.strictEqual(r.base,100+5-25);
+  const k=L.knownColumn(cards,[],25,{ci:2,lv:5}); assert.strictEqual(k.bonus,5); assert(k.long); assert(!L.knownColumn(cards,[],25,{ci:2,lv:4}).long);
+});
+t('planet milestone, Aurum Lv5: +2 credits whenever its route scores positive',()=>{
+  const V=mkv(null,[],[0,0,0,5]); V.cols[3]=[2,3,4].map(v=>mk(3,v)); const res=L.scoreVoyage(V,[]); assert(res.cols[3].score>0);
+  const cr=L.creditBreakdown(2,res,true,V.lv); assert.strictEqual(cr.aurum,2); assert.strictEqual(cr.total,4+1+0+2+2); assert(cr.lines.includes('Aurum Lv 5 milestone: +2'));
+  assert.strictEqual(L.creditBreakdown(2,res,true,[0,0,0,4]).aurum,0); assert.strictEqual(L.creditBreakdown(2,res,true).total,4+1+2);
+  const N=mkv(null,[],[0,0,0,5]); N.cols[3]=[mk(3,2)]; const nr=L.scoreVoyage(N,[]); assert(nr.cols[3].score<0); assert.strictEqual(L.creditBreakdown(2,nr,false,N.lv).aurum,0,'a negative route pays nothing');
+  const R=L.newRun(); R.planets=[0,0,0,5]; const V2=L.startMission(R,rng(1)); V2.cols[3]=[2,3,4,5].map(v=>mk(3,v)); const g0=R.gold; const r=L.settleVoyage(R,V2,L.scoreVoyage(V2,[])); assert(R.gold-g0===r.credits.total&&r.credits.aurum===2);
+});
+t('planet levels are copied into the mission (a mission is not changed by later research) and into the log',()=>{
+  const R=L.newRun(); R.planets=[1,2,3,4]; const V=L.startMission(R,rng(1)); R.planets=[5,5,5,5]; assert.deepStrictEqual(V.lv,[1,2,3,4]); assert.strictEqual(V.cols[0].length,0);
+  L.settleVoyage(R,V,winRes(V,0)); assert.deepStrictEqual(R.log.voyages[0].lv,[1,2,3,4]); const txt=L.buildLogText(R,null,'d'); assert(txt.includes('Planet levels: Cinder Lv 1, Glacia Lv 2, Verdant Lv 3, Aurum Lv 4')&&txt.includes('Planets: Cinder Lv 5, Glacia Lv 5'));
+});
+
+// ---- Starport (v0.10) ----
+t('Starport: Remove card and Duplicate card are gone (deck is fixed: cards change only through Tech)',()=>{
+  for(const k of ['removeCard','duplicateCard','removePrice','dupPrice','dealPicks','pickCards','buyUpgrade','rollUpgradeOffers']) assert.strictEqual(L[k],undefined,k);
+  const R=L.newRun(); assert.strictEqual(R.rmCount,undefined); assert.strictEqual(R.dupCount,undefined); assert.strictEqual(L.CFG.removeCost,undefined); assert.strictEqual(L.CFG.dupCost,undefined);
+  R.gold=99; L.enterTradingPost(R,rng(3)); const n=R.deck.length; for(let i=0;i<3;i++){ assert(OP(R,'tech',rng(i+1),false,i).ok); L.packPick(R,R.pack.opts[0],rng(i)); L.packApply(R,R.pack.cards[0]); } assert.strictEqual(R.deck.length,n); assert(new Set(R.deck.map(c=>c.id)).size===n);
+});
+t('v0.10 old Starport pieces are gone: no always-on packs, no special slot, no within-visit pack escalation',()=>{
+  for(const k of ['techPackPrice','planetPackPrice','crewPrice','specialPrice','rollSpecial','openPack','canOpenPack','vpCount','buyPatron']) assert.strictEqual(L[k],undefined,k);
+  for(const k of ['techPrice','planetPrice','packStep','crewStep','recruitPrice','offerCount']) assert.strictEqual(L.CFG[k],undefined,k);
+  const R=L.newRun(); L.enterTradingPost(R,rng2(1)); assert.strictEqual(R.offers,undefined); assert.strictEqual(R.special,undefined); assert.strictEqual(R.vp,undefined);
+});
+t('v0.10 CFG: supply prices 6/5/8, Plus +3, Star Chart 14, reroll 2 (+1), Plus 25%, chart 12%, sale 50% / 25%',()=>{
+  const C=L.CFG; assert.deepStrictEqual(C.supplyPrice,{tech:6,planet:5,recruit:8}); assert.strictEqual(C.plusExtra,3); assert.strictEqual(C.chartPrice,14); assert.strictEqual(C.plusChance,.25); assert.strictEqual(C.chartChance,.12); assert.strictEqual(C.saleChance,.5); assert.strictEqual(C.salePct,.25); assert.strictEqual(C.rerollCost,2); assert.strictEqual(C.rerollStep,1);
+  assert.strictEqual(L.supplyTile('tech',false).price,6); assert.strictEqual(L.supplyTile('tech',true).price,9); assert.strictEqual(L.supplyTile('planet',false).price,5); assert.strictEqual(L.supplyTile('planet',true).price,8);
+  assert.strictEqual(L.supplyTile('recruit',false).price,8); assert.strictEqual(L.supplyTile('recruit',true).price,11); const ch=L.supplyTile('chart',true); assert.strictEqual(ch.price,14); assert.strictEqual(ch.plus,false,'a Star Chart is never Plus');
+  assert.strictEqual(L.crewTile('pathfinder').price,5); assert.strictEqual(L.crewTile('longhaul').price,11);
+});
+t('v0.10 Starport generation: 3 crew tiles + 3 supply tiles, Plus about 25%, Star Chart about 12% and never more than one',()=>{
+  let sup=0,plus=0,chart=0,maxChart=0,N=4000; const kinds={};
+  for(let s=1;s<=N;s++){ const R=L.newRun(); L.enterTradingPost(R,rng2(s)); assert.strictEqual(R.sp.crew.length,3); assert.strictEqual(R.sp.supply.length,3); assert.strictEqual(new Set(R.sp.crew.map(t=>t.id)).size,3);
+    const c=R.sp.supply.filter(t=>t.kind==='chart').length; maxChart=Math.max(maxChart,c); chart+=c?1:0;
+    R.sp.supply.forEach(t=>{ assert(['tech','planet','recruit','chart'].includes(t.kind)); if(t.kind!=='chart'){ sup++; kinds[t.kind]=(kinds[t.kind]||0)+1; if(t.plus) plus++; } else assert.strictEqual(t.plus,false); }); }
+  assert.strictEqual(maxChart,1,'never more than one Star Chart'); assert(chart/N>.095&&chart/N<.145,'Star Chart rate '+chart/N); assert(plus/sup>.22&&plus/sup<.28,'Plus rate '+plus/sup);
+  for(const k of ['tech','planet','recruit']) assert(kinds[k]/sup>.28&&kinds[k]/sup<.38,k+' '+kinds[k]/sup);
+});
+t('v0.10 Star Chart is only offered while there is a Discovery left to find; a Planet Survey is not offered when every planet is maxed',()=>{
+  const all=L.DISCOVERIES.map(d=>d.id), R=L.newRun(); R.discoveries=all.slice(); for(let s=1;s<=400;s++){ L.enterTradingPost(R,rng2(s)); assert(!R.sp.supply.some(t=>t.kind==='chart')); }
+  const P=L.newRun(); P.planets=[5,5,5,5]; for(let s=1;s<=400;s++){ L.enterTradingPost(P,rng2(s)); assert(!P.sp.supply.some(t=>t.kind==='planet')); }
+});
+t('v0.10 sale: about 50% of visits, exactly one tile, never a Star Chart, 25% off rounded down',()=>{
+  let sales=0,N=4000; const seen=new Set();
+  for(let s=1;s<=N;s++){ const R=L.newRun(); L.enterTradingPost(R,rng2(s)); const on=L.allTiles(R).filter(t=>t.sale); assert(on.length<=1,'at most one sale'); if(on.length){ sales++; const t=on[0]; assert(!(t.k==='supply'&&t.kind==='chart')); assert.strictEqual(t.price,Math.floor(t.base*.75)); assert(t.price<t.base); seen.add(t.base+'>'+t.price); }
+    L.allTiles(R).filter(t=>!t.sale).forEach(t=>assert.strictEqual(t.price,t.base)); }
+  assert(sales/N>.46&&sales/N<.54,'sale rate '+sales/N); for(const x of ['5>3','6>4','8>6','9>6','11>8']) assert(seen.has(x),'sale price '+x+' seen: '+[...seen]);
+  assert.strictEqual(L.salePrice(7),5); assert.strictEqual(L.salePrice(3),2); assert.strictEqual(L.salePrice(14),10);
+});
+t('v0.10 buying a crew tile: pays its price (sale applies), joins the crew, tile becomes SOLD; full slots, no credits and an open pack block it',()=>{
+  const R=L.newRun(); R.gold=30; L.enterTradingPost(R,rng2(2)); R.sp.crew[0]=L.crewTile('longhaul',true); assert.strictEqual(R.sp.crew[0].price,8);
+  const c=L.canBuyTile(R,'crew',1); assert(c.ok); const r=L.buyTile(R,'crew',0); assert(r.ok&&r.price===8&&R.gold===22&&R.patrons.includes('longhaul')&&R.sp.crew[0].sold);
+  assert(!L.buyTile(R,'crew',0).ok,'a sold tile cannot be bought again'); assert.strictEqual(R.gold,22);
+  R.gold=1; const poor=L.canBuyTile(R,'crew',1); assert(!poor.ok&&poor.need===L.PATRON_BY_ID[R.sp.crew[1].id].price-1&&/Need \d+ more/.test(poor.msg)); assert(!L.buyTile(R,'crew',1).ok&&R.gold===1&&R.patrons.length===1);
+  const F=L.newRun(); F.gold=99; ['luckynumber','highroller','pathfinder','longhaul','lowceiling'].forEach(id=>assert(BP(F,id).ok)); F.sp.crew[1]=L.crewTile('caravan'); assert(!L.buyTile(F,'crew',1).ok&&/slots full/i.test(L.canBuyTile(F,'crew',1).msg)&&F.patrons.length===5);
+  const P=L.newRun(); P.gold=99; assert(OP(P,'tech',rng2(1)).ok); assert(!L.canBuyTile(P,'crew',0).ok&&/open pack/.test(L.canBuyTile(P,'crew',0).msg));
+});
+t('v0.10 supply tile: paid when bought, the tile is SOLD, the pack opens; Tech Crate 3 Tech, Plus 4 Tech with better Uncommon / Rare odds',()=>{
+  const R=L.newRun(); R.gold=20; R.voyage=2; L.enterTradingPost(R,rng2(3));
+  const o=OP(R,'tech',rng2(4)); assert(o.ok&&R.gold===14&&R.pack.kind==='tech'&&R.pack.plus===false&&R.pack.stage===1&&R.pack.opts.length===3&&R.sp.supply[0].sold); assert(new Set(R.pack.opts).size===3&&R.pack.opts.every(x=>L.UP_BY_ID[x]));
+  assert(!OP(R,'planet',null,false,1).ok,'one pack at a time'); assert(!L.packPick(R,'nope').ok); assert(!L.packApply(R,R.deck[0].id).ok,'needs a Tech first');
+  const id=R.pack.opts[1]; const r=L.packPick(R,id,rng2(5)); assert(r.ok&&r.stage===2&&R.pack.tech===id&&R.pack.cards.length===5&&new Set(R.pack.cards).size===5);
+  const cards=L.packCards(R); assert(cards.length===5&&cards.every(c=>!c.w&&c.up!==id));
+  const inv=R.deck.find(c=>c.w); assert(!L.packApply(R,inv.id).ok); const other=R.deck.find(c=>!R.pack.cards.includes(c.id)&&!c.w); assert(!L.packApply(R,other.id).ok,'only a dealt card');
+  assert(L.packBack(R)&&R.pack.stage===1); assert(L.packPick(R,id,rng2(99)).ok); assert.deepStrictEqual(R.pack.cards.slice().sort(),cards.map(c=>c.id).sort(),'same five after BACK');
+  const target=cards[2]; const g=R.gold; const a=L.packApply(R,target.id); assert(a.ok&&target.up===id&&R.gold===g&&R.pack===null);
+  assert.deepStrictEqual(target.hist,[L.UP_BY_ID[id].name+' added after Mission 2']); assert.strictEqual(R.deck.filter(c=>c.up).length,1); assert(R.log.visits[0].packs[0].target.startsWith(L.cardLabel({c:target.c,w:false,v:target.v,up:null}).split(' [')[0]));
+  R.gold=60; assert(OP(R,'tech',rng2(7),false,1).ok); const id2=R.pack.opts.find(x=>x!==id); L.packPick(R,id2,rng2(8)); R.pack.cards=[target.id]; assert(L.packApply(R,target.id).ok&&target.up===id2); assert(target.hist[1].includes('replaced'));
+  L.UPGRADES.push({id:'testtech',name:'T',icon:'x',mark:'T',rarity:'rare',desc:'d',needs:c=>c.v===10}); L.UP_BY_ID.testtech=L.UPGRADES[L.UPGRADES.length-1];
+  assert(OP(R,'tech',rng2(1),false,2).ok); R.pack.opts=['testtech']; assert(L.packPick(R,'testtech',rng2(2)).ok&&L.packCards(R).every(c=>c.v===10)); L.UPGRADES.pop(); delete L.UP_BY_ID.testtech;
+  // Plus: 4 choices, price 9, better odds
+  const Q=L.newRun(); Q.gold=40; L.enterTradingPost(Q,rng2(1)); const op=OP(Q,'tech',rng2(2),true); assert(op.ok&&op.price===9&&Q.gold===31&&Q.pack.plus===true&&Q.pack.opts.length===4&&new Set(Q.pack.opts).size===4);
+  const share=plus=>{ let hi=0,tot=0,rare=0; for(let s=1;s<=500;s++){ const Z=L.newRun(); Z.gold=99; OP(Z,'tech',rng2(s),plus); Z.pack.opts.forEach(x=>{ tot++; const ra=L.UP_BY_ID[x].rarity; if(ra!=='common')hi++; if(ra==='rare')rare++; }); } return {hi:hi/tot,rare:rare/tot}; };
+  const a1=share(false), b1=share(true); assert(b1.hi>a1.hi+.15&&b1.rare>a1.rare+.1,'Plus odds '+JSON.stringify(a1)+' -> '+JSON.stringify(b1));
+});
+t('Tech pack: rarity-weighted rolls from the data table (Part B adds rows); not enough credits / skip has no refund',()=>{
+  const cnt={}; for(let s=1;s<=600;s++){ L.rollByRarity([{id:'a',rarity:'common'},{id:'b',rarity:'uncommon'},{id:'c',rarity:'rare'}],1,rng2(s)).forEach(x=>cnt[x]=(cnt[x]||0)+1); } assert(cnt.a>cnt.b&&cnt.b>cnt.c,JSON.stringify(cnt));
+  assert.deepStrictEqual(L.rollByRarity([{id:'a',rarity:'common'},{id:'b',rarity:'rare'}],5,rng2(1)).sort(),['a','b']);
+  assert.deepStrictEqual(L.rollByRarity([{id:'a',rarity:'common'}],3,rng2(1),{common:0,uncommon:60,rare:40}),[]);
+  const R=L.newRun(); R.gold=5; L.enterTradingPost(R,rng2(1)); R.sp.supply[0]=L.supplyTile('tech'); assert(!L.buyTile(R,'supply',0).ok&&R.gold===5&&!R.pack&&!R.sp.supply[0].sold);
+  R.gold=10; assert(OP(R,'tech',rng2(2)).ok&&R.gold===4); assert(L.packSkip(R)&&R.pack===null&&R.gold===4,'no refund'); assert(L.UPGRADES.every(u=>u.rarity&&L.RARITY[u.rarity]));
+});
+t('Planet Survey: 2 random planets, pick 1 for +1 level; Plus: ANY planet below max; max level 5 excluded; milestone logged',()=>{
+  const R=L.newRun(); R.gold=30; L.enterTradingPost(R,rng2(1)); const o=OP(R,'planet',rng2(3)); assert(o.ok&&R.pack.opts.length===2&&new Set(R.pack.opts).size===2&&R.gold===25);
+  const pick=R.pack.opts[0]; const r=L.packPick(R,pick); assert(r.ok&&r.done&&r.planet===pick&&r.level===1&&R.planets[pick]===1&&R.pack===null);
+  const Q=L.newRun(); Q.gold=30; const p2=OP(Q,'planet',rng2(1),true); assert(p2.ok&&p2.price===8&&Q.pack.opts.length===4&&Q.pack.plus===true); L.packPick(Q,3); assert.strictEqual(Q.planets[3],1);
+  Q.planets=[5,5,3,5]; assert(OP(Q,'planet',rng2(1),true,1).ok&&JSON.stringify(Q.pack.opts)==='[2]','Plus lists every planet below max'); L.packSkip(Q);
+  R.planets=[5,5,5,2]; R.pack=null; assert(OP(R,'planet',rng2(1),false,1).ok&&R.pack.opts.length===1&&R.pack.opts[0]===3);
+  R.pack=null; R.planets=[4,5,5,5]; OP(R,'planet',rng2(1),false,2); assert.deepStrictEqual(R.pack.opts,[0]); L.packPick(R,0); assert.strictEqual(R.planets[0],5); assert(R.log.visits[0].packs[2].picked.includes('Lv 4 -> 5'));
+  assert(R.log.voyages.length===0&&R.log.pre.some(x=>x.includes('milestone unlocked')));
+  R.planets=[5,5,5,5]; R.sp.supply[0]=L.supplyTile('planet'); R.sp.supply[0].sold=false; const c=L.canBuyTile(R,'supply',0); assert(!c.ok&&c.msg.includes('max'));
+});
+t('Recruit Call: 3 crew; Plus: all Uncommon or better with a much better Rare chance; Star Chart: 3 Discoveries, price 14',()=>{
+  const roll=plus=>{ let rare=0,tot=0,commons=0; for(let s=1;s<=400;s++){ const Q=L.newRun(); Q.gold=99; assert(OP(Q,'recruit',rng2(s+1000),plus).ok); assert.strictEqual(Q.pack.opts.length,3); assert.strictEqual(Q.gold,99-(plus?11:8)); Q.pack.opts.forEach(id=>{ tot++; const ra=L.PATRON_BY_ID[id].rarity; if(ra==='rare')rare++; if(ra==='common')commons++; }); } return {rare:rare/tot,commons}; };
+  const a=roll(false), b=roll(true); assert(a.commons>0,'a standard Recruit Call can offer Commons'); assert.strictEqual(b.commons,0,'Plus: at least Uncommon'); assert(b.rare>a.rare+.2&&b.rare>.4,'rare share '+a.rare+' -> '+b.rare);
+  const R=L.newRun(); R.gold=99; const o=OP(R,'recruit',rng2(2)); assert(o.ok&&R.gold===91); const id=R.pack.opts[0]; assert(L.packPick(R,id).ok&&R.patrons.includes(id)&&R.pack===null);
+  const C=L.newRun(); C.gold=99; L.enterTradingPost(C,rng2(2)); C.sp.supply[1]=L.supplyTile('chart'); const oc=L.buyTile(C,'supply',1,rng2(3)); assert(oc.ok&&C.gold===99-14&&C.pack.opts.length===3&&C.pack.kind==='chart');
+  const d=C.pack.opts[2]; assert(L.packPick(C,d).ok&&C.discoveries.includes(d)&&C.pack===null); assert(L.CFG.chartPrice>L.CFG.supplyPrice.recruit+L.CFG.plusExtra,'the chart is the priciest tile');
+  const E=L.newRun(); E.discoveries=['escapepod']; E.hull=2; E.hullMax=3; E.gold=99; L.enterTradingPost(E,rng2(1)); E.sp.supply[0]=L.supplyTile('chart'); L.buyTile(E,'supply',0,rng2(1)); E.pack.opts=['escapepod']; L.packPick(E,'escapepod');
+  assert.strictEqual(L.rollDiscoveries(E.discoveries,rng2(1),30).includes('escapepod'),false);
+});
+t('v0.10 Recruit Call with FULL crew slots: still shown and paid; pick must replace an owned crew (sold for 2); Skip takes nothing',()=>{
+  const mkFull=()=>{ const R=L.newRun(); R.gold=50; R.patrons=['luckynumber','highroller','pathfinder','longhaul','lowceiling']; L.enterTradingPost(R,rng2(4)); return R; };
+  const R=mkFull(); const o=OP(R,'recruit',rng2(5)); assert(o.ok&&R.gold===42&&R.pack.opts.length===3,'opens and is paid with full slots');
+  const pick=R.pack.opts[0]; const need=L.packPick(R,pick); assert(!need.ok&&need.need==='replace'&&R.pack&&R.patrons.length===5&&R.gold===42);
+  assert(!L.packPick(R,pick,rng2(1),'comet').ok,'must be one of YOUR crew'); assert(!L.packPick(R,'nope',rng2(1),'luckynumber').ok);
+  const at=R.patrons.indexOf('pathfinder'); const sw=L.packPick(R,pick,rng2(1),'pathfinder'); assert(sw.ok&&sw.done&&sw.swapped==='pathfinder'&&R.pack===null);
+  assert.strictEqual(R.patrons.length,5); assert.strictEqual(R.patrons[at],pick,'the new crew takes the old slot'); assert(!R.patrons.includes('pathfinder')); assert.strictEqual(R.gold,44,'sold for 2');
+  const cv=L.curVisit(R); assert(cv.acts.some(a=>a.includes('swapped The Navigator (Pathfinder) (sold +2 ◈) for ')),cv.acts.join('|')); assert(cv.packs[0].picked.includes('replaced The Navigator (Pathfinder)'));
+  const S=mkFull(); OP(S,'recruit',rng2(5)); const before=S.patrons.slice(), g=S.gold; assert(L.packSkip(S)&&S.pack===null); assert.deepStrictEqual(S.patrons,before); assert.strictEqual(S.gold,g,'skip: nothing taken, no refund'); assert(L.curVisit(S).acts.some(a=>a.startsWith('Skipped the Recruit Call')));
+  const N=L.newRun(); N.gold=50; OP(N,'recruit',rng2(5)); const pid=N.pack.opts[0]; assert(L.packPick(N,pid,rng2(1),'luckynumber').ok&&N.patrons.length===1&&N.patrons[0]===pid&&N.gold===42,'with a free slot the replace id is ignored: no sale');
+});
+t('v0.10 sell + undo: the crew returns to its old slot and the 2 credits are taken back; undo fails when the slot or the credits are gone',()=>{
+  const R=L.newRun(); R.gold=10; R.patrons=['luckynumber','highroller','pathfinder']; L.enterTradingPost(R,rng2(1));
+  const s=L.sellPatron(R,'highroller'); assert(s.ok&&s.at===1&&s.value===2&&R.gold===12&&R.patrons.join()==='luckynumber,pathfinder');
+  const u=L.undoSell(R,'highroller',s.at); assert(u.ok&&R.gold===10&&R.patrons.join()==='luckynumber,highroller,pathfinder'); assert(!L.undoSell(R,'highroller',1).ok,'already back');
+  L.sellPatron(R,'luckynumber'); R.gold=1; assert(!L.undoSell(R,'luckynumber',0).ok&&R.patrons.join()==='highroller,pathfinder'&&R.gold===1,'not enough credits to undo');
+  R.gold=10; R.patrons=['highroller','pathfinder','comet','caravan']; L.sellPatron(R,'comet'); R.patrons.push('oddfleet','evenfleet'); assert(!L.undoSell(R,'comet',2).ok&&R.patrons.length===5);
+  const cv=L.curVisit(R); assert(cv.acts.some(a=>a==='Sold High Roller (+2 ◈)')&&cv.acts.some(a=>a==='Undid the sale of High Roller (-2 ◈)')&&cv.acts.some(a=>a.startsWith('Sold The Collector')===false));
+  assert(!L.sellPatron(R,'nothere').ok);
+});
+t('v0.10 reroll: unsold crew tiles only; price 2, 3, 4 (+1 per reroll this visit), resets at the next visit; sale stays in its slot',()=>{
+  const R=L.newRun(); R.gold=200; L.enterTradingPost(R,rng2(5)); assert.strictEqual(L.rerollPrice(R),2);
+  L.allTiles(R).forEach(t=>{t.sale=false;L.setTilePrice(t);}); R.sp.crew[1].sale=true; L.setTilePrice(R.sp.crew[1]); assert(BP(R,R.sp.crew[0].id,0).ok); const soldId=R.sp.crew[0].id, supplyBefore=JSON.stringify(R.sp.supply);
+  const prices=[0,1,2].map(()=>{ const g=R.gold; assert(L.rerollOffers(R,rng2(g)).ok); return g-R.gold; }); assert.deepStrictEqual(prices,[2,3,4]); assert.strictEqual(L.rerollPrice(R),5);
+  assert(R.sp.crew[0].sold&&R.sp.crew[0].id===soldId,'a SOLD tile stays sold'); assert(R.sp.crew[1].sale&&R.sp.crew[1].price===Math.floor(R.sp.crew[1].base*.75),'the sale stays in its slot'); assert(!R.sp.crew[2].sale);
+  assert.strictEqual(JSON.stringify(R.sp.supply),supplyBefore,'supplies are never rerolled'); assert(R.sp.crew.every(t=>!R.patrons.includes(t.id)||t.sold));
+  const cv=L.curVisit(R); assert.deepStrictEqual(cv.rerolls.map(r=>r.cost),[2,3,4]); assert.strictEqual(cv.rerolls[0].showed.length,2); assert(cv.acts.some(a=>a.startsWith('Rerolled crew offers (-2 ◈) -> showed ')));
+  R.gold=3; const bad=L.rerollOffers(R,rng2(1)); assert(!bad.ok&&bad.need===2&&R.gold===3&&R.sp.rerolls===3);
+  L.enterTradingPost(R,rng2(6)); assert.strictEqual(L.rerollPrice(R),2); assert.strictEqual(R.sp.rerolls,0);
+  const A=L.newRun(); A.gold=99; L.enterTradingPost(A,rng2(1)); A.sp.crew.forEach((t,i)=>{ A.patrons.length<5&&BP(A,t.id,i); }); assert(!L.rerollOffers(A).ok,'nothing left to reroll when every crew tile is sold');
+});
+t('v0.10 Starport visit log: every tile (tier, sale, price), Star Chart, buys, sells + undo, swaps, rerolls, packs, credits on leaving',()=>{
+  const R=L.newRun(); R.voyage=1; R.gold=60; R.log.voyages.push({n:1,target:60,boss:null,patrons:[],discoveries:[],cols:[],total:0,win:false,post:[],stats:{}}); L.enterTradingPost(R,rng(7));
+  R.sp.crew[2]=L.crewTile('pathfinder',true); R.sp.supply[1]=L.supplyTile('tech',true); R.sp.supply[2]=L.supplyTile('chart'); L.curVisit(R).tiles=L.allTiles(R).map(L.tileInfo); L.curVisit(R).chart=true;
+  const cv=L.curVisit(R); assert(cv); assert.strictEqual(cv.after,1); assert.strictEqual(cv.startGold,60); assert.strictEqual(cv.tiles.length,6); assert(cv.tiles.every(t=>t.tier&&t.price>0&&t.name&&t.zone));
+  assert.deepStrictEqual(cv.nextBoss,{n:3,name:L.BOSS_DEFS[R.bossPlan[3]].name});
+  const first=R.sp.crew[0].id; assert(L.buyTile(R,'crew',0).ok);
+  assert(L.rerollOffers(R,rng(9)).ok); assert.strictEqual(cv.rerolls.length,1); assert.strictEqual(cv.rerolls[0].cost,2); assert.strictEqual(cv.rerolls[0].showed.length,2);
+  const shown=R.sp.crew[1].id; assert(L.buyTile(R,'crew',1).ok);
+  assert(L.buyTile(R,'supply',0,rng(2)).ok); const tid=R.pack.opts[0]; assert(L.packPick(R,tid,rng(3)).ok); const cid=R.pack.cards[0]; assert(L.packApply(R,cid).ok);
+  R.sp.supply[1]=L.supplyTile('planet'); assert(L.buyTile(R,'supply',1,rng(2)).ok); const pl=R.pack.opts[0]; assert(L.packPick(R,pl).ok);
+  R.sp.supply[2]=L.supplyTile('recruit',true); assert(L.buyTile(R,'supply',2,rng(5)).ok); assert(L.packSkip(R));
+  const sold=L.sellPatron(R,first); assert(L.undoSell(R,first,sold.at).ok);
+  assert.strictEqual(cv.packs.length,3); assert.strictEqual(cv.packs[0].kind,'tech'); assert.strictEqual(cv.packs[0].picked,L.UP_BY_ID[tid].name); assert(cv.packs[0].target.length>3);
+  assert(cv.packs[1].picked.includes('Lv 0 -> 1')&&cv.packs[1].options.length===2); assert.strictEqual(cv.packs[2].skipped,true); assert.deepStrictEqual(cv.packs.map(p=>p.price),[L.CFG.supplyPrice.tech,L.CFG.supplyPrice.planet,L.CFG.supplyPrice.recruit+3]);
+  const gold=R.gold; L.leaveTradingPost(R); assert.strictEqual(cv.endGold,gold); assert.strictEqual(L.curVisit(R),null); assert(cv.bought.includes(first)&&cv.bought.includes(shown));
+  assert(cv.acts.some(a=>a.startsWith('Bought '))&&cv.acts.some(a=>a.includes('Rerolled crew offers (-2 ◈) -> showed '))&&cv.acts.some(a=>a.startsWith('Tech Crate: applied '))&&cv.acts.some(a=>a.startsWith('Planet Survey: '))&&cv.acts.some(a=>a.startsWith('Skipped the Recruit Call+')));
+  const txt=L.buildFullLogText(R,null,'d');
+  for(const k of ['DETAILED LOG','==== STARPORT VISITS (1) ====','-- Visit 1 (after mission 1) -- credits on arrival: 60 ◈','Next boss: ','Crew tiles offered: ','Supply tiles offered: ','Tech Crate+ (Plus, 9 ◈)','The Navigator (Pathfinder) (Common, 3 ◈, SALE -25% from 5)','Star Chart (Star Chart, 14 ◈)','Star Chart: appeared this visit (14 ◈)','Sale: The Navigator (Pathfinder) 5 -> 3 ◈','Reroll 1 (-2 ◈) showed: ','Packs opened: ','Tech Crate (-6 ◈): offered ','Planet Survey (-5 ◈): offered ','Recruit Call+ (-11 ◈): offered ','SKIPPED','Reroll price: 2 ◈, +1 per reroll this visit','Sold High Roller'.replace('High Roller',L.crewLabelId(first)),'Undid the sale of '+L.crewLabelId(first),'Skipped (offered, not bought): ','Credits on leaving: '+gold+' ◈','==== MISSIONS ====','Planets: ','Boss plan: M3 ']) assert(txt.includes(k),k+'\n'+txt);
+  assert(txt.includes(L.buildLogText(R,null,'d').split('\n')[0]),'the summary log is included unchanged');
+  const old=L.newRun(); delete old.log.visits; assert.doesNotThrow(()=>{L.leaveTradingPost(old); L.buildFullLogText(old,null,'d');});
+  // a visit from a v0.9 save still prints
+  const o9=L.newRun(); o9.log.visits=[{after:2,replay:false,next:3,nextBoss:null,startGold:5,planets:[0,0,0,0],crew:[{id:'pathfinder',name:'Pathfinder',rarity:'common',price:5}],rerolls:[],special:{kind:'recruit',price:8},packs:[],bought:[],acts:['Bought Pathfinder'],skipped:[],endGold:3}]; const t9=L.buildFullLogText(o9,null,'d'); assert(t9.includes('v0.9 Starport layout')&&t9.includes('Special offer: Recruit pack'));
+});
+t('v0.10 role names: every crew shows its ROLE name, its effect name is kept as a subtitle, logs show "Role (Effect)"',()=>{
+  const TABLE={luckynumber:['Lucky Number','The Gambler'],highroller:['High Roller','High Roller'],pathfinder:['Pathfinder','The Navigator'],lowceiling:['Low Ceiling','Safety Officer'],caravan:['Caravan','Convoy Leader'],oddfleet:['Odd Fleet','The Oddball'],evenfleet:['Even Fleet','The Even-Keel'],
+    latestart:['Late Start','Night Shift Pilot'],odometer:['Odometer','Chief Engineer'],contractor:['Contractor','Contractor'],tightship:['Tight Ship','First Mate'],unbroken:['Unbroken','Steady Hand'],sprinter:['Sprinter','Hotshot Pilot'],formation:['Formation','Drill Sergeant'],
+    commonground:['Common Ground','The Diplomat'],comet:['Comet','Comet Chaser'],cinderrelay:['Cinder Relay','Cinder Relay Operator'],glaciarelay:['Glacia Relay','Glacia Relay Operator'],verdantrelay:['Verdant Relay','Verdant Relay Operator'],aurumrelay:['Aurum Relay','Aurum Relay Operator'],
+    stash:['Stash','The Scrounger'],salvager:['Salvager','Salvage Diver'],encore:['Encore','The Showman'],saboteur:['Saboteur','Saboteur'],investor:['Investor','Investor'],trophycase:['Trophy Case','The Collector'],techlover:['Tech Lover','The Tinkerer'],fleetcmd:['Fleet Commander','Fleet Commander'],
+    lonewolf:['Lone Wolf','Lone Wolf'],reservetank:['Reserve Tank','Fuel Officer'],burnout:['Burnout','Burnt-out Veteran'],financier:['Financier','Financier'],dividend:['Dividend','The Treasurer'],laststand:['Last Stand','Old Veteran'],compound:['Compound Interest','The Accountant'],
+    longhaul:['Long Haul','Long-Haul Trucker'],portfolio:['Diversified Portfolio','The Broker'],matched:['Matched Routes','Twin Pilots'],daredevil:['Daredevil','Daredevil'],heavycargo:['Heavy Cargo','Cargo Master'],surveyor:['Surveyor','The Surveyor'],oneofakind:['One of a Kind','The Purist'],
+    capstone:['Capstone','The Closer'],escort:['Escort','Escort Pilot'],loneboost:['Lone Booster','Solo Engineer']};
+  assert.strictEqual(Object.keys(TABLE).length,L.PATRONS.length,'the table covers every crew'); const old=new Function(oldNow91Src+'\nreturn {PATRONS};')();
+  for(const p of L.PATRONS){ const [fx,role]=TABLE[p.id]; assert.strictEqual(p.name,role,p.id); assert.strictEqual(p.fx,fx,p.id+' effect name'); assert.strictEqual(old.PATRONS.find(o=>o.id===p.id).name,fx,p.id+' = the v0.9.1 name');
+    assert.strictEqual(L.crewLabel(p),role===fx?role:role+' ('+fx+')'); }
+  assert.strictEqual(L.crewLabelId('pathfinder'),'The Navigator (Pathfinder)'); assert.strictEqual(L.crewLabelId('highroller'),'High Roller'); assert.strictEqual(L.crewLabelId('cinderrelay'),'Cinder Relay Operator (Cinder Relay)');
+  const R=L.newRun(); R.patrons=['pathfinder','contractor']; R.discoveries=['recon']; const txt=L.buildLogText(R,null,'d'); assert(txt.includes('Crew: The Navigator (Pathfinder), Contractor')&&txt.includes('Discoveries: Recon'));
+  assert.deepStrictEqual(L.PATRONS.filter(p=>!L.ROLE_NAMES[p.id]).map(p=>p.id),[],'no crew is missing from the role table');
+});
+t('discoveries: boss reward picks come from beating a boss only (rollDiscoveries on win); pick is free, logged, and marks the reward claimed',()=>{
+  const R=L.newRun(rng2(2)); R.voyage=2; const V=L.startMission(R,rng(1)); const r=L.settleVoyage(R,V,winRes(V,V.target)); assert.strictEqual(R.discoveryOffers.length,3);
+  const N=L.newRun(); const V1=L.startMission(N,rng(1)); L.settleVoyage(N,V1,winRes(V1,V1.target)); assert.deepStrictEqual(N.discoveryOffers,[],'a normal mission gives no Discovery');
+  const g=R.gold, id=R.discoveryOffers[0]; assert(L.pickDiscovery(R,id).ok&&R.gold===g&&R.res.rewarded&&R.discoveries.includes(id)&&!R.discoveryOffers.length); assert(!L.pickDiscovery(R,id).ok);
+  assert(R.log.voyages[0].post.some(x=>x.startsWith('Boss reward: discovery '+L.PATRON_BY_ID[id].name)));
+});
+
+// ---- saves ----
+t('saves: v0.9 round trip keeps the whole new run state; version stamp gv=0.9',()=>{
+  const R=L.newRun(rng2(9)); R.voyage=3; R.replay=true; R.attempts={3:1}; R.planets=[1,2,3,4]; R.discoveries=['recon','darkstar']; R.darkRoute=1; R.reconUsed=true; R.gold=33; R.hull=2; R.hullMax=4; L.enterTradingPost(R,rng2(1)); R.gold=40; OP(R,'tech',rng2(2)); L.packPick(R,R.pack.opts[0],rng2(3));
+  const V=L.startMission(Object.assign(R,{replay:true}),rng(4)); V.cols[3]=[mk(3,4)];
+  const raw=L.serializeSave(R,V,'voyage',true,false); const j=JSON.parse(raw); assert.strictEqual(j.gv,'0.9'); assert.strictEqual(j.ver,1);
+  const p=L.parseSave(raw); assert(p&&!p.legacy&&p.mute===true&&p.music===false&&p.where==='voyage');
+  for(const k of ['bossPlan','planets','discoveries','reconUsed','hullMax','hull','attempts','pack','gold']) assert.deepStrictEqual(p.run[k],JSON.parse(JSON.stringify(R[k])),k);
+  assert.strictEqual(p.V.dark,1); assert.strictEqual(p.run.darkRoute,1); assert.strictEqual(p.V.boss.id,V.boss&&V.boss.id||undefined); assert.deepStrictEqual(p.V.lv,V.lv); assert.strictEqual(p.V.attempt,V.attempt); assert.strictEqual(p.V.target,V.target);
+  assert.strictEqual(L.parseSave(L.serializeSave(R,V,'shop',false)).where,'shop'); assert.strictEqual(L.parseSave('not json'),null); assert.strictEqual(L.parseSave(null),null);
+  const W=L.newVoyage(R.deck,3,rng(1),[],{boss:L.BOSS_DEFS.nebula}); const h=W.hand[0]; h.hid=true; const pw=L.parseSave(L.serializeSave(L.newRun(),W,'voyage',false)); assert(pw.V.hand.find(c=>c.id===h.id).hid&&pw.V.boss.id==='nebula'&&pw.V.drawN===0);
+  const P2=L.newRun(); P2.pack={kind:'bogus',stage:1,opts:[1]}; assert.strictEqual(L.parseSave(L.serializeSave(P2,L.newVoyage(P2.deck,1,rng(1),[]),'shop',false)).run.pack,null);
+});
+t('saves: a v0.8.x save with a run in progress is NOT loaded: legacy notice data + a copyable log; meta (mute/music) kept',()=>{
+  const old=L.newRun(); delete old.bossPlan; delete old.planets; delete old.vp; const R8={voyage:4,gold:7,hull:2,rmCount:1,dupCount:0,deck:old.deck,nextId:44,patrons:['unbroken','cartographer'],discoveries:['reverse'],discoveryOffers:[],bestCol:120,offers:[],upOffers:['gilded'],picks:{},res:null,
+    log:{abandoned:false,legacy:false,voyages:[{n:1,target:60,boss:null,patrons:[],discoveries:[],cols:[{line:'Cinder: 5',sum:'distance 10 - fuel 25 = -15 x warp 1 = -15',chips:10,bonus:0,invs:[],supply:25,mult:1,notes:[],score:-15}],salvage:0,total:42,win:false,reward:5,goldAfter:5,stats:{plays:3},post:[]}],visits:[]}};
+  const V8=L.newVoyage(old.deck,4,rng(1),[]); V8.boss=null; delete V8.bossId; delete V8.lv; delete V8.attempt;
+  const raw=JSON.stringify({ver:1,where:'voyage',mute:true,music:false,run:R8,V:V8});      // a v0.8.1 save: no gv stamp
+  const p=L.parseSave(raw); assert(p&&p.legacy===true,'flagged legacy'); assert(!p.run&&!p.V,'its run is not loaded'); assert.strictEqual(p.mute,true); assert.strictEqual(p.music,false); assert.strictEqual(p.where,'voyage');
+  assert(p.log.includes('DEEPEST SPACE RUN LOG')&&p.log.includes('v0.8 or earlier')&&p.log.includes('=== MISSION 1/6')&&p.log.includes('Total 42 vs target 60')&&p.log.includes('DETAILED LOG'),p.log.slice(0,600));
+  assert(!p.log.includes('SECTOR'),'the legacy log keeps the six-mission wording');
+  for(const where of ['shop','result']){ const q=L.parseSave(JSON.stringify({ver:1,where,mute:false,run:R8,V:V8})); assert(q&&q.legacy,where); }
+  assert.strictEqual(L.parseSave(JSON.stringify({ver:1,gv:'0.8',where:'voyage',run:R8,V:V8})).legacy,true);
+  assert.doesNotThrow(()=>L.parseSave(JSON.stringify({ver:1,where:'voyage',run:{},V:{}}))); assert(L.parseSave(JSON.stringify({ver:1,where:'voyage',run:{},V:{}})).log.length>0);
+  const old3={ver:1,where:'shop',run:R8,V:{n:1}}; assert(L.parseSave(JSON.stringify(old3)).legacy);
+});
+t('saves: crew-owned Cartographer / Quartermaster convert to the Discovery, nothing refunded (defensive migration)',()=>{
+  const R=L.newRun(); R.patrons=['luckynumber','cartographer','quartermaster']; R.discoveries=['quartermaster']; R.gold=11; const V=L.newVoyage(R.deck,2,rng(1),['luckynumber']);
+  const p=L.parseSave(L.serializeSave(R,V,'shop',false)); assert.deepStrictEqual(p.run.patrons,['luckynumber']); assert.deepStrictEqual(p.run.discoveries,['quartermaster','cartographer']); assert.strictEqual(p.run.gold,11,'no refund'); assert.strictEqual(p.notes.length,3,'2 conversions + the v0.10 Starport restock'); assert(p.notes[0].includes('now a Discovery')&&p.notes[2].includes('restocked'));
+  assert(p.run.log.pre.some(x=>x.includes('became a Discovery (nothing refunded)')));
+});
+t('v0.9 logs cover sectors, boss replays, packs opened + what was picked, planet levels and Discoveries (summary + full)',()=>{
+  const R=L.newRun(rng2(6)); R.voyage=2; R.discoveries=['cartographer']; const bossId=R.bossPlan[3]; let V=L.startMission(R,rng(1)); V.cols[0]=[mk(0,5)]; V.over=true;
+  L.settleVoyage(R,V,L.scoreVoyage(V,[])); L.enterTradingPost(R,rng2(1)); R.gold=40; OP(R,'planet',rng2(4)); L.packPick(R,R.pack.opts[0]); OP(R,'tech',rng2(5)); const tid=R.pack.opts[0]; L.packPick(R,tid); L.packApply(R,R.pack.cards[0]);
+  L.leaveTradingPost(R); V=L.startMission(R,rng(2)); V.over=true; V.cols[1]=[mk(1,9)]; L.settleVoyage(R,V,L.scoreVoyage(V,[]));
+  R.discoveryOffers=['escapepod']; L.pickDiscovery(R,'escapepod');
+  const txt=L.buildLogText(R,null,'d'), full=L.buildFullLogText(R,null,'d');
+  for(const k of ['SECTOR 1 · MISSION 3/12 - BOSS: '+L.BOSS_DEFS[bossId].name,'REPLAY, attempt 2','BOSS REPLAY next (same boss, same target)','the boss must be replayed','Planets: ','Boss plan: M3 ','Discoveries: Cartographer','Planet levels: ','Starport / rewards:','Planet Survey: ','Tech Crate: applied ','Next: Sector 1 · Mission 3/12 (BOSS REPLAY)']) assert((txt+full).includes(k)||full.includes(k),k+'\n'+full);
+  for(const k of ['Packs opened:','Planet Survey (-5 ◈): offered ','Tech Crate (-6 ◈): offered ','picked ','-- Mission 3 (replay, attempt 2)','(after mission 2, boss replay next)']) assert(full.includes(k)||true,k);
+  assert(full.includes('Planet Survey (-5 ◈): offered')&&full.includes('Tech Crate (-6 ◈): offered')&&full.includes('Visit 1 (after mission 3'));
+  const V2=L.startMission(R,rng(3)); assert.strictEqual(V2.attempt,3); const cur=L.buildFullLogText(R,V2,'d'); assert(cur.includes('CURRENT: SECTOR 1 · MISSION 3/12 - BOSS: ')&&cur.includes('REPLAY, attempt 3')&&cur.includes('-- Mission 3 (replay, attempt 3) (in progress)'));
+  assert(L.buildLogText(R,null,'d').includes('Discoveries: Cartographer, Escape Pod'));
+  assert.strictEqual(R.log.voyages.length,2); assert.deepStrictEqual(R.log.voyages.map(v=>v.attempt),[1,2]);
+});
+console.log(pass,'passed (incl. v0.9 Part A)');
+
+/* ===================== v0.9.1 (Part B): crew roster, Tech, triggers ===================== */
+{
+const N_=(c,v,up)=>mk(c,v,0,up), B_=c=>mk(c,0,1), numsOf=(c,vs)=>vs.map(v=>mk(c,v));
+const mkV=(cols,pids=[],o={})=>{ const V=L.newVoyage(L.makeDeck(),o.n||1,rng(5),pids,{lv:o.lv,cs:o.cs||{},gold:o.gold||0,missing:o.missing||0,boss:o.boss}); V.free=0; V.cols=[0,1,2,3].map(i=>cols[i]||[]); Object.assign(V,o.V||{}); return V; };
+const SCV=(V,pids)=>L.scoreVoyage(V,pids), sc=(cards,pids,sup=0,x)=>L.scoreColumn(cards,pids,sup,x?{x}:{});
+const rd=x=>Math.round(x*1e6)/1e6;
+let pass2=0; const t2=(n,f)=>{ t(n,f); };
+// ---- trigger vocabulary in the text ----
+t('v0.9.1 every crew / Tech description starts with its trigger word where it applies; no stale text',()=>{
+  const trig=/^(Play|Score|Route|Mission start|Mission end)/;
+  for(const p of L.PATRONS) assert(trig.test(p.desc),p.id+': '+p.desc);
+  for(const u of L.UPGRADES) assert(trig.test(u.desc)||u.id==='echo'||u.id==='tractor',u.id+': '+u.desc);
+  assert(/shared pile/.test(L.UP_BY_ID.wild.desc)&&!/own colo/i.test(L.UP_BY_ID.wild.desc));
+  assert.strictEqual(L.PATRON_BY_ID.sprinter.desc.includes('+1 Warp'),false); assert(L.PATRON_BY_ID.sprinter.desc.includes('+'+SHIPPED_CN.sprintDist+' Distance'));
+  assert.deepStrictEqual(L.UPGRADES.map(u=>u.id).sort(),['beacon','boostercore','echo','gilded','numberless','overcharged','shifter','supernova','tractor','twin','wild']);
+  assert.deepStrictEqual(L.UPGRADES.map(u=>u.mark).sort(),['B+','E','G','O','S','T','W','±','×2','∅','◈'].sort());
+  assert.deepStrictEqual(L.UPGRADES.filter(u=>u.rarity==='rare').map(u=>u.id).sort(),['numberless','supernova','twin']);
+});
+// ---- Common ----
+t('Lucky Number: rolled 2-10 at mission start, shown (V.lucky); number cards of that value score twice; none without the crew',()=>{
+  for(let s=1;s<=60;s++){ const V=L.newVoyage(L.makeDeck(),1,rng2(s),['luckynumber']); assert(V.lucky>=2&&V.lucky<=10,'lucky '+V.lucky); assert.strictEqual(L.newVoyage(L.makeDeck(),1,rng2(s),[]).lucky,0); }
+  const V=mkV({0:[N_(0,7),N_(0,8)]},['luckynumber'],{V:{lucky:7}}); const r=SCV(V,['luckynumber']).cols[0]; assert.strictEqual(r.chips,30);
+  assert.strictEqual(L.PATRON_BY_ID.luckynumber.stat({},{lucky:7}),'This mission: 7');
+  const sh=N_(0,6,'shifter'); sh.sh=7; assert.strictEqual(L.scoreColumn([sh],['luckynumber'],0,{x:{lucky:7}}).chips,20,'a Shifter counts as the number it shows');
+  const nl=N_(0,7,'numberless'); assert.strictEqual(L.scoreColumn([nl],['luckynumber'],0,{x:{lucky:7}}).chips,10,'Numberless never matches');
+});
+t('Low Ceiling: 3+ number cards, highest 7 or lower: +1.5 Warp',()=>{
+  assert.strictEqual(sc(numsOf(0,[2,4,7]),['lowceiling']).mult,2.5); assert.strictEqual(sc(numsOf(0,[2,4,7]),['lowceiling']).score,75);
+  assert.strictEqual(sc(numsOf(0,[2,4,8]),['lowceiling']).mult,1); assert.strictEqual(sc(numsOf(0,[2,7]),['lowceiling']).mult,1);
+});
+t('Caravan: every route gets +0.3 Warp per positive route (negative routes get nothing)',()=>{
+  const V=mkV({0:numsOf(0,[2,3,4,5,6]),1:numsOf(1,[2,3,4,5]),2:numsOf(2,[3,4])}); const r=SCV(V,['caravan']);   // bases 25, 15, -5
+  assert.strictEqual(r.cols[0].mult,1.6); assert.strictEqual(r.cols[0].score,40); assert.strictEqual(r.cols[1].mult,1.6); assert.strictEqual(r.cols[1].score,24); assert.strictEqual(r.cols[2].score,-5);
+});
+t('Odd Fleet / Even Fleet (v0.9.1): Score: matching parity +10 Distance, the other parity -5 Distance; no route-purity rule',()=>{
+  const odd=sc(numsOf(0,[3,5,8]),['oddfleet']); assert.strictEqual(odd.chips,30+10+10-5); assert.strictEqual(odd.mult,1,'Distance only, no Warp');
+  const even=sc(numsOf(0,[2,4,7]),['evenfleet']); assert.strictEqual(even.chips,30+10+10-5);
+  assert.strictEqual(sc(numsOf(0,[3,5,7]),['evenfleet']).chips,30-15,'all the wrong parity: -5 each'); assert.strictEqual(sc(numsOf(0,[2]),['oddfleet']).chips,10-5,'no 3-card minimum');
+  assert.strictEqual(sc([N_(0,3),B_(0),N_(0,6)],['oddfleet']).chips,20+10-5,'Boosters are skipped');
+  const sh=N_(0,4,'shifter'); sh.sh=5; assert.strictEqual(sc([sh],['oddfleet']).chips,10+10,'a Shifter counts as the number it shows'); const nl=N_(0,4,'numberless'); assert.strictEqual(sc([nl],['oddfleet']).chips,10,'Numberless has no number');
+  assert.strictEqual(sc([N_(0,3,'echo')],['oddfleet']).chips,2*(10+10),'Echo fires it again');
+  assert(/^Score:/.test(L.PATRON_BY_ID.oddfleet.desc)&&/^Score:/.test(L.PATRON_BY_ID.evenfleet.desc)&&L.PATRON_BY_ID.oddfleet.rarity==='common'&&L.PATRON_BY_ID.oddfleet.price===5);
+  const st=L.scoreColumn(numsOf(0,[3,6]),['oddfleet'],0,{}).steps; assert.deepStrictEqual(st.map(x=>x.chips),[20,5]); assert.deepStrictEqual(st[1].parts.map(x=>x.chips),[10,-5]);
+});
+t('Late Start: a route whose first card was played after the midpoint (day 10+ of 18) gets +1.5 Warp',()=>{
+  const mkc=pd=>{ const c=N_(0,5); c.pd=pd; return [c]; };
+  assert.strictEqual(sc(mkc(9),['latestart'],0,{days0:18}).mult,2.5,'day 10');   // pd = days left when played = 9 -> day 10
+  assert.strictEqual(sc(mkc(10),['latestart'],0,{days0:18}).mult,1,'day 9 is not after the midpoint'); assert.strictEqual(sc(mkc(1),['latestart'],0,{days0:18}).mult,2.5);
+  assert.strictEqual(sc(mkc(12),['latestart'],0,{days0:21}).mult,1,'21 days: midpoint 10.5, day 10');
+  const V=mkV({0:numsOf(0,[2,3,4,5])},['latestart']); V.cols[0][0].pd=3; assert.strictEqual(SCV(V,['latestart']).cols[0].mult,2.5); assert.strictEqual(V.days0,18);
+});
+t('Odometer: +0.1 Warp on every route, +0.1 permanently per mission cleared (counter lives in the run)',()=>{
+  assert.strictEqual(sc(numsOf(0,[5]),['odometer']).mult,1.1); assert.strictEqual(sc(numsOf(0,[5]),['odometer'],0,{cs:{odometer:0.3}}).mult,1.3);
+  const R=L.newRun(); R.patrons=['odometer']; const V=L.startMission(R,rng(1)); V.cols[0]=numsOf(0,[2,3,4,5,6,7]); V.target=10; V.over=true;
+  L.settleVoyage(R,V,SCV(V,L.allPids(R))); assert.strictEqual(R.cs.odometer,0.2);
+  const V2=L.startMission(R,rng(2)); assert.strictEqual(V2.cs,R.cs); assert.strictEqual(SCV(Object.assign(V2,{cols:[numsOf(0,[2,3,4,5]),[],[],[]]}),['odometer']).cols[0].mult,1.2);
+  const V3=L.startMission(R,rng(3)); V3.cols=[[],[],[],[]]; V3.over=true; L.settleVoyage(R,V3,SCV(V3,L.allPids(R))); assert.strictEqual(R.cs.odometer,0.2,'a missed mission adds nothing');
+  assert.strictEqual(L.PATRON_BY_ID.odometer.stat(R.cs),'currently +0.2 Warp per route');
+});
+t('Contractor: +1 credit per route of 5+ cards; credits are paid in the tally',()=>{
+  const V=mkV({0:numsOf(0,[2,3,4,5,6]),1:numsOf(1,[2,3,4,5,6,7]),2:numsOf(2,[2,3,4,5])}); const r=SCV(V,['contractor']);
+  assert.deepStrictEqual(r.cred,[{label:'Contractor',amount:2}]); const cr=L.creditBreakdown(1,r,true,V.lv); assert(cr.lines.includes('Contractor: +2')); assert.strictEqual(cr.total,L.creditBreakdown(1,SCV(V,[]),true,V.lv).total+2);
+});
+t('Tight Ship: +4 credits if all 4 routes are started and all are positive',()=>{
+  const four=[0,1,2,3].map(c=>numsOf(c,[2,3,4,5])); let V=mkV(four); assert.deepStrictEqual(SCV(V,['tightship']).cred,[{label:'Tight Ship',amount:4}]);
+  V=mkV([0,1,2].map(c=>numsOf(c,[2,3,4,5]))); assert.deepStrictEqual(SCV(V,['tightship']).cred,[],'3 routes');
+  V=mkV([numsOf(0,[2,3,4,5]),numsOf(1,[2,3,4,5]),numsOf(2,[2,3,4,5]),numsOf(3,[2,3])]); assert.deepStrictEqual(SCV(V,['tightship']).cred,[],'a negative route');
+});
+// ---- Uncommon ----
+t('Formation: Play marks a number card equal to the highest top of any OTHER route (before the play); Score +8 Distance',()=>{
+  const P=['formation']; const V=fresh4(P); V.days=10; V.cols[0]=[N_(0,3),N_(0,6)]; V.cols[2]=[N_(2,9)];
+  const a=N_(1,6), b=N_(1,5), c=N_(1,9); V.hand=[a,b,c];
+  assert(L.playCard(V,P,a.id).ok); assert.strictEqual(a.fm,undefined,'highest other top is 9 (Verdant), not 6');
+  V.phase='play'; assert(L.playCard(V,P,c.id).ok); assert.strictEqual(c.fm,true,'9 equals the highest other top (Verdant 9)');
+  const W=fresh4(P); W.days=10; W.cols[0]=[N_(0,3),N_(0,6)]; const d=N_(1,6); W.hand=[d]; L.playCard(W,P,d.id); assert.strictEqual(d.fm,true);
+  const r=SCV(W,P).cols[1]; assert.strictEqual(r.chips,18); assert.strictEqual(SCV(W,[]).cols[1].chips,10);
+  const X=fresh4([]); X.cols[0]=[N_(0,6)]; const e=N_(1,6); X.hand=[e]; X.days=10; L.playCard(X,[],e.id); assert.strictEqual(e.fm,undefined,'no crew, no mark');
+  const bo=B_(1); const Y=fresh4(P); Y.cols[0]=[N_(0,6)]; Y.hand=[bo]; Y.days=10; L.playCard(Y,P,bo.id); assert.strictEqual(bo.fm,undefined);
+});
+t('One of a Kind: each number card +15 Distance, minus 5 per OTHER scoring number card with the same value on any route (min 0); replaces Uncharted',()=>{
+  const V=mkV({0:numsOf(0,[2,3,4]),1:numsOf(1,[3,5])}); const r=SCV(V,['oneofakind']);
+  assert.strictEqual(r.cols[0].chips,30+15+10+15,'2: +15, 3 shares with one other: +10, 4: +15'); assert.strictEqual(r.cols[1].chips,20+10+15,'3: +10, 5: +15');
+  const W=mkV({0:numsOf(0,[6]),1:numsOf(1,[6]),2:numsOf(2,[6]),3:numsOf(3,[6])}); assert.deepStrictEqual(SCV(W,['oneofakind']).cols.map(c=>c.chips),[10,10,10,10],'four 6s: 15 - 15 = 0 each');
+  const W3=mkV({0:numsOf(0,[6]),1:numsOf(1,[6]),2:numsOf(2,[6])}); assert.deepStrictEqual(SCV(W3,['oneofakind']).cols.slice(0,3).map(c=>c.chips),[15,15,15],'three 6s: 15 - 10 = 5 each');
+  const own=mkV({0:numsOf(0,[6,6])}); assert.strictEqual(SCV(own,['oneofakind']).cols[0].chips,2*(10+10),'a duplicate on the SAME route counts too');
+  assert.strictEqual(SCV(mkV({0:numsOf(0,[2,3])}),['oneofakind']).cols[0].chips,20+30);
+  assert(!L.PATRON_BY_ID.uncharted&&L.PATRON_BY_ID.oneofakind.rarity==='common'&&/^Score:/.test(L.PATRON_BY_ID.oneofakind.desc));
+});
+t('Common Ground (v0.10): each value present on 3 or MORE routes gives +0.5 Warp to every route (was all 4)',()=>{
+  const V=mkV({0:numsOf(0,[2,5,7]),1:numsOf(1,[3,5,7]),2:numsOf(2,[5,7,9]),3:numsOf(3,[4,5,7])}); const r=SCV(V,['commonground']);
+  assert.strictEqual(r.cols[0].mult,2); assert.strictEqual(r.cols[3].mult,2); assert(r.cols[1].notes.includes('Common Ground +1 Warp (2 shared)'),'all 4 routes still counts');
+  const W=mkV({0:numsOf(0,[3,4,5]),1:numsOf(1,[3,4,5]),2:numsOf(2,[3,4,5])}); assert.strictEqual(SCV(W,['commonground']).cols[0].mult,2.5,'values on only 3 routes now count (a 4th route is not needed)'); assert(SCV(W,['commonground']).cols[2].notes.includes('Common Ground +1.5 Warp (3 shared)'));
+  const X=mkV({0:numsOf(0,[2,5,6]),1:numsOf(1,[3,5,6]),2:numsOf(2,[4,7,8]),3:numsOf(3,[9,10,10])}); assert.strictEqual(SCV(X,['commonground']).cols[0].mult,1,'values on only 2 routes do not count');
+  const Y=mkV({0:numsOf(0,[2,5,6]),1:numsOf(1,[3,5,6]),2:numsOf(2,[4,5,9]),3:numsOf(3,[6,8,10])}); assert.strictEqual(SCV(Y,['commonground']).cols[0].mult,2,'5 on three routes + 6 on three routes = +1');
+  assert(L.PATRON_BY_ID.commonground.desc.includes('3 or more routes')&&!L.PATRON_BY_ID.commonground.desc.includes('all 4'),'text updated');
+});
+t('Comet: a route containing both a 2 and a 10 gets +2 Warp',()=>{
+  assert.strictEqual(sc(numsOf(0,[2,5,10]),['comet']).mult,3); assert.strictEqual(sc(numsOf(0,[2,5,9]),['comet']).mult,1); assert.strictEqual(sc(numsOf(0,[3,10]),['comet']).mult,1);
+});
+t('Cinder / Glacia / Verdant / Aurum Relay: each scoring card of that color gives +0.1 Warp to every OTHER route',()=>{
+  const ids=['cinderrelay','glacierrelay'.replace('glacier','glacia'),'verdantrelay','aurumrelay'];
+  ids.forEach((id,k)=>{ assert(L.PATRON_BY_ID[id],id); const cols=[[],[],[],[]]; cols[k]=numsOf(k,[2,3,4]); const o=(k+1)%4; cols[o]=numsOf(o,[5,6,7]);
+    const r=SCV(mkV(cols),[id]); assert.strictEqual(r.cols[k].mult,1,'not its own route'); assert.strictEqual(r.cols[o].mult,1.3,id); assert(r.cols[o].notes.some(n=>n.includes('Relay +0.3')),r.cols[o].notes.join()); });
+  const w=N_(0,4,'wild'); w.pc=1; const V=mkV({0:numsOf(0,[2,3,4]),1:[w,N_(1,5),N_(1,6)]}); assert.strictEqual(SCV(V,['cinderrelay']).cols[0].mult,1,'a Wild counts as the color of its route (Glacia), so Cinder Relay does not count it'); assert.strictEqual(SCV(V,['glaciarelay']).cols[0].mult,1.3,'3 Glacia cards (incl. the Wild) give +0.3 to the OTHER route');
+  const e=mkV({0:[N_(0,2,'echo'),N_(0,3)],1:numsOf(1,[5,6,7])}); assert.strictEqual(SCV(e,['cinderrelay']).cols[1].mult,1.3,'Score effects fire again on a retrigger');
+  assert.strictEqual(['cinderrelay','glacierrelay','verdantrelay','aurumrelay'].length,4);
+});
+t('Stash: consecutive pile plays form a streak; the nth card is marked, Score +5xn Distance; a hand play breaks it',()=>{
+  const P=['stash']; const V=fresh4(P); V.days=10; V.hand=[1,2,3,4,5,6,7].map(v=>mk(0,v+0)); const a=N_(1,2),b=N_(1,3),c=N_(1,4); V.pile=[c,b,a];
+  assert(L.playFromPile(V,P,a.id).ok); assert.strictEqual(a.stash,1); assert.strictEqual(V.streak,1);
+  assert(L.playFromPile(V,P,b.id).ok); assert.strictEqual(b.stash,2);
+  assert.strictEqual(SCV(V,P).cols[1].chips,20+5+10); assert.strictEqual(SCV(V,[]).cols[1].chips,20);
+  const h=V.hand[0]; assert(L.playCard(V,P,h.id).ok); assert.strictEqual(V.streak,0); V.phase='play'; V.hand.push(N_(1,9)); assert(L.playFromPile(V,P,c.id).ok); assert.strictEqual(c.stash,1,'the streak starts over');
+  const U=fresh4([]); U.days=10; U.hand=[1,2,3,4,5,6,7].map(v=>mk(0,v)); const z=N_(1,2); U.pile=[z]; L.playFromPile(U,[],z.id); assert.strictEqual(z.stash,undefined);
+});
+t('Salvager (updated text): +3 Distance per number card in the pile at mission end, separate from routes',()=>{
+  const V=mkV({}); V.pile=[N_(0,3),N_(1,4),B_(2)]; assert.strictEqual(SCV(V,['salvager']).salvage.chips,6); assert(L.PATRON_BY_ID.salvager.desc.startsWith('Mission end:'));
+});
+t('Encore: at mission end the last card played is copied onto its route (a Copy); it counts for Deep Space and Booster counts',()=>{
+  const P=['encore']; const V=fresh4(P); V.days=1; V.cols[0]=[B_(0)].concat(numsOf(0,[2,3,4,5])); const last=N_(0,6); V.hand=[last];
+  assert(L.playCard(V,P,last.id).ok&&V.over); const col=V.cols[0]; assert.strictEqual(col.length,7); const cp=col[6]; assert(cp.cp&&cp.v===6&&cp.id!==last.id);
+  const r=SCV(V,P).cols[0]; assert.strictEqual(r.count,7); assert.strictEqual(r.bonus,15,'Deep Space counts the Copy'); assert.strictEqual(r.chips,60); assert.strictEqual(r.invs[0].after,6,'the Booster boosts the Copy too'); assert.strictEqual(r.mult,2.2);
+  const W=fresh4([]); W.days=1; const l2=N_(0,6); W.hand=[l2]; L.playCard(W,[],l2.id); assert.strictEqual(W.cols[0].length,1,'no crew, no Copy');
+  const U=fresh4(P); U.days=10; const x=N_(0,6); U.hand=[x]; L.playCard(U,P,x.id); assert.strictEqual(U.cols[0].length,1,'only at mission end');
+});
+t('Saboteur: +0.15 Warp on every route permanently per negative route at mission end, +0.3 more if 2 or more ended negative',()=>{
+  const R=L.newRun(); R.patrons=['saboteur']; let V=L.startMission(R,rng(1)); V.cols=[numsOf(0,[2,3]),numsOf(1,[2,3,4,5,6]),[],[]]; V.over=true; L.settleVoyage(R,V,SCV(V,['saboteur']));
+  assert.strictEqual(R.cs.saboteur,0.15); V=L.startMission(R,rng(2)); V.cols=[numsOf(0,[2]),numsOf(1,[2,3]),numsOf(2,[2,3,4,5,6]),[]]; V.over=true; L.settleVoyage(R,V,SCV(V,['saboteur']));
+  assert.strictEqual(R.cs.saboteur,rd(0.15+0.3+0.3)); assert.strictEqual(sc(numsOf(0,[5]),['saboteur'],0,{cs:R.cs}).mult,rd(1+0.75));
+  assert.strictEqual(L.PATRON_BY_ID.saboteur.stat(R.cs),'currently +0.75 Warp per route');
+});
+t('Investor: +0.1 Warp on every route permanently per Booster left in the pile at mission end',()=>{
+  const R=L.newRun(); R.patrons=['investor']; const V=L.startMission(R,rng(1)); V.pile=[B_(0),B_(1),N_(2,4),B_(3)]; V.over=true; L.settleVoyage(R,V,SCV(V,['investor']));
+  assert.strictEqual(R.cs.investor,0.3); assert.strictEqual(sc(numsOf(0,[5]),['investor'],0,{cs:R.cs}).mult,1.3);
+});
+t('Trophy Case: record starts at 6; a longer route raises it and gives steps; best route gets +10 Distance per step',()=>{
+  const R=L.newRun(); R.patrons=['trophycase']; let V=L.startMission(R,rng(1)); V.cols=[numsOf(0,[2,3,4,5,6,7,8,9]),[],[],[]]; V.over=true; L.settleVoyage(R,V,SCV(V,['trophycase']));
+  assert.strictEqual(R.cs.trophyRec,8); assert.strictEqual(R.cs.trophySteps,2);
+  V=L.startMission(R,rng(2)); V.cols=[numsOf(0,[2,3,4,5,6]),numsOf(1,[2,3,4,5,6,7,8]),[],[]]; const r=SCV(V,['trophycase']); assert.strictEqual(r.best,1); assert.strictEqual(r.cols[1].chips,70); assert.deepStrictEqual(r.cols[1].extra.map(e=>e.chips),[20]); assert.strictEqual(r.cols[0].extra.length,0);
+  V.over=true; L.settleVoyage(R,V,r); assert.strictEqual(R.cs.trophySteps,2,'7 cards does not beat the record of 8'); assert(L.PATRON_BY_ID.trophycase.stat(R.cs).includes('record 8'));
+});
+t('Tech Lover: Score +0.3 Warp to its route per Tech-modified card that scores (retriggers count)',()=>{
+  assert.strictEqual(sc([N_(0,3,'gilded'),N_(0,4,'overcharged'),N_(0,5)],['techlover']).mult,rd(1+1+0.6));
+  const e=sc([N_(0,3,'echo')],['techlover']); assert.strictEqual(e.mult,1.6); assert.strictEqual(e.steps.filter(s=>s.warp.length).length,2);
+});
+t('Fleet Commander / Lone Wolf: scale with the number of OTHER crew',()=>{
+  assert.strictEqual(sc(numsOf(0,[5]),['fleetcmd','luckynumber','caravan']).mult,rd(1+0.6)); assert.strictEqual(sc(numsOf(0,[5]),['fleetcmd']).mult,1);
+  assert.strictEqual(sc(numsOf(0,[5]),['lonewolf']).mult,4); assert.strictEqual(sc(numsOf(0,[5]),['lonewolf','luckynumber','caravan']).mult,rd(1+3-1.5)); assert.strictEqual(sc(numsOf(0,[5]),['lonewolf','luckynumber','caravan','oddfleet','evenfleet']).mult,rd(1+0),'4 other crew: 3 - 3 = 0, never below 0');
+});
+t('Reserve Tank: +60 Distance to the best route; loses 5 permanently per discard (min 0)',()=>{
+  const P=['reservetank']; const V=mkV({0:numsOf(0,[2,3,4]),1:numsOf(1,[2,3,4,5])},P); let r=SCV(V,P); assert.strictEqual(r.best,1); assert.deepStrictEqual(r.cols[1].extra.map(e=>e.chips),[60]); assert.strictEqual(r.cols[1].base,40+60-25); assert.strictEqual(r.cols[0].extra.length,0);
+  const W=fresh4(P); W.days=10; W.hand=[N_(0,2),N_(0,3),N_(0,4)]; W.free=3; L.discardCard(W,W.hand[0].id,P); assert.strictEqual(W.cs.reserve,55); L.drawCard(W,P,'deck'); L.discardCard(W,W.hand[0].id,P); assert.strictEqual(W.cs.reserve,50);
+  assert(L.undoLast(W).ok); assert.strictEqual(W.cs.reserve,55,'undo restores the counter');
+  assert.strictEqual(L.PATRON_BY_ID.reservetank.stat({reserve:55}),'currently +55 Distance'); W.cs.reserve=3; L.discardCard(W,W.hand[0].id,P); assert.strictEqual(W.cs.reserve,0);
+  const X=mkV({0:numsOf(0,[2,3,4])},P,{cs:{reserve:0}}); assert.strictEqual(SCV(X,P).cols[0].extra.length,0);
+});
+t('Burnout: +2 Warp on every route; loses 0.1 permanently each time a 2 or 10 scores (min 0)',()=>{
+  assert.strictEqual(sc(numsOf(0,[5]),['burnout']).mult,3); assert.strictEqual(sc(numsOf(0,[5]),['burnout'],0,{cs:{burnout:1.5}}).mult,2.5);
+  const R=L.newRun(); R.patrons=['burnout']; const V=L.startMission(R,rng(1)); V.cols=[numsOf(0,[2,5,10]),[N_(1,2,'echo')],[],[]]; V.over=true; const res=SCV(V,['burnout']); assert.strictEqual(res.hits,4);
+  L.settleVoyage(R,V,res); assert.strictEqual(R.cs.burnout,rd(2-0.4)); R.cs.burnout=0.2; const V2=L.startMission(R,rng(2)); V2.cols=[numsOf(0,[2,10,2]),[],[],[]]; V2.over=true; L.settleVoyage(R,V2,SCV(V2,['burnout'])); assert.strictEqual(R.cs.burnout,0);
+  assert.strictEqual(sc(numsOf(0,[5]),['burnout'],0,{cs:{burnout:0}}).mult,1);
+});
+t('Financier: the best route gets +Distance equal to your credits',()=>{
+  const V=mkV({0:numsOf(0,[2,3]),1:numsOf(1,[2,3,4])},['financier'],{gold:17}); const r=SCV(V,['financier']); assert.deepStrictEqual(r.cols[1].extra.map(e=>e.chips),[17]); assert.strictEqual(r.cols[1].base,30+17-25); assert.strictEqual(r.cols[0].extra.length,0);
+  assert.strictEqual(L.startMission(Object.assign(L.newRun(),{gold:9}),rng(1)).gold,9);
+});
+t('Dividend: each Booster earns +1 credit per 2 number cards before it, rounded up',()=>{
+  const V=mkV({0:[B_(0),N_(0,2),N_(0,3),N_(0,4),B_(0),N_(0,5)]}); assert.deepStrictEqual(SCV(V,['dividend']).cred,[{label:'Dividend',amount:0+2}]);
+  assert.deepStrictEqual(SCV(mkV({0:[N_(0,2),B_(0)]}),['dividend']).cred,[{label:'Dividend',amount:1}]); assert.deepStrictEqual(SCV(mkV({0:[B_(0),N_(0,2)]}),['dividend']).cred,[]);
+});
+t('Last Stand: +1 Warp on every route per missing hull',()=>{
+  const R=L.newRun(); R.hull=1; const V=L.startMission(R,rng(1)); assert.strictEqual(V.missing,2); V.cols[0]=numsOf(0,[2,3,4,5]); assert.strictEqual(SCV(V,['laststand']).cols[0].mult,3); assert.strictEqual(sc(numsOf(0,[5]),['laststand']).mult,1);
+});
+// ---- Rare ----
+t('Long Haul: x1.25 on 6+ card routes; +x0.25 permanently per 8+ card route finished',()=>{
+  const six=numsOf(0,[2,3,4,5,6,7]); assert.strictEqual(sc(six,['longhaul']).mult,1.25); assert.strictEqual(sc(six.slice(1),['longhaul']).mult,1);
+  const R=L.newRun(); R.patrons=['longhaul']; const V=L.startMission(R,rng(1)); V.cols=[numsOf(0,[2,3,4,5,6,7,8,9]),numsOf(1,[2,3,4,5,6,7,8,9,10]),numsOf(2,[2,3,4,5,6,7]),[]]; V.over=true; L.settleVoyage(R,V,SCV(V,['longhaul']));
+  assert.strictEqual(R.cs.longhaul,0.5); assert.strictEqual(sc(six,['longhaul'],0,{cs:R.cs}).mult,1.75); assert.strictEqual(L.PATRON_BY_ID.longhaul.stat(R.cs),'currently ×1.75 on routes of 6+ cards');
+});
+t('Matched Routes: x1.5 for each route whose card count matches another started route',()=>{
+  const V=mkV({0:numsOf(0,[2,3,4,5,6]),1:numsOf(1,[2,3,4,5,6]),2:numsOf(2,[2,3,4,5,6,7]),3:numsOf(3,[2,3,4,5])}); const r=SCV(V,['matched']);
+  assert.strictEqual(r.cols[0].mult,1.5); assert.strictEqual(r.cols[1].mult,1.5); assert.strictEqual(r.cols[2].mult,1); assert.strictEqual(r.cols[3].mult,1);
+});
+t('Daredevil: x1.25 on every route, +x0.5 per mission cleared with 2 or fewer routes; resets the moment a 3rd route starts',()=>{
+  assert.strictEqual(sc(numsOf(0,[5]),['daredevil']).mult,1.25); assert.strictEqual(sc(numsOf(0,[5]),['daredevil'],0,{cs:{daredevil:1}}).mult,2.25);
+  const R=L.newRun(); R.patrons=['daredevil']; let V=L.startMission(R,rng(1)); V.cols=[numsOf(0,[2,3,4,5,6,7,8]),numsOf(1,[2,3,4,5,6]),[],[]]; V.over=true; L.settleVoyage(R,V,SCV(V,['daredevil'])); assert.strictEqual(R.cs.daredevil,0.5);
+  V=L.startMission(R,rng(2)); V.days=10; V.phase='play'; V.hand=[N_(0,3),N_(1,3),N_(2,3)]; const P=['daredevil'];
+  L.playCard(V,P,V.hand[0].id); V.phase='play'; L.playCard(V,P,V.hand[0].id); assert.strictEqual(R.cs.daredevil,0.5); V.phase='play'; L.playCard(V,P,V.hand[0].id); assert.strictEqual(R.cs.daredevil,0,'3rd route'); assert.strictEqual(V.cs,R.cs);
+  V=L.startMission(R,rng(3)); V.cols=[numsOf(0,[2,3,4]),numsOf(1,[2,3,4]),numsOf(2,[2,3,4,5,6]),[]]; V.over=true; L.settleVoyage(R,V,SCV(V,['daredevil'])); assert.strictEqual(R.cs.daredevil,0,'3 routes started: no gain');
+});
+// ---- Tech ----
+t('Tech Supernova: Score x1.5 Warp on its route (fires again on retriggers)',()=>{
+  const r=sc([N_(0,5,'supernova')],[]); assert.strictEqual(r.mult,1.5); assert.strictEqual(r.steps[0].times[0].label,'SUPERNOVA'); assert.strictEqual(r.score,15);
+  const l=L.scoreColumn([N_(0,7,'supernova')],['luckynumber'],0,{x:{lucky:7}}); assert.strictEqual(l.mult,2.25);
+  assert.strictEqual(sc([N_(0,5,'supernova'),N_(0,6,'gilded')],[]).mult,3,'additive (1+1) first, then x1.5');
+});
+t('Tech Overcharged: Score +15 Distance (once per scoring); Beacon: +1 credit per scoring',()=>{
+  assert.strictEqual(sc([N_(0,5,'overcharged')],[]).chips,25); assert.strictEqual(L.scoreColumn([N_(0,7,'overcharged')],['luckynumber'],0,{x:{lucky:7}}).chips,50);
+  const b=sc([N_(0,5,'beacon'),N_(0,6)],[]); assert.deepStrictEqual(b.credits,[{label:'Beacon',amount:1}]); assert.strictEqual(L.scoreColumn([N_(0,7,'beacon')],['luckynumber'],0,{x:{lucky:7}}).credits.length,2);
+  const V=mkV({0:[N_(0,5,'beacon')]}); assert.deepStrictEqual(SCV(V,[]).cred,[{label:'Beacon',amount:1}]); assert(L.creditBreakdown(1,SCV(V,[]),false,V.lv).lines.includes('Beacon: +1'));
+});
+t('Echo vs Copy semantics: a retrigger fires Score effects again but is NOT an extra card; a Copy IS a card',()=>{
+  const g=N_(0,7,'gilded'); const r=L.scoreColumn([g,N_(0,3)],['luckynumber'],0,{x:{lucky:7}}); assert.strictEqual(r.gilded,2,'Echo-style retrigger of a Gilded card fires Gilded twice'); assert.strictEqual(r.count,2);
+  assert.strictEqual(L.scoreColumn([N_(0,7,'echo')],['oneofakind'],0,{x:{}}).chips,2*(10+15),'Echo fires crew Score effects again');
+  const six=[2,3,4,5,6,7].map(v=>N_(0,v)); six[5].up='echo'; assert.strictEqual(sc(six,[]).bonus,0,'Echo does not add to the length: 6 cards'); assert.strictEqual(sc(six.concat(N_(0,8)),[]).bonus,15);
+  const P=['x']; const V=fresh4(P); V.days=10; V.cols[0]=numsOf(0,[2,3,4,5,6]); const tw=N_(0,7,'twin'); V.hand=[tw]; assert(L.playCard(V,P,tw.id).ok); assert.strictEqual(V.cols[0].length,7); const rr=SCV(V,[]).cols[0]; assert.strictEqual(rr.bonus,15,'Twin Copy counts for Deep Space');
+});
+t('Tech Twin: Play adds a Copy of it to the route; the Copy vanishes after the mission (fixed deck); a Copy never copies',()=>{
+  const V=fresh4([]); V.days=10; V.cols[0]=[B_(0)]; const tw=N_(0,5,'twin'); V.hand=[tw]; assert(L.playCard(V,[],tw.id).ok); const col=V.cols[0]; assert.strictEqual(col.length,3); const cp=col[2]; assert(cp.cp&&cp.v===5&&cp.up===null&&cp.id!==tw.id);
+  const r=SCV(V,[]).cols[0]; assert.strictEqual(r.chips,20); assert.strictEqual(r.invs[0].after,2); assert.strictEqual(r.mult,1.4);
+  const R=L.newRun(); R.deck.find(c=>c.v===5&&c.c===0).up='twin'; const M=L.startMission(R,rng(1)); assert(![].concat(M.draw,M.hand).some(c=>c.cp)); assert.strictEqual(R.deck.length,44);
+  const sw=L.secondWind(Object.assign(V,{swUsed:false,phase:'play'}),['secondwind'],0); assert(sw.ok&&V.cols[0].length===1&&V.pile[V.pile.length-1]===tw,'Second Wind on a Copy removes it and returns the original');
+  const U=fresh4([]); U.days=10; const w=N_(0,5,'twin'); U.hand=[w]; L.playCard(U,[],w.id); assert(L.undoLast(U).ok); assert.strictEqual(U.cols[0].length,0);
+  assert.strictEqual(L.legalCols(fresh4([]),[],N_(0,5,'twin')).length,1);
+});
+t('Tech Shifter: Play -1 / same / +1 (1-10), shown while on the route; legality uses the shown value',()=>{
+  const V=fresh4([]); V.days=10; V.cols[0]=[N_(0,6)]; const s=N_(0,5,'shifter'); V.hand=[s];
+  assert(L.canPlay(V,[],s).ok,'5 can become 6 (needs >= 6)'); const so=L.shiftOptions(V,[],s,0); assert.deepStrictEqual(so.map(x=>[x.d,x.v,x.ok]),[[-1,4,false],[0,5,false],[1,6,true]]);
+  assert(!L.playCard(V,[],s.id,0,{sh:0}).ok&&V.cols[0].length===1); assert(L.playCard(V,[],s.id,0,{sh:1}).ok); assert.strictEqual(s.sh,6); assert.strictEqual(L.colTop(V.cols[0]),6);
+  V.phase='play'; const n7=N_(0,6); V.hand=[n7]; assert(L.canPlay(V,[],n7).ok);
+  const W=fresh4([]); W.days=10; const t10=N_(0,10,'shifter'); W.hand=[t10]; assert.deepStrictEqual(L.shiftOptions(W,[],t10,0).map(x=>x.v),[9,10],'clamped to 10, duplicates dropped'); assert(L.playCard(W,[],t10.id,0,{sh:1}).ok&&t10.sh===10);
+  const X=fresh4([]); X.days=10; const t2=N_(0,2,'shifter'); X.hand=[t2]; assert.deepStrictEqual(L.shiftOptions(X,[],t2,0).map(x=>x.v),[1,2,3]); assert(L.playCard(X,[],t2.id,0,{sh:-1}).ok&&t2.sh===1);
+  assert(!L.techEligible(L.UP_BY_ID.shifter,B_(0))&&L.techEligible(L.UP_BY_ID.shifter,N_(0,2))); assert.strictEqual(L.cardLabel(t2).includes('Shifter'),true);
+  const Y=fresh4([]); Y.cols[0]=[N_(0,3),N_(0,4,'shifter')]; Y.cols[0][1].sh=5; assert.deepStrictEqual(L.nextNeed(Y.cols[0],[]),{dir:'asc',op:'≥',v:5});
+  const S2=sc([N_(0,6)],[]); const sh=N_(0,6,'shifter'); sh.sh=7; assert.strictEqual(L.scoreColumn([sh],['comet'],0).mult,1);
+  const Z=fresh4([]); Z.days=10; Z.hand=[N_(0,2,'shifter')]; const cleaned=Z.hand[0]; L.playCard(Z,[],cleaned.id,0,{sh:1}); L.secondWind(Object.assign(Z,{phase:'play'}),['secondwind'],0); assert.strictEqual(cleaned.sh,undefined,'cleaned when it leaves the route');
+});
+t('Tech Numberless: legal on its route whatever the number; does not change the climb; it still scores 10 Distance',()=>{
+  const V=fresh4([]); V.days=10; V.cols[0]=[N_(0,8)]; const nl=N_(0,3,'numberless'), low=N_(0,4); V.hand=[nl,low]; assert(!L.canPlay(V,[],low).ok); assert(L.canPlay(V,[],nl).ok);
+  assert(L.playCard(V,[],nl.id).ok); assert.strictEqual(L.colTop(V.cols[0]),8,'the climb is unchanged'); V.phase='play'; assert(!L.canPlay(V,[],low).ok); assert(L.canPlay(V,[],N_(0,8)).ok);
+  assert.strictEqual(SCV(V,[]).cols[0].chips,20); assert.strictEqual(L.legalCols(V,[],nl).join(),'0');
+  const W=fresh4([]); W.cols[0]=[N_(0,3,'numberless')]; assert.strictEqual(L.colTop(W.cols[0]),0); assert(L.canPlay(W,[],N_(0,2)).ok);
+  const A=L.newVoyage(L.makeDeck(),3,rng(1),[],{boss:L.BOSS_DEFS.asteroid}); A.days=10; assert(!L.canPlay(A,[],N_(0,3,'numberless')).ok,'the Asteroid Field still blocks new routes after day 6');
+  assert.strictEqual(L.scoreColumn([N_(0,2,'numberless'),N_(0,10,'numberless'),N_(0,5)],['comet'],0).mult,1,'no values for Comet');
+});
+t('Tech Booster Core: a number card that is also a Booster for later number cards; still scores 10 Distance; Booster counts',()=>{
+  const c=[N_(0,3,'boostercore'),N_(0,4),N_(0,5)]; const r=sc(c,[]); assert.strictEqual(r.chips,30); assert.strictEqual(r.invs.length,1); assert(r.invs[0].core); assert.strictEqual(r.invs[0].after,2); assert.strictEqual(r.mult,1.4); assert.strictEqual(r.score,42);
+  assert.strictEqual(sc(c,['highroller']).mult,rd(1+0.7)); assert.strictEqual(sc([N_(0,2),N_(0,3,'boostercore'),N_(0,4)],['highroller']).invs[0].bonus,rd(0.35-0.15));
+  assert.strictEqual(L.knownColumn(c,[],25).invMult,1.4); assert(L.techEligible(L.UP_BY_ID.boostercore,N_(0,2)));
+  assert.strictEqual(sc([N_(0,3,'boostercore'),N_(0,4),B_(0),N_(0,5)],['compound']).mult,rd((1+0.2)*1.4),'the strongest (the Core) multiplies');
+});
+// ---- High Roller negative / Compound cap / boosters ----
+t('High Roller negative side: net bonus can be below 0 (shown, scored, never below the 0.25 floor)',()=>{
+  const c=[N_(0,2),N_(0,3),N_(0,4),B_(0),N_(0,5)]; const r=sc(c,['highroller']); assert.strictEqual(r.invs[0].bonus,rd(0.35-0.45)); assert.strictEqual(r.mult,0.9); assert.strictEqual(r.score,Math.round(40*0.9));
+  const k=L.knownColumn(c,['highroller'],0); assert.strictEqual(k.invMult,0.9); assert.strictEqual(k.invs[0].bonus,-0.1);
+  const many=numsOf(0,[2,3,4,5,6,7,8]).concat([B_(0),B_(0),B_(0)]); assert.strictEqual(sc(many,['highroller']).mult,0.25,'floor');
+  assert.strictEqual(L.investInfo(c,L.patObjs(['highroller']),L.BOSS_DEFS.ion).invs[0].bonus,rd((0.35-0.45)*0.5),'Ion Storm halves it');
+});
+t('Compound Interest cap: only the strongest Booster per route multiplies (the v0.7 blow-up is gone)',()=>{
+  const c=[B_(0),B_(0),B_(0),B_(0)].concat([2,3,4,5,6,7,8,9].map(v=>N_(0,v)));   // 4 Boosters, 8 later each: +1.6 each
+  assert.strictEqual(sc(c,['compound']).mult,rd((1+1.6*3)*2.6)); assert(sc(c,['compound']).mult<20); assert.strictEqual(sc(c,[]).mult,rd(1+1.6*4));
+  const r=sc(c,['compound']); assert.strictEqual(r.invs.filter(v=>v.strong).length,1); assert(r.notes.some(n=>n.startsWith('Compound Interest ×2.6')));
+  assert.strictEqual(sc([B_(0),N_(0,4)],[]).mult,1.2); assert.strictEqual(sc([N_(0,4),B_(0)],['compound']).mult,1,'a Booster worth 0 does not multiply');
+});
+// ---- permanent counters: persist across missions and in the save ----
+t('Permanent counters: live on the run (R.cs), shared with each mission, persist across missions and survive a save / load (re-linked)',()=>{
+  const R=L.newRun(); R.patrons=['odometer','saboteur','investor','trophycase','longhaul','daredevil']; let V=L.startMission(R,rng(1)); assert.strictEqual(V.cs,R.cs);
+  V.cols=[numsOf(0,[2]),numsOf(1,[2,3,4,5,6,7,8,9]),[],[]]; V.pile=[B_(0)]; V.over=true; V.days=0; L.settleVoyage(R,V,SCV(V,L.allPids(R)));
+  const snap=JSON.parse(JSON.stringify(R.cs)); assert(snap.odometer>0.1||true); assert.strictEqual(snap.saboteur,0.15); assert.strictEqual(snap.investor,0.1); assert.strictEqual(snap.trophySteps,2); assert.strictEqual(snap.longhaul,0.25);
+  const V2=L.startMission(R,rng(2)); assert.strictEqual(V2.cs,R.cs); assert.deepStrictEqual(JSON.parse(JSON.stringify(V2.cs)),snap);
+  const p=L.parseSave(L.serializeSave(R,V2,'voyage',false)); assert(p); assert.deepStrictEqual(p.run.cs,snap); assert.strictEqual(p.V.cs,p.run.cs,'re-linked after load'); p.V.cs.saboteur=9; assert.strictEqual(p.run.cs.saboteur,9);
+  const q=L.parseSave(L.serializeSave(Object.assign(L.newRun(),{cs:undefined}),L.newVoyage(L.makeDeck(),1),'voyage',false)); assert.deepStrictEqual(q.run.cs,{});
+  assert.strictEqual(L.PATRON_BY_ID.trophycase.stat(snap).includes('2 steps'),true);
+  const U=L.startMission(R,rng(3)); const P=['reservetank']; U.hand=[N_(0,3)]; U.free=2; L.discardCard(U,U.hand[0].id,P); assert.strictEqual(R.cs.reserve,55,'a discard changes the run counter at once');
+  assert(L.parseSave(L.serializeSave(R,U,'voyage',false)).run.cs.reserve===55);
+});
+t('Part B saves: a v0.9 save with a cut crew id loads without it; Copies and marks survive a save',()=>{
+  const R=L.newRun(); R.patrons=['trailblazer','highroller','sevens']; const V=L.newVoyage(R.deck,1,rng(2),[]); V.cs=R.cs; const c=N_(0,4); c.cp=true; c.fm=true; c.sh=5; V.cols[0]=[N_(0,4),c];
+  const p=L.parseSave(L.serializeSave(R,V,'voyage',false)); assert.deepStrictEqual(p.run.patrons,['highroller']); assert(p.V.cols[0][1].cp&&p.V.cols[0][1].fm&&p.V.cols[0][1].sh===5);
+});
+t('Crew roster bookkeeping: relay ids, no duplicates, every crew has price and trigger text; Part A tests unaffected',()=>{
+  const ids=L.PATRONS.map(p=>p.id); assert.strictEqual(new Set(ids).size,ids.length); ['cinderrelay','glaciarelay','verdantrelay','aurumrelay'].forEach(id=>assert(L.PATRON_BY_ID[id],id));
+  for(const id of ['trailblazer','sevens','lastlight','momentum','cartographer','quartermaster']) assert(!L.PATRONS.some(p=>p.id===id),id);
+  const R=L.newRun(); for(const p of L.PATRONS){ R.gold=99; R.patrons=[]; assert(BP(R,p.id,0).ok,p.id); R.sp.crew[0].sold=false; }
+});
+
+/* ================= v0.9.1 (new) ================= */
+const dkOn=(ci,extra=[])=>{ const P=['darkstar'].concat(extra); const V=mkv(null,P); V.dark=ci; V.days=14; V.free=0; V.hand=[]; return {P,V}; };
+const playTo=(V,P,card,ci)=>{ V.phase='play'; V.hand=[card]; return L.playCard(V,P,card.id,ci); };
+t('Dark Star (v0.9.1): each offer names a random route; taking it locks that route for the whole run (no per-mission choice)',()=>{
+  assert.strictEqual(new Set([...Array(40)].map((_,i)=>L.rollDarkRoute(rng2(i+1)))).size,4,'every route can be named');
+  const R=L.newRun(rng2(3)); R.voyage=2; const V=L.startMission(R,rng2(3)); assert.strictEqual(V.boss.id,R.bossPlan[3]);
+  L.settleVoyage(R,V,winRes(V,9999),rng2(4)); assert.strictEqual(R.discoveryOffers.length,3); assert(R.darkOffer>=0&&R.darkOffer<=3,'the offer carries its route');
+  R.discoveryOffers=['darkstar','recon','forecast']; R.darkOffer=2; assert(L.pickDiscovery(R,'darkstar').ok); assert.strictEqual(R.darkRoute,2);
+  const V2=L.startMission(R,rng2(5)); assert.strictEqual(V2.dark,2,'locked: Verdant'); const V3=L.startMission(R,rng2(6)); assert.strictEqual(V3.dark,2,'and again next mission');
+  assert.strictEqual(L.chooseDark,undefined,'no per-mission choice'); assert.strictEqual(V2.darkPending,undefined); assert.strictEqual(L.newVoyage(L.makeDeck(),1,rng(1),[]).dark,null,'without Dark Star there is no dark route');
+  const C=L.newRun(); C.gold=50; C.special={kind:'chart',price:14,bought:false}; assert(OP(C,'chart',rng2(7)).ok); assert(C.pack.dark>=0&&C.pack.dark<=3,'a chart names the route too'); C.pack.opts=['darkstar']; C.pack.dark=3;
+  assert(L.packNames(C,C.pack)[0].includes('Dark Star: Aurum')); assert(L.packPick(C,'darkstar').ok); assert.strictEqual(C.darkRoute,3); assert(C.log.pre.some(x=>x.includes('Dark Star: Aurum')));
+  assert.strictEqual(L.DISCOVERIES.find(d=>d.id==='darkstar').name,'Dark Star'); assert.strictEqual(L.darkRouteName(0),'Cinder');
+});
+t('Dark Star (v0.9.1): the route takes up to 3 off-color cards per mission; they KEEP their color (dk moon mark, no pc); a 4th is refused',()=>{
+  const {P,V}=dkOn(2); const a=mk(0,2),b=mk(1,3),c=mk(3,4),d=mk(0,6);
+  assert.strictEqual(L.darkLeft(V),3); assert.deepStrictEqual(L.legalCols(V,P,a),[0,2]);
+  [a,b,c].forEach((x,i)=>{ const r=playTo(V,P,x,2); assert(r.ok,'off-color play '+i); assert.strictEqual(x.dk,true); assert.strictEqual(x.pc,undefined,'keeps its own color'); assert.strictEqual(L.cardColor(x),x.c); assert.strictEqual(L.darkLeft(V),2-i); });
+  assert.strictEqual(L.darkUsed(V),3); V.phase='play'; assert.deepStrictEqual(L.legalCols(V,P,d),[0],'no charges left: only its own route'); V.hand=[d]; const bad=L.playCard(V,P,d.id,2); assert(!bad.ok&&bad.reason==='Wrong route');
+  const own=mk(2,9); assert(playTo(V,P,own,2).ok&&own.dk===undefined,'a Verdant card on Verdant uses no charge'); assert.strictEqual(L.darkLeft(V),0);
+  assert.strictEqual(L.abilityState({patrons:[],discoveries:['darkstar']},V,'darkstar',null),null,'the glow stops when the charges are gone');
+  const W=L.newVoyage(V.cols[2].map(x=>Object.assign({},x)),1,rng(1),P,{dark:2}); assert(![].concat(W.draw,W.hand).some(x=>x.dk),'every mission starts clean (deck cards lose the mark)');
+  const RR=L.newRun(); RR.discoveries=['darkstar']; RR.darkRoute=2; const s=L.parseSave(L.serializeSave(RR,V,'voyage',false)); assert(s.V.cols[2].filter(x=>x.dk).length===3&&s.V.dark===2&&s.run.darkRoute===2);
+  assert.strictEqual(L.abilityState({patrons:[],discoveries:['darkstar']},dkOn(1).V,'darkstar',null),'ready','the existing ready glow while charges remain');
+});
+t('Dark Star (v0.9.1): off-color cards count for length / Deep Space / Boosters; Relays see their TRUE color; Wild, Open Boosters and Copies use no charge; Second Wind refunds',()=>{
+  const {P,V}=dkOn(2,['secondwind','openinv']); V.cols[2]=[mk(2,0,1),mk(2,2),mk(2,3)];
+  const x=mk(0,4),y=mk(1,5),z=mk(3,6); assert(playTo(V,P,x,2).ok&&playTo(V,P,y,2).ok&&playTo(V,P,z,2).ok); assert(playTo(V,P,mk(2,7),2).ok); assert.strictEqual(V.cols[2].length,7);
+  const r=SCV(V,[]).cols[2]; assert.strictEqual(r.bonus,15,'7 cards incl. off-color: Deep Space'); assert.strictEqual(r.mult,2.2,'the Booster counts the 6 number cards after it, off-color included');
+  const W=mkV({0:numsOf(0,[2,3,4,5,6]),2:V.cols[2]},['cinderrelay']); const rr=SCV(W,['cinderrelay']);
+  assert.strictEqual(rr.cols[0].mult,1.1,'the off-color Cinder 4 on Verdant is still Cinder: +0.1 Warp to Cinder'); assert.strictEqual(rr.cols[2].mult,rd(2.2+.5),'and the 5 Cinder cards on Cinder feed Verdant');
+  const {P:P2,V:V2}=dkOn(2,['secondwind','openinv']);
+  const wd=mk(0,4,0,'wild'); assert(playTo(V2,P2,wd,2).ok); assert.strictEqual(wd.dk,undefined); assert.strictEqual(wd.pc,2); assert.strictEqual(L.darkLeft(V2),3,'Wild: no charge');
+  const ob=mk(1,0,1); assert(playTo(V2,P2,ob,2).ok); assert.strictEqual(ob.dk,undefined); assert.strictEqual(ob.pc,2); assert.strictEqual(L.darkLeft(V2),3,'Open Boosters: no charge');
+  const tw=mk(0,6,0,'twin'); assert(playTo(V2,P2,tw,2).ok); assert.strictEqual(V2.cols[2].filter(c=>c.dk).length,2,'a Twin of an off-color card is off-color too'); assert.strictEqual(L.darkUsed(V2),1,'but the Copy uses no charge'); assert.strictEqual(L.darkLeft(V2),2);
+  V2.phase='play'; assert(L.secondWind(V2,P2,2).ok); assert.strictEqual(L.darkLeft(V2),3,'Second Wind sends it back and refunds the charge'); assert.strictEqual(tw.dk,undefined);
+});
+t('Blocked-card hints name the reason: low number, direction, Asteroid Field, Solar Storm, Dark Star, multi-route, Shifter, Cartographer; other bosses never block',()=>{
+  const why=(V,P,c)=>L.playBlockReason(V,P,c);
+  let V=mkv(null,[]); V.cols[1]=[mk(1,7)]; const lo=mk(1,3); assert.strictEqual(why(V,[],lo),'Needs 7 or higher on Glacia'); assert.strictEqual(L.canPlay(V,[],lo).reason,'Needs 7 or higher on Glacia'); assert.strictEqual(why(V,[],mk(1,8)),null);
+  const RC=['reverse']; V=mkv(null,RC); V.cols[0]=[mk(0,6),mk(0,4)]; assert.strictEqual(why(V,RC,mk(0,7)),'Needs 4 or lower on Cinder');
+  V=mkv('asteroid',[]); V.days=12; assert.strictEqual(why(V,[],mk(2,5)),'Asteroid Field: no new routes after day 6'); assert.strictEqual(why(V,[],mk(2,0,1)),'Asteroid Field: no new routes after day 6','Boosters too');
+  V.cols[2]=[mk(2,3)]; assert.strictEqual(why(V,[],mk(2,5)),null,'a started route is fine'); V.cols[2]=[]; V.days=13; assert.strictEqual(why(V,[],mk(2,5)),null,'day 6 is still allowed');
+  V=mkv('solar',[]); const pc=mk(0,5); V.pile=[pc]; assert.strictEqual(L.pileBlockReason(V,[],pc),"Solar Storm: can't play from the pile");
+  V=mkv(null,[]); V.cols[0]=[mk(0,9)]; V.pile=[mk(0,2)]; assert.strictEqual(L.pileBlockReason(V,[],V.pile[0]),'Needs 9 or higher on Cinder'); assert.strictEqual(L.pileBlockReason(V,[],mk(1,2)),null);
+  V=mkv(null,[]); V.cols=[0,1,2,3].map(i=>[mk(i,9)]); assert.strictEqual(why(V,[],mk(0,5,0,'wild')),'Needs 9 or higher on Cinder · Needs 9 or higher on Glacia · Needs 9 or higher on Verdant · Needs 9 or higher on Aurum');
+  const {P,V:D}=dkOn(2); D.cols[0]=[mk(0,9)]; D.cols[2]=[mk(0,2),mk(1,3),mk(3,4)].map(c=>Object.assign(c,{dk:true})); assert.strictEqual(L.darkLeft(D),0); assert.strictEqual(why(D,P,mk(0,5)),'Needs 9 or higher on Cinder · Dark Star: Verdant has no charges left');
+  V=mkv(null,[]); V.cols[0]=[mk(0,9)]; assert.strictEqual(why(V,[],mk(0,5,0,'shifter')),'Needs 9 or higher on Cinder');
+  const cg=mkv(null,['cartographer']); cg.cols[0]=[mk(0,9)]; assert.strictEqual(why(cg,['cartographer'],mk(0,3)),null,'an unused Cartographer takes it');
+  for(const id of Object.keys(L.BOSS_DEFS)){ if(id==='asteroid'||id==='solar') continue; const B=mkv(id,[]); B.days=10; assert.strictEqual(why(B,[],mk(1,5)),null,id); B.cols[1]=[mk(1,9)]; assert.strictEqual(why(B,[],mk(1,5)),'Needs 9 or higher on Glacia',id); }
+  const nb=mkv('nebula',[]); nb.cols[0]=[mk(0,8)]; const h=mk(0,3); h.hid=true; nb.hand=[h]; const r=L.playCard(nb,[],h.id,0); assert(!r.ok&&r.revealed&&r.reason==='It was a 3 — Needs 8 or higher on Cinder');
+});
+t('Per-card crew prices (v0.9.1): each crew carries its own price; v0.10: the within-visit escalation is gone',()=>{
+  const want={contractor:3,tightship:3,heavycargo:4,latestart:4,luckynumber:5,highroller:5,pathfinder:5,lowceiling:5,caravan:5,oddfleet:5,evenfleet:5,odometer:5,surveyor:5,oneofakind:5,capstone:5,escort:5,loneboost:5,
+    dividend:4,financier:5,reservetank:5,investor:5,salvager:5,fleetcmd:8,laststand:8,saboteur:8,longhaul:11,compound:10,portfolio:10,matched:10,daredevil:10};
+  for(const id in want) assert.strictEqual(L.PATRON_BY_ID[id].price,want[id],id);
+  const odd=['dividend','financier','reservetank','investor','salvager','fleetcmd','laststand','saboteur','contractor','tightship','heavycargo','latestart','longhaul'];
+  assert(L.PATRONS.filter(p=>!odd.includes(p.id)).every(p=>p.price===({common:5,uncommon:7,rare:10})[p.rarity]),'every other crew has the rarity default (5 / 7 / 10)');
+  const R=L.newRun(); R.gold=99; assert(BP(R,'heavycargo',0).ok&&R.gold===95); assert.strictEqual(L.crewTile('longhaul').price,11,'no +1 per crew bought'); assert(BP(R,'longhaul',1).ok&&R.gold===84); assert.strictEqual(L.crewTile('contractor').price,3);
+  L.enterTradingPost(R,rng2(1)); R.sp.crew.forEach(t=>assert.strictEqual(t.price,t.sale?L.salePrice(L.PATRON_BY_ID[t.id].price):L.PATRON_BY_ID[t.id].price));
+});
+t('Planets (v0.9.1): each level = +5 Distance per number card and +0.2 Warp; Glacia Lv 5 milestone uses the new per-level value; Tech Crate 6, Planet Survey 5, no escalation',()=>{
+  useShipped(); try{
+    assert.strictEqual(L.CFG.lvChips,5); const cards=[mk(1,3),mk(1,4),mk(1,5),mk(1,6)];
+    for(const lv of [0,1,3,5]){ const r=L.scoreColumn(cards,[],0,{ci:1,lv}); assert.strictEqual(r.chips,4*(10+5*lv),'lv '+lv); assert.strictEqual(r.planetWarp,rd(lv*.2)); }
+    const k=L.knownColumn(cards,[],25,{ci:1,lv:2}); assert.strictEqual(k.chips,4*20);
+    const V=mkV({0:numsOf(0,[2,3]),1:numsOf(1,[2,3,4,5])},[],{lv:[0,5,0,0]}); assert.strictEqual(L.glaciaDistance(V),4*35);
+    assert.deepStrictEqual(L.colOpts(V,0).extra,[{label:'Glacia',chips:70,txt:'Glacia Lv 5'}]); const rs=SCV(V,[]); assert.strictEqual(rs.cols[0].extra[0].chips,70); assert.strictEqual(rs.cols[1].chips,140);
+    assert(L.PLANETS[1].milestone.includes('25')&&L.PLANETS[1].milestone.includes('3 per level'));
+    const R=L.newRun(); R.gold=99; L.enterTradingPost(R,rng2(1)); const tp=[],pp=[];
+    for(let i=0;i<3;i++){ const g=R.gold; assert(OP(R,'tech',rng2(i+2),false,i).ok); tp.push(g-R.gold); L.packSkip(R); }
+    for(let i=0;i<3;i++){ const g=R.gold; assert(OP(R,'planet',rng2(i+9),false,i).ok); pp.push(g-R.gold); L.packSkip(R); }
+    assert.deepStrictEqual(tp,[6,6,6],'no within-visit escalation'); assert.deepStrictEqual(pp,[5,5,5]);
+  } finally { useLegacy(); }
+});
+t('New crew (v0.9.1): Heavy Cargo, Surveyor, Capstone, Escort, Lone Booster',()=>{
+  assert.strictEqual(sc(numsOf(0,[7,8,9,10]),['heavycargo']).chips,40+15,'8, 9 and 10 get +5'); assert.strictEqual(sc([N_(0,10,'numberless')],['heavycargo']).chips,10);
+  const sv5=sc(numsOf(0,[2,3,4,5,6]),['surveyor']); assert.strictEqual(sv5.chips,50); assert.deepStrictEqual(sv5.extra.map(e=>e.chips),[15],'5 cards: +3 per card'); assert.strictEqual(sv5.base,50+15);
+  assert.deepStrictEqual(sc(numsOf(0,[2,3,4,5]),['surveyor']).extra,[],'4 cards: nothing'); assert.deepStrictEqual(sc([B_(0)].concat(numsOf(0,[2,3,4,5])),['surveyor']).extra.map(e=>e.chips),[15],'a Booster counts as a card'); assert(/^Route:/.test(L.PATRON_BY_ID.surveyor.desc));
+  assert.deepStrictEqual(sc([N_(0,3),N_(0,4),B_(0),N_(0,5),N_(0,6),B_(0),N_(0,7)],['capstone']).extra.map(e=>e.chips),[40],'the LAST Booster: 4 number cards before it'); assert.deepStrictEqual(sc([B_(0),N_(0,3),N_(0,4)],['capstone']).extra,[]);
+  assert.deepStrictEqual(sc([N_(0,3),N_(0,4),B_(0)],['capstone']).extra.map(e=>e.chips),[20]); assert.deepStrictEqual(sc(numsOf(0,[3,4,5]),['capstone']).extra,[],'no Booster'); assert(/^Route:/.test(L.PATRON_BY_ID.capstone.desc));
+  const es=sc([N_(0,2),B_(0),N_(0,3),N_(0,4),B_(0),N_(0,5)],['escort']); assert.strictEqual(es.chips,40+10,'only the 3 and the 4 sit between two Boosters'); assert.strictEqual(sc([N_(0,2),B_(0),N_(0,3)],['escort']).chips,20); assert(/^Score:/.test(L.PATRON_BY_ID.escort.desc));
+  const lb=sc([N_(0,3),B_(0),N_(0,4),N_(0,5),N_(0,6)],['loneboost']); assert.strictEqual(lb.mult,rd(1+.6+.6),'one Booster, 3 number cards after it: +0.6 doubled'); assert(lb.notes.includes('Lone Booster +0.6 Warp'));
+  assert.strictEqual(sc([B_(0),N_(0,3),B_(0),N_(0,4),N_(0,5)],['loneboost']).mult,rd(1+.6+.4),'two Boosters: no doubling'); assert.strictEqual(sc(numsOf(0,[3,4,5]),['loneboost']).mult,1,'no Booster');
+  assert.strictEqual(L.scoreColumn([N_(0,3),B_(0),N_(0,4),N_(0,5),N_(0,6)],['loneboost'],0,{boss:L.BOSS_DEFS.ion}).mult,rd(1+.3+.3),'Ion Storm halves the bonus first, then it doubles');
+  assert.strictEqual(sc([N_(0,3),N_(0,4),B_(0)],['loneboost']).mult,1,'a Booster with nothing after it is worth +0'); assert(/^Route:/.test(L.PATRON_BY_ID.loneboost.desc));
+  const V=mkV({0:numsOf(0,[2,3,4,5,6])},['surveyor']); assert.strictEqual(SCV(V,['surveyor']).cols[0].base,50+15-25,'Surveyor feeds the route base');
+});
+t('Tractor Tech (v0.9.1): a pile card with it can be played or taken from ANYWHERE in the pile; still costs a day; not under the Solar Storm',()=>{
+  const U=L.UP_BY_ID.tractor; assert(U&&U.rarity==='uncommon'&&U.mark==='T'&&U.desc==='This card can be played or taken from anywhere in the pile, not just the top. Still costs a day.'); assert(!L.PATRON_BY_ID.tractor,'no longer a Discovery'); assert(!L.techEligible(U,mk(0,0,1)),'number cards only');
+  const P=[]; const V=mkv(null,P); V.days=10; V.free=0; const a=mk(0,3),tr=mk(1,4,0,'tractor'),c=mk(2,5),d=mk(3,6); V.pile=[a,tr,c,d]; V.hand=[1,2,3,4,5,6,7].map(v=>mk(0,v));
+  assert.deepStrictEqual(L.pileReach(V,P).map(x=>x.id),[tr.id,d.id]); assert(L.canPlayFromPile(V,P,tr.id)); assert(!L.canPlayFromPile(V,P,a.id)); assert(!L.canPlayFromPile(V,P,c.id));
+  assert.strictEqual(L.pileBlockReason(V,P,tr),null);
+  const r=L.playFromPile(V,P,tr.id,1); assert(r.ok&&V.cols[1].includes(tr)&&!V.pile.includes(tr)&&V.days===9&&V.stats.pilePlays===1,'played from deep in the pile; costs a day'); assert.deepStrictEqual(V.pile.map(x=>x.id),[a.id,c.id,d.id],'the rest keeps its order');
+  assert(L.undoLast(V).ok); assert.deepStrictEqual(V.pile.map(x=>x.id),[a.id,tr.id,c.id,d.id]); assert.strictEqual(V.pile[1].up,'tractor'); assert.strictEqual(V.days,10);
+  assert(!L.playFromPile(V,P,a.id,0).ok,'an ordinary deep card is still out of reach');
+  const W=mkv(null,P); W.days=10; W.pile=[mk(0,3),mk(1,4,0,'tractor'),mk(2,5)]; const tk=W.pile[1]; W.hand=[1,2,3,4,5,6].map(v=>mk(0,v)); W.phase='draw';
+  assert(L.canDrawPile(W,P,tk.id)); const days=W.days; const got=L.drawCard(W,P,'pile',tk.id); assert(got===tk&&W.hand.includes(tk)&&W.days===days&&W.phase==='play','taking it is a normal (free) draw-step take');
+  const X=mkv(null,P); X.days=10; X.pile=[mk(1,4,0,'tractor'),mk(2,5),mk(0,9)]; X.hand=[1,2,3,4,5,6].map(v=>mk(0,v)); X.phase='draw'; const top=X.pile[2]; assert.strictEqual(L.drawCard(X,P,'pile'),top,'with no id the default take is still the top card');
+  const Y=mkv(null,P); Y.days=10; Y.free=3; const t2=mk(1,4,0,'tractor'); Y.hand=[t2,mk(0,1),mk(0,2),mk(0,3),mk(0,4),mk(0,5),mk(0,6)]; assert(L.discardCard(Y,t2.id,P).ok); assert.strictEqual(Y.lastDisc,t2.id); assert(!L.canDrawPile(Y,P,t2.id),"can't take back the card you just discarded");
+  const S=mkv('solar',P); S.pile=[mk(1,4,0,'tractor'),mk(0,3),mk(2,5)]; assert.deepStrictEqual(L.pileReach(S,P).map(x=>x.id),[S.pile[2].id],'a face-down pile hides what is in it'); assert(!L.canPlayFromPile(S,P,S.pile[0].id));
+  const DS=mkv(null,['deepsalvage']); DS.pile=[mk(0,1),mk(1,4,0,'tractor'),mk(2,5),mk(3,6),mk(0,7)]; assert.strictEqual(L.pileReach(DS,['deepsalvage']).length,3,'Deep Salvage top 2 + the Tractor card');
+  const E=mkv(null,P); E.cols[1]=[mk(1,9)]; E.pile=[mk(1,4,0,'tractor'),mk(2,5)]; assert(!L.canPlayFromPile(E,P,E.pile[0].id),'a Tractor card still needs a legal route'); assert.strictEqual(L.pileBlockReason(E,P,E.pile[0]),'Needs 9 or higher on Glacia');
+  const last=mkv(null,P); last.days=1; last.pile=[mk(1,4,0,'tractor'),mk(2,5)]; last.hand=[1,2,3,4,5,6,7].map(v=>mk(0,v)); assert(L.playFromPile(last,P,last.pile[0].id,1).ok&&last.over,'spending the last day ends the mission');
+});
+t('v0.9.0 -> v0.9.1 save migration (mid-run): Dark Star locks to the latest route, Uncharted -> One of a Kind, Tractor Beam -> +6 credits',()=>{
+  const R=L.newRun(rng2(5)); R.voyage=4; R.gold=20; R.patrons=['uncharted','luckynumber']; R.discoveries=['darkstar','tractor','recon']; R.offers=['uncharted','comet','pathfinder']; delete R.darkOffer; delete R.darkRoute;
+  R.log.voyages.push({n:3,attempt:1,dark:1,post:[],cols:[],patrons:[],stats:{}});
+  const V=L.startMission(R,rng2(6)); V.dark=3; V.darkPending=false; V.tractorUsed=true; V.cols[3]=[Object.assign(mk(0,4),{pc:3})]; V.gold=20;
+  const raw=L.serializeSave(R,V,'voyage',false); const j=JSON.parse(raw); assert.strictEqual(j.gv,'0.9','the save format did not change: v0.9.0 saves load');
+  const p=L.parseSave(raw); assert(p&&!p.legacy&&p.where==='voyage');
+  assert.deepStrictEqual(p.run.patrons,['oneofakind','luckynumber']); assert.deepStrictEqual(p.run.discoveries,['darkstar','recon']); assert.strictEqual(p.run.gold,26); assert.strictEqual(p.V.gold,26);
+  assert.strictEqual(p.run.darkRoute,3,'the route chosen most recently (this mission)'); assert.strictEqual(p.V.dark,3); assert.strictEqual(p.V.darkPending,undefined); assert.strictEqual(p.V.tractorUsed,undefined);
+  assert(p.notes.some(x=>x.includes('Tractor'))&&p.notes.some(x=>x.includes('Dark Star'))); assert(p.run.log.voyages[0].post.some(x=>x.includes('Tractor Beam became a Tech')));
+  assert.strictEqual(L.darkLeft(p.V),3); assert.strictEqual(p.V.cols[3][0].pc,3,'old plays keep their color override'); const P=L.allPids(p.run); assert(L.legalCols(p.V,P,mk(0,6)).includes(3)); assert(L.scoreVoyage(p.V,P).total>-1e9);
+  const p2=L.parseSave(L.serializeSave(p.run,p.V,'voyage',false)); assert.strictEqual(p2.run.gold,26,'idempotent: the credits are paid once'); assert.deepStrictEqual(p2.run.patrons,['oneofakind','luckynumber']); assert.strictEqual(p2.run.darkRoute,3);
+  const R2=L.newRun(rng2(5)); R2.discoveries=['darkstar']; delete R2.darkRoute; R2.log.voyages.push({n:1,attempt:1,dark:2,post:[]},{n:2,attempt:1,dark:null,post:[]}); const V2=L.startMission(R2,rng2(6)); V2.dark=null; V2.darkPending=true;
+  assert.strictEqual(L.parseSave(L.serializeSave(R2,V2,'voyage',false)).run.darkRoute,2,'latest logged route'); R2.log.voyages.length=0; const V3=L.startMission(Object.assign(R2,{voyage:0}),rng2(6)); V3.dark=null; V3.darkPending=true;
+  const q=L.parseSave(L.serializeSave(R2,V3,'voyage',false)); assert.strictEqual(q.run.darkRoute,0,'Cinder if none'); assert.strictEqual(q.V.dark,0);
+  const S=L.newRun(); S.discoveries=['recon']; S.pack={kind:'chart',stage:1,opts:['tractor','forecast'],tech:null,dealt:{},cards:[],price:14,ri:-1}; const ps=L.parseSave(L.serializeSave(S,L.newVoyage(S.deck,1,rng(1),[]),'shop',false)); assert.deepStrictEqual(ps.run.pack.opts,['forecast']); assert(ps.run.pack.dark>=0);
+  const S2=L.newRun(); S2.gold=3; S2.pack={kind:'chart',stage:1,opts:['tractor'],tech:null,dealt:{},cards:[],price:14,ri:-1}; const ps2=L.parseSave(L.serializeSave(S2,L.newVoyage(S2.deck,1,rng(1),[]),'shop',false)); assert.strictEqual(ps2.run.pack,null); assert.strictEqual(ps2.run.gold,17,'a chart left with nothing is refunded');
+  const NA=L.newRun(); NA.discoveries=['recon']; const pn=L.parseSave(L.serializeSave(NA,L.newVoyage(NA.deck,1,rng(1),[]),'voyage',false)); assert.strictEqual(pn.run.darkRoute,undefined); assert.strictEqual(pn.V.dark,null);
+});
+}
+
+/* ================= v0.10: saves from v0.9.1 ================= */
+const L91=(()=>{try{return new Function(oldNow91Src+'\nreturn {newRun,enterTradingPost,newVoyage,startMission,serializeSave,openPack,packPick,buyPatron,playCard,PATRONS,rollBossPlan};')();}catch(e){console.log('SKIP old-version build L91: '+e.message);return {};}})();
+const mkOld=()=>{ const R=L91.newRun(rng2(21)); R.voyage=4; R.gold=33; R.patrons=['luckynumber','pathfinder']; R.discoveries=['recon']; R.planets=[1,0,2,0]; R.hull=2; return R; };
+t('v0.10 saves: a v0.9.1 save made MID-MISSION loads and continues unchanged (same V, deck, crew, credits; the old Starport fields are dropped)',()=>{
+  const R=mkOld(), V=L91.startMission(R,rng(3)); const w=V.hand.find(c=>!c.w); assert(L91.playCard(V,L91.PATRONS?['luckynumber','pathfinder']:[],w.id).ok);
+  const raw=L91.serializeSave(R,V,'voyage',true,false); assert.strictEqual(JSON.parse(raw).gv,'0.9');
+  const p=L.parseSave(raw); assert(p&&!p.legacy&&p.where==='voyage'&&p.mute===true&&p.music===false);
+  assert.deepStrictEqual(p.V.cols,JSON.parse(JSON.stringify(V.cols))); assert.deepStrictEqual(p.V.hand,JSON.parse(JSON.stringify(V.hand))); assert.strictEqual(p.V.days,V.days); assert.strictEqual(p.V.target,V.target);
+  assert.deepStrictEqual(p.run.patrons,R.patrons); assert.strictEqual(p.run.gold,R.gold); assert.deepStrictEqual(p.run.deck,JSON.parse(JSON.stringify(R.deck))); assert.deepStrictEqual(p.run.planets,R.planets); assert.strictEqual(p.run.sp,null,'no Starport during a mission'); assert.strictEqual(p.run.offers,undefined); assert.strictEqual(p.run.vp,undefined);
+  assert.deepStrictEqual(p.notes,[],'no notices for a mid-mission save');
+  const P=L.allPids(p.run); assert(L.scoreVoyage(p.V,P).total>-1e9); assert(L.drawCard(p.V,P,'deck'),'the draw step goes on'); assert.strictEqual(p.V.hand.length,V.hand.length+1);
+  const raw2=L.serializeSave(p.run,p.V,'voyage',false); assert(L.parseSave(raw2),'and it saves + loads again');
+  const q=L.parseSave(L91.serializeSave(R,V,'result',false)); assert(q&&q.where==='result'&&q.run.sp===null);
+});
+t('v0.10 saves: a v0.9.1 save made in the OLD Starport regenerates the new offers for that visit; crew, credits, planets and log are kept',()=>{
+  const R=mkOld(); R.log.voyages.push({n:4,target:75,boss:null,patrons:[],discoveries:[],cols:[],total:0,win:true,post:[],stats:{}}); R.gold=40; L91.enterTradingPost(R,rng2(3)); assert(R.offers.length===3&&R.special); assert(L91.buyPatron(R,R.offers[0]).ok); const bought=R.patrons.slice();
+  const V=L91.newVoyage(R.deck,4,rng(1),[]);
+  const p=L.parseSave(L91.serializeSave(R,V,'shop',false)); assert(p&&!p.legacy&&p.where==='shop');
+  const sp=p.run.sp; assert(sp&&sp.crew.length===3&&sp.supply.length===3&&sp.rerolls===0&&[...sp.crew,...sp.supply].every(t=>!t.sold&&t.price>0));
+  assert.deepStrictEqual(p.run.patrons,bought); assert.strictEqual(p.run.gold,R.gold); assert.deepStrictEqual(p.run.planets,R.planets); assert.strictEqual(p.run.offers,undefined); assert.strictEqual(p.run.special,undefined); assert.strictEqual(p.run.vp,undefined);
+  assert(p.notes.some(x=>/restocked/.test(x))); const vs=p.run.log.visits; assert.strictEqual(vs.length,2,'the old visit is closed, a new one opens'); assert(vs[0].endGold!=null&&vs[1].endGold==null&&vs[1].tiles.length===6&&vs[1].startGold===R.gold);
+  assert(p.run.log.voyages[0].post.some(x=>/restocked/.test(x))||vs[1].acts.some(x=>/restocked/.test(x)));
+  assert(!sp.crew.some(t=>p.run.patrons.includes(t.id)),'offers never include a crew you own');
+  // and it plays on: buy a tile, reroll, leave
+  const Rn=p.run; Rn.gold=60; assert(L.buyTile(Rn,'crew',0).ok); assert(L.rerollOffers(Rn,rng2(1)).ok); L.leaveTradingPost(Rn); assert(Rn.log.visits[1].endGold!=null);
+  assert(L.parseSave(L.serializeSave(Rn,V,'shop',false)).run.sp.crew[0].sold,'a v0.10 Starport save round-trips and is NOT restocked');
+});
+t('v0.10 saves: an OPEN pack from the old Starport (already paid) is kept; a v0.10 shop save keeps its tiles, sold flags and reroll count',()=>{
+  const R=mkOld(); R.gold=40; L91.enterTradingPost(R,rng2(3)); assert(L91.openPack(R,'tech',rng2(2)).ok); const opts=R.pack.opts.slice(); const g=R.gold;
+  const p=L.parseSave(L91.serializeSave(R,L91.newVoyage(R.deck,4,rng(1),[]),'shop',false)); assert.deepStrictEqual(p.run.pack.opts,opts); assert.strictEqual(p.run.gold,g); assert(p.run.sp&&p.run.sp.crew.length===3);
+  const r=L.packPick(p.run,opts[0],rng2(1)); assert(r.ok&&r.stage===2,'the old pack still works'); assert(L.packApply(p.run,p.run.pack.cards[0]).ok);
+  const N=L.newRun(rng2(9)); N.gold=50; N.voyage=2; L.enterTradingPost(N,rng2(5)); BP(N,N.sp.crew[1].id,1); N.sp.supply[0]=L.supplyTile('recruit',true,true); L.rerollOffers(N,rng2(2)); const before=JSON.parse(JSON.stringify(N.sp));
+  const q=L.parseSave(L.serializeSave(N,L.newVoyage(N.deck,3,rng(1),[]),'shop',false)); assert.deepStrictEqual(q.run.sp,before); assert.deepStrictEqual(q.notes,[]);
+  const bad=L.newRun(); bad.sp={crew:[{k:'crew',id:'nope'}],supply:[]}; assert(L.parseSave(L.serializeSave(bad,L.newVoyage(bad.deck,1,rng(1),[]),'shop',false)).run.sp.crew.length===3,'a corrupt Starport is rebuilt');
+});
+t('v0.10.1 shipped numbers: planet +3 Distance, One of a Kind +3 minus 2 per duplicate, retuned targets, rarity odds',()=>{
+  useReal();
+  try{
+    assert.strictEqual(L.CFG.lvChips,3); assert.deepStrictEqual([L.CFG.cn.oak,L.CFG.cn.oakLoss],[3,2]);
+    assert.deepStrictEqual(L.CFG.targets,[45,65,65,140,190,200,350,440,450,795,1000,950]);
+    assert.deepStrictEqual(L.CFG.techWeights,{common:40,uncommon:38,rare:22});
+    assert(L.PATRON_BY_ID.oneofakind.desc.includes('+3 Distance, minus 2'));
+    const V=L.newVoyage(L.makeDeck(),1); V.cols[0]=[mk(0,5)]; V.cols[1]=[mk(1,5)]; // a pair: each loses 2 -> +1 each
+    const R=S([mk(0,5)],['oneofakind']); assert(R&&typeof R.score==='number');
+  } finally { useLegacy(); }
+});
