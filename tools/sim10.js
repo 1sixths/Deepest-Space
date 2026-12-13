@@ -132,7 +132,7 @@ function botTurboAction(V,R,pids,P,ctx){
   const best=turboEval(V,pids,P,ctx), adv=ctx.adv(), t=V.tb;
   const can=L.canRefill(V);
   let worst=null; for(const card of V.hand){ if(card.hid) continue; const b=bestPlacement(V,pids,P,card,ctx); const keep=b?Math.max(0,b.val):0; if(!worst||keep<worst.keep) worst={card,keep}; }
-  const good=best&&best.val>Math.max(1.5,adv*0.8);       // a worthwhile play
+  const good=best&&best.val>(t.streak>=1?Math.max(0.5,adv*0.4):Math.max(1.5,adv*0.8));   // v0.10.4: a running streak lowers the bar (keep chaining before refilling)       // a worthwhile play
   if(good&&!(can&&t.streak===0&&V.hand.length<=V.hs-2&&best.val<adv*1.2)) return best;   // chain on; with a gutted hand and only a so-so play, refill first (free)
   if(can&&V.hand.length<V.hs&&(!best||best.val<=0||t.streak===0||!good)) return {kind:'refill'};
   if(!process.env.NODESTROY&&pids.includes('demolition')&&V.pile.length&&(V.stats.destroyed||0)<2&&(!best||best.val<L.CFG.cn.demolition*0.3*(1+ctx.avgLvWarp))&&V.days>2) return {kind:'destroy'};
@@ -248,7 +248,7 @@ function runOne(seed,opt){
   (F.tech||[]).forEach(id=>{ const cands=R.deck.filter(c=>L.techEligible(L.UP_BY_ID[id],c)&&!c.up); const c=cands[Math.floor(rng()*cands.length)]; if(c) c.up=id; }); };
   const pol={crewMin:opt.crewMin!=null?opt.crewMin:3,noPlanet:!!opt.noPlanet};
   const stat=newStat();
-  const res={seed,won:false,over:false,firstTry:[],attempts:[],crewMax:0,missionReached:0,crewOwned:new Set(),discOwned:new Set(),techOwned:new Set(),stat,hullEnd:0,m8:null};
+  const res={seed,won:false,over:false,firstTry:[],attempts:[],crewMax:0,missionReached:0,crewOwned:new Set(),discOwned:new Set(),techOwned:new Set(),stat,hullEnd:0,m8:null,dist:{tot:0,streak:0,chain:0}};
   let guard=0;
   while(guard++<60){
     if(!forced&&(R.voyage||0)+1>=forceAt) doForce();
@@ -256,6 +256,7 @@ function runOne(seed,opt){
     // forced tech on a second card too (2 copies) not needed
     playMission(R,V,rng,stat);
     const pr=L.scoreVoyage(V,L.allPids(R));
+    if(V.mode==='turbo'&&pr.cols) pr.cols.forEach(c=>{ res.dist.tot+=(c.chips||0); res.dist.streak+=(c.streakChips||0); res.dist.chain+=(c.chainChips||0); });
     const r=L.settleVoyage(R,V,pr,rng);
     const att=V.attempt||1;
     res.attempts.push({n:V.n,att,win:r.win,total:r.total,target:V.target,boss:!!V.boss,gold:R.gold});
@@ -276,11 +277,11 @@ function runOne(seed,opt){
 /* ============================ aggregation ============================ */
 function aggregate(list){
   const A={runs:list.length,wins:0,clear1:new Array(13).fill(0),reach1:new Array(13).fill(0),att:new Array(13).fill(0),crewCount:{},crewWin:{},discCount:{},discWin:{},techCount:{},techWin:{},
-    visits:0,goldIn:0,crewBought:0,packs:0,crewM8:0,packsM8:0,m8n:0,lastMission:new Array(14).fill(0),crewEnd:0,goldVisitsTotal:0};
+    visits:0,goldIn:0,crewBought:0,packs:0,crewM8:0,packsM8:0,m8n:0,lastMission:new Array(14).fill(0),crewEnd:0,goldVisitsTotal:0,dTot:0,dStreak:0,dChain:0};
   for(const r of list){
     if(r.won) A.wins++;
     r.firstTry.forEach((v,n)=>{ if(v==null) return; A.reach1[n]++; A.clear1[n]+=v; });
-    A.lastMission[r.missionReached]++;
+    A.lastMission[r.missionReached]++; A.dTot+=r.dist.tot; A.dStreak+=r.dist.streak; A.dChain+=r.dist.chain;
     A.visits+=r.stat.visits; A.goldIn+=r.stat.goldIn; A.crewBought+=r.stat.crewBought; A.packs+=r.stat.packs;
     if(r.m8){ A.crewM8+=r.m8.crew; A.packsM8+=r.m8.packs; A.m8n++; }
     for(const id of r.crewOwned){ A.crewCount[id]=(A.crewCount[id]||0)+1; if(r.won) A.crewWin[id]=(A.crewWin[id]||0)+1; }
@@ -292,7 +293,7 @@ function aggregate(list){
 function merge(a,b){
   if(!a) return b;
   const m=Object.assign({},a);
-  ['runs','wins','visits','goldIn','crewBought','packs','crewM8','packsM8','m8n'].forEach(k=>m[k]=a[k]+b[k]);
+  ['runs','wins','visits','goldIn','crewBought','packs','crewM8','packsM8','m8n','dTot','dStreak','dChain'].forEach(k=>m[k]=a[k]+b[k]);
   ['clear1','reach1','att','lastMission'].forEach(k=>m[k]=a[k].map((x,i)=>x+(b[k][i]||0)));
   ['crewCount','crewWin','discCount','discWin','techCount','techWin'].forEach(k=>{ m[k]=Object.assign({},a[k]); for(const id in b[k]) m[k][id]=(m[k][id]||0)+b[k][id]; });
   return m;
@@ -302,6 +303,7 @@ function report(A,label){
   const pct=x=>(100*x).toFixed(1).padStart(5);
   const lines=[];
   lines.push((label||'')+' runs '+A.runs+'  WIN RATE '+pct(A.wins/A.runs)+'%   visits/run '+(A.visits/A.runs).toFixed(1)+'   avg credits at visit start '+(A.goldIn/Math.max(1,A.visits)).toFixed(1)+'   crew bought/run '+(A.crewBought/A.runs).toFixed(2)+'   packs bought/run '+(A.packs/A.runs).toFixed(2));
+  if(A.dTot) lines.push('streak share of route card Distance (chips): streak '+(100*A.dStreak/A.dTot).toFixed(1)+'%, chain reaction '+(100*A.dChain/A.dTot).toFixed(1)+'%');
   lines.push('by mission 8 (runs that reached it): crew '+(A.crewM8/Math.max(1,A.m8n)).toFixed(2)+', packs '+(A.packsM8/Math.max(1,A.m8n)).toFixed(2)+' ('+A.m8n+' runs)');
   lines.push('mission  target  first-try clear%   (runs reaching)');
   for(let n=1;n<=12;n++) lines.push(String(n).padStart(4)+'  '+String((REPORT_MODE==='turbo'?L.CFG.targetsTurbo:L.CFG.targets)[n-1]).padStart(7)+'   '+pct(A.clear1[n]/Math.max(1,A.reach1[n]))+'%   ('+A.reach1[n]+')');

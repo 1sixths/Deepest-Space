@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Deepest Space</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;800&display=swap" media="print" onload="this.media='all'">
-<meta name="claude:search" content="Deepest Space v0.10.3 is a solo space-themed roguelike card game prototype in the style of Balatro, built on Lost Cities rules. Play numbered cards in equal-or-rising order into four planet Routes (Cinder, Glacia, Verdant, Aurum), or discard them onto ONE shared discard pile. Each turn you play a hand card, play the pile's top card, or discard (the first 3 discards each mission are free); then you draw from the deck or take the pile's top card. Boosters add Warp for every number card placed after them; each route costs 25 Fuel and routes with 7+ cards earn a Deep Space bonus. A run is 12 missions in 4 sectors of 3 with 18 days each; every third mission is a boss (Solar Storm, Nebula, Asteroid Field, Black Hole, Gravity Well, Meteor Shower, Ion Storm, and the final Tax Collector), shown in advance. You have 3 hull points: a missed mission costs one and continues, a missed boss is replayed, and the run ends at zero. At the Starport spend Credits on Crew, Tech research packs (Gilded, Echo, Wild, Tractor card upgrades), Planet research packs (levels give Distance and Warp, with a milestone at level 3) and a Recruit pack or Discovery chart. Beating a boss lets you choose a Discovery (rule-changing permanent perks such as Reverse Course, Second Wind, Wormhole, Dark Star, Escape Pod, Recon). Includes generated sound effects and ambient music, a deck and pile viewer, copyable run logs, an in-game help screen and automatic save and continue.">
+<meta name="claude:search" content="Deepest Space v0.10.4 is a solo space-themed roguelike card game prototype in the style of Balatro, built on Lost Cities rules. Play numbered cards in equal-or-rising order into four planet Routes (Cinder, Glacia, Verdant, Aurum), or discard them onto ONE shared discard pile. Each turn you play a hand card, play the pile's top card, or discard (the first 3 discards each mission are free); then you draw from the deck or take the pile's top card. Boosters add Warp for every number card placed after them; each route costs 25 Fuel and routes with 7+ cards earn a Deep Space bonus. A run is 12 missions in 4 sectors of 3 with 18 days each; every third mission is a boss (Solar Storm, Nebula, Asteroid Field, Black Hole, Gravity Well, Meteor Shower, Ion Storm, and the final Tax Collector), shown in advance. You have 3 hull points: a missed mission costs one and continues, a missed boss is replayed, and the run ends at zero. At the Starport spend Credits on Crew, Tech research packs (Gilded, Echo, Wild, Tractor card upgrades), Planet research packs (levels give Distance and Warp, with a milestone at level 3) and a Recruit pack or Discovery chart. Beating a boss lets you choose a Discovery (rule-changing permanent perks such as Reverse Course, Second Wind, Wormhole, Dark Star, Escape Pod, Recon). Includes generated sound effects and ambient music, a deck and pile viewer, copyable run logs, an in-game help screen and automatic save and continue.">
 
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;touch-action:manipulation}
@@ -34,7 +34,7 @@ button{font:inherit;color:inherit}
 .stats>div{position:relative;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.1);border-radius:10px;text-align:center;padding:2px 0}
 .stats label{display:block;font-size:9px;letter-spacing:.14em;opacity:.65}
 .stats b{font-size:20px;font-variant-numeric:tabular-nums}
-#proj.chips{color:#9fd4ff}#proj.ok{color:#6dff9c}#proj.low{color:#ff8f7a}
+#proj.chips{color:#9fd4ff}#proj.ok{color:#6dff9c}#proj.low{color:#ff8f7a}#proj.info{color:#e8e0ff;font-size:17px}#infobox{cursor:pointer}#projsub{display:block;font-size:9px;line-height:1.1;color:#ff9d78;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 3px;min-height:10px}#infobox.sc{cursor:default}
 #hull{display:flex;align-items:center;gap:2px;margin:0 8px 0 4px;padding:6px 2px;cursor:pointer;flex:none}
 #hull svg,.hullrow svg{display:block;width:15px;height:17px}
 .hullrow{display:inline-flex;gap:3px;vertical-align:middle}.hullrow svg{width:20px;height:23px}
@@ -411,7 +411,6 @@ html,body{background:#02040c}
 .pcell{display:flex;flex-direction:column;align-items:center;gap:3px;background:rgba(8,16,52,.74);border:1.5px solid rgba(var(--cr),.55);border-radius:12px;padding:8px 2px 5px;cursor:pointer;font:inherit;color:inherit}
 .pcell .pl{margin:4px 0 5px}.pcell b{font-size:11px}.pcell small{font-size:10px;opacity:.8}
 .pips{display:flex;gap:2px;margin-top:1px}.pips i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.18)}.pips i.on{background:var(--c1);box-shadow:0 0 4px var(--c)}
-.pcell.mx{border-color:#ffd35a;box-shadow:0 0 10px rgba(255,211,90,.5)}
 .offer.pack{border-color:rgba(255,211,90,.6)}
 .offer.pack .pic{flex:none;width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:24px;background:radial-gradient(circle at 35% 30%,#ffe58a,#a8700c);border:2px solid #fff1b8}
 .offer.pack.plk .pic{background:radial-gradient(circle at 35% 30%,#8be0ff,#1f5aa8);border-color:#d6f3ff}
@@ -540,7 +539,7 @@ html,body{background:#02040c}
 .drow2 .badge.disc{width:22px;height:22px;margin:0 6px;flex:none}.drow2 .dbs.many .badge.disc{width:18px;height:18px;margin:0 4px}.drow2 .dbs.many .badge.disc .di{font-size:11px}.drow2 .badge.disc .di{font-size:13px}
 .pminis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .pmini{display:flex;align-items:center;justify-content:center;gap:4px;height:clamp(40px,5.4vh,48px);min-width:0;padding:0 2px;background:rgba(8,16,52,.74);border:1.5px solid rgba(var(--cr),.6);border-radius:10px;cursor:pointer;font:inherit;color:inherit}
-.pmini .pl{margin:0 2px;flex:none}.pmini small{font-size:11px;font-weight:800;white-space:nowrap;color:var(--c1)}.pmini.mx{border-color:#ffd35a;box-shadow:0 0 9px rgba(255,211,90,.5)}
+.pmini .pl{margin:0 2px;flex:none}.pmini small{font-size:11px;font-weight:800;white-space:nowrap;color:var(--c1)}
 .big.launch{width:100%;min-height:52px;padding:10px 8px;font-size:17px;letter-spacing:.06em;white-space:nowrap}
 /* detail sheet + sold toast */
 #sheet{display:none;top:0;bottom:0;z-index:520}
@@ -579,11 +578,25 @@ html,body{background:#02040c}
 .dm .ins,.tkt .ins{width:1.3em;height:1.3em;vertical-align:middle}
 .spk{display:block}
 
-/* ---- v0.10.3: mode tag, destroy button, score pops ---- */
+/* ---- v0.10.4: mode tag, destroy button, score pops ---- */
 #brow{position:relative}#modetag{position:absolute;width:max-content;white-space:nowrap;right:2px;top:50%;transform:translateY(-50%);font-size:9px;font-weight:800;letter-spacing:.1em;color:#7fe7ff;opacity:.85}
 #modetag.tb{color:#ffd35a}
-#destroy{flex:none;display:none;height:26px;padding:0 10px;border:1.5px solid rgba(255,138,110,.75);border-radius:13px;background:rgba(34,6,10,.85);color:#ffc2b3;font-family:var(--disp);font-size:10px;font-weight:800;letter-spacing:.06em;cursor:pointer}
-#destroy:active{transform:scale(.94)}
+/* Destroy zone (Turbo): appears while the pile's top card is dragged */
+#dzone{position:absolute;display:none;z-index:40;border-radius:10px;align-items:center;justify-content:center;text-align:center;font-family:var(--disp);font-size:10px;font-weight:800;letter-spacing:.05em;line-height:12px;color:#ffb3a3;background:rgba(6,2,8,.88);border:1.5px dashed rgba(255,120,100,.7);pointer-events:none}
+#dzone.on{display:flex}#dzone.hot{background:rgba(70,8,10,.94);border:1.5px solid #ff7a62;box-shadow:0 0 14px 3px rgba(255,90,70,.7);color:#fff}
+.shard{position:fixed;pointer-events:none;z-index:310;will-change:transform,opacity}
+.crack{position:fixed;pointer-events:none;z-index:311}
+/* Turbo streak glow (cards in hand), escalating to flames */
+#skc{position:absolute;right:12px;top:31px;z-index:5;font-family:var(--disp);font-size:10px;font-weight:800;letter-spacing:.08em;color:#ffd35a;opacity:0;pointer-events:none;transition:opacity .2s;white-space:nowrap}
+#skc.on{opacity:.85}#skc.brk{opacity:1;color:#ff6a55;animation:skbrk .7s ease-out forwards}
+@keyframes skbrk{0%{transform:translateX(0) scale(1.3)}15%{transform:translateX(-4px) scale(1.3)}30%{transform:translateX(4px) scale(1.2)}100%{transform:translateY(14px) scale(.8);opacity:0}}
+#hand[class*="sk"] .card.hand:not(.sel):not(.drag){box-shadow:0 0 calc(var(--g)*1px) calc(var(--g)*.22px) rgba(var(--gc),.85)}
+#hand.sk2{--gc:120,225,255;--g:6;--fh:0}#hand.sk3{--gc:255,225,110;--g:9;--fh:0}#hand.sk4{--gc:255,170,60;--g:12;--fh:9}#hand.sk5{--gc:255,125,40;--g:15;--fh:15}#hand.sk6{--gc:255,80,30;--g:19;--fh:22}
+#hand.sk4 .card.hand::after,#hand.sk5 .card.hand::after,#hand.sk6 .card.hand::after{content:"";position:absolute;left:6%;right:6%;top:calc(var(--fh)*-1px);height:calc(var(--fh)*1px + 6px);background:radial-gradient(ellipse at 50% 100%,rgba(255,235,140,.95),rgba(255,120,30,.75) 45%,rgba(255,60,20,0) 75%);filter:blur(1.5px);transform-origin:50% 100%;animation:flick .42s ease-in-out infinite alternate;pointer-events:none;z-index:4}
+#hand.sk5 .card.hand:nth-child(odd)::after,#hand.sk6 .card.hand:nth-child(odd)::after{animation-delay:-.2s}
+@keyframes flick{from{transform:scaleY(.8) scaleX(1.05);opacity:.8}to{transform:scaleY(1.15) scaleX(.9);opacity:1}}
+#hand.brk .card.hand{animation:brkfx .5s ease-out}
+@keyframes brkfx{0%{box-shadow:0 0 20px 5px rgba(255,90,60,.95);filter:brightness(1.7) saturate(.5)}60%{box-shadow:0 0 6px 1px rgba(160,160,170,.6);filter:brightness(1.1) grayscale(.6)}100%{box-shadow:none;filter:none}}
 #deck.can.tbo{box-shadow:0 0 0 2px #ffd35a,0 0 16px 3px rgba(255,211,90,.5);border-radius:8px}
 .float.sp{font-weight:900;font-size:15px;text-shadow:0 1px 3px rgba(0,0,0,.95),0 0 6px rgba(0,0,0,.7);white-space:nowrap;will-change:transform,opacity}
 .badge.bpop{z-index:6}
@@ -605,7 +618,7 @@ html,body{background:#02040c}
     <div id="brow"><span id="boss"></span><span id="modetag"></span></div>
     <div class="stats">
       <div><label>TARGET</label><b id="target">30</b></div>
-      <div><label id="projlbl">DISTANCE</label><b id="proj" class="chips">0</b></div>
+      <div id="infobox"><label id="projlbl">MISSION</label><b id="proj" class="info">S1 · M1</b><small id="projsub"></small></div>
       <div><label>DAYS LEFT</label><b id="days">24</b><span id="qmb"></span></div>
     </div>
     <div id="prow"><div id="patrons"></div><div id="hull" title="Hull"></div><span class="gold">&#x25C8; <b id="gold">4</b></span></div>
@@ -613,10 +626,10 @@ html,body{background:#02040c}
   </div>
   <div id="board"></div>
   <div id="handwrap">
-    <div id="hintrow"><div id="hint">&nbsp;</div><button id="destroy" aria-label="Destroy the top card of the pile">&#x2716; DESTROY &middot; &minus;1 day</button><button id="undo" aria-label="Undo last play or discard">&#x21B6; UNDO</button></div>
-    <div id="hand"></div>
+    <div id="hintrow"><div id="hint">&nbsp;</div><button id="undo" aria-label="Undo last play or discard">&#x21B6; UNDO</button></div>
+    <div id="hand"></div><div id="skc"></div>
   </div>
-  <div id="bottom"><div id="deck"></div><div id="pilezone"></div></div>
+  <div id="bottom"><div id="deck"></div><div id="pilezone"></div><div id="dzone">&#x2716; Destroy<br>(costs 1 day)</div></div>
   <div id="scorepanel">
     <div class="lbl">MISSION TOTAL</div>
     <div id="bigtotal">0</div>
@@ -647,7 +660,7 @@ html,body{background:#02040c}
 <!-- ===================== PURE GAME LOGIC (no DOM) ===================== -->
 <script id="logic">
 'use strict';
-const VERSION='0.10.3';
+const VERSION='0.10.4';
 const SAVE_GV='0.9';
 const COLORS = [
   {id:'ember', name:'Cinder', hex:'#e4572e', glyph:'▲'},   // red giant
@@ -683,15 +696,15 @@ const CFG = {
   voyages:12, perSector:3, finalBoss:'tax',
   // v0.9.1 targets (retuned with the sim9 bot: first-try clear ~96% at M1 falling to ~59% at the final boss, bot win rate ~44%): index = mission number - 1
   targets:[45,65,65,145,205,210,395,520,585,1055,1320,1340],   // v0.10.3 Standard fit (tune10 generalist, 6 rounds x 600)
-  targetsTurbo:[55,80,70,160,205,230,385,490,525,865,1115,1115],   // v0.10.3 Turbo fit (tune10 --mode turbo, 6 rounds x 600)
-  gildedMult:1, creditClear:1, milestoneLv:3, turboStreak:2, overcharged:30, beacon:2, supernova:1.8, creditBase:4, creditPositive:1, creditDeep:1,
+  targetsTurbo:[35,58,50,118,155,165,310,392,438,735,945,935],   // v0.10.4 Turbo fit (+1 streak; tune10 --mode turbo 6x600, then eased ~3% for a ~38% win rate)
+  gildedMult:1, creditClear:1, milestoneLv:3, turboStreak:1, overcharged:30, beacon:2, supernova:1.8, creditBase:4, creditPositive:1, creditDeep:1,
   pathFrom:4, pathMult:0.3, unbrokenFrom:5, unbrokenMult:0.9, sprintMin:3, sprintMax:4, sprintHigh:9,
   // v0.9.1 crew numbers (CFG.cn) -- every crew number lives here so the bot tuning can find it
   cn:{hrRate:0.35, hrPen:0.15, path:0.5, low:2, lowMax:7, lowMin:4, caravan:0.1, fleetUp:6, fleetDown:5, late:4, odo:0.1, odoGrow:0.1, contractor:2, tight:6,
       sprintFrom:8, sprintDist:2, portfolio:1.05, formation:6, oak:3, oakLoss:2, heavy:4, heavyFrom:8, survey:3, surveyFrom:7, capstone:8, escort:7, common:0.25, commonMin:3, comet:2, relay:0.1, stash:7, sabo:0.12, sabo2:0.25, invest:0.3,
       trophyStart:6, trophyStep:13, techLover:0.8, fleetCmd:0.1, wolf:3.2, wolfLoss:0.7, reserve:90, reserveLoss:4, burn:1.5, burnLoss:0.1, stand:0.3,
       longhaul:1.1, lhGrow:0.1, matched:1.5, dare:1.15, dareGrow:0.25,
-      // v0.10.3 Turbo-only crews (placeholders for the bot tuning): chainreaction = streak bonus multiplier, marathon = Warp per 5 plays, grandtour/demolition = Distance
+      // v0.10.4 Turbo-only crews (placeholders for the bot tuning): chainreaction = streak bonus multiplier, marathon = Warp per 5 plays, grandtour/demolition = Distance
       chainreaction:2, marathon:0.15, marathonEvery:5, grandtour:7, demolition:10},
   darkCharges:2, freeDiscards:3, qmFree:2, turnLogMissions:2, hull:3, discChoices:3, lastLightDays:3, sellValue:2,
   // planets: each level = +lvChips Distance per number card on that route and +lvWarp Warp (additive stage); Lv 5 = milestone
@@ -729,7 +742,8 @@ function rollBossPlan(rng=Math.random){
 }
 // the boss definition for mission n (null for a normal mission). plan = R.bossPlan ({3:'solar',...}); without a plan a fixed default is used.
 function bossFor(plan,n){ if(!isBossMission(n)&&n!==CFG.voyages) return null; return BOSS_DEFS[(plan&&plan[n])||defaultBossId(n)]||null; }
-const bossLine = b => b.name+' — '+b.desc;
+const bossDesc = (b,mode) => (b&&b.id==='solar'&&mode==='turbo')?'Discards are immediately destroyed.':b.desc;
+const bossLine = (b,mode) => b.name+' — '+bossDesc(b,mode);
 const RARITY = {
   common:  {id:'common',  label:'Common',   weight:60, price:5, ring:'#9db8d9'},
   uncommon:{id:'uncommon',label:'Uncommon', weight:30, price:7, ring:'#52d17c'},
@@ -944,7 +958,7 @@ const PATRONS = [
   {id:'laststand', name:'Last Stand', icon:'', rarity:'uncommon', price:8,
    desc:'Route: +'+nOf(CN.stand)+' Warp on every route per missing hull.',
    addMult:(cards,X)=>{const m=r6((X.missing||0)*CN.stand); return m?{amount:m,note:'Last Stand +'+nOf(m)+' Warp'}:null;}},
-  /* ---------- v0.10.3 Turbo-only crews (turbo:true: never offered or owned in a Standard run) ---------- */
+  /* ---------- v0.10.4 Turbo-only crews (turbo:true: never offered or owned in a Standard run) ---------- */
   {id:'chainreaction', name:'Chain Reaction', icon:'', rarity:'uncommon', price:7, turbo:true,
    desc:'Turbo: your streak bonus is doubled (+'+(CFG.turboStreak*CN.chainreaction)+' per earlier card instead of +'+CFG.turboStreak+').'},
   {id:'marathon', name:'Marathon', icon:'', rarity:'uncommon', price:7, turbo:true,
@@ -1028,7 +1042,7 @@ const ROLE_NAMES = {luckynumber:'The Gambler', highroller:'High Roller', pathfin
   lonewolf:'Lone Wolf', reservetank:'Fuel Officer', burnout:'Burnt-out Veteran', financier:'Financier', dividend:'The Treasurer', laststand:'Old Veteran', compound:'The Accountant',
   longhaul:'Long-Hauler', portfolio:'The Broker', matched:'Twin Pilots', daredevil:'Daredevil', heavycargo:'Cargo Master', surveyor:'The Surveyor', oneofakind:'The Purist',
   capstone:'The Closer', escort:'Escort Pilot', loneboost:'Solo Engineer',
-  chainreaction:'Chain Reaction', marathon:'Marathon', grandtour:'Grand Tour', demolition:'Demolition'};
+  chainreaction:'The Firestarter', marathon:'Endurance Pilot', grandtour:'The Tour Guide', demolition:'Demolitions Expert'};
 PATRONS.forEach(p=>{ p.fx=p.name; if(ROLE_NAMES[p.id]) p.name=ROLE_NAMES[p.id]; });
 DISCOVERIES.forEach(p=>{ p.fx=p.name; });
 // "The Navigator (Pathfinder)": the role name, plus the effect name when it differs (used in logs, sheets and tooltips)
@@ -1063,10 +1077,12 @@ const handSizeFor = pids => CFG.handSize+(pids.includes('deeppockets')?CFG.deepP
 const daysFor = pids => CFG.days+(pids.includes('longvoyage')?CFG.longVoyageBonus:0);
 const freeFor = pids => CFG.freeDiscards+(pids.includes('quartermaster')?CFG.qmFree:0);
 const pileDepth = pids => pids.includes('deepsalvage')?2:1;      // how many top pile cards are playable / takeable
-const pileFaceDown = V => !!(V.boss&&V.boss.faceDown);
+const pileFaceDown = V => !!(V.boss&&V.boss.faceDown&&!isTurbo(V));
+// Solar Storm in Turbo: discards are destroyed at once instead of going face-down on the pile
+const discardsDestroyed = V => !!(V.boss&&V.boss.faceDown&&isTurbo(V));
 function newStats(){ return {plays:0,discards:0,drawDeck:0,drawDisc:0,free:0,freeDisc:0,paidDisc:0,pilePlays:0,undos:0,noPlay:0,deadEnd:0,destroyed:0}; }
 // opt: {boss (a BOSS_DEFS entry or null), lv:[4 planet levels], attempt, dark (the run's Dark Star route)}. Without opt.boss the default boss for that mission number is used.
-/* ---------- Turbo (v0.10.3) ----------
+/* ---------- Turbo (v0.10.4) ----------
  V.mode 'turbo': a turn is any number of actions (play from hand / play the pile top: 1 day; discard: free while V.free>0 else 1 day; destroy the pile top: 1 day), then refillHand (no day).
  V.tb = per-mission Turbo counters: streak (consecutive plays), plays (plays since the last refill, for Marathon), marathon (bonuses earned), cyc (routes played to this cycle) / cycDone / grand (Grand Tour count),
         demo (Demolition Distance banked per route), destroyed (cards destroyed this mission: they return to the deck next mission). Card mark card.ts = its place in the streak. */
@@ -1356,7 +1372,9 @@ function discardCard(V, id, pids=[]){
   takeFromHand(V,id);
   cleanCard(card);
   if(pids.includes('reservetank')&&V.cs) V.cs.reserve=Math.max(0,(V.cs.reserve!=null?V.cs.reserve:CFG.cn.reserve)-CFG.cn.reserveLoss);   // Reserve Tank: -5 permanently per discard
-  V.pile.push(card); V.lastDisc=card.id; V.stats.discards++; if(isTurbo(V)) turboBreak(V);
+  if(discardsDestroyed(V)){ V.tb.destroyed.push(card); V.stats.destroyed=(V.stats.destroyed||0)+1; V.lastDisc=null; }
+  else{ V.pile.push(card); V.lastDisc=card.id; }
+  V.stats.discards++; if(isTurbo(V)) turboBreak(V);
   if(free){ V.free--; V.stats.free++; V.stats.freeDisc++; } else V.stats.paidDisc++;
   afterAction(V,pids,!free,act0);
   if(V.over) V.lastDisc=null;
@@ -1508,7 +1526,7 @@ function scoreColumn(cards, pids, supply, opts={}){
   const P=patObjs(pids), lv=opts.lv||0, boss=opts.boss||null, ci=opts.ci;
   const X=Object.assign({ci,P,cs:{},cols:(ci!=null?[0,1,2,3].map(i=>i===ci?cards:[]):[]),started:[],pos:[],npos:0,lucky:0,days0:CFG.days,missing:0,gold:0},opts.x||{},{ci,P,boss});
   X.dir=colDirection(cards,P)||'asc';
-  const r={steps:[],chips:0,bonus:0,extra:[],supply:0,base:0,wagers:0,gilded:0,cardMult:1,mult:1,planetWarp:0,lv,notes:[],score:0,count:cards.length,invs:[],compound:false,neg:false,invMult:1,credits:[],hits:0,scoreWarp:0};
+  const r={steps:[],chips:0,bonus:0,extra:[],supply:0,base:0,wagers:0,gilded:0,cardMult:1,mult:1,planetWarp:0,lv,notes:[],score:0,count:cards.length,invs:[],compound:false,neg:false,invMult:1,credits:[],hits:0,scoreWarp:0,streakChips:0,chainChips:0};
   if(!cards.length) return r;
   const ii=investInfo(cards,P,boss), compound=ii.compound; r.compound=compound; r.invRate=ii.rate; r.invs=ii.invs; r.invMult=ii.mult; r.wagers=ii.invs.length;
   const per=CFG.cardChips+CFG.lvChips*lv; let firstNum=true;
@@ -1520,7 +1538,7 @@ function scoreColumn(cards, pids, supply, opts={}){
       const parts=[]; if(dist>0||k===0) parts.push({chips:dist,label:''});
       if(c.up==='overcharged') parts.push({chips:CFG.overcharged,label:'OVERCHARGED'});
       for(const p of P) if(p.cardDist){ const d=p.cardDist(c,X,cards,i); if(d) parts.push({chips:d.chips,label:d.label}); }
-      { const sc=streakChips(c,P); if(sc>0) parts.push({chips:sc,label:'STREAK ×'+c.ts}); }   // Turbo streak bonus (c.ts is only ever set in Turbo)
+      { const sc=streakChips(c,P); if(sc>0){ parts.push({chips:sc,label:'STREAK ×'+c.ts}); const base=CFG.turboStreak*(c.ts-1); r.streakChips+=base; r.chainChips+=sc-base; } }   // Turbo streak bonus (c.ts is only ever set in Turbo)
       const st={id:c.id,chips:parts.reduce((s,x)=>s+x.chips,0),parts,retrig:k>0,label:k>0?labels[k-1]:null,gild:false,times:[],warp:[],cred:0};
       if(c.up==='gilded'){ st.gild=true; r.gilded++; }
       if(c.up==='supernova'){ st.times.push({label:'SUPERNOVA',factor:CFG.supernova}); r.cardMult*=CFG.supernova; }
@@ -1913,8 +1931,9 @@ function colLine(cards,ci){
 function colSummary(cs){
   if(!cs.count) return '';
   const inv=cs.invs&&cs.invs.length?' ['+cs.invs.map(v=>(v.core?'CORE ':'BOOST ')+(v.strong?'x'+fmtF(v.factor):(v.bonus<0?'-'+fmtF(-v.bonus):'+'+fmtF(v.bonus)))+' ('+v.after+' later'+(v.before?', '+v.before+' earlier':'')+')').join(', ')+']':'';
-  const ex=(cs.extra||[]).map(e=>' + '+(e.txt||e.label).toLowerCase()+' '+e.chips).join('');
-  return 'distance '+cs.chips+(cs.bonus?' + deep space '+cs.bonus:'')+ex+' - fuel '+cs.supply+' = '+(cs.base)+' x warp '+fmtF(cs.mult)+inv+(cs.notes.length?' ('+cs.notes.join('; ')+')':'')+' = '+cs.score;
+  const ex=(cs.extra||[]).map(e=>' + '+(e.txt||e.label).replace(/\s*\+\d+(\.\d+)?$/,'').toLowerCase()+' '+e.chips).join('');
+  const sk=cs.streakChips||0, ch=cs.chainChips||0;
+  return 'distance '+(cs.chips-sk-ch)+(sk?' + streak '+sk:'')+(ch?' + chain reaction '+ch:'')+(cs.bonus?' + deep space '+cs.bonus:'')+ex+' - fuel '+cs.supply+' = '+(cs.base)+' x warp '+fmtF(cs.mult)+inv+(cs.notes.length?' ('+cs.notes.join('; ')+')':'')+' = '+cs.score;
 }
 function logVoyage(R,V,res,win,reward,hullBefore){
   const pids=allPids(R), rec={
@@ -2299,7 +2318,7 @@ const SPEAKER_OFF='<svg class="spk" viewBox="0 0 24 24" width="22" height="22"><
 
 const $=s=>document.querySelector(s);
 const PIDS=()=>allPids(G.run);
-const G={run:null,V:null,sel:null,selSrc:null,fan:false,cw:52,tipKey:null,busy:false,phase:'idle',scoring:false,where:'voyage',mute:false,music:true,gesture:false,pick:null,swPick:false,fired:[false,false,false,false],dead:false,active:false,zoom:null};
+const G={run:null,V:null,sel:null,selSrc:null,fan:false,cw:52,tipKey:null,busy:false,phase:'idle',scoring:false,where:'voyage',mute:false,music:true,gesture:false,pick:null,swPick:false,fired:[false,false,false,false],dead:false,active:false,zoom:null,fly:new Set(),sk:0,skV:null};
 const app=$('#app');
 
 /* ---------- storage (every access guarded; the game works without it) ---------- */
@@ -2489,19 +2508,23 @@ function cardHTML(card,kind,extra='',sx='',attrs=''){
   const ot=off?'<span class="otag">off-course</span>':'';
   const cp=(kind==='mini'&&card.cp)?'<span class="cptag">copy</span>':'', mk=(kind==='mini'&&(card.fm||card.stash))?'<span class="mkd" title="marked">◆</span>':'';
   const mn=(kind==='mini'&&card.dk)?'<span class="mnd" title="Dark Star: off-color card">'+insignia('darkstar','disc')+'</span>':'';
-  return `<div class="card ${kind} ${card.w&&!card.hid?'inv':''}${card.hid?' hid':''}${up}${off?' off':''}${card.cp&&kind==='mini'?' cpy':''}${shf?' shf':''} ${extra}" data-cid="${card.id}" ${attrs} style="${cstyle(ci)};${sx}">${face}${ub}${ot}${cp}${mk}${mn}<i class="nf"></i></div>`;
+  return `<div class="card ${kind} ${card.w&&!card.hid?'inv':''}${card.hid?' hid':''}${up}${off?' off':''}${card.cp&&kind==='mini'?' cpy':''}${shf?' shf':''} ${extra}" data-cid="${card.id}" ${attrs} style="${cstyle(ci)};${sx}${G.fly.has(card.id)?';visibility:hidden':''}">${face}${ub}${ot}${cp}${mk}${mn}<i class="nf"></i></div>`;
 }
 function backHTML(extra='',sx='',attrs=''){return `<div class="card back ${extra}" ${attrs} style="--c:#5ee7ff;--cr:94,231,255;${sx}"></div>`;}
-function flyIn(el,from,opt={}){
+function flyIn(el,from,opt={}){   // v0.10.4: the flight is a free-floating clone, so re-renders (and the next action) never cut it short; the real card stays hidden until it lands
   return new Promise(res=>{
     if(!el||!from){res();return;}
-    const to=el.getBoundingClientRect();
-    gsap.set(el,{zIndex:60});
+    const id=+el.dataset.cid, to=el.getBoundingClientRect();
+    if(!to.width){res();return;}
+    const c=el.cloneNode(true); c.removeAttribute('data-cid'); c.classList.remove('sel','ghost');
+    c.style.cssText+=`;position:fixed;margin:0;left:${to.left}px;top:${to.top}px;width:${to.width}px;height:${to.height}px;transition:none;pointer-events:none;z-index:300;visibility:visible;animation:none`;
+    document.body.appendChild(c); G.fly.add(id); el.style.visibility='hidden';
     const fromVars={x:from.left-to.left,y:from.top-to.top,scaleX:from.width/to.width,scaleY:from.height/to.height,rotation:opt.rot||0};
     if(opt.flip){fromVars.rotationY=90;}
-    gsap.fromTo(el,fromVars,{x:0,y:0,scaleX:1,scaleY:1,rotation:0,rotationY:0,duration:opt.dur||.5,ease:'back.out(1.5)',onComplete:()=>{
+    gsap.fromTo(c,fromVars,{x:0,y:0,scaleX:1,scaleY:1,rotation:0,rotationY:0,duration:opt.dur||.5,delay:opt.delay||0,ease:'back.out(1.5)',onComplete:()=>{
+      G.fly.delete(id); c.remove(); const e2=cardEl(id);
+      if(e2){ e2.style.visibility=''; gsap.fromTo(e2,{scaleY:.88,scaleX:1.06},{scaleX:1,scaleY:1,duration:.3,ease:'elastic.out(1.1,.4)',onComplete:()=>gsap.set(e2,{clearProps:'transform,zIndex'})}); }
       if(opt.sound!==false)sfx.thud();
-      gsap.fromTo(el,{scaleY:.88,scaleX:1.06},{scaleX:1,scaleY:1,duration:.4,ease:'elastic.out(1.1,.4)',onComplete:()=>gsap.set(el,{clearProps:'transform,zIndex'})});
       res();}});
   });
 }
@@ -2520,7 +2543,7 @@ function floatText(text,x,y,color='#fff',size=22,rise=46,dur=.9,opt={}){
   gsap.to(d,{y:-rise,opacity:0,duration:dur,delay:opt.delay==null?.18:opt.delay,ease:'power1.out',onComplete:()=>d.remove()});
   return d;
 }
-/* ---------- score pops (v0.10.3, both modes) ----------
+/* ---------- score pops (v0.10.4, both modes) ----------
  After a card lands, a short chain of small floating texts (~280 ms apart, alternating sides and stepping down so they never overlap): base Distance, the Turbo streak bonus, each crew / Tech bonus that applies to that card, then Warp.
  The pieces come from the real scoring logic (scoreVoyage -> that route's steps for this card, plus the Booster Warp difference from knownColumn), never from duplicated rules.
  A pop also bumps the route's Distance (.fs) or Warp (.fm) readout and the crew badge that caused it. Only the pieces are shown: the route's product stays hidden until the scoring show. Tap anywhere = finish at once. */
@@ -2555,12 +2578,13 @@ function playPops(card,ci){
   return out;
 }
 function bump(el,amt){ if(!el) return; gsap.killTweensOf(el,'scale,x'); gsap.fromTo(el,{scale:1+amt},{scale:1,duration:.32,ease:'back.out(3)'}); gsap.fromTo(el,{x:-3},{x:0,duration:.3,ease:'elastic.out(1.2,.35)'}); }
-let POPRUN=0;
+let POPRUN=0, POPSETTLE=null;
 function popPlayed(card,ci){
   if(!card||!G.V) return;
   if(ci==null) ci=card.pc!=null?card.pc:card.c;
   let list; try{ list=playPops(card,ci); }catch(e){ list=[]; }
   if(!list.length) return;
+  if(POPSETTLE){ try{POPSETTLE();}catch(_){} }   // a new play first settles the previous card's remaining pops (nothing is dropped)
   const run=++POPRUN, V=G.V; let idx=0, timer=null, fast=false;
   const anchor=()=>{ const el=cardEl(card.id)||document.querySelector(`.col[data-ci="${ci}"] .cards`); return el?el.getBoundingClientRect():null; };
   const fire=(pp,n)=>{
@@ -2580,6 +2604,7 @@ function popPlayed(card,ci){
     if(idx<list.length) timer=setTimeout(step,POP_GAP); else stop();
   };
   document.addEventListener('pointerdown',skip,true);
+  POPSETTLE=()=>{ if(run===POPRUN&&idx<list.length&&!(G.scoring||G.phase==='result'||G.phase==='scoring')){ fast=true; stop(); for(;idx<list.length;idx++) fire(list[idx],idx); } else stop(); };
   step();
 }
 function floatAt(el,text,color,size,rise){const r=el.getBoundingClientRect();floatText(text,r.left+r.width/2,r.top+4,color,size,rise);}
@@ -2848,12 +2873,30 @@ function renderTop(pr){
   renderHull();
   if(!G.scoring){
     if(G.phase==='result'){countTo($('#proj'),pr.total,.5);$('#proj').className=pr.total>=V.target?'ok':'low';}
-    else{ // DISTANCE: all Distance on the board right now (planet-level Distance, Deep Space bonuses, Glacia Lv5). No projection.
-      const chips=V.cols.reduce((sum,c,ci)=>{if(!isStarted(c))return sum;const k=knownColumn(c,PIDS(),V.supply,colOpts(V,ci));return sum+k.chips+k.bonus+k.extra;},0);
-      countTo($('#proj'),chips,.4);$('#proj').className='chips';}
+    else{ // v0.10.4: sector / mission / boss info (design rule: no live or projected mission score anywhere)
+      const p=$('#proj'); p._o=null; p.className='info'; p.textContent='S'+sectorOf(V.n)+' · M'+V.n;
+      $('#projlbl').textContent='MISSION'; $('#infobox').classList.remove('sc');
+      const nb=V.boss?null:nextBossInfo(R,V.n), sub=$('#projsub');
+      sub.textContent=V.boss?'Boss now: '+V.boss.name:(nb?'Boss: '+nb.boss.name+' (M'+nb.n+')':'');
+    }
   }
 }
 function renderHull(){const h=$('#hull');if(h&&G.run)h.innerHTML=hullHTML(typeof G.run.hull==='number'?G.run.hull:CFG.hull,false,hullMax(G.run));}
+function updateStreakFx(){
+  const V=G.V,h=$('#hand'),sk=$('#skc'); if(!V||!h||!sk) return;
+  const s=isTurbo(V)&&!G.scoring&&G.phase!=='result'?(V.tb.streak||0):0;
+  if(G.skV!==V){ G.skV=V; G.sk=s; }
+  if(G.sk>=2&&s===0&&isTurbo(V)&&!G.scoring) streakBreakFx(G.sk);
+  G.sk=s;
+  const lv=s>=2?Math.min(6,s):0;
+  h.className=h.className.replace(/\bsk\d\b/g,'').trim(); if(lv) h.classList.add('sk'+lv);
+  if(!sk.classList.contains('brk')){ sk.textContent=s>=2?'STREAK ×'+s:''; sk.classList.toggle('on',s>=2); }
+}
+function streakBreakFx(n){
+  const h=$('#hand'),sk=$('#skc'); sfx.err&&0;
+  h.classList.remove('brk'); void h.offsetWidth; h.classList.add('brk'); setTimeout(()=>h.classList.remove('brk'),520);
+  sk.textContent='STREAK ×'+n+' ✖'; sk.classList.remove('on','brk'); void sk.offsetWidth; sk.classList.add('brk'); setTimeout(()=>{sk.classList.remove('brk');sk.textContent='';},750);
+}
 function render(){
   if(!G.V)return;
   // a selection only lives in the step it was made in
@@ -2864,7 +2907,7 @@ function render(){
   layoutMetrics();
   renderHand();
   const pr=renderColumns();
-  renderPile();renderDeck();renderPatrons();renderTop(pr);applyLit();updateHints();
+  renderPile();renderDeck();renderPatrons();renderTop(pr);applyLit();updateHints();updateStreakFx();
 }
 
 /* ---------- selection + lit zones (v0.8): select a card -> its legal routes light up "Play", the pile lights up "Discard" (hand card)
@@ -2911,7 +2954,6 @@ function updateHints(){
   const V=G.V; if(!V)return;
   const P=PIDS(), u=$('#undo'), myTurn=!G.busy&&!G.scoring&&(G.phase==='play'||G.phase==='draw');
   u.style.display=(myTurn&&canUndo(V))?'block':'none';
-  { const db=$('#destroy'); db.style.display=(isTurbo(V)&&myTurn&&G.phase==='play'&&V.pile.length&&!V.over)?'block':'none'; }
   if(G.scoring||G.phase==='result'||G.phase==='scoring')return;
   if(G.swPick){setHint('SECOND WIND: tap the route whose top card goes back to the pile (tap elsewhere to cancel)');return;}
   if(G.pick){setHint(G.pick.fl?'Tap a glowing route · tap the card to put it back':'Tap a glowing route');return;}
@@ -2922,7 +2964,7 @@ function updateHints(){
     return;
   }
   if(G.busy||G.phase!=='play')return;
-  if(!c&&isTurbo(V)){ setHint(canRefill(V)?'TURBO: play, discard or destroy as you like, then tap the deck to refill':'TURBO: play, discard or destroy (hand full: nothing to refill)');return; }
+  if(!c&&isTurbo(V)){ setHint(canRefill(V)?'TURBO: play, discard or destroy (drag the top pile card to the destroy zone), then tap the deck to refill':'TURBO: play, discard or destroy (hand full: nothing to refill)');return; }
   if(!c){
     const hasPile=pileReach(V,P).some(x=>canPlayFromPile(V,P,x.id));
     setHint(hasPile?'Tap a card (or a pile card) · swipe up to play, down to discard':'Tap a card · swipe up to play, down to discard');return;
@@ -2964,7 +3006,7 @@ function confirmDlg(text,okLabel,cb){
 function helpHTML(){
   const S=CFG, ex=[{t:'INV',w:1},{v:4},{v:6},{v:7},{v:9},{v:10}];
   const exN=6, exChips=exN*S.cardChips, exLong=S.longBonus, exBase=exChips+exLong-S.baseSupply, exMult=1+exN*S.invMult, exScore=Math.round(exBase*exMult);
-  const bosses=Object.values(BOSS_DEFS).map(b=>`<p><b>${b.icon} ${b.name}</b>${b.final?' (final boss, mission '+S.voyages+')':''} &mdash; ${b.desc}</p>`).join('');
+  const bosses=Object.values(BOSS_DEFS).map(b=>`<p><b>${b.icon} ${b.name}</b>${b.final?' (final boss, mission '+S.voyages+')':''} &mdash; ${b.desc}${b.id==='solar'?' <i>(Turbo: '+bossDesc(b,'turbo')+')</i>':''}</p>`).join('');
   const note={
     luckynumber:'The number is rolled when each mission starts (2 to 10) and shown on the badge. It only matches cards that have a number on their route (a Shifter counts as the number it shows; Numberless cards never match). Echo cards that match score three times.',
     highroller:'Example: a Booster with 4 number cards after it and 1 before it is worth 4 × 0.35 − 1 × 0.15 = +1.25 Warp. Played last on a long route it can be negative. Ion Storm halves each bonus.',
@@ -3041,7 +3083,7 @@ function helpHTML(){
   <p><b>Star Chart</b> (${S.chartPrice} &#9672;): each visit there is a ${Math.round(S.chartChance*100)}% chance that ONE supply tile is a Star Chart instead: pick 1 of ${S.discChoices} Discoveries, a permanent rule change. <b>Sales:</b> each visit there is a ${Math.round(S.saleChance*100)}% chance that exactly one crew or supply tile (never a Star Chart) is <b>${Math.round(S.salePct*100)}% off</b>, marked with a red SALE ribbon. Your deck is fixed: cards change only through Tech.</p>
   <p>Crew tiles are ${S.crewTiles} crew you don't own, each rolled by rarity: Common ${RARITY.common.weight}%, Uncommon ${RARITY.uncommon.weight}%, Rare ${RARITY.rare.weight}%. Every crew has its own price, listed below. A crew is shown by its <b>role name</b> (&ldquo;The Navigator&rdquo;) with its effect name as a small subtitle (&ldquo;Pathfinder&rdquo;).</p>
   <h3>TURBO MODE</h3><p>At the start of a run you pick <b>Standard</b> or <b>Turbo</b>. Everything else (hand ${S.handSize}, ${S.days} days, ${S.freeDiscards} free discards, Fuel, Warp, scoring, the Starport, bosses, Discoveries) is the same. In Turbo a turn is <b>any number of actions in any order</b>, then you <b>tap the deck to refill your hand</b> to full (that costs no day and is disabled while your hand is full):</p>
-  <p><b>Play</b> a hand card: 1 day. <b>Play the top pile card</b>: 1 day (Deep Salvage: the top 2; Tractor works as usual; cards are never taken from the pile into your hand). <b>Discard</b> a hand card: free while free discards last, then 1 day. <b>Destroy the top pile card</b> (the DESTROY button above your hand): 1 day; it is removed for the rest of this mission only and returns to the deck next mission. Nothing draws automatically. The mission ends when your days run out (or no action is left).</p>
+  <p><b>Play</b> a hand card: 1 day. <b>Play the top pile card</b>: 1 day (Deep Salvage: the top 2; Tractor works as usual; cards are never taken from the pile into your hand). <b>Discard</b> a hand card: free while free discards last, then 1 day. <b>Destroy the top pile card</b> (drag it onto the dark Destroy zone that appears between the deck and the pile): 1 day; it is removed for the rest of this mission only and returns to the deck next mission. Nothing draws automatically. The mission ends when your days run out (or no action is left).</p>
   <p><b>Streak:</b> consecutive plays (from your hand or the pile) form a streak. The nth card of the streak scores <b>+${S.turboStreak}×(n−1) bonus Distance</b> (the 1st +0, the 2nd +${S.turboStreak}, the 3rd +${2*S.turboStreak}&hellip;). A discard, a destroy or tapping the deck breaks it. The header shows TURBO and your current streak.</p>
   <p><b>Turbo-only Crew</b> (never offered in Standard):</p>${PATRONS.filter(p=>p.turbo).map(p=>`<div class="hi"><div class="badge r-${p.rarity}">${p.icon}</div><div><b>${p.name}</b> <span style="opacity:.7">${p.price} ◈</span><br>${p.desc}</div></div>`).join('')}
   <h3>CREW</h3>${pats}
@@ -3075,8 +3117,18 @@ function showTip(btn,pid){
 // the boss rule: the current boss during a boss mission, otherwise the NEXT boss (shown in advance)
 function showBossTip(btn){
   const V=G.V,R=G.run; if(!V||!R)return;
-  if(V.boss) tipBox(btn,`<b>${V.boss.icon} BOSS: ${V.boss.name}</b><br>${V.boss.desc}<small>${missionLabel(V.n)} &middot; target ${V.target}${V.attempt>1?' &middot; replay (try '+V.attempt+')':''} &middot; tap anywhere to close</small>`,' boss','boss');
-  else{ const nb=nextBossInfo(R,V.n); if(nb) tipBox(btn,`<b>${nb.boss.icon} NEXT BOSS: ${nb.boss.name}</b> (mission ${nb.n})<br>${nb.boss.desc}<small>${missionLabel(nb.n)} &middot; target ${targetsFor(R.mode)[nb.n-1]} &middot; tap anywhere to close</small>`,' boss','boss'); }
+  if(V.boss) tipBox(btn,`<b>${V.boss.icon} BOSS: ${V.boss.name}</b><br>${bossDesc(V.boss,V.mode)}<small>${missionLabel(V.n)} &middot; target ${V.target}${V.attempt>1?' &middot; replay (try '+V.attempt+')':''} &middot; tap anywhere to close</small>`,' boss','boss');
+  else{ const nb=nextBossInfo(R,V.n); if(nb) tipBox(btn,`<b>${nb.boss.icon} NEXT BOSS: ${nb.boss.name}</b> (mission ${nb.n})<br>${bossDesc(nb.boss,R.mode)}<small>${missionLabel(nb.n)} &middot; target ${targetsFor(R.mode)[nb.n-1]} &middot; tap anywhere to close</small>`,' boss','boss'); }
+}
+function showMissionTip(btn){
+  const V=G.V,R=G.run; if(!V||!R)return;
+  const nb=V.boss?null:nextBossInfo(R,V.n), plan=R.bossPlan?Object.keys(R.bossPlan).map(Number).sort((a,b)=>a-b):[];
+  let h=`<b>SECTOR ${sectorOf(V.n)} &middot; MISSION ${V.n}/${CFG.voyages}</b><br>Target ${V.target}`;
+  if(V.boss) h+=`<br><b>${V.boss.icon} Boss now: ${V.boss.name}</b><br>${bossDesc(V.boss,V.mode)}`;
+  else if(nb) h+=`<br><b>${nb.boss.icon} Next boss: ${nb.boss.name}</b> (mission ${nb.n})<br>${bossDesc(nb.boss,R.mode)}`;
+  else h+='<br>No boss ahead.';
+  if(plan.length) h+='<br><small style="display:block;margin-top:6px">Boss plan: '+plan.map(m=>'M'+m+' '+BOSS_DEFS[R.bossPlan[m]].name+(m===V.n?' (now)':(m<V.n?' (done)':''))).join(' &middot; ')+'</small>';
+  tipBox(btn,h+'<small>tap anywhere to close</small>',' boss','mission');
 }
 function showHullTip(btn){
   const R=G.run; if(!R)return;
@@ -3101,10 +3153,11 @@ function tipBox(btn,html,cls,key){
 }
 // which tooltip target (if any) is this element? crew / discovery badge, boss name or mission label, hull
 function tipTarget(el){
-  const b=el.closest&&el.closest('[data-pat],#boss.tap,#hull,[data-planet],.col .pl'); if(!b||!G.run||!G.active)return null;
+  const b=el.closest&&el.closest('[data-pat],#boss.tap,#hull,[data-planet],.col .pl,#infobox:not(.sc)'); if(!b||!G.run||!G.active)return null;
   if(b.dataset.pat)return {el:b,key:'pat:'+b.dataset.pat,open:()=>showTip(b,b.dataset.pat)};
   if(b.dataset.planet!=null||b.classList.contains('pl')){ const ci=b.dataset.planet!=null?+b.dataset.planet:+b.closest('.col').dataset.ci; return {el:b,key:'planet:'+ci,open:()=>showPlanetTip(b,ci)}; }
   if(b.id==='hull')return {el:b,key:'hull',open:()=>showHullTip(b)};
+  if(b.id==='infobox')return {el:b,key:'mission',open:()=>showMissionTip(b)};
   return {el:b,key:'boss',open:()=>showBossTip(b)};
 }
 // tapping ANOTHER target while a tooltip is open switches straight to that tooltip; the same target or empty space closes it
@@ -3263,7 +3316,7 @@ function prepVoyageUI(){
   document.querySelectorAll('.col').forEach(c=>{c.classList.remove('active','legal','tgt','bad');gsap.set(c,{clearProps:'transform'});const f=c.querySelector('.fs');f.textContent='';f._o=null;});
   document.querySelectorAll('.col').forEach(c=>setMeter(+c.dataset.ci,0,{instant:true,quiet:true}));
   $('#scorepanel').style.display='none';$('#result').style.display='none';$('#handwrap').style.display='';$('#bigtotal').textContent='0';$('#bar i').style.width='0';$('#salv').textContent='';
-  $('#proj').textContent='0';$('#proj')._o=null;$('#projlbl').textContent='DISTANCE';$('#proj').className='chips';
+  $('#proj')._o=null;$('#projlbl').textContent='MISSION';$('#proj').className='info';$('#infobox').classList.remove('sc');
   hideScreen();
 }
 async function nextVoyage(){
@@ -3272,7 +3325,7 @@ async function nextVoyage(){
   prepVoyageUI(); render();
   persist('voyage');
   const V=G.V, rp=V.attempt>1&&V.boss;
-  await banner(V.boss?(rp?'BOSS REPLAY: ':'BOSS: ')+V.boss.name.toUpperCase():missionLabel(V.n).toUpperCase(), V.boss?V.boss.desc+'  Target '+V.target:'Target '+V.target, V.boss?'#ff7a45':'#ffd35a', V.boss?1.9:1);
+  await banner(V.boss?(rp?'BOSS REPLAY: ':'BOSS: ')+V.boss.name.toUpperCase():missionLabel(V.n).toUpperCase(), V.boss?bossDesc(V.boss,V.mode)+'  Target '+V.target:'Target '+V.target, V.boss?'#ff7a45':'#ffd35a', V.boss?1.9:1);
   G.busy=false; render();
 }
 // Continue from a saved snapshot
@@ -3292,7 +3345,7 @@ function continueSave(sv){
   const R0=G.run;
   if(R0.res&&R0.res.win&&G.V.boss&&!R0.res.last&&!R0.res.rewarded&&!(R0.discoveryOffers||[]).length){R0.discoveryOffers=rollDiscoveries(R0.discoveries||[]);R0.darkOffer=rollDarkRoute();} // boss reward still owed
   $('#handwrap').style.display='none';$('#deck').style.visibility='hidden';$('#scorepanel').style.display='flex';$('#speedhint').style.display='none';
-  $('#projlbl').textContent='SCORE'; app.classList.add('res');
+  $('#projlbl').textContent='SCORE';$('#projsub').textContent='';$('#infobox').classList.add('sc'); app.classList.add('res');
   render();G.quietMeters=false;
   $('#bigtotal').textContent=res.total;$('#proj').textContent=res.total;$('#bar i').style.width=Math.max(0,Math.min(100,res.total/G.V.target*100))+'%';
   if(res.salvage.chips>0)$('#salv').textContent='Salvage +'+res.salvage.chips;
@@ -3414,12 +3467,13 @@ async function doPlay(id,ci,from){
     return;
   }
   killFloat();G.pick=null;clearTargets();
-  clearSel();G.busy=true;G.phase=V.phase;
+  const tbo=isTurbo(V);   // Turbo: input is never locked while the animations run (the rules state is already settled)
+  clearSel();G.busy=!tbo;G.phase=V.phase;
   persist('voyage');
-  render(); await flyIn(cardEl(id),from);
+  render(); const fp=flyIn(cardEl(id),from); if(!tbo) await fp;
   popPlayed(r.card,r.ci);
   if(V.over){G.busy=true;render();await wait(.6);startScoring();return;} // last day (or empty deck): no draw
-  G.busy=false;render();
+  if(!tbo){G.busy=false;render();}
   if(r.card.up==='twin')toast('Twin: a Copy joins the route');
   if(r.lower)toast(r.restart?'Wormhole: the climb restarts here':'Cartographer: out of order!');
 }
@@ -3430,12 +3484,12 @@ async function doPilePlay(id,ci,from){
   if(c0&&c0.up==='shifter'){ G.busy=true; const d=await pickShift(c0,ci==null?c0.c:ci); G.busy=false; if(d==null){killFloat();G.pick=null;clearTargets();render();return;} opt={sh:d}; }
   const r=playFromPile(V,PIDS(),id,ci,opt);
   if(!r.ok){sfx.err();setHint(r.reason,true);return;}
-  killFloat();G.pick=null;clearTargets();clearSel();G.busy=true;G.phase=V.phase;
+  killFloat();G.pick=null;clearTargets();clearSel();const tbo=isTurbo(V);G.busy=!tbo;G.phase=V.phase;
   persist('voyage');
-  render(); await flyIn(cardEl(id),from);
+  render(); const fp=flyIn(cardEl(id),from); if(!tbo) await fp;
   popPlayed(r.card,r.ci);
   if(V.over){G.busy=true;render();await wait(.6);startScoring();return;}
-  G.busy=false;render();
+  if(!tbo){G.busy=false;render();}
   toast(r.lower?(r.restart?'Wormhole: the climb restarts here':'Cartographer: out of order!'):'Played from the pile');
 }
 async function doSecondWind(ci){
@@ -3453,12 +3507,13 @@ async function doDiscard(id,from){
   const el=cardEl(id); from=from||(el&&el.getBoundingClientRect());
   const r=discardCard(V,id,PIDS()); if(!r.ok)return;
   killFloat();G.pick=null;clearTargets();
-  clearSel();G.busy=true;G.phase=V.phase;
+  const tbo=isTurbo(V);
+  clearSel();G.busy=!tbo;G.phase=V.phase;
   persist('voyage');
   render(); const ne=cardEl(id);
-  await flyIn(ne,from,{rot:-8});
+  const fp=flyIn(ne,from,{rot:-8}); if(!tbo) await fp;
   if(V.over){G.busy=true;render();await wait(.5);startScoring();return;} // last day (or empty deck): no draw
-  G.busy=false;render();
+  if(!tbo){G.busy=false;render();}
   if(r.free)toast('Free discard · '+V.free+' left');
 }
 async function doDraw(src,from){   // src 'deck'
@@ -3468,7 +3523,7 @@ async function doDraw(src,from){   // src 'deck'
   const card=drawCard(V,PIDS(),'deck'); if(!card)return;
   clearSel();G.busy=true;G.phase='play';sfx.draw();
   persist('voyage');
-  render(); await flyIn(cardEl(card.id),from,{dur:.45,sound:false});
+  render(); await flyIn(cardEl(card.id),from,{dur:.3,sound:false});
   G.busy=false;
   render();
 }
@@ -3476,21 +3531,49 @@ async function doRefill(from){   // Turbo: tap the deck, refill the hand to full
   const V=G.V; if(G.busy||G.scoring||!canRefill(V))return;
   const fromEl=$('#deck .card'); from=from||(fromEl?fromEl.getBoundingClientRect():null);
   const r=refillHand(V,PIDS()); if(!r.ok){sfx.err();return;}
-  clearSel();G.busy=true;G.phase='play';sfx.draw();
+  clearSel();G.phase='play';sfx.draw();
   persist('voyage');
-  render();
-  await Promise.all(r.cards.map((c,i)=>wait(i*.07).then(()=>flyIn(cardEl(c.id),from,{dur:.4,sound:false}))));
-  G.busy=false;render();
+  render();   // v0.10.4: cards fly deck -> their hand slots, staggered (~250 ms each, overlapping); input is never locked
+  r.cards.forEach((c,i)=>flyIn(cardEl(c.id),from,{dur:.26,delay:i*.07,sound:false}));
 }
-async function doDestroy(){   // Turbo: destroy the top card of the pile (1 day)
-  const V=G.V; if(G.busy||G.scoring||G.phase!=='play'||!isTurbo(V)||!V.pile.length)return;
-  const top=V.pile[V.pile.length-1], el=cardEl(top.id), rc=el&&el.getBoundingClientRect();
-  const r=destroyTop(V,PIDS()); if(!r.ok){sfx.err();return;}
-  clearSel();G.busy=true;sfx.err();persist('voyage');
+const canDestroyId=id=>{ const V=G.V; return !!V&&isTurbo(V)&&G.phase==='play'&&!V.over&&!G.busy&&!G.scoring&&V.pile.length>0&&V.pile[V.pile.length-1].id===id; };
+function showDzone(on){
+  const z=$('#dzone'); if(!on){ z.classList.remove('on','hot'); return; }
+  const b=$('#bottom'), d=$('#deck'), pz=$('#pilezone'), g=pileGeom(), br=b.getBoundingClientRect(), dr=d.getBoundingClientRect(), pr=pz.getBoundingClientRect();
+  const left=dr.right+4, right=pr.left+(g.xs.length?g.xs[0]:g.W-g.cw)-4, w=Math.max(70,right-left);
+  z.style.left=(left-br.left)+'px'; z.style.top=(pr.top-br.top+6)+'px'; z.style.width=w+'px'; z.style.height=(G.cw*1.4)+'px';
+  z.classList.add('on');
+}
+// card-breaking effect: cracks flash over the card, then it bursts into shards
+function breakFx(rc,cardEl0){
+  if(!rc) return;
+  const cr=document.createElementNS('http://www.w3.org/2000/svg','svg'); cr.setAttribute('class','crack');
+  cr.style.cssText=`left:${rc.left}px;top:${rc.top}px;width:${rc.width}px;height:${rc.height}px`; cr.setAttribute('viewBox','0 0 100 140'); cr.setAttribute('preserveAspectRatio','none');
+  cr.innerHTML='<path d="M50 0L44 30L58 52L40 80L56 104L48 140M44 30L18 44M58 52L88 40M40 80L12 96M56 104L84 118" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>';
+  document.body.appendChild(cr);
+  gsap.fromTo(cr,{opacity:0},{opacity:1,duration:.06});
+  const polys=['0% 0%,52% 0%,44% 22%,0% 30%','52% 0%,100% 0%,100% 34%,58% 38%,44% 22%','0% 30%,44% 22%,58% 38%,40% 60%,0% 64%','58% 38%,100% 34%,100% 70%,56% 74%,40% 60%','0% 64%,40% 60%,56% 74%,46% 100%,0% 100%','56% 74%,100% 70%,100% 100%,46% 100%'];
+  gsap.delayedCall(.14,()=>{
+    cr.remove();
+    polys.forEach((p,i)=>{
+      const sh=cardEl0?cardEl0.cloneNode(true):document.createElement('div'); sh.removeAttribute&&sh.removeAttribute('data-cid'); sh.classList.add('shard');
+      sh.style.cssText+=`;transform:none;position:fixed;margin:0;left:${rc.left}px;top:${rc.top}px;width:${rc.width}px;height:${rc.height}px;clip-path:polygon(${p});transition:none;animation:none;visibility:visible`;
+      document.body.appendChild(sh);
+      const a=(i/polys.length)*Math.PI*2+.4, d=40+Math.random()*50;
+      gsap.to(sh,{x:Math.cos(a)*d,y:Math.sin(a)*d+30,rotation:(Math.random()-.5)*120,opacity:0,scale:.8,duration:.55,ease:'power2.out',onComplete:()=>sh.remove()});
+    });
+  });
+}
+async function doDestroy(clone){   // Turbo: destroy the top card of the pile (1 day), by dragging it onto the Destroy zone
+  const V=G.V; if(G.busy||G.scoring||G.phase!=='play'||!isTurbo(V)||!V.pile.length){killClone(clone);return;}
+  const top=V.pile[V.pile.length-1], rc=clone?clone.getBoundingClientRect():(cardEl(top.id)&&cardEl(top.id).getBoundingClientRect());
+  const r=destroyTop(V,PIDS()); if(!r.ok){sfx.err();snapClone(clone);return;}
+  const shardSrc=clone?clone.cloneNode(true):null; killClone(clone);
+  clearSel();sfx.err();persist('voyage');
   if(rc) floatText('DESTROYED',rc.left+rc.width/2,rc.top,'#ff9a86',16,34,.7);
+  breakFx(rc,shardSrc);
   render();
-  if(V.over){await wait(.5);startScoring();return;}
-  G.busy=false;render();
+  if(V.over){G.busy=true;await wait(.5);startScoring();return;}
 }
 async function doTake(id,from){   // take a playable pile card into the hand (draw step)
   const V=G.V; if(G.busy||G.phase!=='draw')return;
@@ -3530,7 +3613,7 @@ async function startScoring(){
   if(G.dead)return;
   musicBright(true);killFloat();G.scoring=true;G.busy=true;G.phase='scoring';clearSel();G.pick=null;G.zoom=null;clearTargets();
   $('#handwrap').style.display='none';$('#deck').style.visibility='hidden';$('#scorepanel').style.display='flex';$('#speedhint').style.display='';$('#result').style.display='none';
-  $('#projlbl').textContent='SCORE';$('#proj').textContent='0';$('#proj')._o={v:0};$('#proj').className='';
+  $('#projlbl').textContent='SCORE';$('#projsub').textContent='';$('#infobox').classList.add('sc');$('#proj').textContent='0';$('#proj')._o={v:0};$('#proj').className='';
   G.fired=[false,false,false,false];
   layoutMetrics(); renderColumns(); renderPile();
   document.querySelectorAll('.col').forEach(c=>setMeter(+c.dataset.ci,0,{instant:true,quiet:true}));
@@ -3716,7 +3799,7 @@ function showShop(msg){
   hideSheet();
   const lv=planetLvs(R), nm=Math.min(CFG.voyages,nextMissionNo(R)), nb=nextBossInfo(R), sp=R.sp, rp=rerollPrice(R);
   const unsold=sp.crew.some(t=>!t.sold);
-  const bossLine=nb?`<button class="pboss${nb.replay?' rp':''}" data-act="bosssheet"><span class="bi">${nb.boss.icon}</span><span class="bt">${nb.replay?'<b>BOSS REPLAY</b>: ':'Next boss: '}<b>${nb.boss.name}</b> (M${nb.n}) &middot; ${nb.boss.desc}</span></button>`:'<div class="pboss none">No more bosses ahead</div>';
+  const bossLine=nb?`<button class="pboss${nb.replay?' rp':''}" data-act="bosssheet"><span class="bi">${nb.boss.icon}</span><span class="bt">${nb.replay?'<b>BOSS REPLAY</b>: ':'Next boss: '}<b>${nb.boss.name}</b> (M${nb.n}) &middot; ${bossDesc(nb.boss,R.mode)}</span></button>`:'<div class="pboss none">No more bosses ahead</div>';
   const discs=(R.discoveries||[]).map(id=>{const p=PATRON_BY_ID[id];return `<button class="badge disc" data-pat="${p.id}" title="${discTitle(p,id==='darkstar'?R.darkRoute:-1)}"><span class="di">${p.icon}</span></button>`;}).join('');
   const o=$('#overlay');
   screen(`<div class="ph"><div class="ph1"><b class="ptitle">STARPORT</b><span class="pgold">&#9672; <b>${R.gold}</b></span></div>
@@ -3786,7 +3869,7 @@ function openSheet(zone,i){
   }
   const b=$('#sheet .box'); b.className='box r-'+rar+(v.plus?' plus':'');
   b.innerHTML=`<div class="shtop"><div class="shic">${v.icon}</div><div class="shh"><div class="shn">${v.name}</div>${v.sub?`<div class="shs">Effect: ${v.sub}</div>`:''}<div class="shm">${meta}</div></div></div>
-   <div class="shd">${v.desc}</div>
+   <div class="shd">${v.desc}${sellId&&PATRON_BY_ID[sellId].stat?(()=>{const st=PATRON_BY_ID[sellId].stat(R.cs||{},null);return st?'<br><i style="opacity:.9;color:#ffd35a">Now: '+st+'</i>':'';})():''}</div>
    <div class="shb"><button class="big sec" data-sheet="close">CLOSE</button>${btn}</div>`;
   $('#sheet').style.display='block'; G.sheet={zone,i}; G.sheetTs=performance.now(); sfx.select();
 }
@@ -3795,7 +3878,7 @@ function openBossSheet(){
   const b=nb.boss, recon=(R.discoveries||[]).includes('recon'), ahead=upcomingBosses(R);
   const bx=$('#sheet .box'); bx.className='box boss';
   bx.innerHTML=`<div class="shtop"><div class="shic">${b.icon}</div><div class="shh"><div class="shn">${nb.replay?'BOSS REPLAY: ':'Next boss: '}${b.name}</div><div class="shm">Mission ${nb.n}/${CFG.voyages} &middot; target ${targetsFor(R.mode)[nb.n-1]}</div></div></div>
-   <div class="shd">${b.desc}${nb.replay?'<br><i>Same boss, same target. Beat it to earn its Discovery.</i>':''}</div>
+   <div class="shd">${bossDesc(b,R.mode)}${nb.replay?'<br><i>Same boss, same target. Beat it to earn its Discovery.</i>':''}</div>
    ${recon?`<div class="shd" style="opacity:.85">&#x1F4E1; Recon: bosses ahead: ${ahead.map(x=>'M'+x.n+' '+x.boss.name).join(' &middot; ')}</div>`:''}
    <div class="shb"><button class="big sec" data-sheet="close">CLOSE</button>${recon?`<button class="big" data-sheet="bossreroll"${canRerollBoss(R)?'':' disabled'}>${R.reconUsed?'REROLL USED':(b.final?'FINAL BOSS: FIXED':(nb.replay?'CAN\'T REROLL A REPLAY':'REROLL BOSS'))}</button>`:''}</div>`;
   $('#sheet').style.display='block'; G.sheet={zone:'boss'}; G.sheetTs=performance.now(); sfx.select();
@@ -3921,12 +4004,13 @@ document.addEventListener('pointerdown',()=>{G.gesture=true;ac();if(G.music)musi
 function hitZone(x,y){
   const inR=(el,pad=0)=>{const r=el.getBoundingClientRect();return x>=r.left-pad&&x<=r.right+pad&&y>=r.top-pad&&y<=r.bottom+pad;};
   for(const c of document.querySelectorAll('.col.legal')) if(inR(c)) return {t:'col',ci:+c.dataset.ci,el:c};
+  const dzn=$('#dzone'); if(dzn.classList.contains('on')&&inR(dzn,10)) return {t:'destroy',el:dzn};
   const pz=$('#pilezone'); if(pz.classList.contains('dz')&&inR(pz,6)) return {t:'pile',el:pz};
   const hd=$('#hand'); if(hd.classList.contains('tz')&&inR(hd,6)) return {t:'hand',el:hd};
   return null;
 }
 function setHot(z){
-  document.querySelectorAll('.col.hot,#pilezone.hot').forEach(e=>e.classList.remove('hot'));
+  document.querySelectorAll('.col.hot,#pilezone.hot,#dzone.hot').forEach(e=>e.classList.remove('hot'));
   if(z&&z.el) z.el.classList.add('hot');
 }
 // Hand: tap (or hold) = select; drag onto a lit zone, or swipe up = play / down = discard (pointer events)
@@ -3960,13 +4044,14 @@ $('#hand').addEventListener('pointermove',e=>{
     if(!(G.sel===HD.id&&G.selSrc==='hand'))setSel(HD.id,'hand');
     sfx.swoosh();
   }
-  gsap.set(HD.el,{y:dy,x:dx*.6,rotation:Math.max(-9,Math.min(9,dx*.06)),scale:1.18,zIndex:100});
+  gsap.set(HD.el,{y:dy,x:dx,rotation:Math.max(-9,Math.min(9,dx*.06)),scale:1.18,zIndex:100});   // v0.10.4: exactly under the finger (no damping / clamping)
   const card=G.V.hand.find(c=>c.id===HD.id); if(!card)return;
   const z=hitZone(e.clientX,e.clientY); setHot(z);
   if(z&&z.t==='col')setHint('Release to PLAY here');
   else if(z&&z.t==='pile')setHint('Release to DISCARD ('+(G.V.free>0?'free':'−1 day')+')');
-  else if(dy<-THRESH){const r=canPlayUI(G.V,PIDS(),card);setHint(!r.ok?r.reason:needsPick(G.V,PIDS(),card)?'Release, then tap a lit route':'Release to PLAY',!r.ok);}
+  else if(dy<-THRESH){const r=canPlayUI(G.V,PIDS(),card);setHint(!r.ok?r.reason:needsPick(G.V,PIDS(),card)?'Release, then tap a lit route':'Release to play',!r.ok);}
   else if(dy>THRESH)setHint('Release to DISCARD ('+(G.V.free>0?'free':'−1 day')+')');
+  else setHint('Drag up and release to play');
 });
 function endDrag(e,cancel){
   if(HD.id==null||(e&&e.pointerId!==HD.pid))return;
@@ -4004,7 +4089,6 @@ $('#hand').addEventListener('click',e=>{
   if(G.phase==='draw'&&G.selSrc==='pile'&&G.sel!=null&&!G.busy)doTake(G.sel);
 });
 $('#undo').addEventListener('click',doUndo);
-$('#destroy').addEventListener('click',doDestroy);
 
 function actOnCol(ci){   // a lit route was tapped
   const id=G.sel; if(id==null)return;
@@ -4034,7 +4118,7 @@ $('#board').addEventListener('click',e=>{
 // a press on empty space cancels the selection (the lit zones and the cards themselves are exempt)
 document.addEventListener('pointerdown',e=>{
   if(G.sel==null||G.busy||G.pick)return;
-  if(e.target.closest('#hand,#pilezone,.col.legal,#undo,#destroy,#tipl,#help,#dv,#dlg,#overlay,#cardinfo,#logp'))return;
+  if(e.target.closest('#hand,#pilezone,.col.legal,#undo,#tipl,#help,#dv,#dlg,#overlay,#cardinfo,#logp'))return;
   setSel(null);
 },true);
 
@@ -4065,7 +4149,7 @@ $('#deck').addEventListener('pointermove',e=>{
     const src=$('#deck .card'); if(src&&G.V.draw.length){BP.clone=spawnClone(null,src);$('#deck').style.opacity='.35';}
     sfx.swoosh();
   }
-  if(BP.clone)gsap.set(BP.clone,{x:dx*.3,y:Math.min(6,dy),scale:1.12,rotation:Math.max(-8,Math.min(8,dx*.05))});
+  if(BP.clone)gsap.set(BP.clone,{x:dx,y:Math.min(6,dy),scale:1.12,rotation:Math.max(-8,Math.min(8,dx*.05))});
 });
 function endBp(e,cancel){
   if(!BP.on||(e&&e.pointerId!==BP.pid))return;
@@ -4122,25 +4206,33 @@ $('#pilezone').addEventListener('pointermove',e=>{
   const dx=e.clientX-PZ.x0,dy=e.clientY-PZ.y0;
   if(!PZ.drag){
     if(Math.hypot(dx,dy)>10){PZ.moved=true;clearTimeout(PZ.t);}
-    if(PZ.kind!=='play'||!(dy<-9&&Math.abs(dy)>Math.abs(dx)*.7)||!pzCanUse(PZ.id))return;
-    PZ.drag=true;PZ.moved=true;
+    if(PZ.kind!=='play'||G.busy||G.scoring)return;
+    const canDes=canDestroyId(PZ.id);
+    if(!((dy<-9&&Math.abs(dy)>Math.abs(dx)*.7)||(canDes&&Math.hypot(dx,dy)>12)))return;   // Turbo: the top card can also be dragged sideways toward the Destroy zone
+    const canPlay=pzCanUse(PZ.id);
+    if(!canPlay&&!canDes)return;
+    PZ.drag=true;PZ.moved=true;PZ.canPlay=canPlay;
     if(G.pick){killFloat();G.pick=null;clearTargets();}
-    if(!(G.sel===PZ.id&&G.selSrc==='pile'))setSel(PZ.id,'pile');
+    if(canPlay&&!(G.sel===PZ.id&&G.selSrc==='pile'))setSel(PZ.id,'pile');
     const card=pileReach(G.V,PIDS()).find(x=>x.id===PZ.id), src=PZ.el;
     PZ.clone=spawnClone(pileFaceDown(G.V)?null:card,src); PZ.el.style.opacity='.35';
+    if(canDes) showDzone(true);
     sfx.swoosh();
   }
-  if(PZ.clone){gsap.set(PZ.clone,{x:dx,y:dy,scale:1.12,rotation:Math.max(-8,Math.min(8,dx*.05))});setHot(hitZone(e.clientX,e.clientY));}
+  if(PZ.clone){ gsap.set(PZ.clone,{x:dx,y:dy,scale:1.12,rotation:Math.max(-9,Math.min(9,dx*.06))}); const z=hitZone(e.clientX,e.clientY); setHot(z);
+    if(z&&z.t==='destroy')setHint('Release to DESTROY (costs 1 day)'); else if(z&&z.t==='col')setHint('Release to PLAY here'); else if(PZ.canPlay)setHint(dy<-THRESH?'Release to play':'Drag up and release to play'); else setHint('Drop on the Destroy zone to destroy it'); }
 });
 function endPz(e,cancel){
   if(!PZ.on||(e&&e.pointerId!==PZ.pid))return;
   clearTimeout(PZ.t);
   const {kind,id,drag,held,moved,clone,el}=PZ, dy=e?e.clientY-PZ.y0:0, V=G.V, P=PIDS();
   PZ.on=false;PZ.clone=null; if(el)el.style.opacity=''; setHot(null);
-  if(held)return;
+  if(held){showDzone(false);return;}
   if(drag){
-    const z=e?hitZone(e.clientX,e.clientY):null, from=clone?clone.getBoundingClientRect():null;
+    const z=e?hitZone(e.clientX,e.clientY):null, from=clone?clone.getBoundingClientRect():null; showDzone(false);
     if(cancel||G.busy){snapClone(clone);return;}
+    if(z&&z.t==='destroy'&&canDestroyId(id)){doDestroy(clone);return;}
+    if(!PZ.canPlay){snapClone(clone);return;}
     if(G.phase==='play'){
       if(z&&z.t==='col'){killClone(clone);doPilePlay(id,z.ci,from);return;}
       const c=pileReach(V,P).find(x=>x.id===id), cols=c?legalCols(V,P,c):[];
@@ -4153,6 +4245,7 @@ function endPz(e,cancel){
     }
     snapClone(clone); return;
   }
+  showDzone(false);
   if(moved||cancel||G.busy||G.scoring)return;
   if(kind==='play'){tapPileCard(id);return;}
   // stack / empty area
@@ -4184,6 +4277,7 @@ $('#dvbody').addEventListener('click',e=>{
   const c=findCardById(+el.dataset.v); if(c){sfx.select();showCardInfo(c);}
 });
 $('#boss').addEventListener('click',e=>{if(G.V&&G.active&&e.currentTarget.classList.contains('tap'))showBossTip(e.currentTarget);});
+$('#infobox').addEventListener('click',e=>{if(G.V&&G.active&&G.run&&!e.currentTarget.classList.contains('sc'))showMissionTip(e.currentTarget);});
 $('#hull').addEventListener('click',e=>{if(G.run&&G.active)showHullTip(e.currentTarget);});
 $('#deckbtn').addEventListener('click',openDeck);
 $('#dvclose').addEventListener('click',closeDeck);

@@ -111,7 +111,7 @@ t('boss relinked on load',()=>{ const R=L.newRun(),V=L.newVoyage(R.deck,3); cons
 const rng=(seed=1)=>()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646;};
 const fresh=(n=1,pids=[])=>{const V=L.newVoyage(L.makeDeck(),n,rng(5),pids);V.free=0;V.hand=[];V.draw=[];for(let i=0;i<8;i++)V.draw.push(mk(0,2));return V;};
 
-t('version 0.10.3',()=>{ assert.strictEqual(L.VERSION,'0.10.3'); assert.strictEqual(L.SAVE_GV,'0.9'); });
+t('version 0.10.4',()=>{ assert.strictEqual(L.VERSION,'0.10.4'); assert.strictEqual(L.SAVE_GV,'0.9'); });
 t('last day: play ends voyage immediately, no draw',()=>{
   const V=fresh(); V.days=1; const c=mk(0,5); V.hand=[c,mk(1,3)]; V.draw=[mk(2,4),mk(2,5)];
   const r=L.playCard(V,[],c.id); assert(r.ok); assert.strictEqual(V.days,0); assert(V.over); assert.strictEqual(V.draw.length,2);
@@ -311,7 +311,7 @@ t('log: voyage record + text (finished)',()=>{
   assert(rec.cols[3].line==='Aurum: (not started)');
   L.postLog(R,'Removed Cinder 2 (-3 ◈)');
   const txt=L.buildLogText(R,V,'2026-12-10 12:00');
-  for(const k of ['DEEPEST SPACE RUN LOG','Version: 0.10.3','2026-12-10 12:00','Result so far','Crew: Steady Hand (Unbroken)','Discoveries: Reverse Course','Deck: ','=== SECTOR 1 · MISSION 1/12','Target 60','Cinder: BOOST 9 8[G]','Plays 6, discards 17, draws from deck 20, takes from the pile 3','Removed ']) assert(txt.includes(k),'missing '+k+'\n'+txt);
+  for(const k of ['DEEPEST SPACE RUN LOG','Version: 0.10.4','2026-12-10 12:00','Result so far','Crew: Steady Hand (Unbroken)','Discoveries: Reverse Course','Deck: ','=== SECTOR 1 · MISSION 1/12','Target 60','Cinder: BOOST 9 8[G]','Plays 6, discards 17, draws from deck 20, takes from the pile 3','Removed ']) assert(txt.includes(k),'missing '+k+'\n'+txt);
   assert(!txt.includes('CURRENT MISSION'),'finished mission must not be duplicated as current');
 });
 t('log: mid-voyage section, abandoned marker, legacy',()=>{
@@ -1733,31 +1733,43 @@ t('Turbo: refill respects hand size changes (Deep Pockets, Gravity Well) and an 
 t('Turbo: Standard keeps the draw step after a play (unchanged)',()=>{
   const V=L.newVoyage(L.makeDeck(),1,rng(3)); const c=V.hand[0]; const r=L.playCard(V,[],c.id); assert(r.ok); assert.strictEqual(V.phase,'draw'); assert(L.drawCard(V,[],'deck')); assert.strictEqual(V.hand.length,7);
 });
-t('Turbo streak: the nth consecutive play gets +2x(n-1) Distance as part of the card; discard / destroy / refill break it; pile plays count',()=>{
+t('Turbo streak: the nth consecutive play gets +1x(n-1) Distance as part of the card; discard / destroy / refill break it; pile plays count',()=>{
   const V=TV(); const cs=[mk(0,2),mk(0,3),mk(0,4),mk(0,5),mk(0,6),mk(1,2)]; setHand(V,cs.slice());
   L.playCard(V,[],cs[0].id); L.playCard(V,[],cs[1].id); L.playCard(V,[],cs[2].id);
   assert.deepStrictEqual(cs.slice(0,3).map(c=>c.ts),[1,2,3]); assert.strictEqual(V.tb.streak,3);
-  const r=L.scoreColumn(V.cols[0],[],0,{ci:0}); assert.strictEqual(r.chips,30+0+2+4); assert.strictEqual(r.steps[1].parts.find(p=>p.label.startsWith('STREAK')).chips,2);
+  const r=L.scoreColumn(V.cols[0],[],0,{ci:0}); assert.strictEqual(r.chips,30+0+1+2); assert.strictEqual(r.steps[1].parts.find(p=>p.label.startsWith('STREAK')).chips,1);
   L.discardCard(V,cs[5].id,[]); assert.strictEqual(V.tb.streak,0,'discard breaks'); L.playCard(V,[],cs[3].id); assert.strictEqual(cs[3].ts,1);
   L.destroyTop(V,[]); assert.strictEqual(V.tb.streak,0,'destroy breaks'); L.playCard(V,[],cs[4].id); assert.strictEqual(cs[4].ts,1);
   V.tb.streak=1; const p=mk(0,9); V.pile.push(p); V.phase='play'; assert(L.playFromPile(V,[],p.id).ok); assert.strictEqual(p.ts,2,'a pile play continues the streak'); 
   const X=TV(); X.hand=[mk(0,2)].concat(X.hand.slice(1)); L.playCard(X,[],X.hand[0].id); assert.strictEqual(X.tb.streak,1); L.refillHand(X,[]); assert.strictEqual(X.tb.streak,0,'refill breaks');
-  assert.strictEqual(L.CFG.turboStreak,2);
-  const st=[mk(0,2),mk(0,3)]; st[0].ts=1; st[1].ts=2; assert.strictEqual(L.scoreColumn(st,[],0,{ci:0}).chips,20+2);
-  const E=mk(0,5,0,'echo'); E.ts=3; assert.strictEqual(L.scoreColumn([E],[],0,{ci:0}).chips,2*(10+4),'Echo fires the streak bonus again');
+  assert.strictEqual(L.CFG.turboStreak,1);
+  const st=[mk(0,2),mk(0,3)]; st[0].ts=1; st[1].ts=2; assert.strictEqual(L.scoreColumn(st,[],0,{ci:0}).chips,20+1);
+  const E=mk(0,5,0,'echo'); E.ts=3; assert.strictEqual(L.scoreColumn([E],[],0,{ci:0}).chips,2*(10+2),'Echo fires the streak bonus again');
 });
 t('Turbo: Standard never marks or scores streaks; Stash keeps its own pile-streak rule in Turbo',()=>{
   const V=L.newVoyage(L.makeDeck(),1,rng(3)); const c=V.hand.find(x=>!x.w); L.playCard(V,[],c.id); assert.strictEqual(c.ts,undefined);
   const T=TV(['stash']); const a=mk(0,3),b=mk(0,2),h=mk(1,2); T.pile=[a,b]; T.hand=[h]; T.phase='play'; L.playFromPile(T,['stash'],b.id); assert.strictEqual(b.stash,1); assert.strictEqual(b.ts,1); L.playFromPile(T,['stash'],a.id); assert.strictEqual(a.stash,2); assert.strictEqual(a.ts,2);
   L.playCard(T,['stash'],h.id); assert.strictEqual(T.streak,0,'a hand play resets the Stash streak'); assert.strictEqual(h.ts,3,'but the Turbo streak continues');
 });
-t('Turbo destroy: removes the pile top for this mission only (not from the deck); Solar Storm allows a blind destroy; empty pile refuses',()=>{
+t('Turbo destroy: removes the pile top for this mission only (not from the deck); Solar Storm (Standard) allows a blind destroy; empty pile refuses',()=>{
   const R=L.newRun(rng(1),'turbo'); const V=L.startMission(R,rng(1)); const c=V.hand[0]; L.discardCard(V,c.id,[]); assert.strictEqual(V.pile[0],c);
   assert(L.destroyTop(V,[]).ok); assert.strictEqual(V.pile.length,0); assert.strictEqual(V.tb.destroyed.length,1); assert.strictEqual(V.stats.destroyed,1);
   assert(R.deck.some(x=>x.id===c.id),'the player deck is untouched'); assert(!L.destroyTop(V,[]).ok,'empty pile');
   const V2=L.startMission(R,rng(2)); assert(V2.hand.concat(V2.draw).some(x=>x.id===c.id),'it returns next mission'); assert.strictEqual(V2.tb.destroyed.length,0);
-  const S=TV([],{boss:L.BOSS_DEFS.solar}); const x=S.hand[0]; L.discardCard(S,x.id,[]); assert(!L.canPlayFromPile(S,[],x.id),'face-down pile: no play'); assert(L.destroyTop(S,[]).ok,'but a blind destroy is fine');
+  const S=TV([],{boss:L.BOSS_DEFS.solar,mode:'standard'}); const x=S.hand[0]; L.discardCard(S,x.id,[]); assert(!L.canPlayFromPile(S,[],x.id),'face-down pile: no play');
   const u=TV(); const y=u.hand[0]; L.discardCard(u,y.id,[]); L.destroyTop(u,[]); assert(L.undoLast(u).ok); assert.strictEqual(u.pile.length,1); assert.strictEqual(u.tb.destroyed.length,0);
+});
+t('v0.10.4 Solar Storm in Turbo: discards are destroyed at once (pile stays empty, streak breaks); Standard keeps the face-down pile',()=>{
+  const S=TV([],{boss:L.BOSS_DEFS.solar}); const x=S.hand[0], c1=mk(0,2); S.hand.push(c1); L.playCard(S,[],c1.id); assert.strictEqual(S.tb.streak,1);
+  const f0=S.free; assert(L.discardCard(S,x.id,[]).ok); assert.strictEqual(S.pile.length,0); assert.strictEqual(S.tb.destroyed.length,1); assert.strictEqual(S.tb.destroyed[0].id,x.id); assert.strictEqual(S.free,f0-1); assert.strictEqual(S.tb.streak,0,'discard breaks the streak');
+  assert(!L.pileFaceDown(S)); assert.strictEqual(L.bossDesc(L.BOSS_DEFS.solar,'turbo'),'Discards are immediately destroyed.'); assert.strictEqual(L.bossDesc(L.BOSS_DEFS.solar,'standard'),L.BOSS_DEFS.solar.desc);
+  const T=TV([],{boss:L.BOSS_DEFS.solar,mode:'standard'}); const y=T.hand[0]; L.discardCard(T,y.id,[]); assert.strictEqual(T.pile.length,1); assert(L.pileFaceDown(T));
+});
+t('v0.10.4 streak: +1 per earlier card, Chain Reaction +2; draw/discard/destroy break it',()=>{
+  const V=TV(['chainreaction']); const cs=[mk(0,2),mk(0,3),mk(0,4),mk(0,5)]; V.hand=cs.slice().concat([mk(1,2)]); V.hs=9; cs.forEach(c=>L.playCard(V,['chainreaction'],c.id));
+  const r=L.scoreColumn(V.cols[0],['chainreaction'],0,{ci:0}); assert.strictEqual(r.chips,40+2*(1+2+3)); assert.strictEqual(r.streakChips,6); assert.strictEqual(r.chainChips,6);
+  assert.strictEqual(L.scoreColumn(V.cols[0],[],0,{ci:0}).chips,40+6);
+  L.refillHand(V,['chainreaction']); assert.strictEqual(V.tb.streak,0); V.pile=[mk(2,2)]; V.tb.streak=3; L.destroyTop(V,[]); assert.strictEqual(V.tb.streak,0);
 });
 t('Turbo: Black Hole (no free discards), Deep Salvage (top 2 playable), Tractor (any pile card) and the mission end',()=>{
   const B=TV([],{boss:L.BOSS_DEFS.blackhole}); const d0=B.days; L.discardCard(B,B.hand[0].id,[]); assert.strictEqual(B.days,d0-1);
@@ -1778,9 +1790,10 @@ t('old saves load as Standard (no mode field on the run or the mission)',()=>{
   assert(L.playCard(sv.V,[],sv.V.hand.find(c=>!c.w).id).ok); assert.strictEqual(sv.V.phase,'draw');
   const j2=JSON.parse(L.serializeSave(R,V,'voyage',false)); j2.run.mode='bogus'; assert.strictEqual(L.parseSave(JSON.stringify(j2)).run.mode,'standard');
 });
-t('Chain Reaction: the streak bonus is doubled (+4 per earlier card)',()=>{
+t('Chain Reaction: the streak bonus is doubled (+2 per earlier card)',()=>{
   assert.strictEqual(L.CFG.cn.chainreaction,2); const p=L.PATRON_BY_ID.chainreaction; assert(p.turbo&&p.rarity==='uncommon'&&p.price===7&&/doubled/.test(p.desc));
-  const cs=[mk(0,2),mk(0,3),mk(0,4)]; cs.forEach((c,i)=>c.ts=i+1); assert.strictEqual(L.scoreColumn(cs,[],0,{ci:0}).chips,30+2+4); assert.strictEqual(L.scoreColumn(cs,['chainreaction'],0,{ci:0}).chips,30+4+8);
+  const cs=[mk(0,2),mk(0,3),mk(0,4)]; cs.forEach((c,i)=>c.ts=i+1); assert.strictEqual(L.scoreColumn(cs,[],0,{ci:0}).chips,30+1+2); assert.strictEqual(L.scoreColumn(cs,['chainreaction'],0,{ci:0}).chips,30+2+4);
+  const rr=L.scoreColumn(cs,['chainreaction'],0,{ci:0}); assert.strictEqual(rr.streakChips,3); assert.strictEqual(rr.chainChips,3); assert(/\+ streak 3 \+ chain reaction 3/.test(L.colSummary(rr)),L.colSummary(rr));
 });
 t('Marathon: every 5 plays without drawing = +0.25 Warp on every route (this mission); discard/destroy do not reset, refill does',()=>{
   const p=L.PATRON_BY_ID.marathon; assert(p.turbo&&p.price===7&&p.rarity==='uncommon'); assert.strictEqual(L.CFG.cn.marathon,0.15);
@@ -1824,7 +1837,7 @@ t('credit and milestone texts (v0.10.3): mission clear credits = the full missio
 t('Turbo crew text matches the card sheet and every Turbo crew has an insignia row (checked in the page headless run)',()=>{
   assert.strictEqual(L.PATRON_BY_ID.marathon.desc,'Turbo: every 5 cards you play without drawing gives +0.15 Warp to every route (for this mission). Discarding or destroying doesn\'t reset the count; drawing does.');
   assert.strictEqual(L.PATRON_BY_ID.grandtour.desc,'Turbo: play a card to all 4 routes before you draw and every route gets +7 Distance.'); assert.strictEqual(L.PATRON_BY_ID.demolition.desc,'Turbo: destroying the top card of the pile gives +10 Distance to that card\'s color route.');
-  assert.strictEqual(L.PATRON_BY_ID.chainreaction.desc,'Turbo: your streak bonus is doubled (+4 per earlier card instead of +2).');
+  assert.strictEqual(L.PATRON_BY_ID.chainreaction.desc,'Turbo: your streak bonus is doubled (+2 per earlier card instead of +1).');
 });
 
 t('v0.10.3 targets: Turbo runs use CFG.targetsTurbo, Standard uses CFG.targets',()=>{
