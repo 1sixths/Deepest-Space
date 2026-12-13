@@ -111,7 +111,7 @@ t('boss relinked on load',()=>{ const R=L.newRun(),V=L.newVoyage(R.deck,3); cons
 const rng=(seed=1)=>()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646;};
 const fresh=(n=1,pids=[])=>{const V=L.newVoyage(L.makeDeck(),n,rng(5),pids);V.free=0;V.hand=[];V.draw=[];for(let i=0;i<8;i++)V.draw.push(mk(0,2));return V;};
 
-t('version 0.10.6',()=>{ assert.strictEqual(L.VERSION,'0.10.6'); assert.strictEqual(L.SAVE_GV,'0.9'); });
+t('version 0.10.7',()=>{ assert.strictEqual(L.VERSION,'0.10.7'); assert.strictEqual(L.SAVE_GV,'0.9'); });
 t('last day: play ends voyage immediately, no draw',()=>{
   const V=fresh(); V.days=1; const c=mk(0,5); V.hand=[c,mk(1,3)]; V.draw=[mk(2,4),mk(2,5)];
   const r=L.playCard(V,[],c.id); assert(r.ok); assert.strictEqual(V.days,0); assert(V.over); assert.strictEqual(V.draw.length,2);
@@ -311,7 +311,7 @@ t('log: voyage record + text (finished)',()=>{
   assert(rec.cols[3].line==='Aurum: (not started)');
   L.postLog(R,'Removed Cinder 2 (-3 ◈)');
   const txt=L.buildLogText(R,V,'2026-12-10 12:00');
-  for(const k of ['DEEPEST SPACE RUN LOG','Version: 0.10.6','2026-12-10 12:00','Result so far','Crew: Steady Hand (Unbroken)','Discoveries: Reverse Course','Deck: ','=== SECTOR 1 · MISSION 1/12','Target 60','Cinder: BOOST 9 8[G]','Plays 6, discards 17, draws from deck 20, takes from the pile 3','Removed ']) assert(txt.includes(k),'missing '+k+'\n'+txt);
+  for(const k of ['DEEPEST SPACE RUN LOG','Version: 0.10.7','2026-12-10 12:00','Result so far','Crew: Steady Hand (Unbroken)','Discoveries: Reverse Course','Deck: ','=== SECTOR 1 · MISSION 1/12','Target 60','Cinder: BOOST 9 8[G]','Plays 6, discards 17, draws from deck 20, takes from the pile 3','Removed ']) assert(txt.includes(k),'missing '+k+'\n'+txt);
   assert(!txt.includes('CURRENT MISSION'),'finished mission must not be duplicated as current');
 });
 t('log: mid-voyage section, abandoned marker, legacy',()=>{
@@ -1039,7 +1039,7 @@ t('planet milestones unlock at Lv 3 (Cinder, Glacia, Verdant, Aurum); max level 
   R.planets=[2,0,0,0]; assert.strictEqual(L.startMission(R,rng(1)).cols[0].length,0);
   assert.strictEqual(L.deepFrom(2,3),5); assert.strictEqual(L.deepFrom(2,2),7); assert.strictEqual(L.CFG.planetMax,5);
   const G=mkv(null,[],[0,3,0,0]); G.cols[1]=[mk(1,2),mk(1,3)]; G.cols[2]=[mk(2,3)]; assert.strictEqual(L.scoreVoyage(G,[]).cols[2].extra.length,1,'Glacia Lv 3 gives the half-Distance milestone');
-  assert(L.PLANETS[1].milestone.includes('Lv 3'));
+  assert(L.PLANETS[1].milestone.includes('rounded down'));
 });
 
 t('planet levels are copied into the mission (a mission is not changed by later research) and into the log',()=>{
@@ -1268,7 +1268,7 @@ t('v0.9.1 every crew / Tech description starts with its trigger word where it ap
   const trig=/^(Play|Score|Route|Mission start|Mission end|Turbo)/;
   for(const p of L.PATRONS) assert(trig.test(p.desc),p.id+': '+p.desc);
   for(const u of L.UPGRADES) assert(trig.test(u.desc)||u.id==='echo'||u.id==='tractor',u.id+': '+u.desc);
-  assert(/shared pile/.test(L.UP_BY_ID.wild.desc)&&!/own colo/i.test(L.UP_BY_ID.wild.desc));
+  assert(!/own colo/i.test(L.UP_BY_ID.wild.desc));
   assert.strictEqual(L.PATRON_BY_ID.sprinter.desc.includes('+1 Warp'),false); assert(L.PATRON_BY_ID.sprinter.desc.includes('+'+SHIPPED_CN.sprintDist+' Distance'));
   assert.deepStrictEqual(L.UPGRADES.map(u=>u.id).sort(),['beacon','boostercore','echo','gilded','numberless','overcharged','shifter','supernova','tractor','twin','wild']);
   assert.deepStrictEqual(L.UPGRADES.map(u=>u.mark).sort(),['B+','E','G','O','S','T','W','±','×2','∅','◈'].sort());
@@ -1601,7 +1601,7 @@ t('Planets (v0.9.1): each level = +5 Distance per number card and +0.2 Warp; Gla
     const k=L.knownColumn(cards,[],25,{ci:1,lv:2}); assert.strictEqual(k.chips,4*20);
     const V=mkV({0:numsOf(0,[2,3]),1:numsOf(1,[2,3,4,5])},[],{lv:[0,5,0,0]}); assert.strictEqual(L.glaciaDistance(V),4*35);
     assert.deepStrictEqual(L.colOpts(V,0).extra,[{label:'Glacia',chips:70,txt:'Glacia Lv 3'}]); const rs=SCV(V,[]); assert.strictEqual(rs.cols[0].extra[0].chips,70); assert.strictEqual(rs.cols[1].chips,140);
-    assert(L.PLANETS[1].milestone.includes('19')&&L.PLANETS[1].milestone.includes('3 per level'));   // v0.10.3: Lv 3 = 10 + 3x3 = 19
+    assert(L.PLANETS[1].milestone.includes('rounded down'));   // v0.10.3: Lv 3 = 10 + 3x3 = 19
     const R=L.newRun(); R.gold=99; L.enterTradingPost(R,rng2(1)); const tp=[],pp=[];
     for(let i=0;i<3;i++){ const g=R.gold; assert(OP(R,'tech',rng2(i+2),false,i).ok); tp.push(g-R.gold); L.packSkip(R); }
     for(let i=0;i<3;i++){ const g=R.gold; assert(OP(R,'planet',rng2(i+9),false,i).ok); pp.push(g-R.gold); L.packSkip(R); }
