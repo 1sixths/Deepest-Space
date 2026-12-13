@@ -297,13 +297,14 @@ function merge(a,b){
   ['crewCount','crewWin','discCount','discWin','techCount','techWin'].forEach(k=>{ m[k]=Object.assign({},a[k]); for(const id in b[k]) m[k][id]=(m[k][id]||0)+b[k][id]; });
   return m;
 }
+let REPORT_MODE='standard';
 function report(A,label){
   const pct=x=>(100*x).toFixed(1).padStart(5);
   const lines=[];
   lines.push((label||'')+' runs '+A.runs+'  WIN RATE '+pct(A.wins/A.runs)+'%   visits/run '+(A.visits/A.runs).toFixed(1)+'   avg credits at visit start '+(A.goldIn/Math.max(1,A.visits)).toFixed(1)+'   crew bought/run '+(A.crewBought/A.runs).toFixed(2)+'   packs bought/run '+(A.packs/A.runs).toFixed(2));
   lines.push('by mission 8 (runs that reached it): crew '+(A.crewM8/Math.max(1,A.m8n)).toFixed(2)+', packs '+(A.packsM8/Math.max(1,A.m8n)).toFixed(2)+' ('+A.m8n+' runs)');
   lines.push('mission  target  first-try clear%   (runs reaching)');
-  for(let n=1;n<=12;n++) lines.push(String(n).padStart(4)+'  '+String(L.CFG.targets[n-1]).padStart(7)+'   '+pct(A.clear1[n]/Math.max(1,A.reach1[n]))+'%   ('+A.reach1[n]+')');
+  for(let n=1;n<=12;n++) lines.push(String(n).padStart(4)+'  '+String((REPORT_MODE==='turbo'?L.CFG.targetsTurbo:L.CFG.targets)[n-1]).padStart(7)+'   '+pct(A.clear1[n]/Math.max(1,A.reach1[n]))+'%   ('+A.reach1[n]+')');
   return lines.join('\n');
 }
 
@@ -315,7 +316,7 @@ function applyOverrides(o){
 }
 function parseForce(s){ const F={crew:[],tech:[],disc:[]}; if(!s) return F; s.split(',').forEach(x=>{ const [k,v]=x.split(':'); if(F[k]) F[k].push(v); }); return F; }
 if(require.main===module){
-  const o=parseArgs(); applyOverrides(o); if(o.arch) CUR=ARCH[o.arch];
+  const o=parseArgs(); REPORT_MODE=o.mode==='turbo'?'turbo':'standard'; applyOverrides(o); if(o.arch) CUR=ARCH[o.arch];
   const runs=+o.runs||200, seed0=+o.seed||1, procs=+o.procs||1, F=parseForce(o.force);
   if(o.child){
     const out=[]; for(let i=0;i<runs;i++){ const r=runOne(seed0+i,{force:F,forceAt:+o.forceAt||1,crewMin:o.crewMin!=null?+o.crewMin:undefined,noPlanet:!!o.noplanet,mode:o.mode}); out.push(r); }

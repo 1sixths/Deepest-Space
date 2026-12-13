@@ -32,12 +32,12 @@ Options:
 
 ## tune10.js: target fitter
 
-Adjusts the 12 mission targets so the bot's first-try clear rate falls smoothly from about 95% (mission 1) to about 60% (mission 12). It prints the win rate, clear rates and suggested targets after each round. Copy the last `targets` line into `CFG.targets` in the game.
+Adjusts the 12 mission targets so the bot's first-try clear rate falls smoothly from about 95% (mission 1) to about 60% (mission 12). It prints the win rate, clear rates and suggested targets after each round. Copy the last `targets` line into `CFG.targets` in the game (with `--mode turbo` it tunes and prints `targetsTurbo`, which goes into `CFG.targetsTurbo`).
 
 ```
 node tune10.js generalist 800 4
 ```
-Arguments: strategy, runs per round, rounds. Add `--mode turbo` to fit Turbo (the targets are shared with Standard, so use it only to look). Set `T0='[45,65,...]'` to start from your own targets.
+Arguments: strategy, runs per round, rounds. Add `--mode turbo` to fit Turbo's own targets (`CFG.targetsTurbo`). Set `T0='[45,65,...]'` to start from your own targets.
 
 ## force10.js: item impact scan
 

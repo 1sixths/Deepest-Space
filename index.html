@@ -682,7 +682,8 @@ const CFG = {
   handSize:7, days:18, longVoyageBonus:1, deepPockets:1, baseSupply:25, cardChips:10, invMult:0.2, salvageChips:8, longLen:7, longBonus:15, startGold:4, maxPatrons:5,
   voyages:12, perSector:3, finalBoss:'tax',
   // v0.9.1 targets (retuned with the sim9 bot: first-try clear ~96% at M1 falling to ~59% at the final boss, bot win rate ~44%): index = mission number - 1
-  targets:[45,65,65,140,190,200,350,440,450,795,1000,950],
+  targets:[45,65,65,145,205,210,395,520,585,1055,1320,1340],   // v0.10.3 Standard fit (tune10 generalist, 6 rounds x 600)
+  targetsTurbo:[55,80,70,160,205,230,385,490,525,865,1115,1115],   // v0.10.3 Turbo fit (tune10 --mode turbo, 6 rounds x 600)
   gildedMult:1, creditClear:1, milestoneLv:3, turboStreak:2, overcharged:30, beacon:2, supernova:1.8, creditBase:4, creditPositive:1, creditDeep:1,
   pathFrom:4, pathMult:0.3, unbrokenFrom:5, unbrokenMult:0.9, sprintMin:3, sprintMax:4, sprintHigh:9,
   // v0.9.1 crew numbers (CFG.cn) -- every crew number lives here so the bot tuning can find it
@@ -704,6 +705,7 @@ const CFG = {
   recruitWeights:{common:40,uncommon:45,rare:15}, recruitPlusWeights:{common:0,uncommon:50,rare:50}
 };
 const TARGETS = CFG.targets;
+function targetsFor(mode){ return mode==='turbo'?CFG.targetsTurbo:CFG.targets; }
 const BOSS_DEFS = {
   solar:   {id:'solar',   name:'Solar Storm',    icon:'', faceDown:true, desc:'The pile is face-down: you can\'t play from it, and taking its top card is a blind take.'},
   nebula:  {id:'nebula',  name:'Nebula',         icon:'', nebula:4, desc:'Every 4th card you draw from the deck enters your hand face-down: its color shows but its number is hidden until your next draw.'},
@@ -1085,7 +1087,7 @@ function newVoyage(deck, n, rng=Math.random, pids=[], opt={}){
   const lv=[0,1,2,3].map(i=>Math.max(0,Math.min(CFG.planetMax,+((opt.lv||[])[i])||0)));
   const cards=deck.map(c=>{const k=Object.assign({},c); delete k.pc; delete k.pd; delete k.off; delete k.rs; delete k.hid; delete k.sh; delete k.fm; delete k.stash; delete k.ts; delete k.cp; delete k.dk; if(!k.up)k.up=null; if(Array.isArray(c.hist))k.hist=c.hist.slice(); return k;});
   const hs=Math.max(1,handSizeFor(pids)-((boss&&boss.handMinus)||0)), free=(boss&&boss.noFree)?0:freeFor(pids), days=daysFor(pids);
-  const V={n, mode:opt.mode==='turbo'?'turbo':'standard', tb:tbNew(), attempt:opt.attempt||1, target:CFG.targets[n-1], boss:boss||null, bossId:boss?boss.id:null, supply:supplyCostFor(boss), lv,
+  const V={n, mode:opt.mode==='turbo'?'turbo':'standard', tb:tbNew(), attempt:opt.attempt||1, target:targetsFor(opt.mode)[n-1], boss:boss||null, bossId:boss?boss.id:null, supply:supplyCostFor(boss), lv,
     draw:shuffle(cards,rng), hand:[], cols:[[],[],[],[]], pile:[],
     days, days0:days, hs, free, freeMax:free,
     cartoUsed:false, firstCol:null, swUsed:false, drawN:0, dark:pids.includes('darkstar')?((opt.dark>=0&&opt.dark<=3)?opt.dark:0):null,
@@ -2519,10 +2521,10 @@ function floatText(text,x,y,color='#fff',size=22,rise=46,dur=.9,opt={}){
   return d;
 }
 /* ---------- score pops (v0.10.3, both modes) ----------
- After a card lands, a short chain of small floating texts (~170 ms apart): base Distance, the Turbo streak bonus, each crew / Tech bonus that applies to that card, then Warp.
+ After a card lands, a short chain of small floating texts (~280 ms apart, alternating sides and stepping down so they never overlap): base Distance, the Turbo streak bonus, each crew / Tech bonus that applies to that card, then Warp.
  The pieces come from the real scoring logic (scoreVoyage -> that route's steps for this card, plus the Booster Warp difference from knownColumn), never from duplicated rules.
  A pop also bumps the route's Distance (.fs) or Warp (.fm) readout and the crew badge that caused it. Only the pieces are shown: the route's product stays hidden until the scoring show. Tap anywhere = finish at once. */
-const POP_GAP=170;
+const POP_GAP=280;
 function playPops(card,ci){
   const V=G.V,P=PIDS(),Po=patObjs(P),out=[];
   const col=V.cols[ci]; if(!col||!col.includes(card)) return out;
@@ -2564,7 +2566,8 @@ function popPlayed(card,ci){
   const fire=(pp,n)=>{
     const r=anchor(); if(!r) return;
     const col=document.querySelector(`.col[data-ci="${ci}"]`);
-    floatText(pp.t,r.left+r.width/2,r.top+r.height/2-(fast?n*13:0),pp.c,15,fast?22:34,fast?.5:.75,{cls:'sp',in:.1,delay:.12});
+    const side=n%2?1:-1, cx=r.left+r.width/2+side*Math.min(26,r.width*.45), cy=r.top+r.height/2-14+(n%3)*13;   // alternate left/right, step down in a 3-row cycle
+    floatText(pp.t,cx,cy,pp.c,15,fast?20:26,fast?.4:.42,{cls:'sp',in:.1,delay:fast?.05:.14});
     sfx.pop();
     if(col) bump(pp.k==='warp'?col.querySelector('.fm'):col.querySelector('.fs'),pp.k==='warp'?.22:.3);
     if(pp.pid){ const b=document.querySelector(`#patrons [data-pat="${pp.pid}"]`); if(b){ b.classList.add('bpop'); gsap.fromTo(b,{scale:1.5},{scale:1,duration:.4,ease:'back.out(3)',onComplete:()=>b.classList.remove('bpop')}); } }
@@ -3004,7 +3007,7 @@ function helpHTML(){
   const runBtns=G.run?`<h3>RUN LOG</h3><p>Every mission (and boss replay), Starport visit, pack you opened and what you picked, planet level and Discovery is recorded. <b>COPY RUN LOG</b> is the short summary. <b>COPY FULL LOG</b> adds every Starport visit (offers, rerolls, purchases, skipped items, credits on leaving), one line per turn (hand, play or discard, draw or take, days left, undos) for the last ${S.turnLogMissions} missions, and per-mission stats: dead cards left in hand, free vs paid discards and turns with no playable hand card.</p><div style="display:flex;gap:8px"><button class="big" style="flex:1;padding:10px 6px;font-size:13px" data-act="copylog">COPY RUN LOG</button><button class="big" style="flex:1;padding:10px 6px;font-size:13px" data-act="copyfull">COPY FULL LOG</button></div>${G.active?'<div style="margin-top:8px"><button class="big sec" style="width:100%;padding:10px 6px;font-size:13px" data-act="abandon">ABANDON RUN</button></div>':''}`:'';
   return `
   ${runBtns}
-  <h3>GOAL</h3><p>Beat the target on each of <b>${S.voyages} missions</b>, in <b>${sectorCount()} sectors of ${S.perSector}</b> (targets ${TARGETS.join(', ')}). The last mission of every sector is a <b>boss</b> with a special rule, and mission ${S.voyages} is the <b>final boss</b>, the Tax Collector. The header shows <b>Sector 2 &middot; Mission 5/12</b> and, below it, the next boss (tap it for its rule). Survive all twelve to win.</p>
+  <h3>GOAL</h3><p>Beat the target on each of <b>${S.voyages} missions</b>, in <b>${sectorCount()} sectors of ${S.perSector}</b> (targets ${targetsFor(G.run?G.run.mode:'standard').join(', ')}). The last mission of every sector is a <b>boss</b> with a special rule, and mission ${S.voyages} is the <b>final boss</b>, the Tax Collector. The header shows <b>Sector 2 &middot; Mission 5/12</b> and, below it, the next boss (tap it for its rule). Survive all twelve to win.</p>
   <h3>HULL POINTS</h3><p>Your ship has <b>${S.hull} hull points</b> (the shield icons at the top, and in the Starport; tap them any time). <b>Missing a mission's target costs 1 hull</b>: you get <b>no clear bonus</b> (you still earn Credits for your routes) and the run continues with the next mission. <b>Missing a boss also costs 1 hull, and you must REPLAY that boss</b>: the same boss, the same target, after a Starport visit paid with that attempt's credits, with the deck fully reshuffled. The boss's Discovery comes only when the boss is beaten. Missing the final boss is a replay too. <b>The run ends only at 0 hull.</b> Beating a target never restores hull (an Escape Pod adds a point).</p>
   <h3>A TURN</h3><p>You hold <b>${S.handSize} cards</b> and have ${S.days} days per mission. Each turn has two steps. <b>Play step:</b> do exactly one of: <b>play a hand card</b> onto its route; <b>play the pile's top card</b> onto its route (that is your play for the turn); or <b>discard a hand card</b> onto the pile. <b>Draw step:</b> draw the top of the deck <b>or</b> take the pile's top card into your hand &mdash; <b>but only when your hand is below ${S.handSize}</b> (Deep Pockets: ${S.handSize+S.deepPockets}). Playing the pile's card leaves your hand full, so it skips the draw. You can't take back the card you just discarded this turn. <b>Why draw before your next play?</b> The card you draw might change what you want to play: holding a 4 and a 7, the next draw could be a 5 or 6.</p>
   <p><b>Days:</b> every <b>play</b> (from your hand or the pile) costs a day. A <b>discard</b> costs a day too, <b>unless it is free</b>: you get <b>${S.freeDiscards} free discards per mission</b> (Quartermaster: +${S.qmFree}; none under the Black Hole), shown as FREE ×n under DAYS LEFT. Drawing or taking never costs a day. Second Wind is free as well. <b>When a play or paid discard spends your last day the mission ends at once: there is no final draw.</b> The mission also ends if you need a draw and there is nothing to draw (empty deck and nothing takeable on the pile).</p>
@@ -3073,7 +3076,7 @@ function showTip(btn,pid){
 function showBossTip(btn){
   const V=G.V,R=G.run; if(!V||!R)return;
   if(V.boss) tipBox(btn,`<b>${V.boss.icon} BOSS: ${V.boss.name}</b><br>${V.boss.desc}<small>${missionLabel(V.n)} &middot; target ${V.target}${V.attempt>1?' &middot; replay (try '+V.attempt+')':''} &middot; tap anywhere to close</small>`,' boss','boss');
-  else{ const nb=nextBossInfo(R,V.n); if(nb) tipBox(btn,`<b>${nb.boss.icon} NEXT BOSS: ${nb.boss.name}</b> (mission ${nb.n})<br>${nb.boss.desc}<small>${missionLabel(nb.n)} &middot; target ${CFG.targets[nb.n-1]} &middot; tap anywhere to close</small>`,' boss','boss'); }
+  else{ const nb=nextBossInfo(R,V.n); if(nb) tipBox(btn,`<b>${nb.boss.icon} NEXT BOSS: ${nb.boss.name}</b> (mission ${nb.n})<br>${nb.boss.desc}<small>${missionLabel(nb.n)} &middot; target ${targetsFor(R.mode)[nb.n-1]} &middot; tap anywhere to close</small>`,' boss','boss'); }
 }
 function showHullTip(btn){
   const R=G.run; if(!R)return;
@@ -3717,7 +3720,7 @@ function showShop(msg){
   const discs=(R.discoveries||[]).map(id=>{const p=PATRON_BY_ID[id];return `<button class="badge disc" data-pat="${p.id}" title="${discTitle(p,id==='darkstar'?R.darkRoute:-1)}"><span class="di">${p.icon}</span></button>`;}).join('');
   const o=$('#overlay');
   screen(`<div class="ph"><div class="ph1"><b class="ptitle">STARPORT</b><span class="pgold">&#9672; <b>${R.gold}</b></span></div>
-     <div class="ph2"><button class="phull" data-act="hulltip" aria-label="Hull">${hullHTML(R.hull,false,hullMax(R))}</button><span>Sector ${sectorOf(nm)} &middot; next: Mission ${nm}/${CFG.voyages} &middot; target ${CFG.targets[nm-1]}</span></div>${bossLine}</div>
+     <div class="ph2"><button class="phull" data-act="hulltip" aria-label="Hull">${hullHTML(R.hull,false,hullMax(R))}</button><span>Sector ${sectorOf(nm)} &middot; next: Mission ${nm}/${CFG.voyages} &middot; target ${targetsFor(R.mode)[nm-1]}</span></div>${bossLine}</div>
    <div class="psec ship"><div class="phd">YOUR SHIP <small>tap for details &middot; swipe a crew down to sell</small></div>
      <div class="slots">${[0,1,2,3,4].map(slotHTML).join('')}</div>
      <div class="drow2"><span class="dl">DISCOVERIES</span><span class="dbs${(R.discoveries||[]).length>6?' many':''}">${discs||'<i>none yet</i>'}</span></div>
@@ -3791,7 +3794,7 @@ function openBossSheet(){
   const R=G.run, nb=nextBossInfo(R); if(!nb) return;
   const b=nb.boss, recon=(R.discoveries||[]).includes('recon'), ahead=upcomingBosses(R);
   const bx=$('#sheet .box'); bx.className='box boss';
-  bx.innerHTML=`<div class="shtop"><div class="shic">${b.icon}</div><div class="shh"><div class="shn">${nb.replay?'BOSS REPLAY: ':'Next boss: '}${b.name}</div><div class="shm">Mission ${nb.n}/${CFG.voyages} &middot; target ${CFG.targets[nb.n-1]}</div></div></div>
+  bx.innerHTML=`<div class="shtop"><div class="shic">${b.icon}</div><div class="shh"><div class="shn">${nb.replay?'BOSS REPLAY: ':'Next boss: '}${b.name}</div><div class="shm">Mission ${nb.n}/${CFG.voyages} &middot; target ${targetsFor(R.mode)[nb.n-1]}</div></div></div>
    <div class="shd">${b.desc}${nb.replay?'<br><i>Same boss, same target. Beat it to earn its Discovery.</i>':''}</div>
    ${recon?`<div class="shd" style="opacity:.85">&#x1F4E1; Recon: bosses ahead: ${ahead.map(x=>'M'+x.n+' '+x.boss.name).join(' &middot; ')}</div>`:''}
    <div class="shb"><button class="big sec" data-sheet="close">CLOSE</button>${recon?`<button class="big" data-sheet="bossreroll"${canRerollBoss(R)?'':' disabled'}>${R.reconUsed?'REROLL USED':(b.final?'FINAL BOSS: FIXED':(nb.replay?'CAN\'T REROLL A REPLAY':'REROLL BOSS'))}</button>`:''}</div>`;

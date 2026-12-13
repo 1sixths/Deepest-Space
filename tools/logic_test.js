@@ -549,7 +549,7 @@ t('v0.5 Long Haul x1.25 at 6+, Portfolio x1.5 per other positive column (final s
   const p=L.scoreVoyage(V,['portfolio']); assert.deepStrictEqual(p.cols.map(c=>c.score),[Math.round(25*2*1.5),Math.round(15*1.5),0,0]); assert.strictEqual(p.cols[0].mult,3);   // (50-25)x2x1.5 ; (40-25)x1.5
 });
 t('v0.9 targets are the CFG.targets tuned values (12); overkill reward removed',()=>{
-  assert.strictEqual(L.CFG.rewardStep,undefined); useReal(); assert.deepStrictEqual(L.TARGETS,[45,65,65,140,190,200,350,440,450,795,1000,950]); assert.strictEqual(L.TARGETS.length,12); assert.deepStrictEqual([SHIPPED.creditClear,SHIPPED.lvChips],[1,3]); assert.strictEqual(SHIPPED_CN.portfolio,1.05); assert.strictEqual(SHIPPED_CN.sprintDist,2); assert.strictEqual(SHIPPED_CN.oak,3); assert.strictEqual(SHIPPED_CN.oakLoss,2); assert.strictEqual(L.CFG.supplyPrice.planet,6); useLegacy(); assert.strictEqual(L.TARGETS,L.CFG.targets);
+  assert.strictEqual(L.CFG.rewardStep,undefined); useReal(); assert.deepStrictEqual(L.TARGETS,[45,65,65,145,205,210,395,520,585,1055,1320,1340]); assert.strictEqual(L.TARGETS.length,12); assert.deepStrictEqual([SHIPPED.creditClear,SHIPPED.lvChips],[1,3]); assert.strictEqual(SHIPPED_CN.portfolio,1.05); assert.strictEqual(SHIPPED_CN.sprintDist,2); assert.strictEqual(SHIPPED_CN.oak,3); assert.strictEqual(SHIPPED_CN.oakLoss,2); assert.strictEqual(L.CFG.supplyPrice.planet,6); useLegacy(); assert.strictEqual(L.TARGETS,L.CFG.targets);
   assert.strictEqual(L.CFG.baseSupply,25);
 });
 t('v0.5 log shows investment bonuses in the column summary; mid-column investment',()=>{
@@ -1697,7 +1697,7 @@ t('v0.10.1 shipped numbers: planet +3 Distance, One of a Kind +3 minus 2 per dup
   useReal();
   try{
     assert.strictEqual(L.CFG.lvChips,3); assert.deepStrictEqual([L.CFG.cn.oak,L.CFG.cn.oakLoss],[3,2]);
-    assert.deepStrictEqual(L.CFG.targets,[45,65,65,140,190,200,350,440,450,795,1000,950]);
+    assert.deepStrictEqual(L.CFG.targets,[45,65,65,145,205,210,395,520,585,1055,1320,1340]);
     assert.deepStrictEqual(L.CFG.techWeights,{common:40,uncommon:38,rare:22});
     assert(L.PATRON_BY_ID.oneofakind.desc.includes('+3 Distance, minus 2'));
     const V=L.newVoyage(L.makeDeck(),1); V.cols[0]=[mk(0,5)]; V.cols[1]=[mk(1,5)]; // a pair: each loses 2 -> +1 each
@@ -1825,4 +1825,12 @@ t('Turbo crew text matches the card sheet and every Turbo crew has an insignia r
   assert.strictEqual(L.PATRON_BY_ID.marathon.desc,'Turbo: every 5 cards you play without drawing gives +0.15 Warp to every route (for this mission). Discarding or destroying doesn\'t reset the count; drawing does.');
   assert.strictEqual(L.PATRON_BY_ID.grandtour.desc,'Turbo: play a card to all 4 routes before you draw and every route gets +7 Distance.'); assert.strictEqual(L.PATRON_BY_ID.demolition.desc,'Turbo: destroying the top card of the pile gives +10 Distance to that card\'s color route.');
   assert.strictEqual(L.PATRON_BY_ID.chainreaction.desc,'Turbo: your streak bonus is doubled (+4 per earlier card instead of +2).');
+});
+
+t('v0.10.3 targets: Turbo runs use CFG.targetsTurbo, Standard uses CFG.targets',()=>{
+  assert.strictEqual(L.CFG.targetsTurbo.length,12); assert.strictEqual(L.targetsFor('turbo'),L.CFG.targetsTurbo); assert.strictEqual(L.targetsFor('standard'),L.CFG.targets);
+  const save=L.CFG.targetsTurbo.slice(); L.CFG.targetsTurbo.splice(0,12,...save.map(x=>x+1));
+  try{ const rt=L.newRun(()=>.5,'turbo'), rs=L.newRun(()=>.5,'standard'); rt.voyage=2; rs.voyage=2; const vt=L.startMission(rt,()=>.5), vs=L.startMission(rs,()=>.5); const ft=x=>x.V||x;
+    assert.strictEqual(vt.target,L.CFG.targetsTurbo[2]); assert.strictEqual(vs.target,L.CFG.targets[2]); assert.strictEqual(vt.target,save[2]+1); }
+  finally{ L.CFG.targetsTurbo.splice(0,12,...save); }
 });
