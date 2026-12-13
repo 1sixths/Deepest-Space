@@ -10,4 +10,4 @@
 4. Commit and push (`git -c push.negotiate=true push`).
 5. Publish with the artifact `publish_files` tool from the file on disk (as: index.html, path: /home/claude/deepest-space/index.html), not by pasting HTML.
 
-Known: save-migration tests need old versions in `tools/old/` (missing), and a few tests pin v0.10.1 numbers/emoji icons.
+Status (v0.10.3): logic_test passes 233 (3 save-migration tests retired: old versions were never kept in `tools/old/`). Bots support `--mode standard|turbo`; Standard and Turbo have separate targets (`CFG.targets`, `CFG.targetsTurbo`). Before a build, `cp index.html tools/old/index.v<current>.html` if you want future save-migration tests.
