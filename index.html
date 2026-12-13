@@ -634,6 +634,21 @@ html,body{background:#02040c}
 .badge.bpop{z-index:6}
 .modeopt{display:block;width:100%;margin:8px 0}
 .modeopt small{display:block}
+.hero{position:relative;width:100%;height:min(300px,78vw);margin:-70px 0 4px}
+.hero svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.hero .hf{pointer-events:none}
+.hero .tw{animation:twk 3s ease-in-out infinite}
+@keyframes twk{0%,100%{opacity:.25}50%{opacity:1}}
+.htitle{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;font-family:var(--disp);font-weight:900;font-size:clamp(34px,11vw,46px);line-height:1.02;letter-spacing:.12em;color:#e6fbff;animation:tglow 3s ease-in-out infinite;pointer-events:none;z-index:3}
+@keyframes tglow{0%,100%{text-shadow:0 0 8px rgba(94,231,255,.5),0 2px 4px rgba(0,0,0,.8);transform:translateY(-50%) scale(1)}50%{text-shadow:0 0 22px rgba(94,231,255,1),0 0 40px rgba(94,231,255,.5),0 2px 4px rgba(0,0,0,.8);transform:translateY(-50%) scale(1.03)}}
+@media (prefers-reduced-motion:reduce){.htitle{animation:none}.hero .tw{animation:none}}
+.hero .hf{z-index:2}
+.modes{display:flex;gap:10px;width:100%}
+.modes .modeopt{margin:0;padding:12px 6px;font-size:16px;letter-spacing:.06em}
+.modes .modeopt small{font-size:11px;font-weight:700;letter-spacing:.02em;margin-top:2px;opacity:.85}
+.modeopt.mstd{background:linear-gradient(#5ff0cf,#14a38a);box-shadow:0 5px 0 #0a5f52;color:#032a24}
+.modeopt.mturbo{background:linear-gradient(#ffa35c,#e5471f);box-shadow:0 5px 0 #8a2610;color:#2a0a02}
+.nrl{font-size:11px;letter-spacing:.2em;opacity:.7;margin-top:4px}
 </style>
 </head>
 <body>
@@ -693,7 +708,7 @@ html,body{background:#02040c}
 <!-- ===================== PURE GAME LOGIC (no DOM) ===================== -->
 <script id="logic">
 'use strict';
-const VERSION='0.10.9';
+const VERSION='0.10.10';
 const DISCORD_WEBHOOK='https://discord.com/api/webhooks/1578967879913705572/emBBF7_gGXRqzVIYhJsgEXuZiED3Sl0oK7uIvivEhnh2v2KycXzi0PSDeEEBbL5ayAhK';
 const SAVE_GV='0.9';
 const COLORS = [
@@ -3018,20 +3033,88 @@ function updateHints(){
 /* ---------- screens ---------- */
 function screen(html,cls){const o=$('#overlay'), again=cls==='port'&&o.classList.contains('port')&&o.style.display==='flex';o.classList.toggle('port',cls==='port');o.innerHTML=`<div class="sc${cls?' '+cls:''}">${html}</div>`;o.style.display='flex';app.classList.add('ov');o.scrollTop=0;if(!again)gsap.fromTo(o,{opacity:0},{opacity:1,duration:.3});}
 function hideScreen(){const o=$('#overlay');o.style.display='none';o.classList.remove('port');app.classList.remove('ov');hideSheet();hideSold();}
+function planetSVG(ci){
+  const R=22,id='pl'+ci;
+  const cols=['#e4572e','#2e86de','#3bb273','#f2b134'], c=cols[ci];
+  const light=['#ffb27a','#bfe3ff','#c4f5c9','#fff0b0'][ci], dark=['#5a1408','#0a2a5a','#0b3a22','#6a4208'][ci];
+  let tex='';
+  if(ci===0) tex=[[-30,-6,10,6],[-12,8,8,5],[6,-10,9,5],[20,4,11,6],[36,-4,8,5],[-48,2,9,5]].map(p=>`<ellipse cx="${p[0]}" cy="${p[1]}" rx="${p[2]}" ry="${p[3]}" fill="#7a1d0a" opacity=".55"/>`).join('');
+  if(ci===1) tex=`<path d="M-66 -17 Q-55 -22 -44 -17 T-22 -17 T0 -17 T22 -17 T44 -17 T66 -17 V-30 H-66Z" fill="#fff" opacity=".9"/><path d="M-66 18 Q-55 14 -44 18 T-22 18 T0 18 T22 18 T44 18 T66 18 V30 H-66Z" fill="#fff" opacity=".8"/>`+[[-30,-4,14],[-6,6,12],[18,-6,13],[40,4,12],[-52,3,10]].map(p=>`<path d="M${p[0]-p[2]} ${p[1]} q${p[2]/2} -4 ${p[2]} 0 t${p[2]} 0" stroke="#fff" stroke-width="1.6" fill="none" opacity=".55"/>`).join('');
+  if(ci===2) tex=[-8,0,8,-14,14].map((y,i)=>`<path d="M-66 ${y} q11 ${i%2?-6:6} 22 0 t22 0 t22 0 t22 0 t22 0 t22 0" stroke="#fff" stroke-width="${i<3?3:2}" fill="none" opacity="${i<3?.7:.5}" stroke-linecap="round"/>`).join('')+[[-30,10],[10,-12],[40,12]].map(p=>`<ellipse cx="${p[0]}" cy="${p[1]}" rx="9" ry="4" fill="#1e7a46" opacity=".6"/>`).join('');
+  if(ci===3) tex=[[-20,5,'#c98a1a'],[-13,4,'#ffe08a'],[-6,3,'#d99a22'],[1,5,'#ffd060'],[8,3,'#b87a14'],[15,4,'#f7c850']].map(p=>`<rect x="-66" y="${p[0]}" width="132" height="${p[1]}" fill="${p[2]}" opacity=".85"/>`).join('');
+  const ring=ci===3;
+  return {back:ring?`<path d="M-37 0 A37 9 0 0 1 37 0" stroke="#e9c987" stroke-width="5" fill="none" opacity=".75" transform="rotate(-18)"/>`:'',
+  body:`<circle r="${R+5}" fill="url(#${id}g)"/><g clip-path="url(#${id}c)"><circle r="${R}" fill="url(#${id}s)"/><g class="tex" data-p="${ci}" opacity=".9">${tex}</g><circle r="${R}" fill="url(#${id}t)"/></g>`,
+  front:ring?`<path d="M-37 0 A37 9 0 0 0 37 0" stroke="#f3dca0" stroke-width="5" fill="none" transform="rotate(-18)"/>`:'',
+  defs:`<radialGradient id="${id}s" cx=".34" cy=".3" r=".85"><stop offset="0" stop-color="${light}"/><stop offset=".45" stop-color="${c}"/><stop offset="1" stop-color="${dark}"/></radialGradient>
+   <radialGradient id="${id}t" cx=".3" cy=".28" r=".95"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".75"/></radialGradient>
+   <radialGradient id="${id}g"><stop offset=".7" stop-color="${c}" stop-opacity=".5"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>
+   <clipPath id="${id}c"><circle r="${R}"/></clipPath>`};
+}
+let HERO_P=null;
+function heroHTML(){
+  const P=[0,1,2,3].map(planetSVG);HERO_P=P.map(p=>({b:p.back,m:p.body,f:p.front}));
+  let stars='';
+  for(let i=0;i<46;i++){const x=(Math.random()*360).toFixed(0),y=(Math.random()*250).toFixed(0),r=(.4+Math.random()*1.1).toFixed(1);
+    stars+=`<circle class="tw" cx="${x}" cy="${y}" r="${r}" fill="#fff" style="animation-delay:-${(Math.random()*4).toFixed(1)}s;animation-duration:${(2+Math.random()*3).toFixed(1)}s"/>`;}
+  const defs=P.map(p=>p.defs).join('');
+  const pl=(layer)=>P.map((p,i)=>`<g class="pg" data-i="${i}" data-l="${layer}"></g>`).join('');
+  return `<div class="hero" id="hero"><svg class="hb" viewBox="0 0 360 280" preserveAspectRatio="xMidYMid meet"><defs>${defs}</defs>${stars}<ellipse cx="180" cy="140" rx="140" ry="58" transform="rotate(-10 180 140)" fill="none" stroke="rgba(150,200,255,.12)" stroke-dasharray="2 5"/><g id="heroB"></g></svg>
+  <div class="htitle">DEEPEST<br>SPACE</div>
+  <svg class="hf" viewBox="0 0 360 280" preserveAspectRatio="xMidYMid meet"><g id="heroF"></g></svg></div>`;
+}
+function startHero(){
+  const hero=document.getElementById('hero');if(!hero)return;
+  const P=HERO_P;
+  const B=document.getElementById('heroB'),F=document.getElementById('heroF'),NS='http://www.w3.org/2000/svg';
+  const els=P.map((p,i)=>{const g=document.createElementNS(NS,'g');g.innerHTML=p.b+p.m+p.f;return g;});
+  const texs=els.map(g=>g.querySelector('.tex'));
+  const frame=(t)=>{
+    const ang0=t/50000*Math.PI*2;
+    els.forEach((g,i)=>{
+      const a=ang0+i*Math.PI/2, s=Math.sin(a), d=(s+1)/2;
+      let x=140*Math.cos(a), y=58*s;
+      const th=-10*Math.PI/180, X=180+x*Math.cos(th)-y*Math.sin(th), Y=140+x*Math.sin(th)+y*Math.cos(th);
+      const sc=1.3+.8*d;
+      g.setAttribute('transform',`translate(${X.toFixed(1)} ${Y.toFixed(1)}) scale(${sc.toFixed(3)})`);
+      g.style.opacity=(.55+.45*d).toFixed(2);
+      const par=d>.5?F:B; if(g.parentNode!==par)par.appendChild(g);
+      if(!RM)texs[i].setAttribute('transform',`translate(${(((t/1000)*(2+i*.7))%44).toFixed(2)} 0)`);
+    });
+  };
+  frame(RM?9000:0);
+  if(RM)return;
+  const loop=(t)=>{ if(!document.getElementById('hero')||document.getElementById('hero')!==hero)return; frame(t); requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
+}
+function modeBtns(act){
+  return `<div class="modes"><button class="big modeopt mstd" data-act="${act}" data-mode="standard">STANDARD<small>Plan your routes</small></button>
+  <button class="big modeopt mturbo" data-act="${act}" data-mode="turbo">TURBO<small>Chain fast plays</small></button></div>`;
+}
+function howtoHTML(){
+  return `<h3>THE BASICS</h3><p>Build routes to four planets. Each route's numbers must be equal or higher than the last. Longer routes score more Distance, but every route you start costs Fuel. Reach the mission target before the days run out.</p>
+  <h3 style="color:#4fe0c4">STANDARD</h3><p>Each turn: play a card or discard it, then draw.</p>
+  <h3 style="color:#ff9a4a">TURBO</h3><p>Play, discard, or destroy the pile's top card in any order. Each action costs a day. Plays in a row earn bonus Distance.</p>
+  <p style="margin-top:16px"><button class="big sec" id="fullrules" style="width:100%">FULL RULES</button></p>`;
+}
+function openHowto(){
+  const b=$('#helpbody');b.innerHTML=howtoHTML();b.scrollTop=0;$('#help').style.display='flex';
+  $('#fullrules').onclick=()=>{b.innerHTML=helpHTML();b.scrollTop=0;};
+}
 function showStart(){
   const sv=readSave(), old=sv?null:readLegacy();
   let btns,notice='';
+  const how=`<button class="big sec" data-act="howto">HOW TO PLAY</button>`;
   if(sv){
     const n=sv.where==='shop'?nextMissionNo(sv.run):sv.run.voyage;
     btns=`<button class="big" data-act="loadsave">CONTINUE<small>${missionLabel(Math.min(CFG.voyages,Math.max(1,n)))} · ${sv.run.gold} ◈${sv.where==='shop'?' · Starport':''}</small></button>
-          <button class="big sec" data-act="start">NEW RUN</button>`;
+          <div class="nrl">NEW RUN</div>${modeBtns('modenew')}${how}`;
   }else if(old){
     notice=`<div class="replay" style="max-width:380px"><b>Welcome back, Commander!</b> Deepest Space v${VERSION} changed the run structure (12 missions in 4 sectors, boss replays, a new Starport, planet levels), so the run you had in progress on v0.8 can't continue. Your sound settings are kept. Copy its log first if you want to keep it, then start a fresh run.</div>`;
     btns=`<button class="big sec" data-act="copyold">COPY OLD RUN LOG</button><button class="big" data-act="startfresh">START NEW RUN</button>`;
-  }else btns=`<button class="big" data-act="start">START</button>`;
-  screen(`<h1>DEEPEST SPACE</h1>
-   <p>Command twelve missions through four <b>sectors</b>, over four planetary <b>routes</b>. Each day, <b>tap a card</b> to light up where it can go (or <b>swipe it up</b> to play it onto its route: numbers must be equal or higher than the last; <b>Boosters</b> can go down any time and add <b>Warp</b> for every number card placed after them), or <b>discard it</b> onto the one shared <b>pile</b> (the first ${CFG.freeDiscards} discards each mission are free). Then <b>draw</b> from the deck or take the pile's top card. Every number card is worth 10 <b>Distance</b>. At mission end each route scores (Distance &minus; Fuel) &times; Warp, so start only the routes you can build. The last mission of each sector is a <b>boss</b> with a special rule: beat it for a permanent <b>Discovery</b>. Spend <b>Credits</b> at the Starport on <b>Crew</b>, <b>Tech</b> for your cards and <b>planet research</b>. You have ${CFG.hull} hull points: a missed target costs one (a missed boss is replayed). Tap <b>?</b> any time for the rules.</p>
-   ${notice}${btns}<div class="ver">v${VERSION}</div>`);
+  }else btns=modeBtns('mode')+how;
+  screen(`${heroHTML()}${notice}${btns}<div class="ver">v${VERSION}</div>`);
+  startHero();
 }
 function celebrateSmall(){ if(typeof confetti==='function'&&!RM)confetti({particleCount:36,spread:70,origin:{y:.35},zIndex:90}); }
 function toast(t){floatText(t,innerWidth/2,innerHeight*.4,'#fff',20,40,1.1);}
@@ -4399,6 +4482,8 @@ function onAct(e){
     if(readSave())confirmDlg('Start a new run? Your saved run will be erased.','ERASE & START',()=>{lsDel();showModePick();});
     else showModePick();
   }
+  else if(a==='howto'){openHowto();}
+  else if(a==='modenew'){const m=t.dataset.mode==='turbo'?'turbo':'standard';confirmDlg('Start a new run? Your saved run will be erased.','ERASE & START',()=>{lsDel();startRun(m);});}
   else if(a==='mode'){ lsDel(); startRun(t.dataset.mode==='turbo'?'turbo':'standard'); }
   else if(a==='loadsave'){const sv=readSave();if(sv)continueSave(sv);else{showStart();}}
   else if(a==='shop'){if((R.discoveryOffers||[]).length)showBossReward();else enterShop();}
