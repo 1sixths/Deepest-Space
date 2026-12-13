@@ -693,7 +693,7 @@ html,body{background:#02040c}
 <!-- ===================== PURE GAME LOGIC (no DOM) ===================== -->
 <script id="logic">
 'use strict';
-const VERSION='0.10.8';
+const VERSION='0.10.9';
 const DISCORD_WEBHOOK='https://discord.com/api/webhooks/1578967879913705572/emBBF7_gGXRqzVIYhJsgEXuZiED3Sl0oK7uIvivEhnh2v2KycXzi0PSDeEEBbL5ayAhK';
 const SAVE_GV='0.9';
 const COLORS = [
@@ -3349,6 +3349,8 @@ async function doSendLog(){
   const head='**Deepest Space v'+VERSION+'** · '+mode+' · Fun '+(SEND.fun||'–')+'/5 · Difficulty '+(SEND.dif||'–')+'/5';
   const content=head+(cm?'\n'+cm:'');
   let log=''; try{ log=logText(true); }catch(e){ log='(log unavailable: '+e.message+')'; }
+  const cmFull=$('#sendcm').value.trim();
+  log='DEEPEST SPACE PLAYTEST REPORT\nVersion: v'+VERSION+'\nMode: '+mode+'\nSent: '+new Date().toString()+'\nFun: '+(SEND.fun||'-')+'/5\nDifficulty: '+(SEND.dif||'-')+'/5\nComments:\n'+(cmFull||'(none)')+'\n\n========== FULL LOG ==========\n\n'+log;
   SEND.busy=true; btn.disabled=true; btn.textContent='Sending…'; $('#sendhint').textContent='';
   try{
     const fd=new FormData();
@@ -3359,7 +3361,7 @@ async function doSendLog(){
     if(!res.ok) throw new Error('HTTP '+res.status);
     toastTop('Sent! Thanks'); closeSendLog();
   }catch(err){
-    copyText(null,content+'\n\n'+log);
+    copyText(null,log);
     $('#sendhint').textContent="Couldn't send from here. The log is copied — paste it in the Discord channel.";
     btn.textContent='SEND'; btn.disabled=false; $('#sendno').textContent='CLOSE';
   }finally{ SEND.busy=false; }
