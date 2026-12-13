@@ -20,6 +20,7 @@ Options:
 - `--runs N`: number of runs.
 - `--seed N`: starting random seed. The same seed gives the same runs.
 - `--arch NAME`: strategy bot: `generalist` (default), `deep`, `wide`, `balanced`, `planet`, `tech`, `booster` or `economy`.
+- `--mode standard|turbo`: game mode (default standard). Turbo uses a Turbo bot (chains good plays from hand and the pile top, refills when nothing worthwhile is left, plays for the streak, and aims for Marathon's 5th play and Grand Tour's 4 routes when it owns them).
 - `--procs N`: number of processes to use (2 is a good default).
 - `--force crew:ID,tech:ID,disc:ID`: always give the bot these items.
 - `--forceAt N`: start forcing them from mission N (e.g. 4).
@@ -36,7 +37,7 @@ Adjusts the 12 mission targets so the bot's first-try clear rate falls smoothly 
 ```
 node tune10.js generalist 800 4
 ```
-Arguments: strategy, runs per round, rounds. Set `T0='[45,65,...]'` to start from your own targets.
+Arguments: strategy, runs per round, rounds. Add `--mode turbo` to fit Turbo (the targets are shared with Standard, so use it only to look). Set `T0='[45,65,...]'` to start from your own targets.
 
 ## force10.js: item impact scan
 
@@ -45,7 +46,7 @@ Gives the bot each crew, Tech and Discovery in turn, from mission 4, and prints 
 ```
 node force10.js 500 generalist
 ```
-Arguments: runs per item, strategy. Set `ITEMS=crew:sprinter,disc:darkstar` to test only those. A full scan takes a while (one sim per item).
+Arguments: runs per item, strategy, then any extra sim10 options (e.g. `--mode turbo`, `--cn '{"marathon":0.2}'`). Standard skips the Turbo-only crews; with `--mode turbo` every item is scanned. Set `CSV=/path` to append `category,id,mode,delta` rows. Set `ITEMS=crew:sprinter,disc:darkstar` to test only those. A full scan takes a while (one sim per item).
 
 ## logic_test.js: rules tests
 
@@ -58,4 +59,4 @@ Each test prints `ok`, or FAIL with the reason. It stops at the first failure. S
 
 ## Turbo hooks (v0.10.3)
 
-`newRun(rng,'turbo')` / `newVoyage(deck,n,rng,pids,{mode:'turbo'})`. Turbo actions: `playCard`, `playFromPile`, `discardCard`, `destroyTop(V,pids)`, `refillHand(V,pids)` (all keep `V.phase==='play'`); `canRefill(V)`, `turboCanAct(V,pids)`. Counters live in `V.tb`. Numbers: `CFG.turboStreak`, `CFG.cn.chainreaction / marathon / marathonEvery / grandtour / demolition`. sim10/tune10 still play Standard only.
+`newRun(rng,'turbo')` / `newVoyage(deck,n,rng,pids,{mode:'turbo'})`. Turbo actions: `playCard`, `playFromPile`, `discardCard`, `destroyTop(V,pids)`, `refillHand(V,pids)` (all keep `V.phase==='play'`); `canRefill(V)`, `turboCanAct(V,pids)`. Counters live in `V.tb`. Numbers: `CFG.turboStreak`, `CFG.cn.chainreaction / marathon / marathonEvery / grandtour / demolition`. sim10, tune10 and force10 take `--mode turbo` (Turbo bot in sim10.js: `playMissionTurbo`). Env `NODESTROY=1` stops the Turbo bot from ever destroying (to test Demolition).

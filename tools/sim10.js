@@ -1,6 +1,6 @@
 'use strict';
 // Deepest Space v0.10 bot + simulator. Runs the REAL logic (the <script id="logic"> block) for full 12-mission runs.
-// usage: node sim9.js --runs 2000 [--seed 1] [--cfg '{"targets":[...]}'] [--cn '{"reserve":50}'] [--force crew:luckynumber,tech:gilded,disc:deeppockets] [--json out.json] [--procs 2] [--quiet]
+// usage: node sim9.js --runs 2000 [--seed 1] [--cfg '{"targets":[...]}'] [--cn '{"reserve":50}'] [--force crew:luckynumber,tech:gilded,disc:deeppockets] [--json out.json] [--procs 2] [--mode standard|turbo] [--quiet]
 const fs=require('fs'), cp=require('child_process');
 const FILE=process.env.EXPEDITIONS_HTML||require('path').join(__dirname,'..','index.html');
 function loadLogic(){
@@ -84,6 +84,7 @@ function botTurnPlay(V,R,pids,P,ctx){
   return best;
 }
 function playMission(R,V,rng,stats){
+  if(V.mode==='turbo') return playMissionTurbo(R,V,rng,stats);
   const pids=L.allPids(R), P=L.patObjs(pids); let guard=0;
   const rate=pids.includes('highroller')?0.28:L.CFG.invMult;
   while(!V.over&&guard++<200){
@@ -108,6 +109,60 @@ function playMission(R,V,rng,stats){
   if(!V.over){ V.over=true; }
 }
 
+
+/* ============================ Turbo bot ============================ */
+// Turbo: any number of actions per turn. The bot reuses bestPlacement (the Standard play evaluation), adds the streak bonus
+// (and the Turbo crews' bonuses when owned) to each play, chains good plays from hand and the pile top, and refills when no worthwhile play remains.
+function turboBonus(V,pids,P,card,ci,ctx){
+  const t=V.tb, ch=pids.includes('chainreaction')?L.CFG.cn.chainreaction:1;
+  let b=L.CFG.turboStreak*t.streak*ch*(1+ctx.avgLvWarp);        // this play is streak position t.streak+1: +turboStreak*t.streak
+  if(pids.includes('marathon')){ const n=(t.plays+1)%L.CFG.cn.marathonEvery; if(n===0) b+=L.CFG.cn.marathon*ctx.total*0.6; else b+=L.CFG.cn.marathon*ctx.total*0.6*0.15*n; }
+  if(pids.includes('grandtour')&&!t.cycDone){ const missing=t.cyc.map((x,i)=>x?0:i).filter(i=>!t.cyc[i]); const started=V.cols.filter(L.isStarted).length+(L.isStarted(V.cols[ci])?0:1);
+    if(missing.length===1&&missing[0]===ci) b+=L.CFG.cn.grandtour*started; else if(!t.cyc[ci]) b+=L.CFG.cn.grandtour*started*0.2*(1+(4-missing.length)/3); }
+  return b;
+}
+function turboEval(V,pids,P,ctx){
+  let best=null;
+  const consider=(card,kind)=>{ const b=bestPlacement(V,pids,P,card,ctx); if(!b) return; const val=b.val+turboBonus(V,pids,P,card,b.ci,ctx)+(kind==='pile'?0.3*ctx.adv():0); if(!best||val>best.val) best={kind,card,ci:b.ci,sh:b.sh,val,base:b.val}; };
+  for(const card of V.hand) if(!card.hid) consider(card,'play');
+  if(!L.pileFaceDown(V)) for(const card of L.pileReach(V,pids)){ if(L.canPlayFromPile(V,pids,card.id)) consider(card,'pile'); }
+  return best;
+}
+function botTurboAction(V,R,pids,P,ctx){
+  const best=turboEval(V,pids,P,ctx), adv=ctx.adv(), t=V.tb;
+  const can=L.canRefill(V);
+  let worst=null; for(const card of V.hand){ if(card.hid) continue; const b=bestPlacement(V,pids,P,card,ctx); const keep=b?Math.max(0,b.val):0; if(!worst||keep<worst.keep) worst={card,keep}; }
+  const good=best&&best.val>Math.max(1.5,adv*0.8);       // a worthwhile play
+  if(good&&!(can&&t.streak===0&&V.hand.length<=V.hs-2&&best.val<adv*1.2)) return best;   // chain on; with a gutted hand and only a so-so play, refill first (free)
+  if(can&&V.hand.length<V.hs&&(!best||best.val<=0||t.streak===0||!good)) return {kind:'refill'};
+  if(!process.env.NODESTROY&&pids.includes('demolition')&&V.pile.length&&(V.stats.destroyed||0)<2&&(!best||best.val<L.CFG.cn.demolition*0.3*(1+ctx.avgLvWarp))&&V.days>2) return {kind:'destroy'};
+  if(worst&&V.free>0&&worst.keep<adv*0.9) return {kind:'discard',card:worst.card};
+  if(best&&(best.val>-(worst?worst.keep:0))) return best;
+  if(worst&&V.hand.length) return {kind:'discard',card:worst.card};
+  if(can) return {kind:'refill'};
+  if(V.pile.length) return {kind:'destroy'};
+  const h=V.hand.find(c=>c.hid); if(h) return {kind:'tryhid',card:h};
+  return {kind:'none'};
+}
+function playMissionTurbo(R,V,rng,stats){
+  const pids=L.allPids(R), P=L.patObjs(pids); let guard=0;
+  const rate=pids.includes('highroller')?0.28:L.CFG.invMult;
+  while(!V.over&&guard++<600){
+    const ctx={unseen:unseenCounts(V),rate,open:V.cols.filter(L.isStarted).length,capK:BOT.capK,pDraw:BOT.pDraw}; let advC=null; ctx.adv=()=>advC==null?(advC=avgDrawValue(V,pids,P,ctx)):advC;
+    ctx.avgLvWarp=(V.lv||[0,0,0,0]).reduce((a,b)=>a+b,0)/4*L.CFG.lvWarp;
+    ctx.total=0; for(let ci=0;ci<4;ci++){ const col=V.cols[ci]; if(L.isStarted(col)) ctx.total+=Math.max(0,routeEst(V,pids,ci,col,L.colTop(col),null,ctx)); }
+    const a=botTurboAction(V,R,pids,P,ctx); let r={ok:true};
+    if(a.kind==='play') r=L.playCard(V,pids,a.card.id,a.ci,{sh:a.sh});
+    else if(a.kind==='pile') r=L.playFromPile(V,pids,a.card.id,a.ci,{sh:a.sh});
+    else if(a.kind==='refill') r=L.refillHand(V,pids);
+    else if(a.kind==='destroy') r=L.destroyTop(V,pids);
+    else if(a.kind==='discard') r=L.discardCard(V,a.card.id,pids);
+    else if(a.kind==='tryhid'){ r=L.playCard(V,pids,a.card.id); if(!r.ok) r=L.discardCard(V,a.card.id,pids); }
+    else break;
+    if(!r.ok){ if(L.canRefill(V)) r=L.refillHand(V,pids); else if(V.hand.length) r=L.discardCard(V,V.hand[0].id,pids); else if(V.pile.length) r=L.destroyTop(V,pids); if(!r.ok) break; }
+  }
+  if(!V.over){ V.over=true; }
+}
 
 /* ============================ archetypes ============================ */
 const ARCH={
@@ -185,7 +240,7 @@ function buyAndPick(R,i,rng,stat){
 function newStat(){ return {visits:0,goldIn:0,goldOut:0,goldVisits:[],crewBought:0,packs:0,techPacks:0,planetPacks:0,recruitPacks:0,chartPacks:0,techBought:{}}; }
 function runOne(seed,opt){
   const rng=mulberry(seed*7919+13);
-  const R=L.newRun(rng); R.voyage=0;
+  const R=L.newRun(rng,opt.mode==='turbo'?'turbo':'standard'); R.voyage=0;
   const F=opt.force||{};
   const forceAt=opt.forceAt||1; let forced=false;
   const doForce=()=>{ forced=true; (F.crew||[]).forEach(id=>{ if(!R.patrons.includes(id)) R.patrons.push(id); });
@@ -263,7 +318,7 @@ if(require.main===module){
   const o=parseArgs(); applyOverrides(o); if(o.arch) CUR=ARCH[o.arch];
   const runs=+o.runs||200, seed0=+o.seed||1, procs=+o.procs||1, F=parseForce(o.force);
   if(o.child){
-    const out=[]; for(let i=0;i<runs;i++){ const r=runOne(seed0+i,{force:F,forceAt:+o.forceAt||1,crewMin:o.crewMin!=null?+o.crewMin:undefined,noPlanet:!!o.noplanet}); out.push(r); }
+    const out=[]; for(let i=0;i<runs;i++){ const r=runOne(seed0+i,{force:F,forceAt:+o.forceAt||1,crewMin:o.crewMin!=null?+o.crewMin:undefined,noPlanet:!!o.noplanet,mode:o.mode}); out.push(r); }
     const A=aggregate(out); process.stdout.write(JSON.stringify(A)); process.exit(0);
   }
   if(procs>1){
@@ -273,7 +328,7 @@ if(require.main===module){
       const ch=cp.spawn(process.execPath,[__filename,...args0,'--child','--runs',String(Math.min(per,runs-p*per)),'--seed',String(seed0+p*per)],{stdio:['ignore','pipe','inherit']});
       let buf=''; ch.stdout.on('data',d=>buf+=d); ch.on('close',()=>{ agg=merge(agg,JSON.parse(buf)); if(++done===procs){ finish(agg,t0); } });
     }
-  } else { const t0=Date.now(); const out=[]; for(let i=0;i<runs;i++) out.push(runOne(seed0+i,{force:F,forceAt:+o.forceAt||1,crewMin:o.crewMin!=null?+o.crewMin:undefined,noPlanet:!!o.noplanet})); finish(aggregate(out),t0); }
+  } else { const t0=Date.now(); const out=[]; for(let i=0;i<runs;i++) out.push(runOne(seed0+i,{force:F,forceAt:+o.forceAt||1,crewMin:o.crewMin!=null?+o.crewMin:undefined,noPlanet:!!o.noplanet,mode:o.mode})); finish(aggregate(out),t0); }
   function finish(A,t0){ if(o.json) fs.writeFileSync(o.json,JSON.stringify(A)); if(!o.quiet) console.log(report(A,o.label)); console.log('('+((Date.now()-t0)/1000).toFixed(1)+'s)'); }
 }
 module.exports={BOT,L,runOne,aggregate,merge,report,mulberry,playMission,botShop,newStat};

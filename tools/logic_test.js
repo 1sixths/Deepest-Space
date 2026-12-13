@@ -1783,22 +1783,22 @@ t('Chain Reaction: the streak bonus is doubled (+4 per earlier card)',()=>{
   const cs=[mk(0,2),mk(0,3),mk(0,4)]; cs.forEach((c,i)=>c.ts=i+1); assert.strictEqual(L.scoreColumn(cs,[],0,{ci:0}).chips,30+2+4); assert.strictEqual(L.scoreColumn(cs,['chainreaction'],0,{ci:0}).chips,30+4+8);
 });
 t('Marathon: every 5 plays without drawing = +0.25 Warp on every route (this mission); discard/destroy do not reset, refill does',()=>{
-  const p=L.PATRON_BY_ID.marathon; assert(p.turbo&&p.price===7&&p.rarity==='uncommon'); assert.strictEqual(L.CFG.cn.marathon,0.25);
+  const p=L.PATRON_BY_ID.marathon; assert(p.turbo&&p.price===7&&p.rarity==='uncommon'); assert.strictEqual(L.CFG.cn.marathon,0.15);
   const V=TV(['marathon']); const cs=[2,3,4,5,6,7,8].map(v=>mk(0,v)); const x=mk(1,2); V.hand=cs.concat([x]); V.hs=9;
   for(let i=0;i<4;i++) L.playCard(V,['marathon'],cs[i].id); L.discardCard(V,x.id,['marathon']); L.destroyTop(V,['marathon']); assert.strictEqual(V.tb.marathon,0); assert.strictEqual(V.tb.plays,4);
   L.playCard(V,['marathon'],cs[4].id); assert.strictEqual(V.tb.marathon,1); const y=mk(1,3); V.pile.push(y); L.playFromPile(V,['marathon'],y.id); L.playCard(V,['marathon'],cs[5].id); L.playCard(V,['marathon'],cs[6].id);
   assert.strictEqual(V.tb.plays,8); L.refillHand(V,['marathon']); assert.strictEqual(V.tb.plays,0,'drawing resets the count'); assert.strictEqual(V.tb.marathon,1,'the earned bonus stays for the mission');
-  const sc1=L.scoreColumn(V.cols[0],['marathon'],0,{ci:0,x:{tb:V.tb}}); assert(sc1.notes.some(n=>n==='Marathon +0.25 Warp')); assert.strictEqual(sc1.mult,1.25);
+  const sc1=L.scoreColumn(V.cols[0],['marathon'],0,{ci:0,x:{tb:V.tb}}); assert(sc1.notes.some(n=>n==='Marathon +0.15 Warp')); assert.strictEqual(sc1.mult,1.15);
   assert.strictEqual(L.scoreColumn(V.cols[0],[],0,{ci:0,x:{tb:V.tb}}).mult,1,'no crew, no bonus');
   const T=TV(['marathon']); for(let k=0;k<10;k++){ T.hand=[mk(0,2+k%9)]; T.hand=[mk(0,2+k)].slice(0,1); T.hs=9; T.phase='play'; L.playCard(T,['marathon'],T.hand[0].id); } assert.strictEqual(T.tb.marathon,2);
   assert.strictEqual(L.newVoyage(L.makeDeck(),1,rng(1),['marathon'],{mode:'turbo'}).tb.marathon,0,'resets each mission');
 });
 t('Grand Tour: a card on all 4 routes before drawing gives every started route +15 Distance, once per draw cycle',()=>{
-  const p=L.PATRON_BY_ID.grandtour; assert(p.turbo&&p.price===6&&p.rarity==='uncommon'); assert.strictEqual(L.CFG.cn.grandtour,15);
+  const p=L.PATRON_BY_ID.grandtour; assert(p.turbo&&p.price===6&&p.rarity==='uncommon'); assert.strictEqual(L.CFG.cn.grandtour,7);
   const V=TV(['grandtour']); const cs=[mk(0,2),mk(1,2),mk(2,2),mk(3,2),mk(0,3),mk(1,3)]; V.hand=cs.slice(); V.hs=7;
   for(let i=0;i<3;i++) L.playCard(V,['grandtour'],cs[i].id); assert.strictEqual(V.tb.grand,0); L.playCard(V,['grandtour'],cs[3].id); assert.strictEqual(V.tb.grand,1);
   L.playCard(V,['grandtour'],cs[4].id); L.playCard(V,['grandtour'],cs[5].id); assert.strictEqual(V.tb.grand,1,'counts once per draw cycle');
-  const r=L.scoreVoyage(V,['grandtour']); r.cols.forEach((c,i)=>{ assert(c.extra.some(e=>e.label==='Grand Tour'&&e.chips===15),'route '+i); });
+  const r=L.scoreVoyage(V,['grandtour']); r.cols.forEach((c,i)=>{ assert(c.extra.some(e=>e.label==='Grand Tour'&&e.chips===7),'route '+i); });
   V.hand=[mk(0,5),mk(1,5),mk(2,5),mk(3,5)]; L.refillHand(V,['grandtour']); V.hand=[mk(0,6),mk(1,6),mk(2,6),mk(3,6)]; V.phase='play'; V.hs=7; V.hand.slice().forEach(c=>L.playCard(V,['grandtour'],c.id)); assert.strictEqual(V.tb.grand,2,'a new cycle can score again');
   const W=TV(['grandtour']); W.tb.grand=1; const o=L.scoreVoyage(W,['grandtour']); assert(o.cols.every(c=>c.count===0&&c.score===0),'unstarted routes get nothing');
 });
@@ -1822,7 +1822,7 @@ t('credit and milestone texts (v0.10.3): mission clear credits = the full missio
   assert(L.PATRON_BY_ID.luckynumber.desc.includes('score an extra time')); assert.strictEqual(L.PATRON_BY_ID.longhaul.name,'Long-Hauler'); assert.strictEqual(L.PATRON_BY_ID.lowceiling.desc,'Route: each route with more than 3 number cards and no number cards over 7 gets +'+L.nOf(SHIPPED_CN.low)+' Warp.');
 });
 t('Turbo crew text matches the card sheet and every Turbo crew has an insignia row (checked in the page headless run)',()=>{
-  assert.strictEqual(L.PATRON_BY_ID.marathon.desc,'Turbo: every 5 cards you play without drawing gives +0.25 Warp to every route (for this mission). Discarding or destroying doesn\'t reset the count; drawing does.');
-  assert.strictEqual(L.PATRON_BY_ID.grandtour.desc,'Turbo: play a card to all 4 routes before you draw and every route gets +15 Distance.'); assert.strictEqual(L.PATRON_BY_ID.demolition.desc,'Turbo: destroying the top card of the pile gives +10 Distance to that card\'s color route.');
+  assert.strictEqual(L.PATRON_BY_ID.marathon.desc,'Turbo: every 5 cards you play without drawing gives +0.15 Warp to every route (for this mission). Discarding or destroying doesn\'t reset the count; drawing does.');
+  assert.strictEqual(L.PATRON_BY_ID.grandtour.desc,'Turbo: play a card to all 4 routes before you draw and every route gets +7 Distance.'); assert.strictEqual(L.PATRON_BY_ID.demolition.desc,'Turbo: destroying the top card of the pile gives +10 Distance to that card\'s color route.');
   assert.strictEqual(L.PATRON_BY_ID.chainreaction.desc,'Turbo: your streak bonus is doubled (+4 per earlier card instead of +2).');
 });
