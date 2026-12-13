@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Deepest Space</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;800&display=swap" media="print" onload="this.media='all'">
-<meta name="claude:search" content="Deepest Space v0.10.4 is a solo space-themed roguelike card game prototype in the style of Balatro, built on Lost Cities rules. Play numbered cards in equal-or-rising order into four planet Routes (Cinder, Glacia, Verdant, Aurum), or discard them onto ONE shared discard pile. Each turn you play a hand card, play the pile's top card, or discard (the first 3 discards each mission are free); then you draw from the deck or take the pile's top card. Boosters add Warp for every number card placed after them; each route costs 25 Fuel and routes with 7+ cards earn a Deep Space bonus. A run is 12 missions in 4 sectors of 3 with 18 days each; every third mission is a boss (Solar Storm, Nebula, Asteroid Field, Black Hole, Gravity Well, Meteor Shower, Ion Storm, and the final Tax Collector), shown in advance. You have 3 hull points: a missed mission costs one and continues, a missed boss is replayed, and the run ends at zero. At the Starport spend Credits on Crew, Tech research packs (Gilded, Echo, Wild, Tractor card upgrades), Planet research packs (levels give Distance and Warp, with a milestone at level 3) and a Recruit pack or Discovery chart. Beating a boss lets you choose a Discovery (rule-changing permanent perks such as Reverse Course, Second Wind, Wormhole, Dark Star, Escape Pod, Recon). Includes generated sound effects and ambient music, a deck and pile viewer, copyable run logs, an in-game help screen and automatic save and continue.">
+<meta name="claude:search" content="Deepest Space v0.10.5 is a solo space-themed roguelike card game prototype in the style of Balatro, built on Lost Cities rules. Play numbered cards in equal-or-rising order into four planet Routes (Cinder, Glacia, Verdant, Aurum), or discard them onto ONE shared discard pile. Each turn you play a hand card, play the pile's top card, or discard (the first 3 discards each mission are free); then you draw from the deck or take the pile's top card. Boosters add Warp for every number card placed after them; each route costs 25 Fuel and routes with 7+ cards earn a Deep Space bonus. A run is 12 missions in 4 sectors of 3 with 18 days each; every third mission is a boss (Solar Storm, Nebula, Asteroid Field, Black Hole, Gravity Well, Meteor Shower, Ion Storm, and the final Tax Collector), shown in advance. You have 3 hull points: a missed mission costs one and continues, a missed boss is replayed, and the run ends at zero. At the Starport spend Credits on Crew, Tech research packs (Gilded, Echo, Wild, Tractor card upgrades), Planet research packs (levels give Distance and Warp, with a milestone at level 3) and a Recruit pack or Discovery chart. Beating a boss lets you choose a Discovery (rule-changing permanent perks such as Reverse Course, Second Wind, Wormhole, Dark Star, Escape Pod, Recon). Includes generated sound effects and ambient music, a deck and pile viewer, copyable run logs, an in-game help screen and automatic save and continue.">
 
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;touch-action:manipulation}
@@ -189,7 +189,7 @@ button{font:inherit;color:inherit}
 .card.mini.zm .otag{top:calc(var(--ixt,0px) + 1px);bottom:auto;left:auto;right:calc(var(--u)*.3);transform:none}
 .card.pc{position:absolute;top:6px;--u:var(--cw);width:var(--cw);cursor:pointer;transition:transform .15s,filter .2s,box-shadow .15s;touch-action:none}
 .card.pc.dead{filter:grayscale(.25) brightness(.72)}
-.card.pc.sel{transform:translateY(-9px) scale(1.06);border-color:#fff;box-shadow:0 8px 16px rgba(0,0,0,.6),0 0 14px 2px var(--c1)}
+.card.pc.sel{transform:translateY(-14px) scale(1.12);border-color:#fff;box-shadow:0 8px 16px rgba(0,0,0,.6),0 0 14px 2px var(--c1)}
 .card.pc.can{box-shadow:0 0 0 1.5px #fff,0 0 12px 2px var(--c)}
 .card.pc.tk{animation:tkp .9s ease-in-out infinite}
 @keyframes tkp{50%{box-shadow:0 0 0 2px #fff,0 0 18px 5px var(--c1)}}
@@ -583,18 +583,37 @@ html,body{background:#02040c}
 #modetag.tb{color:#ffd35a}
 /* Destroy zone (Turbo): appears while the pile's top card is dragged */
 #dzone{position:absolute;display:none;z-index:40;border-radius:10px;align-items:center;justify-content:center;text-align:center;font-family:var(--disp);font-size:10px;font-weight:800;letter-spacing:.05em;line-height:12px;color:#ffb3a3;background:rgba(6,2,8,.88);border:1.5px dashed rgba(255,120,100,.7);pointer-events:none}
+/* v0.10.5: overlapping cards (route stacks, discard fan): each card is its own stacking context and casts a dark edge shadow instead of a coloured glow that would spill over its neighbour */
+#board .card.mini,#pilezone .card.fan,#pilezone .card.pc{isolation:isolate}
+#board .card.mini:not(.up-echo),#pilezone .card.fan:not(.tz){box-shadow:0 -2px 4px rgba(0,0,0,.6),0 calc(var(--u)*.1) calc(var(--u)*.2) rgba(var(--cr),.4),inset 0 0 calc(var(--u)*.3) rgba(var(--cr),.2)}
+#pilezone .card.fan:not(.tz){box-shadow:-3px 0 5px rgba(0,0,0,.6),inset 0 0 calc(var(--u)*.3) rgba(var(--cr),.2)}
+#board .card.mini.up-gilded{box-shadow:0 -2px 4px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,240,170,.75),inset 0 0 calc(var(--u)*.3) rgba(255,211,90,.2)}
+#pilezone .card.fan.tz.sel{z-index:45!important}
+#dzone.tap{pointer-events:auto;cursor:pointer;background:rgba(70,8,10,.94);border:1.5px solid #ff7a62;color:#fff;animation:dzp .9s ease-in-out infinite}
 #dzone.on{display:flex}#dzone.hot{background:rgba(70,8,10,.94);border:1.5px solid #ff7a62;box-shadow:0 0 14px 3px rgba(255,90,70,.7);color:#fff}
 .shard{position:fixed;pointer-events:none;z-index:310;will-change:transform,opacity}
 .crack{position:fixed;pointer-events:none;z-index:311}
 /* Turbo streak glow (cards in hand), escalating to flames */
-#skc{position:absolute;right:12px;top:31px;z-index:5;font-family:var(--disp);font-size:10px;font-weight:800;letter-spacing:.08em;color:#ffd35a;opacity:0;pointer-events:none;transition:opacity .2s;white-space:nowrap}
-#skc.on{opacity:.85}#skc.brk{opacity:1;color:#ff6a55;animation:skbrk .7s ease-out forwards}
-@keyframes skbrk{0%{transform:translateX(0) scale(1.3)}15%{transform:translateX(-4px) scale(1.3)}30%{transform:translateX(4px) scale(1.2)}100%{transform:translateY(14px) scale(.8);opacity:0}}
-#hand[class*="sk"] .card.hand:not(.sel):not(.drag){box-shadow:0 0 calc(var(--g)*1px) calc(var(--g)*.22px) rgba(var(--gc),.85)}
-#hand.sk2{--gc:120,225,255;--g:6;--fh:0}#hand.sk3{--gc:255,225,110;--g:9;--fh:0}#hand.sk4{--gc:255,170,60;--g:12;--fh:9}#hand.sk5{--gc:255,125,40;--g:15;--fh:15}#hand.sk6{--gc:255,80,30;--g:19;--fh:22}
-#hand.sk4 .card.hand::after,#hand.sk5 .card.hand::after,#hand.sk6 .card.hand::after{content:"";position:absolute;left:6%;right:6%;top:calc(var(--fh)*-1px);height:calc(var(--fh)*1px + 6px);background:radial-gradient(ellipse at 50% 100%,rgba(255,235,140,.95),rgba(255,120,30,.75) 45%,rgba(255,60,20,0) 75%);filter:blur(1.5px);transform-origin:50% 100%;animation:flick .42s ease-in-out infinite alternate;pointer-events:none;z-index:4}
+#skc{position:absolute;left:50%;top:29px;transform:translateX(-50%);z-index:6;font-family:var(--disp);font-size:13px;font-weight:800;letter-spacing:.1em;color:#ffd35a;opacity:0;pointer-events:none;transition:opacity .2s;white-space:nowrap;text-shadow:0 1px 2px #000;will-change:transform}
+#skc.on{opacity:1}
+#skc.s3{font-size:15px;text-shadow:0 0 7px rgba(255,225,110,.95),0 1px 2px #000}
+#skc.s4{font-size:17px;color:#ffe08a;text-shadow:0 0 8px #ffaa3c,0 0 16px rgba(255,140,40,.85),0 1px 2px #000}
+#skc.s5{font-size:19px;color:#fff1b0;animation:skfire .45s ease-in-out infinite alternate}
+#skc.s6{font-size:22px;color:#fff6cc;animation:skfire6 .32s ease-in-out infinite alternate}
+@keyframes skfire{from{transform:translateX(-50%) scale(1);text-shadow:0 0 6px #ffb02e,0 -3px 10px #ff7a1a,0 -6px 18px #ff3d0a,0 1px 2px #000}to{transform:translateX(-50%) scale(1.07);text-shadow:0 0 10px #ffd24a,0 -5px 14px #ff8a24,0 -10px 24px #ff2a00,0 1px 2px #000}}
+@keyframes skfire6{from{transform:translateX(-50%) scale(1.04) rotate(-1deg);text-shadow:0 0 8px #ffc23a,0 -4px 12px #ff6a14,0 -8px 22px #ff2a00,0 1px 2px #000}to{transform:translateX(-50%) scale(1.16) rotate(1deg);text-shadow:0 0 12px #ffe060,0 -7px 16px #ff7a1c,0 -13px 30px #ff1a00,0 1px 2px #000}}
+#skc.brk{opacity:1;color:#ff6a55;animation:skbrk .7s ease-out forwards}
+@keyframes skbrk{0%{transform:translateX(-50%) scale(1.3)}15%{transform:translateX(calc(-50% - 4px)) scale(1.3)}30%{transform:translateX(calc(-50% + 4px)) scale(1.2)}100%{transform:translateX(-50%) translateY(14px) scale(.8);opacity:0}}
+/* v0.10.5: hand cards burn harder as the streak grows (outer glow, pulsing at x5+, flame tongues along the top edge at x4+; the cards clip overflow, so the flames live inside the card) */
+#hand[class*="sk"] .card.hand:not(.sel):not(.drag){box-shadow:0 0 calc(var(--g)*1px) calc(var(--g)*.3px) rgba(var(--gc),.95),0 0 calc(var(--g)*2px) calc(var(--g)*.2px) rgba(var(--gc),.5)}
+#hand.sk2{--gc:120,225,255;--g:8;--fb:0}#hand.sk3{--gc:255,225,110;--g:12;--fb:0}#hand.sk4{--gc:255,170,60;--g:16;--fb:0}#hand.sk5{--gc:255,125,40;--g:20;--fb:.45}#hand.sk6{--gc:255,70,25;--g:26;--fb:.75}
+#hand.sk5 .card.hand:not(.sel):not(.drag):not(.up-wild),#hand.sk6 .card.hand:not(.sel):not(.drag):not(.up-wild){animation:skglow .5s ease-in-out infinite alternate}
+@keyframes skglow{from{box-shadow:0 0 calc(var(--g)*.7px) calc(var(--g)*.2px) rgba(var(--gc),.8),0 0 calc(var(--g)*1.6px) calc(var(--g)*.1px) rgba(var(--gc),.35)}to{box-shadow:0 0 calc(var(--g)*1.2px) calc(var(--g)*.4px) rgba(var(--gc),1),0 0 calc(var(--g)*2.4px) calc(var(--g)*.3px) rgba(var(--gc),.6)}}
+#hand.sk4 .card.hand:not(.up-gilded)::after,#hand.sk5 .card.hand:not(.up-gilded)::after,#hand.sk6 .card.hand:not(.up-gilded)::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:4;transform-origin:50% 0;
+ background:radial-gradient(ellipse 20% 30% at 12% 0,rgba(255,240,150,.98),rgba(255,120,30,.85) 55%,transparent 80%),radial-gradient(ellipse 22% 40% at 38% 0,rgba(255,240,150,.98),rgba(255,120,30,.85) 55%,transparent 80%),radial-gradient(ellipse 20% 32% at 64% 0,rgba(255,240,150,.98),rgba(255,120,30,.85) 55%,transparent 80%),radial-gradient(ellipse 22% 42% at 90% 0,rgba(255,240,150,.98),rgba(255,120,30,.85) 55%,transparent 80%),linear-gradient(0deg,rgba(255,90,20,var(--fb)),transparent 40%);
+ animation:skflick .4s ease-in-out infinite alternate}
 #hand.sk5 .card.hand:nth-child(odd)::after,#hand.sk6 .card.hand:nth-child(odd)::after{animation-delay:-.2s}
-@keyframes flick{from{transform:scaleY(.8) scaleX(1.05);opacity:.8}to{transform:scaleY(1.15) scaleX(.9);opacity:1}}
+@keyframes skflick{from{transform:scaleY(.8);opacity:.75}to{transform:scaleY(1.2);opacity:1}}
 #hand.brk .card.hand{animation:brkfx .5s ease-out}
 @keyframes brkfx{0%{box-shadow:0 0 20px 5px rgba(255,90,60,.95);filter:brightness(1.7) saturate(.5)}60%{box-shadow:0 0 6px 1px rgba(160,160,170,.6);filter:brightness(1.1) grayscale(.6)}100%{box-shadow:none;filter:none}}
 #deck.can.tbo{box-shadow:0 0 0 2px #ffd35a,0 0 16px 3px rgba(255,211,90,.5);border-radius:8px}
@@ -660,7 +679,7 @@ html,body{background:#02040c}
 <!-- ===================== PURE GAME LOGIC (no DOM) ===================== -->
 <script id="logic">
 'use strict';
-const VERSION='0.10.4';
+const VERSION='0.10.5';
 const SAVE_GV='0.9';
 const COLORS = [
   {id:'ember', name:'Cinder', hex:'#e4572e', glyph:'▲'},   // red giant
@@ -2890,12 +2909,12 @@ function updateStreakFx(){
   G.sk=s;
   const lv=s>=2?Math.min(6,s):0;
   h.className=h.className.replace(/\bsk\d\b/g,'').trim(); if(lv) h.classList.add('sk'+lv);
-  if(!sk.classList.contains('brk')){ sk.textContent=s>=2?'STREAK ×'+s:''; sk.classList.toggle('on',s>=2); }
+  if(!sk.classList.contains('brk')){ sk.textContent=s>=2?'STREAK ×'+s:''; sk.className=s>=2?'on s'+lv:''; }
 }
 function streakBreakFx(n){
   const h=$('#hand'),sk=$('#skc'); sfx.err&&0;
   h.classList.remove('brk'); void h.offsetWidth; h.classList.add('brk'); setTimeout(()=>h.classList.remove('brk'),520);
-  sk.textContent='STREAK ×'+n+' ✖'; sk.classList.remove('on','brk'); void sk.offsetWidth; sk.classList.add('brk'); setTimeout(()=>{sk.classList.remove('brk');sk.textContent='';},750);
+  sk.textContent='STREAK ×'+n+' ✖'; sk.classList.remove('on'); sk.classList.remove('brk'); void sk.offsetWidth; sk.classList.add('brk'); setTimeout(()=>{sk.className='';sk.textContent='';},750);
 }
 function render(){
   if(!G.V)return;
@@ -2927,6 +2946,7 @@ function showLegal(cols){
 function discardLabel(){ const V=G.V; return V.free>0?'DISCARD · free ('+V.free+')':'DISCARD · −1 day'; }
 function applyLit(){
   clearTargets();
+  if(!G.dzDrag) showDzone(false);
   if(!G.V||G.scoring) return;
   if(G.swPick){ showLegal([0,1,2,3].filter(ci=>isStarted(G.V.cols[ci]))); return; }
   if(G.busy) return;
@@ -2934,7 +2954,8 @@ function applyLit(){
   const c=selCard(); if(!c) return;
   const V=G.V,P=PIDS();
   if(G.phase==='play'){
-    showLegal(pickCols(V,P,c));
+    showLegal(G.selSrc==='pile'&&pileFaceDown(V)?[]:pickCols(V,P,c));
+    if(G.selSrc==='pile'&&!G.dzDrag&&canDestroyId(G.sel)){ showDzone(true); $('#dzone').classList.add('tap'); }   // v0.10.5: tap the lit Destroy zone
     if(G.selSrc==='hand'){ const pz=$('#pilezone'); pz.classList.add('dz'); const l=pz.querySelector('.zlbl'); if(l)l.textContent=discardLabel(); }
   }else if(G.phase==='draw'&&G.selSrc==='pile'){ $('#hand').classList.add('tz'); }
 }
@@ -2970,7 +2991,7 @@ function updateHints(){
     setHint(hasPile?'Tap a card (or a pile card) · swipe up to play, down to discard':'Tap a card · swipe up to play, down to discard');return;
   }
   const nm=c.hid?`${COLORS[c.c].name} ? (hidden)`:`${COLORS[c.c].name} ${c.w?'Booster':c.v}${c.up?' · '+UP_BY_ID[c.up].name:''}`;
-  if(G.selSrc==='pile'){setHint(nm+' (pile) — tap a lit route to play it');return;}
+  if(G.selSrc==='pile'){ const lc=pileFaceDown(V)?[]:legalCols(V,P,c), dz=canDestroyId(c.id); setHint(!lc.length&&dz?nm+' (pile) — tap DESTROY to destroy it (costs 1 day)':nm+' (pile) — tap a lit route to play it'+(dz?', or DESTROY':''));return; }
   const r=canPlayUI(V,P,c);
   if(c.hid){setHint(`${nm} — tap a route to try it (a wrong guess just reveals it), or the pile to discard`);return;}
   setHint(r.ok?`${nm} — tap a lit route to play, or the pile to discard`:`${nm} — ${r.reason||'no route takes it'}. Discard it?`,!r.ok);
@@ -3122,12 +3143,11 @@ function showBossTip(btn){
 }
 function showMissionTip(btn){
   const V=G.V,R=G.run; if(!V||!R)return;
-  const nb=V.boss?null:nextBossInfo(R,V.n), plan=R.bossPlan?Object.keys(R.bossPlan).map(Number).sort((a,b)=>a-b):[];
+  const nb=V.boss?null:nextBossInfo(R,V.n);
   let h=`<b>SECTOR ${sectorOf(V.n)} &middot; MISSION ${V.n}/${CFG.voyages}</b><br>Target ${V.target}`;
   if(V.boss) h+=`<br><b>${V.boss.icon} Boss now: ${V.boss.name}</b><br>${bossDesc(V.boss,V.mode)}`;
   else if(nb) h+=`<br><b>${nb.boss.icon} Next boss: ${nb.boss.name}</b> (mission ${nb.n})<br>${bossDesc(nb.boss,R.mode)}`;
   else h+='<br>No boss ahead.';
-  if(plan.length) h+='<br><small style="display:block;margin-top:6px">Boss plan: '+plan.map(m=>'M'+m+' '+BOSS_DEFS[R.bossPlan[m]].name+(m===V.n?' (now)':(m<V.n?' (done)':''))).join(' &middot; ')+'</small>';
   tipBox(btn,h+'<small>tap anywhere to close</small>',' boss','mission');
 }
 function showHullTip(btn){
@@ -3423,8 +3443,10 @@ function tapPileCard(id){   // tap on a playable pile card
   const V=G.V,P=PIDS(); if(G.busy||G.scoring)return;
   const c=pileReach(V,P).find(x=>x.id===id); if(!c)return;
   if(G.phase==='play'){
-    if(pileFaceDown(V)){sfx.err();setHint(pileBlockReason(V,P,c),true);return;}
-    if(!legalCols(V,P,c).length){sfx.err();setHint(pileBlockReason(V,P,c),true);return;}
+    if(!canDestroyId(id)){   // v0.10.5: in Turbo the pile's top card can always be selected (to destroy it)
+      if(pileFaceDown(V)){sfx.err();setHint(pileBlockReason(V,P,c),true);return;}
+      if(!legalCols(V,P,c).length){sfx.err();setHint(pileBlockReason(V,P,c),true);return;}
+    }
   }else if(G.phase==='draw'){
     if(!pileTakeable(V,P).some(x=>x.id===id)){sfx.err();setHint("Can't take back the card you just discarded",true);return;}
   }else return;
@@ -3538,7 +3560,7 @@ async function doRefill(from){   // Turbo: tap the deck, refill the hand to full
 }
 const canDestroyId=id=>{ const V=G.V; return !!V&&isTurbo(V)&&G.phase==='play'&&!V.over&&!G.busy&&!G.scoring&&V.pile.length>0&&V.pile[V.pile.length-1].id===id; };
 function showDzone(on){
-  const z=$('#dzone'); if(!on){ z.classList.remove('on','hot'); return; }
+  const z=$('#dzone'); if(!on){ z.classList.remove('on','hot','tap'); return; }
   const b=$('#bottom'), d=$('#deck'), pz=$('#pilezone'), g=pileGeom(), br=b.getBoundingClientRect(), dr=d.getBoundingClientRect(), pr=pz.getBoundingClientRect();
   const left=dr.right+4, right=pr.left+(g.xs.length?g.xs[0]:g.W-g.cw)-4, w=Math.max(70,right-left);
   z.style.left=(left-br.left)+'px'; z.style.top=(pr.top-br.top+6)+'px'; z.style.width=w+'px'; z.style.height=(G.cw*1.4)+'px';
@@ -3568,7 +3590,7 @@ async function doDestroy(clone){   // Turbo: destroy the top card of the pile (1
   const V=G.V; if(G.busy||G.scoring||G.phase!=='play'||!isTurbo(V)||!V.pile.length){killClone(clone);return;}
   const top=V.pile[V.pile.length-1], rc=clone?clone.getBoundingClientRect():(cardEl(top.id)&&cardEl(top.id).getBoundingClientRect());
   const r=destroyTop(V,PIDS()); if(!r.ok){sfx.err();snapClone(clone);return;}
-  const shardSrc=clone?clone.cloneNode(true):null; killClone(clone);
+  const shardSrc=clone?clone.cloneNode(true):(cardEl(top.id)?cardEl(top.id).cloneNode(true):null); killClone(clone);
   clearSel();sfx.err();persist('voyage');
   if(rc) floatText('DESTROYED',rc.left+rc.width/2,rc.top,'#ff9a86',16,34,.7);
   breakFx(rc,shardSrc);
@@ -4019,7 +4041,8 @@ const HAND_HOLD_MS=450;
 const THRESH=50;
 function snapBack(el,elastic){
   if(!el)return;
-  gsap.to(el,{x:0,y:0,rotation:0,scale:1,duration:elastic?.6:.25,ease:elastic?'elastic.out(1,.4)':'power2.out',overwrite:true,
+  const sel=el.classList.contains('sel');   // v0.10.5: a selected card returns straight to its raised/enlarged state (no normal-size frame)
+  gsap.to(el,{x:0,y:sel?-16:0,rotation:0,scale:sel?1.14:1,duration:elastic?.6:.25,ease:elastic?'elastic.out(1,.4)':'power2.out',overwrite:true,
     onComplete:()=>{gsap.set(el,{clearProps:'transform,zIndex'});el.classList.remove('drag');}});
 }
 $('#hand').addEventListener('pointerdown',e=>{
@@ -4118,7 +4141,7 @@ $('#board').addEventListener('click',e=>{
 // a press on empty space cancels the selection (the lit zones and the cards themselves are exempt)
 document.addEventListener('pointerdown',e=>{
   if(G.sel==null||G.busy||G.pick)return;
-  if(e.target.closest('#hand,#pilezone,.col.legal,#undo,#tipl,#help,#dv,#dlg,#overlay,#cardinfo,#logp'))return;
+  if(e.target.closest('#hand,#pilezone,#dzone.tap,.col.legal,#undo,#tipl,#help,#dv,#dlg,#overlay,#cardinfo,#logp'))return;
   setSel(null);
 },true);
 
@@ -4216,7 +4239,7 @@ $('#pilezone').addEventListener('pointermove',e=>{
     if(canPlay&&!(G.sel===PZ.id&&G.selSrc==='pile'))setSel(PZ.id,'pile');
     const card=pileReach(G.V,PIDS()).find(x=>x.id===PZ.id), src=PZ.el;
     PZ.clone=spawnClone(pileFaceDown(G.V)?null:card,src); PZ.el.style.opacity='.35';
-    if(canDes) showDzone(true);
+    if(canDes){ G.dzDrag=true; showDzone(true); }
     sfx.swoosh();
   }
   if(PZ.clone){ gsap.set(PZ.clone,{x:dx,y:dy,scale:1.12,rotation:Math.max(-9,Math.min(9,dx*.06))}); const z=hitZone(e.clientX,e.clientY); setHot(z);
@@ -4226,7 +4249,7 @@ function endPz(e,cancel){
   if(!PZ.on||(e&&e.pointerId!==PZ.pid))return;
   clearTimeout(PZ.t);
   const {kind,id,drag,held,moved,clone,el}=PZ, dy=e?e.clientY-PZ.y0:0, V=G.V, P=PIDS();
-  PZ.on=false;PZ.clone=null; if(el)el.style.opacity=''; setHot(null);
+  PZ.on=false;PZ.clone=null; G.dzDrag=false; if(el)el.style.opacity=''; setHot(null);
   if(held){showDzone(false);return;}
   if(drag){
     const z=e?hitZone(e.clientX,e.clientY):null, from=clone?clone.getBoundingClientRect():null; showDzone(false);
@@ -4252,6 +4275,7 @@ function endPz(e,cancel){
   if(G.phase==='play'&&G.selSrc==='hand'&&G.sel!=null){doDiscard(G.sel);return;}     // the pile is the lit discard zone
   if(kind==='stack')toggleFan(); else sfx.select();
 }
+$('#dzone').addEventListener('click',()=>{ if(G.sel!=null&&G.selSrc==='pile'&&canDestroyId(G.sel)) doDestroy(null); });   // v0.10.5: tap-to-destroy
 $('#pilezone').addEventListener('pointerup',e=>endPz(e,false));
 $('#pilezone').addEventListener('pointercancel',e=>endPz(e,true));
 // Second Wind: tapping its badge while it is ready lights the routes that have a card; tap one to send its top card back to the pile
