@@ -740,7 +740,7 @@ html,body{background:#02040c}
 <!-- ===================== PURE GAME LOGIC (no DOM) ===================== -->
 <script id="logic">
 'use strict';
-const VERSION='0.10.15';
+const VERSION='0.10.16';
 const DISCORD_WEBHOOK='https://discord.com/api/webhooks/1578967879913705572/emBBF7_gGXRqzVIYhJsgEXuZiED3Sl0oK7uIvivEhnh2v2KycXzi0PSDeEEBbL5ayAhK';
 const SAVE_GV='0.9';
 const COLORS = [
@@ -3280,7 +3280,7 @@ const HERO_RGB=[[255,110,70],[90,170,255],[90,240,140],[255,215,80]];
 // v0.10.15 dual:true = two planets on the same ellipse, half a cycle apart in TIME (planet A swaps Cinder<->Glacia, B swaps Verdant<->Aurum).
 // Each is faster in front and slower behind: period = full orbit seconds, dark = seconds the words stay fully black between one planet's sweep clearing and the next one's starting.
 // The front/back speed ratio is solved at start so that each lit pass lasts period/2 - dark seconds (7.5/2 - 1 = 2.75 s); S.ratio overrides it. dual:false = the v0.10.13 single cycling planet (uses S.back).
-const HERO_S={rx:156,ry:75,tilt:-22,size:.9,period:5,start:347,full:83,stop:196,soft:.45,sweep:-22,glow:1.35,ease:1,back:1.6,fade:.8,xf:100,dual:true,dperiod:7.5,dark:1,ratio:0};
+const HERO_S={rx:143,ry:10,tilt:-38,sizeMin:.46,sizeMax:1.6,period:5,start:347,full:83,stop:196,soft:.45,sweep:-22,glow:1.35,ease:1,back:1.6,fade:.8,swap:270,xfs:.5,xf:15,rot:5,dual:true,dperiod:7.5,dark:.5,ratio:0};   // tuned in tools/orbit-light-tool.html (xf = crossfade degrees, derived there from xfs seconds)
 function heroHTML(){
   const P=[0,1,2,3].map(titlePlanetParts);HERO_P=P.map(p=>({b:p.back,m:p.body,f:p.front}));
   const defs=P.map(p=>p.defs).join('');
@@ -3341,13 +3341,13 @@ function startHero(){
   $h('hblr').setAttribute('stdDeviation',(2+S.glow*6).toFixed(1));
   // place one planet at orbit angle th (radians, unwrapped); k = 0 or 1 picks its colour pair in dual mode. Fills op/par/tr for the shared element list; returns [litRange, planet index]
   const place=(th,k,op,par,tr)=>{
-    const dg=deg(th), n=Math.floor((th+Math.PI/2)/TWO);
+    const dg=deg(th), n=Math.floor((th-S.swap*rad+TWO)/TWO);
     let cur,nxt,prv; if(DUAL){ const pr=[2*k,2*k+1], j=((n-1)%2+2)%2; cur=pr[j]; nxt=prv=pr[1-j]; } else { cur=(((n-1)%4)+4)%4; nxt=(cur+1)%4; prv=(cur+3)%4; }
     const sn=Math.sin(th), dd=(sn+1)/2, x=-S.rx*Math.cos(th), y=S.ry*sn, tl=S.tilt*rad;
     const X=180+x*Math.cos(tl)-y*Math.sin(tl), Y=140+x*Math.sin(tl)+y*Math.cos(tl);
-    const sc=(.8+.42*dd)*S.size, base=1-S.fade*Math.pow(1-dd,1.5);
+    const sc=S.sizeMin+(S.sizeMax-S.sizeMin)*dd, base=1-S.fade*Math.pow(1-dd,1.5);
     let A=cur,Bi=cur,t=0;
-    if(S.xf>0&&Math.abs(dg-270)<S.xf/2){t=(dg-(270-S.xf/2))/S.xf; if(dg<270)Bi=nxt; else A=prv;}
+    const dS=((dg-S.swap)%360+540)%360-180; if(S.xf>0&&Math.abs(dS)<S.xf/2){t=(dS+S.xf/2)/S.xf; if(dS<0)Bi=nxt; else A=prv;}
     const p=sn>0?F:B, T=`translate(${X.toFixed(1)} ${Y.toFixed(1)}) scale(${sc.toFixed(3)})`;
     op[A]=(op[A]||0)+base*(1-t); if(Bi!==A)op[Bi]=(op[Bi]||0)+base*t;
     par[A]=p; par[Bi]=p; tr[A]=T; tr[Bi]=T;
@@ -3386,7 +3386,7 @@ function startHero(){
   const loop=(t)=>{
     const ov=document.getElementById('overlay');
     if(tok!==HERO_TOK||!hero.isConnected||ov.style.display==='none')return;
-    if(!last)last=t; const dt=Math.min(.1,(t-last)/1000); last=t; spin+=dt;
+    if(!last)last=t; const dt=Math.min(.1,(t-last)/1000); last=t; spin+=dt*S.rot;
     if(DUAL){ el0+=dt; if(el0>S.dperiod*400)el0-=S.dperiod*400; draw(angAt(el0),angAt(el0+P2)); }
     else{ th0+=dt*TWO*Ws(th0)*M/S.period; if(th0>Math.PI*40)th0-=Math.PI*8; draw(th0,null); }
     requestAnimationFrame(loop);

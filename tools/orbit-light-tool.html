@@ -62,7 +62,7 @@ body.single .d{display:none}body.dual .s{display:none}
 const $=s=>document.getElementById(s), NS='http://www.w3.org/2000/svg';
 const HERO_RGB=[[255,110,70],[90,170,255],[90,240,140],[255,215,80]];
 // game defaults (v0.10.15); sizeMin/sizeMax reproduce size .9 * (.8 + .42*depth) = .72 .. 1.098
-const DEF={rx:143,ry:10,tilt:-38,sizeMin:.46,sizeMax:1.6,period:5,start:347,full:83,stop:196,soft:.45,sweep:-22,glow:1.35,ease:1,back:1.6,fade:.8,xf:100,dual:true,dperiod:7.5,dark:.5,ratio:0,swap:270,xfs:0,rot:1};
+const DEF={rx:143,ry:10,tilt:-38,sizeMin:.46,sizeMax:1.6,period:5,start:347,full:83,stop:196,soft:.45,sweep:-22,glow:1.35,ease:1,back:1.6,fade:.8,xf:15,dual:true,dperiod:7.5,dark:.5,ratio:0,swap:270,xfs:.5,rot:5};
 let S=Object.assign({},DEF);
 // [key, label, min, max, step, mode: ''|'d'(dual only)|'s'(single only)]
 const SL=[['rx','Orbit width',60,175,1,''],['ry','Orbit height',10,130,1,''],['tilt','Tilt',-60,60,1,''],
