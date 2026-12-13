@@ -62,7 +62,7 @@ body.single .d{display:none}body.dual .s{display:none}
 const $=s=>document.getElementById(s), NS='http://www.w3.org/2000/svg';
 const HERO_RGB=[[255,110,70],[90,170,255],[90,240,140],[255,215,80]];
 // game defaults (v0.10.15); sizeMin/sizeMax reproduce size .9 * (.8 + .42*depth) = .72 .. 1.098
-const DEF={rx:156,ry:75,tilt:-22,sizeMin:.72,sizeMax:1.098,period:5,start:347,full:83,stop:196,soft:.45,sweep:-22,glow:1.35,ease:1,back:1.6,fade:.8,xf:100,dual:true,dperiod:7.5,dark:1,ratio:0};
+const DEF={rx:143,ry:10,tilt:-38,sizeMin:.46,sizeMax:1.6,period:5,start:347,full:83,stop:196,soft:.45,sweep:-22,glow:1.35,ease:1,back:1.6,fade:.8,xf:100,dual:true,dperiod:7.5,dark:.5,ratio:0,swap:270,xfs:0,rot:1};
 let S=Object.assign({},DEF);
 // [key, label, min, max, step, mode: ''|'d'(dual only)|'s'(single only)]
 const SL=[['rx','Orbit width',60,175,1,''],['ry','Orbit height',10,130,1,''],['tilt','Tilt',-60,60,1,''],
@@ -71,7 +71,7 @@ const SL=[['rx','Orbit width',60,175,1,''],['ry','Orbit height',10,130,1,''],['t
  ['period','Seconds per orbit',1,20,.5,'s'],['back','Back speed (x front)',1,4,.1,'s'],
  ['start','Light start angle',0,359,1,''],['full','Fully lit angle',0,359,1,''],['stop','Light stop angle',0,359,1,''],
  ['soft','Edge softness',.01,.8,.01,''],['sweep','Sweep angle (+/- tilt)',-90,90,1,''],['glow','Glow',0,1.5,.05,''],
- ['ease','Slow near full (1 = even)',.5,3,.1,''],['fade','Depth fade',0,1,.05,''],['xf','Crossfade width (deg)',0,180,5,'']];
+ ['ease','Slow near full (1 = even)',.5,3,.1,''],['fade','Depth fade',0,1,.05,''],['swap','Swap location (deg, 270 = back centre)',0,359,1,''],['xfs','Swap transition (seconds)',0,6,.05,''],['rot','Planet rotation speed (x)',0,5,.1,'']];
 const dec=st=>{const s=String(st);return s.indexOf('.')<0?0:s.split('.')[1].length;};
 $('sliders').innerHTML=SL.map(([k,l,mn,mx,st,m])=>k==='ratioRO'
  ?`<div class="sl ro ${m}"><div class="lb"><span>${l}</span><b id="v_${k}"></b></div></div>`
@@ -152,13 +152,13 @@ const setGrad=()=>{
   $('hblr').setAttribute('stdDeviation',(2+S.glow*6).toFixed(1));
 };
 const place=(th,k,op,par,tr,DUAL)=>{
-  const dg=deg(th), n=Math.floor((th+Math.PI/2)/TWO);
+  const dg=deg(th), n=Math.floor((th-S.swap*rad+TWO)/TWO);
   let cur,nxt,prv; if(DUAL){ const pr=[2*k,2*k+1], j=((n-1)%2+2)%2; cur=pr[j]; nxt=prv=pr[1-j]; } else { cur=(((n-1)%4)+4)%4; nxt=(cur+1)%4; prv=(cur+3)%4; }
   const sn=Math.sin(th), dd=(sn+1)/2, x=-S.rx*Math.cos(th), y=S.ry*sn, tl=S.tilt*rad;
   const X=180+x*Math.cos(tl)-y*Math.sin(tl), Y=140+x*Math.sin(tl)+y*Math.cos(tl);
   const sc=S.sizeMin+(S.sizeMax-S.sizeMin)*dd, base=1-S.fade*Math.pow(1-dd,1.5);
   let A=cur,Bi=cur,t=0;
-  if(S.xf>0&&Math.abs(dg-270)<S.xf/2){t=(dg-(270-S.xf/2))/S.xf; if(dg<270)Bi=nxt; else A=prv;}
+  const dS=((dg-S.swap)%360+540)%360-180; if(S.xf>0&&Math.abs(dS)<S.xf/2){t=(dS+S.xf/2)/S.xf; if(dS<0)Bi=nxt; else A=prv;}
   const p=sn>0?F:B, T=`translate(${X.toFixed(1)} ${Y.toFixed(1)}) scale(${sc.toFixed(3)})`;
   op[A]=(op[A]||0)+base*(1-t); if(Bi!==A)op[Bi]=(op[Bi]||0)+base*t;
   par[A]=p; par[Bi]=p; tr[A]=T; tr[Bi]=T;
@@ -198,10 +198,15 @@ const render=()=>{
   $('v_ratioRO').textContent=S.dual?(S.ratio>0?S.ratio:solved).toFixed(2)+'x':'n/a';
 };
 let scrubbing=false;
-const fmt=()=>{const o=['rx','ry','tilt','sizeMin','sizeMax','period','start','full','stop','soft','sweep','glow','ease','back','fade','xf','dual','dperiod','dark','ratio'];
+const fmt=()=>{const o=['rx','ry','tilt','sizeMin','sizeMax','period','start','full','stop','soft','sweep','glow','ease','back','fade','swap','xfs','xf','rot','dual','dperiod','dark','ratio'];
   return 'const HERO_S={'+o.map(k=>k+':'+S[k]).join(',')+'};';};
+const degPerSec=()=>{ const sw=S.swap*rad;
+  if(!S.dual)return deg(TWO*Ws(sw)*M/S.period);
+  let best=1e9,bu=0; for(let u=0;u<S.dperiod;u+=.004){const a=((angAt(u)-sw)%TWO+TWO)%TWO, d=Math.min(a,TWO-a); if(d<best){best=d;bu=u;}}
+  return Math.abs(deg(angAt(bu+.01)-angAt(bu-.01)))/.02; };
 const changed=()=>{
   if(S.dual)buildTable(); else calcM();
+  { const dps=degPerSec(); if(!S.xfs){S.xfs=+(Math.round(S.xf/dps/.05)*.05).toFixed(2); const r=document.getElementById('r_xfs'); if(r)r.value=S.xfs;} S.xf=Math.round(Math.min(359,S.xfs*dps)); }
   SL.forEach(([k])=>{if(k!=='ratioRO')$('v_'+k).textContent=S[k];});
   $('out').value=fmt(); render();
 };
@@ -218,7 +223,7 @@ $('copy').onclick=()=>{const t=$('out').value,b=$('copy');const ok=()=>{b.textCo
   try{navigator.clipboard.writeText(t).then(ok,fb);}catch(e){fb();}};
 const loop=(t)=>{
   if(!last)last=t; const dt=Math.min(.1,(t-last)/1000); last=t;
-  if(playing){ spin+=dt;
+  if(playing){ spin+=dt*S.rot;
     if(S.dual){ el0+=dt; if(el0>S.dperiod*400)el0-=S.dperiod*400; }
     else{ th0+=dt*TWO*Ws(th0)*M/S.period; if(th0>Math.PI*40)th0-=Math.PI*8; }
     render(); }
