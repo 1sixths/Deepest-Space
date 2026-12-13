@@ -529,6 +529,18 @@ html,body{background:#02040c}
 .tile .tp s{opacity:.6;font-weight:700;margin-right:2px}
 .tile.poor{opacity:.55;filter:saturate(.55)}.tile.poor .tp{background:#8a4a4a;color:#fff}
 .tile.arm{box-shadow:0 0 14px 3px rgba(109,255,156,.8)}
+.tile.arm.sellarm{box-shadow:0 0 14px 3px rgba(255,80,80,.85)}
+.tile .sellov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(214,45,45,.72);color:#fff;font-weight:900;font-size:13px;line-height:1.1;text-align:center;pointer-events:none;border-radius:inherit}
+#sendp{display:none;top:0;bottom:0;flex-direction:column;background:#050a22}
+#sendp .hh{display:flex;align-items:center;justify-content:space-between;padding:calc(8px + env(safe-area-inset-top)) 12px 8px 16px;border-bottom:1px solid rgba(94,231,255,.25)}
+#sendp .hh b{font-size:17px;letter-spacing:.12em;color:var(--cy)}
+#sendp .lb{flex:1;display:flex;flex-direction:column;padding:10px 14px calc(14px + env(safe-area-inset-bottom));gap:8px;min-height:0;overflow:auto}
+#sendp .rl{font-weight:800;font-size:14px;letter-spacing:.06em}
+#sendp .rr{display:flex;gap:8px}
+#sendp .rr button{flex:1;min-height:52px;font-size:20px;font-weight:900;border-radius:12px;border:1.5px solid rgba(94,231,255,.6);background:#08102e;color:#eaf0ff;cursor:pointer}
+#sendp .rr button.on{background:var(--cy);color:#04122a}
+#sendp textarea{min-height:110px;width:100%;resize:none;background:#08102e;color:#eaf0ff;border:1.5px solid rgba(94,231,255,.6);border-radius:10px;padding:8px;font:14px/1.35 system-ui,sans-serif}
+#sendp .hint{font-size:13px;opacity:.9;min-height:18px}
 .tile.sale{padding-top:15px}.tile .rib{position:absolute;left:0;right:0;top:0;background:#d62d2d;color:#fff;font-size:9.5px;font-weight:900;letter-spacing:.03em;padding:1px 0;text-align:center}
 .tile.plus{border-color:#8fefff;box-shadow:0 0 13px 3px rgba(94,231,255,.7),0 2px 6px rgba(0,0,0,.55);background:linear-gradient(160deg,rgba(24,64,110,.95),rgba(8,20,54,.96))}
 .tile .plusmk{position:absolute;top:1px;right:5px;font-weight:900;font-size:17px;line-height:1;color:#bff4ff;text-shadow:0 0 7px #5ee7ff}
@@ -670,6 +682,7 @@ html,body{background:#02040c}
 <div class="layer" id="sold"><span id="soldtx"></span><button id="undosold">UNDO</button></div>
 <div class="layer" id="tipl"><div class="bd"></div><div class="tb2"></div></div>
 <div class="layer" id="dv"><div class="hh"><b id="dvtitle">DECK</b><button class="xbtn" id="dvclose">CLOSE</button></div><div class="hb" id="dvbody"></div></div>
+<div class="layer" id="sendp"><div class="hh"><b>SEND LOG</b></div><div class="lb"><div class="rl">FUN (1-5)</div><div class="rr" id="sendfun"></div><div class="rl">DIFFICULTY (1-5)</div><div class="rr" id="senddif"></div><div class="rl">COMMENTS (OPTIONAL)</div><textarea id="sendcm" maxlength="1500" placeholder="Comments (bugs, suggestions)"></textarea><div class="hint" id="sendhint"></div><button class="big" id="sendgo">SEND</button><button class="big sec" id="sendno">CANCEL</button></div></div>
 <div class="layer" id="logp"><div class="hh"><b>RUN LOG</b><button class="xbtn" id="logclose">CLOSE</button></div><div class="lb"><div class="hint" id="loghint">Select all and copy.</div><textarea id="logta" readonly spellcheck="false"></textarea><button class="big" id="logsel">SELECT ALL</button></div></div>
 <div class="layer" id="cardinfo"><div class="ci"></div></div>
 <div class="layer" id="toastl"><span id="toastt"></span></div>
@@ -680,7 +693,8 @@ html,body{background:#02040c}
 <!-- ===================== PURE GAME LOGIC (no DOM) ===================== -->
 <script id="logic">
 'use strict';
-const VERSION='0.10.7';
+const VERSION='0.10.8';
+const DISCORD_WEBHOOK='https://discord.com/api/webhooks/1578967879913705572/emBBF7_gGXRqzVIYhJsgEXuZiED3Sl0oK7uIvivEhnh2v2KycXzi0PSDeEEBbL5ayAhK';
 const SAVE_GV='0.9';
 const COLORS = [
   {id:'ember', name:'Cinder', hex:'#e4572e', glyph:'▲'},   // red giant
@@ -3071,7 +3085,7 @@ function helpHTML(){
   };
   const discs=DISCOVERIES.map(p=>`<div class="hi"><div class="badge disc"><span class="di">${p.icon}</span></div><div><b>${p.name}</b><br>${p.desc}${dnote[p.id]?'<br><i>'+dnote[p.id]+'</i>':''}</div></div>`).join('');
   const ups=UPGRADES.map(u=>`<div class="hi"><div class="badge up ${u.id}">${u.icon}</div><div><b>${u.name}</b> <span class="rar ${u.rarity}">${RARITY[u.rarity].label}</span><br>${u.desc}</div></div>`).join('');
-  const runBtns=G.run?`<h3>RUN LOG</h3><p>Every mission (and boss replay), Starport visit, pack you opened and what you picked, planet level and Discovery is recorded. <b>COPY RUN LOG</b> is the short summary. <b>COPY FULL LOG</b> adds every Starport visit (offers, rerolls, purchases, skipped items, credits on leaving), one line per turn (hand, play or discard, draw or take, days left, undos) for the last ${S.turnLogMissions} missions, and per-mission stats: dead cards left in hand, free vs paid discards and turns with no playable hand card.</p><div style="display:flex;gap:8px"><button class="big" style="flex:1;padding:10px 6px;font-size:13px" data-act="copylog">COPY RUN LOG</button><button class="big" style="flex:1;padding:10px 6px;font-size:13px" data-act="copyfull">COPY FULL LOG</button></div>${G.active?'<div style="margin-top:8px"><button class="big sec" style="width:100%;padding:10px 6px;font-size:13px" data-act="abandon">ABANDON RUN</button></div>':''}`:'';
+  const runBtns=G.run?`<h3>RUN LOG</h3><p>Every mission (and boss replay), Starport visit, pack you opened and what you picked, planet level and Discovery is recorded. <b>COPY RUN LOG</b> is the short summary. <b>COPY FULL LOG</b> adds every Starport visit (offers, rerolls, purchases, skipped items, credits on leaving), one line per turn (hand, play or discard, draw or take, days left, undos) for the last ${S.turnLogMissions} missions, and per-mission stats: dead cards left in hand, free vs paid discards and turns with no playable hand card.</p><div style="display:flex;gap:8px"><button class="big" style="flex:1;padding:10px 6px;font-size:13px" data-act="copylog">COPY RUN LOG</button><button class="big" style="flex:1;padding:10px 6px;font-size:13px" data-act="copyfull">COPY FULL LOG</button></div><div style="margin-top:8px"><button class="big" style="width:100%;padding:10px 6px;font-size:13px" data-act="sendlog">SEND LOG</button></div>${G.active?'<div style="margin-top:8px"><button class="big sec" style="width:100%;padding:10px 6px;font-size:13px" data-act="abandon">ABANDON RUN</button></div>':''}`:'';
   return `
   ${runBtns}
   <h3>GOAL</h3><p>Beat the target on each of <b>${S.voyages} missions</b>, in <b>${sectorCount()} sectors of ${S.perSector}</b> (targets ${targetsFor(G.run?G.run.mode:'standard').join(', ')}). The last mission of every sector is a <b>boss</b> with a special rule, and mission ${S.voyages} is the <b>final boss</b>, the Tax Collector. The header shows <b>Sector 2 &middot; Mission 5/12</b> and, below it, the next boss (tap it for its rule). Survive all twelve to win.</p>
@@ -3317,6 +3331,41 @@ function copyLog(btn,full){
   if(!G.run)return;
   copyText(btn,logText(full));
 }
+let SEND={fun:0,dif:0,busy:false};
+function openSendLog(){
+  if(!G.run)return;
+  SEND={fun:0,dif:0,busy:false};
+  const mk=(id,k)=>{ const row=$(id); row.innerHTML=[1,2,3,4,5].map(n=>`<button data-n="${n}">${n}</button>`).join('');
+    row.onclick=e=>{ const b=e.target.closest('button'); if(!b)return; SEND[k]=+b.dataset.n; row.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); }; };
+  mk('#sendfun','fun'); mk('#senddif','dif');
+  $('#sendcm').value=''; $('#sendhint').textContent=''; $('#sendgo').disabled=false; $('#sendgo').textContent='SEND';
+  $('#sendno').textContent='CANCEL'; $('#sendp').style.display='flex';
+}
+function closeSendLog(){ $('#sendp').style.display='none'; }
+async function doSendLog(){
+  if(SEND.busy||!G.run)return;
+  const btn=$('#sendgo'), cm=$('#sendcm').value.trim().slice(0,1500);
+  const mode=(G.V&&G.V.mode)||(G.run&&G.run.mode)||'standard';
+  const head='**Deepest Space v'+VERSION+'** · '+mode+' · Fun '+(SEND.fun||'–')+'/5 · Difficulty '+(SEND.dif||'–')+'/5';
+  const content=head+(cm?'\n'+cm:'');
+  let log=''; try{ log=logText(true); }catch(e){ log='(log unavailable: '+e.message+')'; }
+  SEND.busy=true; btn.disabled=true; btn.textContent='Sending…'; $('#sendhint').textContent='';
+  try{
+    const fd=new FormData();
+    fd.append('payload_json',JSON.stringify({content}));
+    const fn='deepest-space-v'+VERSION+'-'+new Date().toISOString().replace(/[:.]/g,'-').slice(0,19)+'.txt';
+    fd.append('files[0]',new Blob([log],{type:'text/plain'}),fn);
+    const res=await fetch(DISCORD_WEBHOOK,{method:'POST',body:fd});
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    toastTop('Sent! Thanks'); closeSendLog();
+  }catch(err){
+    copyText(null,content+'\n\n'+log);
+    $('#sendhint').textContent="Couldn't send from here. The log is copied — paste it in the Discord channel.";
+    btn.textContent='SEND'; btn.disabled=false; $('#sendno').textContent='CLOSE';
+  }finally{ SEND.busy=false; }
+}
+$('#sendgo').addEventListener('click',doSendLog);
+$('#sendno').addEventListener('click',closeSendLog);
 function copyText(btn,text){
   let p=null;
   try{ if(navigator.clipboard&&navigator.clipboard.writeText)p=navigator.clipboard.writeText(text); }catch(e){p=null;}
@@ -3931,10 +3980,19 @@ $('#undosold').addEventListener('click',()=>{
   const r=undoSell(G.run,u.id,u.at);
   if(r.ok){ sfx.coin(); persist('shop'); showShop(); } else { sfx.err(); toastTop(r.msg); }
 });
-function doSell(i){
+function doSell(i,el){
   const R=G.run, id=R.patrons[i]; if(!id||G.pbusy) return;
   const r=sellPatron(R,id); if(!r.ok) return;
-  sfx.coin(); persist('shop'); showShop(); showSold(id,r.at);
+  sfx.coin(); persist('shop');
+  if(el&&!RM&&typeof gsap!=='undefined'){   // v0.10.8: destroy FX on a clone of the tile + "+N ◈"
+    const rc=el.getBoundingClientRect(), cl=el.cloneNode(true);
+    cl.classList.remove('arm','sellarm'); const ov=cl.querySelector('.sellov'); if(ov) ov.remove();
+    cl.style.cssText=`position:fixed;left:${rc.left}px;top:${rc.top}px;width:${rc.width}px;height:${rc.height}px;margin:0;z-index:560;pointer-events:none;`;
+    document.body.appendChild(cl); sfx.err();
+    breakFx(rc,cl.cloneNode(true)); gsap.to(cl,{opacity:0,scale:.85,duration:.3,onComplete:()=>cl.remove()});
+    floatText('+'+r.value+' ◈',rc.left+rc.width/2,rc.top,'#ffd35a',20,46,.9);
+  }
+  showShop(); showSold(id,r.at);
 }
 // a clone of the tile flies to a target (a crew slot) or up and away (a supply tile opening its pack)
 function flyClone(el,toRect){
@@ -3960,6 +4018,12 @@ async function doBuyTile(zone,i,el){
   const r=buyTile(R,zone,i); if(!r.ok){ if(el) resetTile(el); denyTile(el,r.msg); return; }
   hideSold(); sfx.coin(); persist('shop'); G.pbusy=true;
   try{
+    if(el&&!RM&&typeof gsap!=='undefined'){   // v0.10.8: buy pop + "-N ◈"
+      const rc=el.getBoundingClientRect(); floatText('−'+r.price+' ◈',rc.left+rc.width/2,rc.top,'#ffd35a',20,46,.9);
+      el.style.transform=''; gsap.killTweensOf(el); el.style.zIndex=5;
+      gsap.timeline().to(el,{scale:1.18,boxShadow:'0 0 22px 6px rgba(255,235,140,.95)',duration:.12,ease:'power2.out'}).to(el,{scale:1,boxShadow:'0 0 0 0 rgba(255,235,140,0)',duration:.13,ease:'power2.in'});
+      await wait(.25);
+    }
     if(crew){ const slot=document.querySelector('.tile.slot.empty'); await flyClone(el,slot?slot.getBoundingClientRect():null); sfx.gild(); G.pbusy=false; showShop(); }
     else{ await flyClone(el,null); G.pbusy=false; showPack(); }
   }finally{ G.pbusy=false; }
@@ -3968,7 +4032,7 @@ async function doBuyTile(zone,i,el){
 const SWIPE=56, TAPMAX=12;
 let TG=null;
 const portOn=()=>$('#overlay').classList.contains('port')&&$('#overlay').style.display==='flex';
-function resetTile(el,instant){ if(typeof gsap!=='undefined'&&!instant) gsap.to(el,{y:0,duration:.18,ease:'power2.out',overwrite:true}); else el.style.transform=''; el.classList.remove('arm'); }
+function resetTile(el,instant){ if(typeof gsap!=='undefined'&&!instant) gsap.to(el,{y:0,duration:.18,ease:'power2.out',overwrite:true}); else el.style.transform=''; el.classList.remove('arm','sellarm'); const ov=el.querySelector('.sellov'); if(ov) ov.remove(); }
 $('#overlay').addEventListener('pointerdown',e=>{
   if(!portOn()||G.pbusy||(e.button&&e.button>0)) return;
   const el=e.target.closest('.tile[data-zone]'); if(!el||el.classList.contains('sold')||el.classList.contains('empty')) return;
@@ -3982,7 +4046,13 @@ $('#overlay').addEventListener('pointermove',e=>{
   if(!TG.moved) return;
   const y=z==='slot'?Math.max(0,Math.min(70,dy)):Math.max(-70,Math.min(0,dy));
   TG.el.style.transform=`translateY(${y}px)`;
-  TG.el.classList.toggle('arm',Math.abs(dy)>=SWIPE&&Math.abs(dy)>Math.abs(dx)*1.5&&((z==='slot')===(dy>0)));
+  const arm=Math.abs(dy)>=SWIPE&&Math.abs(dy)>Math.abs(dx)*1.5&&((z==='slot')===(dy>0));
+  TG.el.classList.toggle('arm',arm);
+  if(z==='slot'){   // v0.10.8: red tint + "Sell: +N ◈" while armed
+    TG.el.classList.toggle('sellarm',arm); let ov=TG.el.querySelector('.sellov');
+    if(arm&&!ov){ ov=document.createElement('div'); ov.className='sellov'; ov.textContent='Sell: +'+CFG.sellValue+' ◈'; TG.el.appendChild(ov); }
+    else if(!arm&&ov) ov.remove();
+  }
 });
 function endTile(e,cancel){
   if(!TG||e.pointerId!==TG.pid) return;
@@ -3992,7 +4062,7 @@ function endTile(e,cancel){
   try{g.el.releasePointerCapture(g.pid);}catch(_){}
   if(cancel){ resetTile(g.el); return; }
   if(vert&&dy<0&&z!=='slot'){ doBuyTile(z,i,g.el); }   // v0.10.7: no snap-back first; the fly/expand starts from the release position (denied buys snap back in doBuyTile)
-  else if(vert&&dy>0&&z==='slot'){ resetTile(g.el,true); doSell(i); }
+  else if(vert&&dy>0&&z==='slot'){ resetTile(g.el,true); doSell(i,g.el); }
   else if(!g.moved){ resetTile(g.el,true); openSheet(z,i); }
   else resetTile(g.el);
 }
@@ -4011,6 +4081,7 @@ function showGameOver(abandoned){
    <div class="stat" style="font-size:16px">${R.log.abandoned?`Abandoned during ${missionLabel(Math.max(1,R.voyage))}`:`Reached ${missionLabel(V.n)}${V.boss?' &middot; '+V.boss.name:''}<br>Final score <b>${R.lastTotal}</b> / ${V.target}<br>${hullHTML(R.hull,true,hullMax(R))}`}<br>Best route <b>${R.bestCol}</b><br>Planets: ${planetsText(planetLvs(R))}<br>Crew &amp; discoveries: ${names}<br>Deck: ${R.deck.length} cards</div>
    <button class="big sec" data-act="copylog">COPY RUN LOG</button>
    <button class="big sec" data-act="copyfull">COPY FULL LOG</button>
+   <button class="big" data-act="sendlog">SEND LOG</button>
    <button class="big" data-act="start">TRY AGAIN</button>`);
 }
 function showVictory(){
@@ -4020,6 +4091,7 @@ function showVictory(){
   screen(`<h1>VICTORY!</h1><div class="stat" style="font-size:16px">All ${CFG.voyages} missions complete, all ${sectorCount()} sectors cleared.<br>Best route <b>${R.bestCol}</b><br>Planets: ${planetsText(planetLvs(R))}<br>Crew &amp; discoveries: ${pats.length?pats.map(id=>PATRON_BY_ID[id].name).join(', '):'none'}<br>Deck: ${R.deck.length} cards &middot; Credits ${R.gold} ◈</div>
    <button class="big sec" data-act="copylog">COPY RUN LOG</button>
    <button class="big sec" data-act="copyfull">COPY FULL LOG</button>
+   <button class="big" data-act="sendlog">SEND LOG</button>
    <button class="big" data-act="start">PLAY AGAIN</button>`);
 }
 
@@ -4331,6 +4403,7 @@ function onAct(e){
   else if(a==='takedisc'){const r=pickDiscovery(R,t.dataset.id);if(r.ok){sfx.win();celebrate();persist('result');enterShop();}else sfx.err();}
   else if(a==='copylog')copyLog(t,false);
   else if(a==='copyfull')copyLog(t,true);
+  else if(a==='sendlog')openSendLog();
   else if(a==='abandon')confirmDlg('Abandon this run? Your saved run is deleted and the run ends. You can still copy the run log afterwards.','ABANDON',()=>{closeHelp();showGameOver(true);});
   else if(a==='victory')showVictory();
   else if(a==='gameover'){showGameOver();}
