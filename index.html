@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Deepest Space</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;800&display=swap" media="print" onload="this.media='all'">
-<meta name="claude:search" content="Deepest Space v0.10.5 is a solo space-themed roguelike card game prototype in the style of Balatro, built on Lost Cities rules. Play numbered cards in equal-or-rising order into four planet Routes (Cinder, Glacia, Verdant, Aurum), or discard them onto ONE shared discard pile. Each turn you play a hand card, play the pile's top card, or discard (the first 3 discards each mission are free); then you draw from the deck or take the pile's top card. Boosters add Warp for every number card placed after them; each route costs 25 Fuel and routes with 7+ cards earn a Deep Space bonus. A run is 12 missions in 4 sectors of 3 with 18 days each; every third mission is a boss (Solar Storm, Nebula, Asteroid Field, Black Hole, Gravity Well, Meteor Shower, Ion Storm, and the final Tax Collector), shown in advance. You have 3 hull points: a missed mission costs one and continues, a missed boss is replayed, and the run ends at zero. At the Starport spend Credits on Crew, Tech research packs (Gilded, Echo, Wild, Tractor card upgrades), Planet research packs (levels give Distance and Warp, with a milestone at level 3) and a Recruit pack or Discovery chart. Beating a boss lets you choose a Discovery (rule-changing permanent perks such as Reverse Course, Second Wind, Wormhole, Dark Star, Escape Pod, Recon). Includes generated sound effects and ambient music, a deck and pile viewer, copyable run logs, an in-game help screen and automatic save and continue.">
+<meta name="claude:search" content="Deepest Space v0.10.6 is a solo space-themed roguelike card game prototype in the style of Balatro, built on Lost Cities rules. Play numbered cards in equal-or-rising order into four planet Routes (Cinder, Glacia, Verdant, Aurum), or discard them onto ONE shared discard pile. Each turn you play a hand card, play the pile's top card, or discard (the first 3 discards each mission are free); then you draw from the deck or take the pile's top card. Boosters add Warp for every number card placed after them; each route costs 25 Fuel and routes with 7+ cards earn a Deep Space bonus. A run is 12 missions in 4 sectors of 3 with 18 days each; every third mission is a boss (Solar Storm, Nebula, Asteroid Field, Black Hole, Gravity Well, Meteor Shower, Ion Storm, and the final Tax Collector), shown in advance. You have 3 hull points: a missed mission costs one and continues, a missed boss is replayed, and the run ends at zero. At the Starport spend Credits on Crew, Tech research packs (Gilded, Echo, Wild, Tractor card upgrades), Planet research packs (levels give Distance and Warp, with a milestone at level 3) and a Recruit pack or Discovery chart. Beating a boss lets you choose a Discovery (rule-changing permanent perks such as Reverse Course, Second Wind, Wormhole, Dark Star, Escape Pod, Recon). Includes generated sound effects and ambient music, a deck and pile viewer, copyable run logs, an in-game help screen and automatic save and continue.">
 
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;touch-action:manipulation}
@@ -105,7 +105,7 @@ button{font:inherit;color:inherit}
 .swbtn small{font-size:9px;font-weight:700;letter-spacing:0}
 .swbtn:active{filter:brightness(.85)}
 .col.active{box-shadow:0 0 0 2px var(--c),0 0 18px var(--c)}
-.col.legal{box-shadow:0 0 0 2px #fff,0 0 14px 3px var(--c);animation:pulseC .8s ease-in-out infinite;cursor:pointer}
+.col.legal{box-shadow:0 0 0 2px #fff,0 0 14px 3px var(--c);animation:pulseC .9s ease-in-out infinite;cursor:pointer}
 @keyframes pulseC{50%{box-shadow:0 0 0 3px #fff,0 0 24px 7px var(--c)}}
 .col.tgt{box-shadow:0 0 0 2px #6dff9c,0 0 18px 4px #6dff9c}
 .col.tgt.bad{box-shadow:0 0 0 2px #ff5a4a,0 0 18px 4px #ff5a4a}
@@ -189,7 +189,9 @@ button{font:inherit;color:inherit}
 .card.mini.zm .otag{top:calc(var(--ixt,0px) + 1px);bottom:auto;left:auto;right:calc(var(--u)*.3);transform:none}
 .card.pc{position:absolute;top:6px;--u:var(--cw);width:var(--cw);cursor:pointer;transition:transform .15s,filter .2s,box-shadow .15s;touch-action:none}
 .card.pc.dead{filter:grayscale(.25) brightness(.72)}
-.card.pc.sel{transform:translateY(-14px) scale(1.12);border-color:#fff;box-shadow:0 8px 16px rgba(0,0,0,.6),0 0 14px 2px var(--c1)}
+.card.pc.sel{transform:translateY(-14px) scale(1.12);border-color:#fff;box-shadow:0 8px 16px rgba(0,0,0,.6),0 0 14px 2px var(--c1);animation:wobp 1.1s ease-in-out infinite}
+@keyframes wobp{0%,100%{transform:translateY(-14px) scale(1.12) rotate(-2.5deg)}50%{transform:translateY(-17px) scale(1.12) rotate(2.5deg)}}
+#bottom.psel{z-index:5}
 .card.pc.can{box-shadow:0 0 0 1.5px #fff,0 0 12px 2px var(--c)}
 .card.pc.tk{animation:tkp .9s ease-in-out infinite}
 @keyframes tkp{50%{box-shadow:0 0 0 2px #fff,0 0 18px 5px var(--c1)}}
@@ -579,8 +581,7 @@ html,body{background:#02040c}
 .spk{display:block}
 
 /* ---- v0.10.4: mode tag, destroy button, score pops ---- */
-#brow{position:relative}#modetag{position:absolute;width:max-content;white-space:nowrap;right:2px;top:50%;transform:translateY(-50%);font-size:9px;font-weight:800;letter-spacing:.1em;color:#7fe7ff;opacity:.85}
-#modetag.tb{color:#ffd35a}
+#brow{position:relative}#brow:empty,#boss:empty{display:none}#vname{color:#ffd35a}
 /* Destroy zone (Turbo): appears while the pile's top card is dragged */
 #dzone{position:absolute;display:none;z-index:40;border-radius:10px;align-items:center;justify-content:center;text-align:center;font-family:var(--disp);font-size:10px;font-weight:800;letter-spacing:.05em;line-height:12px;color:#ffb3a3;background:rgba(6,2,8,.88);border:1.5px dashed rgba(255,120,100,.7);pointer-events:none}
 /* v0.10.5: overlapping cards (route stacks, discard fan): each card is its own stacking context and casts a dark edge shadow instead of a coloured glow that would spill over its neighbour */
@@ -633,8 +634,8 @@ html,body{background:#02040c}
     <button class="tb" id="helpbtn" aria-label="Help"><span>?</span></button>
   </div>
   <div id="top">
-    <div class="row1"><span id="vname">SECTOR 1 · MISSION 1/12</span></div>
-    <div id="brow"><span id="boss"></span><span id="modetag"></span></div>
+    <div class="row1"><span id="vname"></span></div>
+    <div id="brow"><span id="boss"></span></div>
     <div class="stats">
       <div><label>TARGET</label><b id="target">30</b></div>
       <div id="infobox"><label id="projlbl">MISSION</label><b id="proj" class="info">S1 · M1</b><small id="projsub"></small></div>
@@ -679,7 +680,7 @@ html,body{background:#02040c}
 <!-- ===================== PURE GAME LOGIC (no DOM) ===================== -->
 <script id="logic">
 'use strict';
-const VERSION='0.10.5';
+const VERSION='0.10.6';
 const SAVE_GV='0.9';
 const COLORS = [
   {id:'ember', name:'Cinder', hex:'#e4572e', glyph:'▲'},   // red giant
@@ -2542,7 +2543,7 @@ function flyIn(el,from,opt={}){   // v0.10.4: the flight is a free-floating clon
     if(opt.flip){fromVars.rotationY=90;}
     gsap.fromTo(c,fromVars,{x:0,y:0,scaleX:1,scaleY:1,rotation:0,rotationY:0,duration:opt.dur||.5,delay:opt.delay||0,ease:'back.out(1.5)',onComplete:()=>{
       G.fly.delete(id); c.remove(); const e2=cardEl(id);
-      if(e2){ e2.style.visibility=''; gsap.fromTo(e2,{scaleY:.88,scaleX:1.06},{scaleX:1,scaleY:1,duration:.3,ease:'elastic.out(1.1,.4)',onComplete:()=>gsap.set(e2,{clearProps:'transform,zIndex'})}); }
+      if(e2){ e2.style.visibility=''; gsap.fromTo(e2,{scaleY:.88,scaleX:1.06},{scaleX:1,scaleY:1,duration:.3,ease:'elastic.out(1.1,.4)',onComplete:()=>gsap.set(e2,{clearProps:'transform'})}); }
       if(opt.sound!==false)sfx.thud();
       res();}});
   });
@@ -2879,12 +2880,11 @@ function updateGlow(){
 }
 function renderTop(pr){
   const V=G.V,R=G.run;
-  $('#vname').textContent=missionLabel(V.n).toUpperCase()+(V.attempt>1?' · TRY '+V.attempt:'');
-  { const mt=$('#modetag'), tb=isTurbo(V); mt.textContent=tb?'TURBO'+(V.tb.streak>1?' · STREAK ×'+V.tb.streak:''):'STANDARD'; mt.className=tb?'tb':''; }
+  $('#vname').textContent=[isTurbo(V)?'Turbo':'',V.attempt>1?'TRY '+V.attempt:''].filter(Boolean).join(' · ');   // v0.10.6: mode tag moved here; mission/sector line and "Next boss" line removed (the mission tile shows them)
   const bs=$('#boss');
   if(V.boss){ bs.className='tap'; bs.innerHTML=`${V.boss.icon} BOSS: ${V.boss.name.toUpperCase()}`+(V.attempt>1?' (replay)':''); }
   else{ const nb=nextBossInfo(R,V.n);
-    if(nb){ bs.className='tap nx'; bs.innerHTML=`Next boss: <b>${nb.boss.name}</b> · mission ${nb.n}`; } else { bs.className=''; bs.textContent=''; } }
+    bs.className=''; bs.textContent=''; }
   $('#target').textContent=V.target;
   countTo($('#days'),V.days,.3);
   const qb=$('#qmb');qb.style.display=V.free>0?'block':'none';qb.textContent='FREE ×'+V.free;
@@ -2944,7 +2944,11 @@ function showLegal(cols){
   document.querySelectorAll('.col').forEach(e=>e.classList.toggle('legal',cols.includes(+e.dataset.ci)));
 }
 function discardLabel(){ const V=G.V; return V.free>0?'DISCARD · free ('+V.free+')':'DISCARD · −1 day'; }
-function applyLit(){
+function syncBlink(){   // v0.10.6: every lit play zone shares one animation phase
+  requestAnimationFrame(()=>{ document.querySelectorAll('.col.legal,#pilezone.dz,#dzone.tap').forEach(e=>e.getAnimations().forEach(a=>{ if(a.animationName==='pulseC'||a.animationName==='dzp') a.startTime=0; })); });
+}
+function applyLit(){ applyLit0(); $('#bottom').classList.toggle('psel',G.selSrc==='pile'&&G.sel!=null); syncBlink(); }
+function applyLit0(){
   clearTargets();
   if(!G.dzDrag) showDzone(false);
   if(!G.V||G.scoring) return;
@@ -3659,7 +3663,7 @@ async function startScoring(){
     let chips=0;
     for(const s of cs.steps){
       const el=cardEl(s.id);
-      if(el){gsap.timeline().set(el,{zIndex:50}).to(el,{scale:1.3,duration:D(.1),ease:'power2.out'}).to(el,{scale:1,duration:D(.14),ease:'back.out(3)',onComplete:()=>gsap.set(el,{clearProps:'zIndex'})});
+      if(el){const z0=el.style.zIndex;gsap.timeline().set(el,{zIndex:50}).to(el,{scale:1.3,duration:D(.1),ease:'power2.out'}).to(el,{scale:1,duration:D(.14),ease:'back.out(3)',onComplete:()=>{gsap.set(el,{clearProps:'zIndex'});el.style.zIndex=z0;}});
         (s.parts&&s.parts.length?s.parts:[{chips:s.chips,label:''}]).forEach((pt,k)=>{ const txt=(pt.chips<0?'−'+(-pt.chips):'+'+pt.chips)+(pt.label?' '+pt.label:'')+((k===0&&s.retrig)?' '+(s.label||'AGAIN!'):''); const col=s.retrig&&k===0?'#ffd35a':(pt.label?'#7dffe0':'#9fd4ff'); gsap.delayedCall(D(k*.16),()=>floatAt(el,txt,col,s.retrig&&k===0?24:(k?17:20),40+k*17)); });}
       s.retrig?sfx.retrig(stepN++):sfx.blip(stepN++);
       chips+=s.chips; countTo(fs,chips,D(.2),v=>String(Math.round(v)));
@@ -3685,7 +3689,7 @@ async function startScoring(){
     else{floatAt(colEl.querySelector('.stack'),'−'+cs.supply+' fuel','#ff5a4a',20,50);sfx.neg();}
     countTo(fs,base,D(.3),v=>String(Math.round(v)));fm.textContent='after fuel';setMeter(ci,base,{nofire:true,dur:D(.4)});await wait(D(.6));
     for(const v of cs.invs){ const el=cardEl(v.id); if(!el)continue;
-      gsap.timeline().set(el,{zIndex:50}).to(el,{scale:1.25,duration:D(.1),ease:'power2.out'}).to(el,{scale:1,duration:D(.14),ease:'back.out(3)',onComplete:()=>gsap.set(el,{clearProps:'zIndex'})});
+      const z0=el.style.zIndex; gsap.timeline().set(el,{zIndex:50}).to(el,{scale:1.25,duration:D(.1),ease:'power2.out'}).to(el,{scale:1,duration:D(.14),ease:'back.out(3)',onComplete:()=>{gsap.set(el,{clearProps:'zIndex'});el.style.zIndex=z0;}});
       floatAt(el,(v.core?'CORE ':'BOOST ')+(v.strong?'×'+fmtMult(v.factor):(v.bonus<0?'−'+fmtMult(-v.bonus):'+'+fmtMult(v.bonus)))+' WARP',v.bonus>0?'#ffe58a':(v.bonus<0?'#ff8f7a':'#9aa6c8'),18,50);
       if(v.bonus>0)sfx.gild(); else if(v.bonus<0)sfx.neg(); await wait(D(.34)); }
     if(cs.neg){ // negative route: Crew / upgrades don't multiply it; only the Booster Warp is slammed
@@ -4043,7 +4047,7 @@ function snapBack(el,elastic){
   if(!el)return;
   const sel=el.classList.contains('sel');   // v0.10.5: a selected card returns straight to its raised/enlarged state (no normal-size frame)
   gsap.to(el,{x:0,y:sel?-16:0,rotation:0,scale:sel?1.14:1,duration:elastic?.6:.25,ease:elastic?'elastic.out(1,.4)':'power2.out',overwrite:true,
-    onComplete:()=>{gsap.set(el,{clearProps:'transform,zIndex'});el.classList.remove('drag');}});
+    onComplete:()=>{gsap.set(el,{clearProps:'transform,zIndex'});if(el._z)el.style.zIndex=el._z;el.classList.remove('drag');}});
 }
 $('#hand').addEventListener('pointerdown',e=>{
   const c=e.target.closest('.card');
@@ -4067,6 +4071,7 @@ $('#hand').addEventListener('pointermove',e=>{
     if(!(G.sel===HD.id&&G.selSrc==='hand'))setSel(HD.id,'hand');
     sfx.swoosh();
   }
+  HD.el._z=HD.el.style.zIndex;
   gsap.set(HD.el,{y:dy,x:dx,rotation:Math.max(-9,Math.min(9,dx*.06)),scale:1.18,zIndex:100});   // v0.10.4: exactly under the finger (no damping / clamping)
   const card=G.V.hand.find(c=>c.id===HD.id); if(!card)return;
   const z=hitZone(e.clientX,e.clientY); setHot(z);
