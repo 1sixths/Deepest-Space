@@ -550,7 +550,10 @@ html,body{background:#02040c}
 .tile.poor{opacity:.55;filter:saturate(.55)}.tile.poor .tp{background:#8a4a4a;color:#fff}
 .tile.arm{box-shadow:0 0 14px 3px rgba(109,255,156,.8)}
 .tile.arm.sellarm{box-shadow:0 0 14px 3px rgba(255,80,80,.85)}
+.tile.arm.buyarm{box-shadow:0 0 14px 3px rgba(109,255,156,.9)}
+.tile.dragging{z-index:400}
 .tile .sellov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(214,45,45,.72);color:#fff;font-weight:900;font-size:13px;line-height:1.1;text-align:center;pointer-events:none;border-radius:inherit}
+.tile .sellov.buyov{background:rgba(32,150,78,.76)}
 #sendp{display:none;top:0;bottom:0;flex-direction:column;background:#050a22}
 #sendp .hh{display:flex;align-items:center;justify-content:space-between;padding:calc(8px + env(safe-area-inset-top)) 12px 8px 16px;border-bottom:1px solid rgba(94,231,255,.25)}
 #sendp .hh b{font-size:17px;letter-spacing:.12em;color:var(--cy)}
@@ -579,6 +582,8 @@ html,body{background:#02040c}
 #sheet{display:none;top:0;bottom:0;z-index:520}
 #sheet .bd{position:absolute;inset:0;background:rgba(2,4,12,.62)}
 #sheet .box{position:absolute;left:10px;right:10px;bottom:calc(12px + env(safe-area-inset-bottom));background:#0a1238;border:2px solid var(--rc,#9aa4b8);border-radius:16px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.85)}
+#sheet .box .car{display:none;position:absolute;width:14px;height:14px;background:#0a1238;border:2px solid var(--rc,#9aa4b8);transform:rotate(45deg)}
+#sheet .box.near .car{display:block}#sheet .box.near.up .car{border-width:2px 0 0 2px;top:-8px}#sheet .box.near.dn .car{border-width:0 2px 2px 0;bottom:-8px}
 #sheet .box.plus{border-color:#8fefff;box-shadow:0 0 18px rgba(94,231,255,.5),0 10px 30px rgba(0,0,0,.85)}
 #sheet .box.boss{border-color:#ff8a5c;background:#2a1208}
 .shtop{display:flex;gap:12px;align-items:center}.shic{flex:none;width:56px;height:56px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:32px;background:rgba(255,255,255,.07);border:2px solid var(--rc,#9aa4b8)}
@@ -677,7 +682,7 @@ html,body{background:#02040c}
   <canvas id="stars" aria-hidden="true"></canvas>
   <div class="tools">
     <button class="tb" id="deckbtn" aria-label="View deck"><span><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="#eaf0ff" stroke-width="1.6"><rect x="6" y="1.5" width="9.5" height="12.5" rx="2" fill="#33227a"/><rect x="3.5" y="3.5" width="9.5" height="12.5" rx="2" fill="#12254a"/><rect x="1.5" y="5.5" width="9.5" height="11" rx="2" fill="#223058"/></svg></span></button>
-    <button class="tb" id="setbtn" aria-label="Settings"><span><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#eaf0ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></svg></span></button>
+    <button class="tb" id="setbtn" aria-label="Settings"><span><svg width="19" height="19" viewBox="0 0 24 24" fill="#eaf0ff"><defs><mask id="cogm" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><rect width="24" height="24" fill="#fff"/><circle cx="12" cy="12" r="3.3" fill="#000"/></mask></defs><g mask="url(#cogm)"><circle cx="12" cy="12" r="7.6"/><rect x="9.6" y="1.4" width="4.8" height="6" rx=".6" transform="rotate(0 12 12)"/><rect x="9.6" y="1.4" width="4.8" height="6" rx=".6" transform="rotate(45 12 12)"/><rect x="9.6" y="1.4" width="4.8" height="6" rx=".6" transform="rotate(90 12 12)"/><rect x="9.6" y="1.4" width="4.8" height="6" rx=".6" transform="rotate(135 12 12)"/><rect x="9.6" y="1.4" width="4.8" height="6" rx=".6" transform="rotate(180 12 12)"/><rect x="9.6" y="1.4" width="4.8" height="6" rx=".6" transform="rotate(225 12 12)"/><rect x="9.6" y="1.4" width="4.8" height="6" rx=".6" transform="rotate(270 12 12)"/><rect x="9.6" y="1.4" width="4.8" height="6" rx=".6" transform="rotate(315 12 12)"/></g></svg></span></button>
     <button class="tb" id="helpbtn" aria-label="Help"><span>?</span></button>
   </div>
   <div id="top">
@@ -731,12 +736,11 @@ html,body{background:#02040c}
 <div class="layer" id="toastl"><span id="toastt"></span></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
 
 <!-- ===================== PURE GAME LOGIC (no DOM) ===================== -->
 <script id="logic">
 'use strict';
-const VERSION='0.10.14';
+const VERSION='0.10.15';
 const DISCORD_WEBHOOK='https://discord.com/api/webhooks/1578967879913705572/emBBF7_gGXRqzVIYhJsgEXuZiED3Sl0oK7uIvivEhnh2v2KycXzi0PSDeEEBbL5ayAhK';
 const SAVE_GV='0.9';
 const COLORS = [
@@ -2475,13 +2479,14 @@ function loadSettings(){
   G.mute=ST.sfxMute; G.music=!ST.musicMute;
 }
 let MASTER=null,MUSBUS=null;
-function master(a){ if(!MASTER){ MASTER=a.createDynamicsCompressor(); MASTER.threshold.value=-8; MASTER.knee.value=10; MASTER.ratio.value=5; MASTER.attack.value=.004; MASTER.release.value=.18; MASTER.connect(a.destination); } return MASTER; }
+function master(a){ if(!MASTER){ MASTER=a.createWaveShaper(); const n=1024,c=new Float32Array(n); for(let i=0;i<n;i++){ const x=i/(n-1)*2-1; c[i]=Math.tanh(x*1.22); } MASTER.curve=c; MASTER.connect(a.destination); } return MASTER; }   // v0.10.15: a cheap soft limiter (slope 1.22 = the old compressor's makeup gain) instead of the DynamicsCompressor
 function musBus(a){ if(!MUSBUS){ MUSBUS=a.createGain(); MUSBUS.gain.value=MUSIC_CFG.base*volGain(ST.musicVol); MUSBUS.connect(master(a)); } return MUSBUS; }
-function applyVolumes(){ if(!AC)return; const t=AC.currentTime; if(SFXBUS)SFXBUS.gain.setTargetAtTime(sfxBusGain(),t,.03); if(MUSBUS)MUSBUS.gain.setTargetAtTime(MUSIC_CFG.base*volGain(ST.musicVol),t,.03); }
+function applyVolumes(){ if(!AC)return; if(ST.musicVol<=0&&M)musicStop(); else if(ST.musicVol>0&&!M&&G.music&&G.gesture)musicStart();   // volume 0 = no music engine running
+  const t=AC.currentTime; if(SFXBUS)SFXBUS.gain.setTargetAtTime(sfxBusGain(),t,.03); if(MUSBUS)MUSBUS.gain.setTargetAtTime(MUSIC_CFG.base*volGain(ST.musicVol),t,.03); }
 
 /* ---------- adaptive synthwave music (pure WebAudio, lookahead scheduler on a 16th-note grid) ---------- */
 const MUSIC_CFG={
-  bpm:[112,128], bpmEaseBars:2, decayBars:4, fadeIn:2, fadeOut:.5, tick:25, look:.15,
+  bpm:[112,128], bpmEaseBars:2, decayBars:4, fadeIn:2, fadeOut:.5, tick:40, look:.25, revSec:1.1, revPow:2.4,
   base:.42,                       // music bus gain at volume 50
   lvlGain:[1,1,1,1.26],           // per intensity level (+2 dB at level 3)
   lp:[650,1400,2300,4200],        // pad/bass/arp lowpass cutoff per level (Hz)
@@ -2517,40 +2522,56 @@ function musicFloor(){
 function musicIntensity(l){ MI.ov=(l==null)?null:Math.max(0,Math.min(3,l|0)); if(M&&MI.ov!=null)MI.pend=Math.max(MI.pend,MI.ov); }
 function musicBump(){ if(!M)return; MI.pend=Math.min(3,Math.max(MI.pend,M.cur+1)); }   // temporary spike (Warp / Booster play)
 function musicBright(b){ MI.bright=!!b; }
+/* v0.10.15: persistent voices. Every instrument is ONE long-lived node chain whose pitch / filter / gain are automated per note
+   (no nodes are created per 16th note). Voices that a level does not use yet are built the first time it needs them. */
+function mVoice(m,type,dest,lp){   // oscillator -> (optional lowpass) -> gain(0) -> dest; returns {o,g,f}
+  const a=m.a,o=a.createOscillator(),g=a.createGain(); o.type=type; g.gain.value=0; let f=null;
+  if(lp){ f=a.createBiquadFilter(); f.type='lowpass'; f.Q.value=lp; o.connect(f); f.connect(g); } else o.connect(g);
+  g.connect(dest); o.start(); return {o,g,f};
+}
+function mNoiseVoice(m,ftype,f,q,dests){   // one looping noise source -> filter -> gain(0) -> each dest
+  const a=m.a,s=a.createBufferSource(),fl=a.createBiquadFilter(),g=a.createGain(); s.buffer=noiseBuf(a); s.loop=true; fl.type=ftype; fl.frequency.value=f; fl.Q.value=q||.7; g.gain.value=0;
+  s.connect(fl); fl.connect(g); dests.forEach(d=>g.connect(d)); s.start(0,Math.random()); return {s,g};
+}
+function mEnv(g,t,vol,atk,dur,tail){   // quick attack, then an exponential decay; tail=true lets a long note be cut by the next one (setTarget) instead of ramping to its end
+  g.cancelScheduledValues(t); g.setValueAtTime(.0001,t); g.linearRampToValueAtTime(vol,t+atk);
+  if(tail)g.setTargetAtTime(0,t+atk,Math.max(.01,dur/6)); else g.exponentialRampToValueAtTime(.0001,t+dur);
+}
+function mVoices(m,L){   // build the voices a level needs (once)
+  const C=MUSIC_CFG,a=m.a,V=m.v;
+  if(!V.bass){ V.bass=mVoice(m,'sawtooth',m.bus,3); }
+  if(!V.arp){ V.arp=[mVoice(m,'square',m.arpLP),mVoice(m,'sawtooth',m.arpLP)]; }
+  if(L>=1&&!V.kick){ V.kick=mVoice(m,'sine',m.bus); V.hat=mNoiseVoice(m,'highpass',7500,.7,[m.bus]); }
+  if(L>=2&&!V.snare){ V.snare=mNoiseVoice(m,'bandpass',1900,.8,[m.bus]); V.snareR=mNoiseVoice(m,'bandpass',2200,.8,[m.rev]); V.snt=mVoice(m,'triangle',m.bus); }
+  if(L>=3&&!V.lead){ V.lead=mVoice(m,'sawtooth',m.bus); V.lead2=mVoice(m,'square',m.bus); V.lead2.g.connect(m.dl); V.lead.o.detune.value=-6; V.lead2.o.detune.value=7; }
+}
 function musicStart(){
   if(M||!G.music)return; const a=ac(); if(!a)return; const C=MUSIC_CFG, t=a.currentTime;
-  const m={a,cur:0,hold:0,bar:-1,step:0,bpm:C.bpm[0],next:t+.12,dead:false,pads:[],ci:0,prog:-1,chord:C.prog[0][0],lead:null,hid:false,timer:0};
+  const m={a,cur:0,hold:0,bar:-1,step:0,bpm:C.bpm[0],next:t+.12,dead:false,ci:0,prog:-1,chord:C.prog[0][0],lead:null,hid:false,timer:0,v:{},pad:null};
   m.fade=a.createGain(); m.fade.gain.setValueAtTime(.0001,t); m.fade.gain.linearRampToValueAtTime(1,t+C.fadeIn); m.fade.connect(musBus(a));
   m.bus=a.createGain(); m.bus.gain.value=C.lvlGain[0]; m.bus.connect(m.fade);
-  m.rev=a.createConvolver(); m.rev.buffer=makeImpulse(a,1.1,2.4); const rg=a.createGain(); rg.gain.value=C.rev; m.rev.connect(rg); rg.connect(m.bus);
+  m.rev=a.createConvolver(); m.rev.buffer=makeImpulse(a,C.revSec,C.revPow); const rg=a.createGain(); rg.gain.value=C.rev; m.rev.connect(rg); rg.connect(m.bus);
   m.dl=a.createDelay(1.2); m.dl.delayTime.value=.4; const fb=a.createGain(); fb.gain.value=C.delayFb; const dlp=a.createBiquadFilter(); dlp.type='lowpass'; dlp.frequency.value=2600;
   m.dl.connect(dlp); dlp.connect(fb); fb.connect(m.dl); dlp.connect(m.bus);
   m.padLP=a.createBiquadFilter(); m.padLP.type='lowpass'; m.padLP.Q.value=.9; m.padLP.frequency.value=C.lp[0];
   m.padG=a.createGain(); m.padG.gain.value=C.g.pad; m.padLP.connect(m.padG); m.padG.connect(m.bus); const pr=a.createGain(); pr.gain.value=.5; m.padG.connect(pr); pr.connect(m.rev);
   m.arpLP=a.createBiquadFilter(); m.arpLP.type='lowpass'; m.arpLP.Q.value=1.2; m.arpLP.frequency.value=C.lp[0]; m.arpLP.connect(m.bus); const as=a.createGain(); as.gain.value=.5; m.arpLP.connect(as); as.connect(m.dl);
+  // pad: 3 chord tones x 2 detuned saws = 6 persistent oscillators, re-pitched at each chord change
+  m.pad=[]; [0,1,2].forEach(()=>[-8,8].forEach(d=>{ const v=mVoice(m,'sawtooth',m.padLP); v.o.detune.value=d; m.pad.push(v); }));
+  mVoices(m,0);
   // lead motifs: a few phrases built from the scale (16 steps; null = rest)
   m.motifs=[0,1,2].map(()=>{ const out=new Array(16).fill(null); let ix=2+Math.floor(Math.random()*3);
     [0,3,6,8,10,12,14].forEach(p=>{ if(Math.random()<.75){ ix=Math.max(0,Math.min(C.scale.length-1,ix+Math.floor(Math.random()*5)-2)); out[p]={n:C.scale[ix],d:p%4===0?3:2}; } }); return out; });
   M=m;
   const tick=()=>{
     if(m.dead)return; m.timer=setTimeout(tick,C.tick);
-    if(document.hidden){ m.hid=true; return; }
+    if(document.hidden||ST.musicVol<=0||ST.musicMute||!G.music){ m.hid=true; return; }   // paused: no scheduling work at all
     const now=a.currentTime;
     if(m.hid){ m.hid=false; m.next=now+.08; m.step=(m.step+15)&~15; }   // resume cleanly on a bar line
     if(m.next<now-.3)m.next=now+.05;
     while(m.next<now+C.look){ mStep(m,m.step,m.next); m.next+=60/m.bpm/4; m.step++; }
   };
   tick();
-}
-function mOsc(m,type,f,t,dur,vol,dest,det,atk){
-  const a=m.a,o=a.createOscillator(),g=a.createGain(); o.type=type; o.frequency.value=f; if(det)o.detune.value=det;
-  g.gain.setValueAtTime(.0001,t); g.gain.linearRampToValueAtTime(vol,t+(atk||.005)); g.gain.exponentialRampToValueAtTime(.0001,t+dur);
-  o.connect(g); g.connect(dest); o.start(t); o.stop(t+dur+.05); return g;
-}
-function mNoise(m,t,dur,vol,ftype,f,dest,q){
-  const a=m.a,s=a.createBufferSource(),fl=a.createBiquadFilter(),g=a.createGain(); s.buffer=noiseBuf(a); s.loop=true; fl.type=ftype; fl.frequency.value=f; fl.Q.value=q||.7;
-  g.gain.setValueAtTime(.0001,t); g.gain.linearRampToValueAtTime(vol,t+.002); g.gain.exponentialRampToValueAtTime(.0001,t+dur);
-  s.connect(fl); fl.connect(g); g.connect(dest); s.start(t,Math.random()); s.stop(t+dur+.03);
 }
 function mBar(m,t){
   const C=MUSIC_CFG; m.bar++;
@@ -2563,47 +2584,50 @@ function mBar(m,t){
   const tgt=C.bpm[0]+(C.bpm[1]-C.bpm[0])*m.cur/3;
   m.bpm+=(tgt-m.bpm)*(1-Math.pow(.5,1/C.bpmEaseBars)); if(Math.abs(tgt-m.bpm)<.3)m.bpm=tgt;
   const L=m.cur, ts=t, tc=.4;
+  mVoices(m,L);
   m.bus.gain.setTargetAtTime(C.lvlGain[L],ts,tc); m.padLP.frequency.setTargetAtTime(C.lp[L],ts,tc); m.arpLP.frequency.setTargetAtTime(C.lp[L],ts,tc);
   m.dl.delayTime.setTargetAtTime(60/m.bpm*.75,ts,.5);
   const bp=m.bar%8;
   if(bp===0){ let p; do{ p=Math.floor(Math.random()*C.prog.length); }while(p===m.prog&&C.prog.length>1); m.prog=p; }
   m.ci=Math.floor(bp/2); m.chord=C.prog[m.prog][m.ci];
-  if(bp%2===0){   // pad: 3 chord tones x 2 detuned saws, held for 2 bars
-    const ch=m.chord, iv=[0,ch.m?3:4,7], dur=2*4*60/m.bpm, a=m.a;
-    iv.forEach(i=>[-8,8].forEach(d=>{ const o=a.createOscillator(),g=a.createGain(); o.type='sawtooth'; o.frequency.value=mf(ch.r+12+i+(i===0?12:0)); o.detune.value=d;
-      g.gain.setValueAtTime(.0001,t); g.gain.linearRampToValueAtTime(.33,t+.12); g.gain.setValueAtTime(.33,t+dur-.1); g.gain.linearRampToValueAtTime(.0001,t+dur+.25);
-      o.connect(g); g.connect(m.padLP); o.start(t); o.stop(t+dur+.3); m.pads.push(o); if(m.pads.length>24)m.pads.shift(); }));
+  if(bp%2===0){   // pad: re-pitch the six held saws (short dip so the chord change doesn't click)
+    const ch=m.chord, iv=[0,ch.m?3:4,7], dur=2*4*60/m.bpm, first=m.bar===0;
+    m.pad.forEach((v,k)=>{ const i=iv[k>>1], f=mf(ch.r+12+i+(i===0?12:0)), g=v.g.gain;
+      g.cancelScheduledValues(t);
+      if(first){ v.o.frequency.setValueAtTime(f,t); g.setValueAtTime(0,t); }
+      else{ g.setValueAtTime(.33,t); g.linearRampToValueAtTime(.05,t+.05); v.o.frequency.setValueAtTime(f,t+.06); }
+      g.linearRampToValueAtTime(.33,t+.16); });
   }
   m.lead=(L>=3&&m.bar%2===1&&Math.random()<.65)?m.motifs[Math.floor(Math.random()*m.motifs.length)]:null;
 }
 function mStep(m,step,t){
-  const C=MUSIC_CFG, g=C.g, L=m.cur, s=step%16, beat=60/m.bpm;
+  const C=MUSIC_CFG, g=C.g, L=m.cur, s=step%16, beat=60/m.bpm, V=m.v;
   if(s===0)mBar(m,t);
   const L2=m.cur, ch=m.chord, st=beat/4;
   if(s%4===0){   // sidechain pump on every beat (a ghost kick at the quietest level)
-    m.padG.gain.setValueAtTime(g.pad*C.duck,t); m.padG.gain.linearRampToValueAtTime(g.pad,t+beat*.85);
-    if(L2>=1){ const o=m.a.createOscillator(),e=m.a.createGain(); o.type='sine'; o.frequency.setValueAtTime(150,t); o.frequency.exponentialRampToValueAtTime(42,t+.13);
-      e.gain.setValueAtTime(g.kick,t); e.gain.exponentialRampToValueAtTime(.001,t+.3); o.connect(e); e.connect(m.bus); o.start(t); o.stop(t+.35); }
+    m.padG.gain.cancelScheduledValues(t); m.padG.gain.setValueAtTime(g.pad*C.duck,t); m.padG.gain.linearRampToValueAtTime(g.pad,t+beat*.85);
+    if(L2>=1&&V.kick){ const o=V.kick.o,e=V.kick.g.gain; o.frequency.cancelScheduledValues(t); o.frequency.setValueAtTime(150,t); o.frequency.exponentialRampToValueAtTime(42,t+.13);
+      e.cancelScheduledValues(t); e.setValueAtTime(g.kick,t); e.exponentialRampToValueAtTime(.001,t+.3); e.setValueAtTime(0,t+.31); }
   }
-  if(s%2===0){   // pulsing 8th-note saw bass with a filter envelope
-    const o=m.a.createOscillator(),f=m.a.createBiquadFilter(),e=m.a.createGain(), oct=[0,0,12,0,0,12,0,12][s/2];
-    o.type='sawtooth'; o.frequency.value=mf(ch.r+oct); f.type='lowpass'; f.Q.value=3; const lp=C.lp[L2];
-    f.frequency.setValueAtTime(lp*1.3,t); f.frequency.exponentialRampToValueAtTime(Math.max(120,lp*.35),t+st*1.8);
-    e.gain.setValueAtTime(.0001,t); e.gain.linearRampToValueAtTime(g.bass,t+.008); e.gain.exponentialRampToValueAtTime(.0001,t+st*1.9);
-    o.connect(f); f.connect(e); e.connect(m.bus); o.start(t); o.stop(t+st*2); }
-  if(L2>=1){ const off=s%4===2; if(off||L2>=2){ mNoise(m,t,off?.07:.03,off?g.hat:g.hat*.4,'highpass',7500,m.bus); } }
-  if(L2>=2&&(s===4||s===12)){   // gated-reverb snare
-    mNoise(m,t,.16,g.snare,'bandpass',1900,m.bus,.8); mNoise(m,t,.2,g.snare*1.4,'bandpass',2200,m.rev,.8);
-    mOsc(m,'triangle',190,t,.12,g.snare*.8,m.bus); }
+  if(s%2===0){   // pulsing 8th-note saw bass with a filter envelope (one oscillator + filter, automated)
+    const b=V.bass, oct=[0,0,12,0,0,12,0,12][s/2], lp=C.lp[L2], fq=b.f.frequency;
+    b.o.frequency.setValueAtTime(mf(ch.r+oct),t);
+    fq.cancelScheduledValues(t); fq.setValueAtTime(lp*1.3,t); fq.exponentialRampToValueAtTime(Math.max(120,lp*.35),t+st*1.8);
+    mEnv(b.g.gain,t,g.bass,.008,st*1.9); }
+  if(L2>=1&&V.hat){ const off=s%4===2; if(off||L2>=2){ mEnv(V.hat.g.gain,t,off?g.hat:g.hat*.4,.002,off?.07:.03); } }
+  if(L2>=2&&V.snare&&(s===4||s===12)){   // gated-reverb snare
+    mEnv(V.snare.g.gain,t,g.snare,.002,.16); mEnv(V.snareR.g.gain,t,g.snare*1.4,.002,.2);
+    V.snt.o.frequency.setValueAtTime(190,t); mEnv(V.snt.g.gain,t,g.snare*.8,.005,.12); }
   if(L2>=2||(L2===0&&s%2===0)){   // arpeggiator over chord tones (soft 8ths at the calm level)
-    const iv=[0,ch.m?3:4,7], tn=[ch.r+24,ch.r+24+iv[1],ch.r+24+7,ch.r+36], ix=[0,2,1,2,3,2,1,2][s%8];
-    mOsc(m,(m.bar%4<2)?'square':'sawtooth',mf(tn[ix]),t,st*1.6,g.arp*(L2===0?.55:1),m.arpLP,0,.004); }
-  if(m.lead&&L2>=3){ const n=m.lead[s]; if(n){ const d=n.d*st; mOsc(m,'sawtooth',mf(n.n),t,d,g.lead,m.bus,-6,.01); const x=mOsc(m,'square',mf(n.n),t,d,g.lead*.6,m.bus,7,.01); x.connect(m.dl); } }
+    const iv=[0,ch.m?3:4,7], tn=[ch.r+24,ch.r+24+iv[1],ch.r+24+7,ch.r+36], ix=[0,2,1,2,3,2,1,2][s%8], sq=(m.bar%4<2), on=V.arp[sq?0:1], off=V.arp[sq?1:0];
+    on.o.frequency.setValueAtTime(mf(tn[ix]),t); mEnv(on.g.gain,t,g.arp*(L2===0?.55:1),.004,st*1.6,true);
+    if(s===0){ off.g.gain.cancelScheduledValues(t); off.g.gain.setTargetAtTime(0,t,.02); } }
+  if(m.lead&&L2>=3&&V.lead){ const n=m.lead[s]; if(n){ const d=n.d*st; V.lead.o.frequency.setValueAtTime(mf(n.n),t); mEnv(V.lead.g.gain,t,g.lead,.01,d); V.lead2.o.frequency.setValueAtTime(mf(n.n),t); mEnv(V.lead2.g.gain,t,g.lead*.6,.01,d); } }
 }
 function musicStop(){
   if(!M)return; const m=M; M=null; m.dead=true; clearTimeout(m.timer); const a=m.a;
   try{ m.fade.gain.cancelScheduledValues(a.currentTime); m.fade.gain.setValueAtTime(m.fade.gain.value,a.currentTime); m.fade.gain.linearRampToValueAtTime(.0001,a.currentTime+MUSIC_CFG.fadeOut); }catch(e){}
-  setTimeout(()=>{ m.pads.forEach(o=>{try{o.stop();}catch(e){}}); try{m.fade.disconnect();}catch(e){} },MUSIC_CFG.fadeOut*1000+150);
+  setTimeout(()=>{ const stop=v=>{try{(v.o||v.s).stop();}catch(e){}}; m.pad.forEach(stop); Object.values(m.v).forEach(v=>Array.isArray(v)?v.forEach(stop):stop(v)); try{m.fade.disconnect();m.rev.disconnect();m.dl.disconnect();}catch(e){} },MUSIC_CFG.fadeOut*1000+150);
 }
 function setMute(m,save){
   G.mute=!!m; ST.sfxMute=G.mute; updateSetUI();
@@ -2802,14 +2826,70 @@ function shake(s){
   gsap.killTweensOf(app,'x,y');
   gsap.fromTo(app,{x:0,y:0},{x:()=>gsap.utils.random(-s,s),y:()=>gsap.utils.random(-s,s),duration:.045,repeat:9,yoyo:true,repeatRefresh:true,ease:'none',onComplete:()=>gsap.set(app,{x:0,y:0})});
 }
+/* ---------- space explosions (v0.10.15): one lightweight canvas particle system replaces canvas-confetti ----------
+   One fixed full-screen canvas, created on demand. The rAF loop STOPS and the canvas is cleared + hidden when nothing is left,
+   and fxClear() kills everything on any screen change. Max ~250 particles, DPR capped at 2. */
+const FX={cv:null,cx:null,w:0,h:0,dpr:1,parts:[],rings:[],flashes:[],raf:0,last:0,cap:250,timers:[]};
+const FXSZ={small:{sp:16,db:6,r:70,fl:60,v:260,ring:1},med:{sp:34,db:12,r:120,fl:100,v:340,ring:1},big:{sp:56,db:20,r:190,fl:160,v:430,ring:2}};
+function fxEnsure(){
+  if(!FX.cv){ const c=document.createElement('canvas'); c.id='fxcv'; c.style.cssText='position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:90;display:none'; document.body.appendChild(c); FX.cv=c; FX.cx=c.getContext('2d'); }
+  const d=Math.min(window.devicePixelRatio||1,2), w=innerWidth, h=innerHeight;
+  if(FX.dpr!==d||FX.w!==w||FX.h!==h){ FX.dpr=d;FX.w=w;FX.h=h; FX.cv.width=Math.round(w*d); FX.cv.height=Math.round(h*d); }
+  FX.cv.style.display='block';
+}
+function fxClear(){
+  FX.timers.forEach(clearTimeout); FX.timers=[]; FX.parts.length=0; FX.rings.length=0; FX.flashes.length=0;
+  if(FX.raf){ cancelAnimationFrame(FX.raf); FX.raf=0; }
+  if(FX.cv){ FX.cx.setTransform(1,0,0,1,0,0); FX.cx.clearRect(0,0,FX.cv.width,FX.cv.height); FX.cv.style.display='none'; }
+}
+function fxLoop(t){ try{ fxFrame(t); }catch(e){ fxClear(); } }
+function fxFrame(t){
+  FX.raf=0; const dt=Math.min(.05,(t-FX.last)/1000||.016); FX.last=t;
+  const cx=FX.cx, P=FX.parts; cx.setTransform(FX.dpr,0,0,FX.dpr,0,0); cx.clearRect(0,0,FX.w,FX.h);
+  for(let i=FX.flashes.length-1;i>=0;i--){ const f=FX.flashes[i]; f.t+=dt; const u=f.t/f.d; if(u>=1){ FX.flashes.splice(i,1); continue; }
+    const a=(1-u)*(1-u), r=f.r*(.5+.7*u), g=cx.createRadialGradient(f.x,f.y,0,f.x,f.y,r); g.addColorStop(0,'rgba(255,255,255,'+a+')'); g.addColorStop(.35,f.c+(a*.7)+')'); g.addColorStop(1,f.c+'0)');
+    cx.globalCompositeOperation='lighter'; cx.fillStyle=g; cx.fillRect(f.x-r,f.y-r,r*2,r*2); }
+  cx.globalCompositeOperation='lighter';
+  for(let i=FX.rings.length-1;i>=0;i--){ const r=FX.rings[i]; r.t+=dt; const u=r.t/r.d; if(u>=1){ FX.rings.splice(i,1); continue; } if(u<0)continue;
+    const e=1-Math.pow(1-u,3); cx.globalAlpha=(1-u)*.9; cx.strokeStyle=r.col; cx.lineWidth=1+5*(1-u); cx.beginPath(); cx.arc(r.x,r.y,r.r*e,0,6.2832); cx.stroke(); }
+  cx.lineCap='round';
+  for(let i=P.length-1;i>=0;i--){ const p=P[i]; p.t+=dt; if(p.t>=p.life){ P[i]=P[P.length-1]; P.pop(); continue; }
+    const u=p.t/p.life, dr=Math.pow(p.drag,dt*60); p.vx*=dr; p.vy*=dr; p.vy+=p.g*dt; const ox=p.x,oy=p.y; p.x+=p.vx*dt; p.y+=p.vy*dt;
+    if(p.k===0){   // spark: additive streak with a short trail
+      const a=1-u*u, tx=p.x-p.vx*.045, ty=p.y-p.vy*.045;
+      cx.globalAlpha=a*.55; cx.strokeStyle=p.col; cx.lineWidth=p.s*2.4; cx.beginPath(); cx.moveTo(tx,ty); cx.lineTo(p.x,p.y); cx.stroke();
+      cx.globalAlpha=a; cx.strokeStyle='#fff'; cx.lineWidth=p.s*.8; cx.beginPath(); cx.moveTo(tx*.4+p.x*.6,ty*.4+p.y*.6); cx.lineTo(p.x,p.y); cx.stroke();
+    }else{ p.a+=p.w*dt; p.deb=1; }
+  }
+  cx.globalCompositeOperation='source-over';
+  for(let i=0;i<P.length;i++){ const p=P[i]; if(p.k!==1) continue; const u=p.t/p.life;   // debris: tumbling chunk, fades out
+    cx.globalAlpha=Math.min(1,(1-u)*1.4); cx.fillStyle=p.col; cx.save(); cx.translate(p.x,p.y); cx.rotate(p.a); cx.scale(1,.55+.45*Math.cos(p.a*1.7)); cx.fillRect(-p.s,-p.s*.6,p.s*2,p.s*1.2); cx.restore(); }
+  cx.globalAlpha=1;
+  if(P.length||FX.rings.length||FX.flashes.length) FX.raf=requestAnimationFrame(fxLoop); else fxClear();
+}
+function spaceBurst(x,y,o){
+  o=o||{}; const sz=FXSZ[o.size]||FXSZ.med, cols=(o.colors&&o.colors.length)?o.colors:COLORS.map(c=>c.hex);
+  fxEnsure();
+  FX.flashes.push({x,y,r:sz.fl*1.6,d:RM?.3:.28,t:0,c:'rgba(255,240,210,'});
+  if(!RM){
+    for(let k=0;k<sz.ring;k++) FX.rings.push({x,y,r:sz.r*(1-k*.3),d:.55+k*.15,t:-k*.08,col:k?cols[0]:'#fff6dc'});
+    const room=FX.cap-FX.parts.length, nS=Math.min(sz.sp,Math.max(0,room)), nD=Math.min(sz.db,Math.max(0,room-nS));
+    for(let i=0;i<nS;i++){ const an=Math.random()*6.2832, v=sz.v*(.35+Math.random()*.75);
+      FX.parts.push({k:0,x,y,vx:Math.cos(an)*v,vy:Math.sin(an)*v,g:40,drag:.955,life:.45+Math.random()*.6,t:0,s:1.2+Math.random()*1.4,col:cols[(Math.random()*cols.length)|0],a:0,w:0}); }
+    for(let i=0;i<nD;i++){ const an=Math.random()*6.2832, v=sz.v*(.12+Math.random()*.3);
+      FX.parts.push({k:1,x,y,vx:Math.cos(an)*v,vy:Math.sin(an)*v,g:30,drag:.975,life:.8+Math.random()*.8,t:0,s:2+Math.random()*3.2,col:cols[(Math.random()*cols.length)|0],a:Math.random()*6.28,w:(Math.random()-.5)*14}); }
+  }
+  if(!FX.raf){ FX.last=performance.now(); FX.raf=requestAnimationFrame(fxLoop); }
+}
+function fxLater(ms,fn){ const id=setTimeout(()=>{ FX.timers=FX.timers.filter(x=>x!==id); fn(); },ms); FX.timers.push(id); }
+
 function celebrate(){
   sfx.win();
   gsap.fromTo('#flash',{opacity:.95},{opacity:0,duration:.8,ease:'power2.out'});
-  if(typeof confetti==='function'){
-    confetti({particleCount:140,spread:90,origin:{y:.35},zIndex:90});
-    setTimeout(()=>confetti({particleCount:90,angle:60,spread:70,origin:{x:0,y:.5},zIndex:90}),200);
-    setTimeout(()=>confetti({particleCount:90,angle:120,spread:70,origin:{x:1,y:.5},zIndex:90}),200);
-  }
+  const W=innerWidth,H=innerHeight;
+  spaceBurst(W*.5,H*.35,{size:'big'});
+  fxLater(220,()=>spaceBurst(W*.2,H*.5,{size:'big'}));
+  fxLater(320,()=>spaceBurst(W*.8,H*.46,{size:'big'}));
 }
 
 /* ---------- static DOM ---------- */
@@ -2855,8 +2935,7 @@ function burst(colEl){
   const co=colEl.querySelector('.corona'); co.classList.remove('go'); void co.offsetWidth; if(!RM)co.classList.add('go');
   if(!RM){
     gsap.fromTo(pl,{scale:1.4},{scale:1,duration:.6,ease:'elastic.out(1.2,.4)'});
-    if(typeof confetti==='function')confetti({particleCount:46,spread:360,startVelocity:22,gravity:.7,scalar:.75,ticks:70,
-      origin:{x:(r.left+r.width/2)/innerWidth,y:(r.top+r.height/2)/innerHeight},colors:['#ff3b00','#ff8a00','#ffd24d','#fff1a8'],zIndex:90});
+    spaceBurst(r.left+r.width/2,r.top+r.height/2,{size:'small',colors:['#ff3b00','#ff8a00','#ffd24d','#fff1a8']});
   }
 }
 // score: value the glow represents; nofire: cap below "fire" (used while counting Distance)
@@ -3172,8 +3251,8 @@ function updateHints(){
 }
 
 /* ---------- screens ---------- */
-function screen(html,cls){const o=$('#overlay'), again=cls==='port'&&o.classList.contains('port')&&o.style.display==='flex';o.classList.toggle('port',cls==='port');o.classList.remove('ttl');o.innerHTML=`<div class="sc${cls?' '+cls:''}">${html}</div>`;o.style.display='flex';app.classList.add('ov');o.scrollTop=0;if(!again)gsap.fromTo(o,{opacity:0},{opacity:1,duration:.3});}
-function hideScreen(){const o=$('#overlay');o.style.display='none';o.classList.remove('port');app.classList.remove('ov');hideSheet();hideSold();}
+function screen(html,cls){fxClear();gsap.globalTimeline.timeScale(1);const o=$('#overlay'), again=cls==='port'&&o.classList.contains('port')&&o.style.display==='flex';o.classList.toggle('port',cls==='port');o.classList.remove('ttl');o.innerHTML=`<div class="sc${cls?' '+cls:''}">${html}</div>`;o.style.display='flex';app.classList.add('ov');o.scrollTop=0;if(!again)gsap.fromTo(o,{opacity:0},{opacity:1,duration:.3});}
+function hideScreen(){fxClear();const o=$('#overlay');o.style.display='none';o.classList.remove('port');app.classList.remove('ov');hideSheet();hideSold();}
 function titlePlanetParts(ci){
   const R=22,id='tp'+ci;
   const cols=['#e4572e','#2e86de','#3bb273','#f2b134'], c=cols[ci];
@@ -3195,22 +3274,25 @@ function titlePlanetParts(ci){
    <radialGradient id="${id}g"><stop offset=".7" stop-color="${c}" stop-opacity=".5"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>
    <clipPath id="${id}c"><circle r="${R}"/></clipPath>`};
 }
-let HERO_P=null, HERO_TOK=0, HERO_DRAW=null;
+let HERO_P=null, HERO_TOK=0, HERO_DRAW=null, HERO_DRAW_T=null;
 const HERO_RGB=[[255,110,70],[90,170,255],[90,240,140],[255,215,80]];
 // tuned with tools/orbit-light-tool.html (angles: 0 = left end, 90 = front centre, 180 = right end, 270 = back centre)
-const HERO_S={rx:156,ry:75,tilt:-22,size:.9,period:5,start:347,full:83,stop:196,soft:.45,sweep:-22,glow:1.35,ease:1,back:1.6,fade:.8,xf:100};
+// v0.10.15 dual:true = two planets on the same ellipse, half a cycle apart in TIME (planet A swaps Cinder<->Glacia, B swaps Verdant<->Aurum).
+// Each is faster in front and slower behind: period = full orbit seconds, dark = seconds the words stay fully black between one planet's sweep clearing and the next one's starting.
+// The front/back speed ratio is solved at start so that each lit pass lasts period/2 - dark seconds (7.5/2 - 1 = 2.75 s); S.ratio overrides it. dual:false = the v0.10.13 single cycling planet (uses S.back).
+const HERO_S={rx:156,ry:75,tilt:-22,size:.9,period:5,start:347,full:83,stop:196,soft:.45,sweep:-22,glow:1.35,ease:1,back:1.6,fade:.8,xf:100,dual:true,dperiod:7.5,dark:1,ratio:0};
 function heroHTML(){
   const P=[0,1,2,3].map(titlePlanetParts);HERO_P=P.map(p=>({b:p.back,m:p.body,f:p.front}));
   const defs=P.map(p=>p.defs).join('');
   const T=(x)=>`<text x="${x}" y="133">DEEPEST</text><text x="${x}" y="175">SPACE</text>`;
-  let ext='';for(let n=6;n>=1;n--)ext+=`<g transform="translate(${(n*.6).toFixed(1)} ${(n*.6).toFixed(1)})" fill="#06080c">${T(182)}</g>`;
+  let ext='';for(let n=6;n>=1;n--)ext+=`<g transform="translate(${(n*.6).toFixed(1)} ${(n*.6).toFixed(1)})" fill="#000">${T(182)}</g>`;
   return `<div class="hero" id="hero">
   <svg class="hb" viewBox="0 0 360 280" preserveAspectRatio="xMidYMid meet"><defs>${defs}</defs><g id="heroB"></g></svg>
   <svg class="hti" viewBox="0 0 360 280" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Deepest Space"><defs>
    <linearGradient id="hlg" gradientUnits="userSpaceOnUse" x1="0" x2="360" y1="0" y2="0"><stop id="hs0" offset="0" stop-color="#fff" stop-opacity="0"/><stop id="hs1" offset="0" stop-color="#fff"/><stop id="hs2" offset="0" stop-color="#fff"/><stop id="hs3" offset="0" stop-color="#fff" stop-opacity="0"/></linearGradient>
    <mask id="hmk" maskUnits="userSpaceOnUse" x="-200" y="-200" width="760" height="680"><rect x="-200" y="-200" width="760" height="680" fill="url(#hlg)"/></mask>
    <filter id="hbl" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur id="hblr" stdDeviation="10"/></filter></defs>
-   <g class="htt" text-anchor="middle">${ext}<g id="htb" fill="#0d1118" stroke="#1c2433" stroke-width=".6">${T(182)}</g>
+   <g class="htt" text-anchor="middle">${ext}<g id="htb" fill="#000" stroke="none">${T(182)}</g>
    <g id="hlit" mask="url(#hmk)" style="display:none"><g filter="url(#hbl)">${T(182)}</g><g transform="translate(1.4 1.4)" opacity=".35">${T(182)}</g>${T(182)}</g></g></svg>
   <svg class="hf" viewBox="0 0 360 280" preserveAspectRatio="xMidYMid meet"><g id="heroF"></g></svg></div>`;
 }
@@ -3221,9 +3303,9 @@ function startHero(){
   const B=$h('heroB'),F=$h('heroF'),NS='http://www.w3.org/2000/svg',lit=$h('hlit'),lg=$h('hlg');
   const els=P.map(p=>{const g=document.createElementNS(NS,'g');g.innerHTML=p.b+p.m+p.f;return g;});
   const texs=els.map(g=>g.querySelector('.tex'));
-  const rad=Math.PI/180, deg=r=>((r/rad)%360+360)%360;
-  const W=an=>1+(S.back-1)*(1-Math.sin(an))/2;
-  let M=0;{const n=360;for(let i=0;i<n;i++)M+=1/W((i+.5)*2*Math.PI/n);M/=n;}   // average of 1/W: keeps the full orbit at S.period seconds
+  const rad=Math.PI/180, deg=r=>((r/rad)%360+360)%360, DUAL=!!S.dual, TWO=2*Math.PI;
+  // orbit speed: single mode = 1..S.back (faster at the back); dual mode = faster in front: 1 (back) .. R (front)
+  let R=1; const Wd=an=>1+(R-1)*(1+Math.sin(an))/2, Ws=an=>1+(S.back-1)*(1-Math.sin(an))/2;
   const fromStart=d=>((d-S.start)%360+360)%360;
   const litRange=(dg)=>{
     const p=fromStart(dg), f=fromStart(S.full), e=fromStart(S.stop), E=S.soft, k=S.ease;
@@ -3232,6 +3314,24 @@ function startHero(){
     if(p<=e){const u=Math.pow((p-f)/(e-f),k);return [u*(1+E),2];}
     return null;
   };
+  // time-table for the dual orbit: TT[k] = seconds to get from TH0 to TH0 + k*2pi/K (the same curve for both planets; B is just A shifted by half a period in time)
+  const TH0=300*rad, K=720, TT=new Float64Array(K+1), P2=S.dperiod/2, litSec=P2-S.dark;
+  const buildTable=()=>{
+    const arc=(a,b,r)=>{ R=r; let t=0; const n=Math.max(1,Math.round((b-a)/(TWO/K))); for(let i=0;i<n;i++){ t+=((b-a)/n)/(Wd(a+((i+.5)/n)*(b-a))); } return t; };   // time ~ integral of dth/W (before scaling)
+    const litA=S.start*rad, litB=(S.stop<S.start?S.stop+360:S.stop)*rad;   // the lit arc, e.g. 347 -> 196+360
+    const frac=r=>arc(litA,litB,r)/arc(0,TWO,r);
+    let lo=1,hi=40,r=S.ratio>0?S.ratio:1;
+    if(!(S.ratio>0)){ const want=litSec/S.dperiod; for(let i=0;i<50;i++){ const mid=(lo+hi)/2; if(frac(mid)>want)lo=mid; else hi=mid; } r=(lo+hi)/2; }   // faster in front -> smaller lit fraction as r grows
+    R=r; const scale=S.dperiod/arc(0,TWO,r); TT[0]=0;
+    for(let k=0;k<K;k++){ const a=TH0+k*TWO/K, b=a+TWO/K; TT[k+1]=TT[k]+scale*(b-a)/Wd((a+b)/2); }
+    S.solvedRatio=r;
+  };
+  const angAt=(u)=>{   // unwrapped orbit angle (radians) of planet A at time u (s)
+    const c=Math.floor(u/S.dperiod), tau=u-c*S.dperiod; let lo=0,hi=K; while(hi-lo>1){const m=(lo+hi)>>1; if(TT[m]<=tau)lo=m; else hi=m;}
+    const f=(tau-TT[lo])/(TT[lo+1]-TT[lo]||1); return TH0+c*TWO+(lo+f)*TWO/K;
+  };
+  let M=0;{const n=360;for(let i=0;i<n;i++)M+=1/Ws((i+.5)*2*Math.PI/n);M/=n;}   // average of 1/W: keeps the single-planet orbit at S.period seconds
+  if(DUAL)buildTable();
   let bb=null;
   const textBox=()=>{try{const b=$h('htb').getBBox();bb={x:b.x,w:b.width,y:b.y,h:b.height};if(!(b.width>20))throw 0;}catch(e){bb={x:40,w:284,y:100,h:80};}
     const ph=(S.tilt+S.sweep)*rad,ux=Math.cos(ph),uy=Math.sin(ph),cx=bb.x+bb.w/2,cy=bb.y+bb.h/2;
@@ -3239,45 +3339,57 @@ function startHero(){
     const t0=Math.min(...ts),t1=Math.max(...ts);
     lg.setAttribute('x1',(cx+t0*ux).toFixed(1));lg.setAttribute('y1',(cy+t0*uy).toFixed(1));lg.setAttribute('x2',(cx+t1*ux).toFixed(1));lg.setAttribute('y2',(cy+t1*uy).toFixed(1));};
   $h('hblr').setAttribute('stdDeviation',(2+S.glow*6).toFixed(1));
-  const draw=(th)=>{   // th: unwrapped orbit angle in radians; planet index counts the passes through the back centre
-    const dg=deg(th), pi=(((Math.floor((th+Math.PI/2)/(2*Math.PI))-1)%4)+4)%4;
+  // place one planet at orbit angle th (radians, unwrapped); k = 0 or 1 picks its colour pair in dual mode. Fills op/par/tr for the shared element list; returns [litRange, planet index]
+  const place=(th,k,op,par,tr)=>{
+    const dg=deg(th), n=Math.floor((th+Math.PI/2)/TWO);
+    let cur,nxt,prv; if(DUAL){ const pr=[2*k,2*k+1], j=((n-1)%2+2)%2; cur=pr[j]; nxt=prv=pr[1-j]; } else { cur=(((n-1)%4)+4)%4; nxt=(cur+1)%4; prv=(cur+3)%4; }
     const sn=Math.sin(th), dd=(sn+1)/2, x=-S.rx*Math.cos(th), y=S.ry*sn, tl=S.tilt*rad;
     const X=180+x*Math.cos(tl)-y*Math.sin(tl), Y=140+x*Math.sin(tl)+y*Math.cos(tl);
     const sc=(.8+.42*dd)*S.size, base=1-S.fade*Math.pow(1-dd,1.5);
-    let A=pi,Bi=pi,t=0;
-    if(S.xf>0&&Math.abs(dg-270)<S.xf/2){t=(dg-(270-S.xf/2))/S.xf; if(dg<270)Bi=(pi+1)%4; else A=(pi+3)%4;}
-    const par=sn>0?F:B, tr=`translate(${X.toFixed(1)} ${Y.toFixed(1)}) scale(${sc.toFixed(3)})`;
+    let A=cur,Bi=cur,t=0;
+    if(S.xf>0&&Math.abs(dg-270)<S.xf/2){t=(dg-(270-S.xf/2))/S.xf; if(dg<270)Bi=nxt; else A=prv;}
+    const p=sn>0?F:B, T=`translate(${X.toFixed(1)} ${Y.toFixed(1)}) scale(${sc.toFixed(3)})`;
+    op[A]=(op[A]||0)+base*(1-t); if(Bi!==A)op[Bi]=(op[Bi]||0)+base*t;
+    par[A]=p; par[Bi]=p; tr[A]=T; tr[Bi]=T;
+    return [litRange(dg),cur];
+  };
+  const draw=(th,thB)=>{   // th: unwrapped orbit angle in radians (planet A); thB: planet B in dual mode, or null/undefined to leave it out
+    const op=[],par=[],tr=[];
+    const a=place(th,0,op,par,tr), b=(DUAL&&thB!=null)?place(thB,1,op,par,tr):null;
     els.forEach((g,i)=>{
-      const op=(i===A?base*(1-t):0)+(i===Bi&&Bi!==A?base*t:0), on=op>.003;
-      if(!on){if(g.parentNode)g.parentNode.removeChild(g);return;}
-      g.setAttribute('transform',tr);g.style.opacity=op.toFixed(3);
-      if(g.parentNode!==par)par.appendChild(g);
+      const o=op[i]||0;
+      if(o<=.003){ if(g.parentNode)g.parentNode.removeChild(g); return; }
+      g.setAttribute('transform',tr[i]);g.style.opacity=o.toFixed(3);
+      if(g.parentNode!==par[i])par[i].appendChild(g);
     });
     texs.forEach((e,i)=>e.setAttribute('transform',`translate(${((spin*(3+i*.9))%44).toFixed(2)} 0)`));
-    // light sweep, in the colour of the current planet
+    // light sweep, in the colour of whichever planet is lighting the words (the two never overlap)
     if(!bb)textBox();
-    const lr=litRange(dg);
-    if(!lr){lit.style.display='none';return;}
-    const c=HERO_RGB[pi],E=S.soft,L=lr[0],R=lr[1];
+    const hit=a[0]?a:(b&&b[0]?b:null);
+    if(!hit){lit.style.display='none';return;}
+    const lr=hit[0],c=HERO_RGB[hit[1]],E=S.soft,L=lr[0],Rr=lr[1];
     lit.setAttribute('fill',`rgb(${c})`);
-    const a0=Math.max(0,Math.min(1,L-E)),a1=Math.max(a0,Math.min(1,L)),a2=Math.max(a1,Math.min(1,R)),a3=Math.max(a2,Math.min(1,R+E));
+    const a0=Math.max(0,Math.min(1,L-E)),a1=Math.max(a0,Math.min(1,L)),a2=Math.max(a1,Math.min(1,Rr)),a3=Math.max(a2,Math.min(1,Rr+E));
     [a0,a1,a2,a3].forEach((v,i)=>$h('hs'+i).setAttribute('offset',v.toFixed(4)));
     $h('hs0').setAttribute('stop-opacity',L-E<0?(L<=0?1:Math.max(0,(E-L)/E)).toFixed(3):'0');
-    $h('hs3').setAttribute('stop-opacity',R+E>1?(R>=1?1:Math.max(0,(R+E-1)/E)).toFixed(3):'0');
+    $h('hs3').setAttribute('stop-opacity',Rr+E>1?(Rr>=1?1:Math.max(0,(Rr+E-1)/E)).toFixed(3):'0');
     lit.style.display='';
   };
-  HERO_DRAW=draw;let spin=0;
-  const TH0=300*rad;
-  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(tok===HERO_TOK){bb=null;draw(RM?443*rad:th);}});
-  let th=RM?443*rad:TH0; draw(th);
-  if(RM)return;
+  HERO_DRAW=th=>draw(th,null);   // test hook: one planet (A) at orbit angle th (radians)
+  HERO_DRAW_T=u=>{ if(DUAL)draw(angAt(u),angAt(u+P2)); else draw(TH0+u*TWO/S.period); };   // test hook: both planets at time u seconds
+  let spin=0;
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(tok===HERO_TOK){bb=null;RM?draw(443*rad,null):draw(DUAL?angAt(el0):th0,DUAL?angAt(el0+P2):null);}});
+  let el0=.5,th0=TH0;   // elapsed seconds (dual) / single-planet angle
+  if(RM){ draw(443*rad,null); return; }
+  draw(DUAL?angAt(0):th0,DUAL?angAt(P2):null);
   let last=0;
   const loop=(t)=>{
     const ov=document.getElementById('overlay');
     if(tok!==HERO_TOK||!hero.isConnected||ov.style.display==='none')return;
     if(!last)last=t; const dt=Math.min(.1,(t-last)/1000); last=t; spin+=dt;
-    th+=dt*2*Math.PI*W(th)*M/S.period; if(th>Math.PI*40)th-=Math.PI*8;   // 4 planets = 4 orbits per wrap; keep the planet index continuous
-    draw(th); requestAnimationFrame(loop);
+    if(DUAL){ el0+=dt; if(el0>S.dperiod*400)el0-=S.dperiod*400; draw(angAt(el0),angAt(el0+P2)); }
+    else{ th0+=dt*TWO*Ws(th0)*M/S.period; if(th0>Math.PI*40)th0-=Math.PI*8; draw(th0,null); }
+    requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);
 }
@@ -3310,7 +3422,7 @@ function showStart(){
   screen(`${heroHTML()}${notice}${btns}<div class="ver">v${VERSION}</div>`);
   $('#overlay').classList.add('ttl');startHero();
 }
-function celebrateSmall(){ if(typeof confetti==='function'&&!RM)confetti({particleCount:36,spread:70,origin:{y:.35},zIndex:90}); }
+function celebrateSmall(){ if(!RM)setTimeout(()=>spaceBurst(innerWidth*.5,innerHeight*.35,{size:'small'}),40); }   // deferred: the showShop() that follows clears the effects layer first
 function toast(t){floatText(t,innerWidth/2,innerHeight*.4,'#fff',20,40,1.1);}
 function confirmDlg(text,okLabel,cb){
   $('#dlgtxt').textContent=text;$('#dlgyes').textContent=okLabel;$('#dlg').style.display='flex';
@@ -4225,13 +4337,24 @@ function openSheet(zone,i){
   const b=$('#sheet .box'); b.className='box r-'+rar+(v.plus?' plus':'');
   b.innerHTML=`<div class="shtop"><div class="shic">${v.icon}</div><div class="shh"><div class="shn">${v.name}</div>${v.sub?`<div class="shs">Effect: ${v.sub}</div>`:''}<div class="shm">${meta}</div></div></div>
    <div class="shd">${v.desc}${sellId&&PATRON_BY_ID[sellId].stat?(()=>{const st=PATRON_BY_ID[sellId].stat(R.cs||{},null);return st?'<br><i style="opacity:.9;color:#ffd35a">Now: '+st+'</i>':'';})():''}</div>
-   <div class="shb"><button class="big sec" data-sheet="close">CLOSE</button>${btn}</div>`;
-  $('#sheet').style.display='block'; G.sheet={zone,i}; G.sheetTs=performance.now(); sfx.select();
+   <div class="shb"><button class="big sec" data-sheet="close">CLOSE</button>${btn}</div><i class="car"></i>`;
+  b.style.cssText=''; $('#sheet').style.display='block'; G.sheet={zone,i}; G.sheetTs=performance.now(); sfx.select();
+  placeSheetNear(b,document.querySelector(`.tile[data-zone="${zone}"][data-i="${i}"]`));
+}
+// v0.10.15: the info popup sits just below the tapped icon (or above when there is no room), centred on it and clamped to the screen
+function placeSheetNear(b,el){
+  b.classList.remove('near','up','dn'); if(!el) return;
+  const r=el.getBoundingClientRect(), vw=innerWidth, vh=innerHeight, M=8, w=Math.min(330,vw-2*M), h=b.offsetHeight, car=b.querySelector('.car');
+  const cx=r.left+r.width/2; let left=Math.max(M,Math.min(vw-M-w,cx-w/2));
+  const below=r.bottom+12, room=vh-M-below; let top,dn;
+  if(room>=h){ top=below; dn=false; } else if(r.top-12-h>=M){ top=r.top-12-h; dn=true; } else { top=Math.max(M,Math.min(vh-M-h,below)); dn=false; }
+  b.style.left=left+'px'; b.style.right='auto'; b.style.bottom='auto'; b.style.top=top+'px'; b.style.width=w+'px';
+  b.classList.add('near',dn?'dn':'up'); if(car) car.style.left=Math.max(14,Math.min(w-28,cx-left-7))+'px';
 }
 function openBossSheet(){
   const R=G.run, nb=nextBossInfo(R); if(!nb) return;
   const b=nb.boss, recon=(R.discoveries||[]).includes('recon'), ahead=upcomingBosses(R);
-  const bx=$('#sheet .box'); bx.className='box boss';
+  const bx=$('#sheet .box'); bx.className='box boss'; bx.style.cssText='';
   bx.innerHTML=`<div class="shtop"><div class="shic">${b.icon}</div><div class="shh"><div class="shn">${nb.replay?'BOSS REPLAY: ':'Next boss: '}${b.name}</div><div class="shm">Mission ${nb.n}/${CFG.voyages} &middot; target ${targetsFor(R.mode)[nb.n-1]}</div></div></div>
    <div class="shd">${bossDesc(b,R.mode)}${nb.replay?'<br><i>Same boss, same target. Beat it to earn its Discovery.</i>':''}</div>
    ${recon?`<div class="shd" style="opacity:.85">&#x1F4E1; Recon: bosses ahead: ${ahead.map(x=>'M'+x.n+' '+x.boss.name).join(' &middot; ')}</div>`:''}
@@ -4248,12 +4371,12 @@ $('#sheet').addEventListener('click',e=>{
   else if(a==='sell'&&sh){ hideSheet(); doSell(sh.i); }
   else if(a==='bossreroll'){ const r=rerollBoss(R); hideSheet(); if(r.ok){ sfx.gild(); persist('shop'); showShop('Recon: mission '+r.n+' is now '+BOSS_DEFS[r.to].name+' (was '+BOSS_DEFS[r.from].name+').'); } else sfx.err(); }
 });
-/* ---- sold toast with Undo (3 seconds) ---- */
+/* ---- sold toast with Undo (6 seconds) ---- */
 function hideSold(){ clearTimeout(G.soldT); G.soldUndo=null; const l=$('#sold'); if(l) l.style.display='none'; }
 function showSold(id,at){
   clearTimeout(G.soldT); G.soldUndo={id,at};
   $('#soldtx').innerHTML=`Sold <b>${PATRON_BY_ID[id].name}</b> &middot; +${CFG.sellValue} ◈`; $('#sold').style.display='flex';
-  G.soldT=setTimeout(hideSold,3000);
+  G.soldT=setTimeout(hideSold,6000);
 }
 $('#undosold').addEventListener('click',()=>{
   const u=G.soldUndo; if(!u||!G.run) return; hideSold();
@@ -4266,7 +4389,7 @@ function doSell(i,el){
   sfx.coin(); persist('shop');
   if(el&&!RM&&typeof gsap!=='undefined'){   // v0.10.8: destroy FX on a clone of the tile + "+N ◈"
     const rc=el.getBoundingClientRect(), cl=el.cloneNode(true);
-    cl.classList.remove('arm','sellarm'); const ov=cl.querySelector('.sellov'); if(ov) ov.remove();
+    cl.classList.remove('arm','sellarm','buyarm','dragging'); const ov=cl.querySelector('.sellov'); if(ov) ov.remove();
     cl.style.cssText=`position:fixed;left:${rc.left}px;top:${rc.top}px;width:${rc.width}px;height:${rc.height}px;margin:0;z-index:560;pointer-events:none;`;
     document.body.appendChild(cl); sfx.err();
     breakFx(rc,cl.cloneNode(true)); gsap.to(cl,{opacity:0,scale:.85,duration:.3,onComplete:()=>cl.remove()});
@@ -4312,7 +4435,7 @@ async function doBuyTile(zone,i,el){
 const SWIPE=56, TAPMAX=12;
 let TG=null;
 const portOn=()=>$('#overlay').classList.contains('port')&&$('#overlay').style.display==='flex';
-function resetTile(el,instant){ if(typeof gsap!=='undefined'&&!instant) gsap.to(el,{y:0,duration:.18,ease:'power2.out',overwrite:true}); else el.style.transform=''; el.classList.remove('arm','sellarm'); const ov=el.querySelector('.sellov'); if(ov) ov.remove(); }
+function resetTile(el,instant){ if(typeof gsap!=='undefined'&&!instant) gsap.to(el,{y:0,duration:.18,ease:'power2.out',overwrite:true}); else el.style.transform=''; el.classList.remove('arm','sellarm','buyarm','dragging'); el.style.zIndex=''; const ov=el.querySelector('.sellov'); if(ov) ov.remove(); }
 $('#overlay').addEventListener('pointerdown',e=>{
   if(!portOn()||G.pbusy||(e.button&&e.button>0)) return;
   const el=e.target.closest('.tile[data-zone]'); if(!el||el.classList.contains('sold')||el.classList.contains('empty')) return;
@@ -4326,12 +4449,19 @@ $('#overlay').addEventListener('pointermove',e=>{
   if(!TG.moved) return;
   const y=z==='slot'?Math.max(0,Math.min(70,dy)):Math.max(-70,Math.min(0,dy));
   TG.el.style.transform=`translateY(${y}px)`;
+  if(!TG.el.classList.contains('dragging')) TG.el.classList.add('dragging');   // v0.10.15: above everything (planet icons etc.) while dragged
   const arm=Math.abs(dy)>=SWIPE&&Math.abs(dy)>Math.abs(dx)*1.5&&((z==='slot')===(dy>0));
-  TG.el.classList.toggle('arm',arm);
+  let ov=TG.el.querySelector('.sellov');
   if(z==='slot'){   // v0.10.8: red tint + "Sell: +N ◈" while armed
-    TG.el.classList.toggle('sellarm',arm); let ov=TG.el.querySelector('.sellov');
+    TG.el.classList.toggle('arm',arm); TG.el.classList.toggle('sellarm',arm);
     if(arm&&!ov){ ov=document.createElement('div'); ov.className='sellov'; ov.textContent='Sell: +'+CFG.sellValue+' ◈'; TG.el.appendChild(ov); }
     else if(!arm&&ov) ov.remove();
+  }else{   // v0.10.15: green tint + "Buy: −N ◈" while armed (red "Need N more ◈" when it can't be bought)
+    const c=arm?canBuyTile(G.run,z,+TG.el.dataset.i):null, ok=!!(c&&c.ok);
+    TG.el.classList.toggle('arm',arm&&ok); TG.el.classList.toggle('buyarm',arm&&ok); TG.el.classList.toggle('sellarm',arm&&!ok);
+    if(arm){ const txt=ok?'Buy: −'+G.run.sp[z][+TG.el.dataset.i].price+' ◈':(c.need?'Need '+c.need+' more ◈':c.msg);
+      if(!ov){ ov=document.createElement('div'); TG.el.appendChild(ov); } ov.className='sellov'+(ok?' buyov':''); ov.textContent=txt; }
+    else if(ov) ov.remove();
   }
 });
 function endTile(e,cancel){
@@ -4365,14 +4495,14 @@ function showGameOver(abandoned){
    <button class="big" data-act="${R.log.abandoned?'menu':'start'}">${R.log.abandoned?'MAIN MENU':'TRY AGAIN'}</button>`);
 }
 function showVictory(){
-  const R=G.run; finishRunUI(); celebrate();
-  setTimeout(()=>typeof confetti==='function'&&confetti({particleCount:200,spread:120,origin:{y:.5},zIndex:90}),500);
+  const R=G.run; finishRunUI();
   const pats=R.patrons.concat(R.discoveries||[]);
   screen(`<h1>VICTORY!</h1><div class="stat" style="font-size:16px">All ${CFG.voyages} missions complete, all ${sectorCount()} sectors cleared.<br>Best route <b>${R.bestCol}</b><br>Planets: ${planetsText(planetLvs(R))}<br>Crew &amp; discoveries: ${pats.length?pats.map(id=>PATRON_BY_ID[id].name).join(', '):'none'}<br>Deck: ${R.deck.length} cards &middot; Credits ${R.gold} ◈</div>
    <button class="big sec" data-act="copylog">COPY RUN LOG</button>
    <button class="big sec" data-act="copyfull">COPY FULL LOG</button>
    <button class="big" data-act="sendlog">SEND LOG</button>
    <button class="big" data-act="start">PLAY AGAIN</button>`);
+  celebrate(); fxLater(500,()=>spaceBurst(innerWidth*.5,innerHeight*.5,{size:'med'}));   // after screen(), which clears the effects layer
 }
 
 /* ---------- input wiring ---------- */
@@ -4693,7 +4823,7 @@ function onAct(e){
   else if(a==='mode'){ lsDel(); startRun(t.dataset.mode==='turbo'?'turbo':'standard'); }
   else if(a==='loadsave'){const sv=readSave();if(sv)continueSave(sv);else{showStart();}}
   else if(a==='shop'){if((R.discoveryOffers||[]).length)showBossReward();else enterShop();}
-  else if(a==='takedisc'){const r=pickDiscovery(R,t.dataset.id);if(r.ok){sfx.win();celebrate();persist('result');enterShop();}else sfx.err();}
+  else if(a==='takedisc'){const r=pickDiscovery(R,t.dataset.id);if(r.ok){sfx.win();persist('result');enterShop();setTimeout(celebrate,40);}else sfx.err();}
   else if(a==='copylog')copyLog(t,false);
   else if(a==='copyfull')copyLog(t,true);
   else if(a==='sendlog')openSendLog();
