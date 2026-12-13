@@ -2,175 +2,230 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Title orbit light tool</title>
-<meta name="claude:search" content="A tuning tool for a space game's title screen. Drag a planet around its tilted orbit over the black DEEPEST SPACE title, mark where its light should start, fully light and stop lighting the words, and preview the left-to-right light sweep. Sliders set orbit width, height, tilt, planet size and speed, and a Copy button gives the settings.">
+<meta name="claude:search" content="Tuning tool for the Deepest Space title screen (v0.10.15): dual or single planet orbiting the black DEEPEST SPACE lettering and lighting it. Sliders for orbit shape, planet size by depth, light sweep and timing, with a copyable HERO_S export.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@800;900&display=swap">
 <style>
 :root{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:#000;color:#e8eef6;font:15px/1.45 system-ui,-apple-system,Roboto,sans-serif;overflow-x:clip}
+body{margin:0;background:#000;color:#e8eef6;font:15px/1.4 system-ui,-apple-system,Roboto,sans-serif;overflow-x:clip}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-main{max-width:520px;margin:0 auto;padding:10px 14px 40px}
-h1{font:800 18px/1.1 Orbitron,sans-serif;margin:6px 0 2px;color:#fff}
-.sub{margin:0 0 8px;color:#9fb0c4;font-size:13px}
-svg#st{width:100%;aspect-ratio:360/280;display:block;touch-action:none;background:#000;border:1px solid #1b2230;border-radius:12px}
-.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
-button{flex:1;min-height:44px;border-radius:10px;border:0;font:700 14px system-ui,sans-serif;color:#081018;cursor:pointer}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #5ee7ff;outline-offset:2px}
-.ms{background:#ff8a5c}.mf{background:#ffe066}.me{background:#7fb4ff}
-.pl{background:#4fe0c4}.sec{background:#2a3446;color:#e8eef6}
-.sl{display:grid;grid-template-columns:5.5em minmax(0,1fr) 3.2em;align-items:center;gap:8px;margin-top:8px;font-size:14px}
-.sl input{width:100%;accent-color:#5ee7ff;height:28px}
-.sl b{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
-.st{margin-top:10px;font-size:13px;color:#c8d4e2}
-.st span{display:inline-block;margin-right:12px}
-textarea{width:100%;margin-top:8px;height:120px;background:#0b0f16;color:#cfe;border:1px solid #243044;border-radius:10px;font:13px ui-monospace,monospace;padding:8px}
-label.ck{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px}
-label.ck input{width:20px;height:20px}
+main{max-width:520px;margin:0 auto;padding:6px 0 40px}
+.pad{padding:0 10px}
+h1{font:800 18px/1.1 Orbitron,sans-serif;margin:6px 10px 6px;color:#fff}
+.frame{width:min(360px,100%);margin:0 auto;border:1px solid #1b2230;background:#000;overflow:hidden}
+.hero{position:relative;width:100%;aspect-ratio:360/280}
+.hero svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.hero .hf{pointer-events:none;z-index:4}.hero .hb{z-index:1}.hero .hti{z-index:3;pointer-events:none}
+.hero .htt{font-family:Orbitron,sans-serif;font-weight:900;font-size:40px;letter-spacing:4px}
+.row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+button{flex:1;min-height:40px;border-radius:10px;border:0;font:700 14px system-ui,sans-serif;color:#081018;cursor:pointer;background:#4fe0c4}
+button:focus-visible,input:focus-visible{outline:2px solid #5ee7ff;outline-offset:2px}
+.sec{background:#2a3446;color:#e8eef6}.ms{background:#ff8a5c}.mf{background:#ffe066}.me{background:#7fb4ff}
+.seg button{background:#2a3446;color:#e8eef6}.seg button.on{background:#5ee7ff;color:#081018}
+.st{margin-top:8px;font-size:13px;color:#c8d4e2}.st span{display:inline-block;margin-right:10px}
+#scrub{width:100%;height:28px;accent-color:#5ee7ff;margin:6px 0 0}
+.sl{margin-top:8px}.sl .lb{display:flex;justify-content:space-between;font-size:14px}
+.sl .lb b{font-variant-numeric:tabular-nums;font-weight:600;color:#fff}
+.sl .ct{display:grid;grid-template-columns:34px minmax(0,1fr) 34px;gap:4px;align-items:center}
+.sl .ct button{flex:none;width:34px;min-height:34px;height:34px;padding:0;font-size:14px;background:#2a3446;color:#e8eef6;touch-action:manipulation;user-select:none}
+.sl input{width:100%;height:28px;accent-color:#5ee7ff;margin:0}
+.sl.ro .lb b{color:#ffe066}
+h2{font-size:13px;color:#9fb0c4;margin:14px 0 0;text-transform:uppercase;letter-spacing:.06em}
+textarea{width:100%;margin-top:6px;height:110px;background:#0b0f16;color:#cfe;border:1px solid #243044;border-radius:10px;font:12px ui-monospace,monospace;padding:8px}
+body.single .d{display:none}body.dual .s{display:none}
 </style></head><body><main>
 <h1>Title orbit light tool</h1>
-<p class="sub">Drag the planet along its orbit. Tap a Mark button to save its spot. Press Play to preview the sweep.</p>
-
-<svg id="st" viewBox="0 0 360 280">
- <defs>
-  <linearGradient id="lg" gradientUnits="userSpaceOnUse" x1="0" x2="360" y1="0" y2="0">
-   <stop id="s0" offset="0" stop-color="#fff" stop-opacity="0"/><stop id="s1" offset="0" stop-color="#fff" stop-opacity="1"/>
-   <stop id="s2" offset="0" stop-color="#fff" stop-opacity="1"/><stop id="s3" offset="0" stop-color="#fff" stop-opacity="0"/>
-  </linearGradient>
-  <mask id="mk" maskUnits="userSpaceOnUse" x="-200" y="-200" width="760" height="680"><rect x="-200" y="-200" width="760" height="680" fill="url(#lg)"/></mask>
-  <filter id="bl" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="5"/></filter>
-  <radialGradient id="pg" cx="35%" cy="35%" r="70%"><stop offset="0" id="pg0" stop-color="#ffb27a"/><stop offset="1" id="pg1" stop-color="#5a1408"/></radialGradient>
-  <radialGradient id="pgb" cx="35%" cy="35%" r="70%"><stop offset="0" id="pgb0" stop-color="#bfe3ff"/><stop offset="1" id="pgb1" stop-color="#0a2a5a"/></radialGradient>
- </defs>
- <g id="back"></g>
- <ellipse id="orbB" fill="none" stroke="rgba(150,200,255,.18)" stroke-dasharray="2 5"/>
- <g id="ttl" font-family="Orbitron,sans-serif" font-weight="900" font-size="40" letter-spacing="4" text-anchor="middle">
-  <text id="t1" x="182" y="133" fill="#0d1118" stroke="#1c2433" stroke-width=".6">DEEPEST</text>
-  <text id="t2" x="182" y="175" fill="#0d1118" stroke="#1c2433" stroke-width=".6">SPACE</text>
-  <g mask="url(#mk)" id="lit"><g filter="url(#bl)" id="glw"><text x="182" y="133">DEEPEST</text><text x="182" y="175">SPACE</text></g><text x="182" y="133">DEEPEST</text><text x="182" y="175">SPACE</text></g>
- </g>
- <path id="orbF" fill="none" stroke="rgba(150,200,255,.45)" stroke-dasharray="3 4"/>
- <g id="marks"></g>
- <g id="front"></g>
- <g id="planet2" style="opacity:0"><circle r="22" fill="url(#pgb)"/></g><g id="planet"><circle id="pc" r="22" fill="url(#pg)"/><circle id="ph" r="22" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.5" stroke-dasharray="3 3"/></g>
-</svg>
-
-<div class="row">
- <button class="ms" id="bs">Mark start</button><button class="mf" id="bf">Mark full</button><button class="me" id="be">Mark stop</button>
-</div>
-<div class="row"><button class="pl" id="play">Play</button><button class="sec" id="reset">Reset</button></div>
+<div class="frame"><div class="hero" id="hero">
+ <svg class="hb" viewBox="0 0 360 280" preserveAspectRatio="xMidYMid meet"><defs id="pdefs"></defs><g id="heroB"></g></svg>
+ <svg class="hti" viewBox="0 0 360 280" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Deepest Space"><defs>
+  <linearGradient id="hlg" gradientUnits="userSpaceOnUse" x1="0" x2="360" y1="0" y2="0"><stop id="hs0" offset="0" stop-color="#fff" stop-opacity="0"/><stop id="hs1" offset="0" stop-color="#fff"/><stop id="hs2" offset="0" stop-color="#fff"/><stop id="hs3" offset="0" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  <mask id="hmk" maskUnits="userSpaceOnUse" x="-200" y="-200" width="760" height="680"><rect x="-200" y="-200" width="760" height="680" fill="url(#hlg)"/></mask>
+  <filter id="hbl" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur id="hblr" stdDeviation="10"/></filter></defs>
+  <g class="htt" text-anchor="middle"><g id="htb" fill="#000" stroke="none"><text x="182" y="133">DEEPEST</text><text x="182" y="175">SPACE</text></g>
+  <g id="hlit" mask="url(#hmk)" style="display:none"><g filter="url(#hbl)"><text x="182" y="133">DEEPEST</text><text x="182" y="175">SPACE</text></g><g transform="translate(1.4 1.4)" opacity=".35"><text x="182" y="133">DEEPEST</text><text x="182" y="175">SPACE</text></g><text x="182" y="133">DEEPEST</text><text x="182" y="175">SPACE</text></g></g></svg>
+ <svg class="hf" viewBox="0 0 360 280" preserveAspectRatio="xMidYMid meet"><g id="heroF"></g></svg>
+</div></div>
+<div class="pad">
+<div class="row seg"><button id="mdual" class="on">Dual planets</button><button id="msingle">Single planet</button></div>
+<div class="row"><button id="play">Pause</button><button class="sec" id="reset">Reset to game defaults</button></div>
+<input type="range" id="scrub" min="0" max="1000" step="1" value="0" aria-label="Time scrubber">
 <div class="st" id="stat"></div>
-
+<div class="row"><button class="ms" id="bs">Mark start</button><button class="mf" id="bf">Mark full</button><button class="me" id="be">Mark stop</button></div>
 <div id="sliders"></div>
-<label class="ck"><input type="checkbox" id="cyc" checked> Switch to the next planet each time it passes behind</label>
-
-<p class="sub" style="margin-top:14px">When you're done, copy these settings and paste them to Claude:</p>
+<h2>Export</h2>
 <textarea id="out" readonly></textarea>
-<div class="row"><button class="sec" id="copy">Copy settings</button></div>
+<div class="row"><button id="copy">Copy</button></div>
+</div>
 </main>
 <script>
 {
 const $=s=>document.getElementById(s), NS='http://www.w3.org/2000/svg';
-const PL=[{n:'Cinder',c:'#ff6e46',l:'#ffb27a',d:'#5a1408'},{n:'Glacia',c:'#5aaaff',l:'#bfe3ff',d:'#0a2a5a'},{n:'Verdant',c:'#5af08c',l:'#c4f5c9',d:'#0b3a22'},{n:'Aurum',c:'#ffd750',l:'#fff0b0',d:'#6a4208'}];
-const DEF={rx:156,ry:75,tilt:-22,size:.9,period:7.5,start:347,full:83,stop:196,soft:.45,sweep:-22,glow:1.35,ease:1.6,back:1.6,fade:.8,xf:100};
-let S=Object.assign({},DEF), a=Math.PI*0.42, pi=0, playing=false, last=0, drag=false;
-const SL=[['rx','Width',60,175,1],['ry','Height',10,130,1],['tilt','Tilt',-60,60,1],['size','Planet size',.3,1.4,.05],['period','Seconds per orbit',1,20,.5],['soft','Edge softness',.01,.8,.01],['sweep','Sweep angle (+/- orbit tilt)',-90,90,1],['glow','Glow',0,1.5,.05],['ease','Slow near full (1 = even)',1,4,.1],['back','Back speed (x front)',1,3,.05],['fade','Depth fade',0,1,.05],['xf','Planet crossfade (deg)',0,180,5]];
-$('sliders').innerHTML=SL.map(([k,l,mn,mx,st])=>`<div class="sl"><span>${l}</span><input type="range" id="r_${k}" min="${mn}" max="${mx}" step="${st}" value="${S[k]}"><b id="v_${k}"></b></div>`).join('');
-SL.forEach(([k])=>{$('r_'+k).addEventListener('input',e=>{S[k]=+e.target.value;draw();});});
+const HERO_RGB=[[255,110,70],[90,170,255],[90,240,140],[255,215,80]];
+// game defaults (v0.10.15); sizeMin/sizeMax reproduce size .9 * (.8 + .42*depth) = .72 .. 1.098
+const DEF={rx:156,ry:75,tilt:-22,sizeMin:.72,sizeMax:1.098,period:5,start:347,full:83,stop:196,soft:.45,sweep:-22,glow:1.35,ease:1,back:1.6,fade:.8,xf:100,dual:true,dperiod:7.5,dark:1,ratio:0};
+let S=Object.assign({},DEF);
+// [key, label, min, max, step, mode: ''|'d'(dual only)|'s'(single only)]
+const SL=[['rx','Orbit width',60,175,1,''],['ry','Orbit height',10,130,1,''],['tilt','Tilt',-60,60,1,''],
+ ['sizeMin','Size, furthest back',.2,1.6,.02,''],['sizeMax','Size, nearest front',.2,1.6,.02,''],
+ ['dperiod','Seconds per orbit',2,20,.5,'d'],['dark','Dark seconds between passes',0,5,.25,'d'],['ratioRO','Front/back speed ratio (solved)',0,0,0,'d'],
+ ['period','Seconds per orbit',1,20,.5,'s'],['back','Back speed (x front)',1,4,.1,'s'],
+ ['start','Light start angle',0,359,1,''],['full','Fully lit angle',0,359,1,''],['stop','Light stop angle',0,359,1,''],
+ ['soft','Edge softness',.01,.8,.01,''],['sweep','Sweep angle (+/- tilt)',-90,90,1,''],['glow','Glow',0,1.5,.05,''],
+ ['ease','Slow near full (1 = even)',.5,3,.1,''],['fade','Depth fade',0,1,.05,''],['xf','Crossfade width (deg)',0,180,5,'']];
+const dec=st=>{const s=String(st);return s.indexOf('.')<0?0:s.split('.')[1].length;};
+$('sliders').innerHTML=SL.map(([k,l,mn,mx,st,m])=>k==='ratioRO'
+ ?`<div class="sl ro ${m}"><div class="lb"><span>${l}</span><b id="v_${k}"></b></div></div>`
+ :`<div class="sl ${m}"><div class="lb"><span>${l}</span><b id="v_${k}"></b></div><div class="ct"><button data-k="${k}" data-d="-1" aria-label="${l} down">◀</button><input type="range" id="r_${k}" min="${mn}" max="${mx}" step="${st}" value="${S[k]}"><button data-k="${k}" data-d="1" aria-label="${l} up">▶</button></div></div>`).join('');
+const info={};SL.forEach(([k,l,mn,mx,st])=>info[k]={mn,mx,st});
+const setVal=(k,v)=>{const i=info[k];v=Math.max(i.mn,Math.min(i.mx,v));S[k]=+v.toFixed(dec(i.st)+1);$('r_'+k).value=S[k];changed();};
+SL.forEach(([k])=>{if(k==='ratioRO')return;$('r_'+k).addEventListener('input',e=>{S[k]=+e.target.value;changed();});});
+// step buttons: tap = one step, hold = repeat
+let holdT=null,holdI=null;const stopHold=()=>{clearTimeout(holdT);clearInterval(holdI);holdT=holdI=null;};
+const stepBtn=b=>setVal(b.dataset.k,S[b.dataset.k]+(+b.dataset.d)*info[b.dataset.k].st);
+$('sliders').addEventListener('pointerdown',e=>{const b=e.target.closest('button[data-k]');if(!b)return;e.preventDefault();stopHold();stepBtn(b);holdT=setTimeout(()=>{holdI=setInterval(()=>stepBtn(b),70);},400);});
+['pointerup','pointercancel','pointerleave'].forEach(t=>document.addEventListener(t,stopHold));
+$('sliders').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('button[data-k]')){e.preventDefault();stepBtn(e.target);}});
 
-const deg=r=>((r*180/Math.PI)%360+360)%360;
-function pos(an){const x=-S.rx*Math.cos(an), y=S.ry*Math.sin(an), th=S.tilt*Math.PI/180;
-  return [180+x*Math.cos(th)-y*Math.sin(th), 140+x*Math.sin(th)+y*Math.cos(th)];}
-// progress along the orbit in the direction of motion, measured from the start mark (0..360)
+function titlePlanetParts(ci){
+  const R=22,id='tp'+ci;
+  const cols=['#e4572e','#2e86de','#3bb273','#f2b134'], c=cols[ci];
+  const light=['#ffb27a','#bfe3ff','#c4f5c9','#fff0b0'][ci], dark=['#5a1408','#0a2a5a','#0b3a22','#6a4208'][ci];
+  const E=(x,y,rx,ry,f,o)=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${f}" opacity="${o}"/>`;
+  const Rc=(y,h,f,o)=>`<rect x="-2" y="${y}" width="48" height="${h}" fill="${f}" opacity="${o}"/>`;
+  let one='';   // one 44-wide period of surface features; copies tile it so the spin loops with no jump
+  if(ci===0) one=E(8,-8,7,4,'#7a1d0a',.55)+E(26,6,9,5,'#7a1d0a',.55)+E(38,-12,5,3,'#7a1d0a',.5)+E(16,12,5,2,'#ffb27a',.5)+E(34,-2,4,2,'#ffd2a0',.45);
+  if(ci===1) one=Rc(-17,5,'#fff',.85)+Rc(11,4,'#fff',.75)+E(20,-3,8,3,'#fff',.55)+E(36,17,6,2.4,'#dff3ff',.6)+E(6,2,4,2,'#9ad0ff',.6);
+  if(ci===2) one=E(10,-4,8,5,'#1d6b3c',.7)+E(30,8,9,5,'#1d6b3c',.7)+E(22,-14,5,3,'#1d6b3c',.6)+E(6,14,7,1.8,'#fff',.6)+E(28,-8,8,1.8,'#fff',.55)+E(38,-1,4,2.5,'#2f8d52',.6);
+  if(ci===3) one=Rc(-19,5,'#c98a1a',.85)+Rc(-11,4,'#ffe08a',.85)+Rc(-4,5,'#d99a22',.85)+Rc(4,4,'#ffd060',.85)+Rc(11,6,'#b87a14',.85)+E(14,7,6.5,3.4,'#a8480a',.85)+E(14,7,3.2,1.5,'#ffe9a0',.7)+E(35,-7,3.4,2,'#fff3c0',.7)+E(38,2,2.2,1.4,'#8a4a08',.6);
+  const tex=[-88,-44,0,44].map(k=>`<g transform="translate(${k} 0)">${one}</g>`).join('');
+  const ring=ci===3;
+  return {back:ring?`<path d="M-37 0 A37 9 0 0 1 37 0" stroke="#e9c987" stroke-width="5" fill="none" opacity=".75" transform="rotate(-18)"/>`:'',
+  body:`<circle r="${R+5}" fill="url(#${id}g)"/><g clip-path="url(#${id}c)"><circle r="${R}" fill="url(#${id}s)"/><g class="tex" opacity=".9">${tex}</g><circle r="${R}" fill="url(#${id}t)"/></g>`,
+  front:ring?`<path d="M-37 0 A37 9 0 0 0 37 0" stroke="#f3dca0" stroke-width="5" fill="none" transform="rotate(-18)"/>`:'',
+  defs:`<radialGradient id="${id}s" cx=".34" cy=".3" r=".85"><stop offset="0" stop-color="${light}"/><stop offset=".45" stop-color="${c}"/><stop offset="1" stop-color="${dark}"/></radialGradient>
+   <radialGradient id="${id}t" cx=".3" cy=".28" r=".95"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".75"/></radialGradient>
+   <radialGradient id="${id}g"><stop offset=".7" stop-color="${c}" stop-opacity=".5"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>
+   <clipPath id="${id}c"><circle r="${R}"/></clipPath>`};
+}
+// ---- ported from index.html v0.10.15 startHero(), driven by an external clock ----
+const P=[0,1,2,3].map(titlePlanetParts).map(p=>({b:p.back,m:p.body,f:p.front,d:p.defs}));
+$('pdefs').innerHTML=P.map(p=>p.d).join('');
+const B=$('heroB'),F=$('heroF'),lit=$('hlit'),lg=$('hlg');
+const els=P.map(p=>{const g=document.createElementNS(NS,'g');g.innerHTML=p.b+p.m+p.f;return g;});
+const texs=els.map(g=>g.querySelector('.tex'));
+const rad=Math.PI/180, deg=r=>((r/rad)%360+360)%360, TWO=2*Math.PI;
+let R=1; const Wd=an=>1+(R-1)*(1+Math.sin(an))/2, Ws=an=>1+(S.back-1)*(1-Math.sin(an))/2;
 const fromStart=d=>((d-S.start)%360+360)%360;
-function litRange(){
-  const p=fromStart(deg(a)), f=fromStart(S.full), e=fromStart(S.stop);
-  if(f<=0||e<=f) return null;
-  const k=S.ease, E=S.soft;
-  // fill: fast at first, slowing into full; empty: slow after full, speeding up at the end
-  // the soft edge enters from outside the words, so nothing pops in
-  if(p<=f){const u=1-Math.pow(1-p/f,k); return [-1, -E+u*(1+E)];}
-  if(p<=e){const u=Math.pow((p-f)/(e-f),k); return [u*(1+E), 2];}
+const litRange=(dg)=>{
+  const p=fromStart(dg), f=fromStart(S.full), e=fromStart(S.stop), E=S.soft, k=S.ease;
+  if(f<=0||e<=f)return null;
+  if(p<=f){const u=1-Math.pow(1-p/f,k);return [-1,-E+u*(1+E)];}
+  if(p<=e){const u=Math.pow((p-f)/(e-f),k);return [u*(1+E),2];}
   return null;
-}
-let bb=null;
-function textBox(){try{const b1=$('t1').getBBox(),b2=$('t2').getBBox();const x=Math.min(b1.x,b2.x),r=Math.max(b1.x+b1.width,b2.x+b2.width),y=Math.min(b1.y,b2.y),b=Math.max(b1.y+b1.height,b2.y+b2.height);bb={x,w:r-x,y,h:b-y};}catch(e){bb={x:40,w:284,y:100,h:80};}}
-function draw(){
-  SL.forEach(([k])=>{$('v_'+k).textContent=S[k];});
-  const th=S.tilt;
-  $('orbB').setAttribute('cx',180);$('orbB').setAttribute('cy',140);$('orbB').setAttribute('rx',S.rx);$('orbB').setAttribute('ry',S.ry);
-  $('orbB').setAttribute('transform',`rotate(${th} 180 140)`);
-  let d='';for(let i=0;i<=40;i++){const [x,y]=pos(Math.PI*i/40);d+=(i?'L':'M')+x.toFixed(1)+' '+y.toFixed(1);}
-  $('orbF').setAttribute('d',d);
-  // planet
-  const [X,Y]=pos(a), s=Math.sin(a), dd=(s+1)/2, sc=(.8+.42*dd)*S.size;
-  const g=$('planet'); g.setAttribute('transform',`translate(${X.toFixed(1)} ${Y.toFixed(1)}) scale(${sc.toFixed(3)})`);
-  const base=1-S.fade*Math.pow(1-dd,1.5);
-  const par=s>0?$('front'):$('back'), g2=$('planet2');
-  const dg=deg(a), half=S.xf/2, cyc=$('cyc').checked;
-  let A=pi,Bi=pi,t=0;
-  if(cyc&&half>0&&Math.abs(dg-270)<half){t=(dg-(270-half))/S.xf; if(dg<270){Bi=(pi+1)%4;}else{A=(pi+3)%4;}}
-  const PA=PL[A],PB=PL[Bi];
-  $('pg0').setAttribute('stop-color',PA.l); $('pg1').setAttribute('stop-color',PA.d);
-  $('pgb0').setAttribute('stop-color',PB.l); $('pgb1').setAttribute('stop-color',PB.d);
-  g.style.opacity=(base*(1-t)).toFixed(3); g2.style.opacity=(base*t).toFixed(3);
-  g2.setAttribute('transform',g.getAttribute('transform'));
-  if(g.parentNode!==par)par.appendChild(g); if(g2.parentNode!==par)par.insertBefore(g2,g);
-  const P=PL[pi];
-  // marks
-  $('marks').innerHTML=[['start','#ff8a5c','S'],['full','#ffe066','F'],['stop','#7fb4ff','E']].map(([k,c,t])=>{
-    const [mx,my]=pos(S[k]*Math.PI/180);
-    return `<circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="7" fill="${c}"/><text x="${mx.toFixed(1)}" y="${(my+3.5).toFixed(1)}" font-size="9" font-weight="700" text-anchor="middle" fill="#081018">${t}</text>`;}).join('');
-  // light sweep
+};
+const TH0=300*rad, K=720, TT=new Float64Array(K+1);
+let P2=1, solved=1;
+const buildTable=()=>{
+  P2=S.dperiod/2; const litSec=P2-S.dark;
+  const arc=(a,b,r)=>{ R=r; let t=0; const n=Math.max(1,Math.round((b-a)/(TWO/K))); for(let i=0;i<n;i++){ t+=((b-a)/n)/(Wd(a+((i+.5)/n)*(b-a))); } return t; };
+  const litA=S.start*rad, litB=(S.stop<S.start?S.stop+360:S.stop)*rad;
+  const frac=r=>arc(litA,litB,r)/arc(0,TWO,r);
+  let lo=1,hi=40,r=S.ratio>0?S.ratio:1;
+  if(!(S.ratio>0)){ const want=litSec/S.dperiod; for(let i=0;i<50;i++){ const mid=(lo+hi)/2; if(frac(mid)>want)lo=mid; else hi=mid; } r=(lo+hi)/2; }
+  R=r; const scale=S.dperiod/arc(0,TWO,r); TT[0]=0;
+  for(let k=0;k<K;k++){ const a=TH0+k*TWO/K, b=a+TWO/K; TT[k+1]=TT[k]+scale*(b-a)/Wd((a+b)/2); }
+  solved=r;
+};
+const angAt=(u)=>{
+  const c=Math.floor(u/S.dperiod), tau=u-c*S.dperiod; let lo=0,hi=K; while(hi-lo>1){const m=(lo+hi)>>1; if(TT[m]<=tau)lo=m; else hi=m;}
+  const f=(tau-TT[lo])/(TT[lo+1]-TT[lo]||1); return TH0+c*TWO+(lo+f)*TWO/K;
+};
+let M=1;const calcM=()=>{M=0;const n=360;for(let i=0;i<n;i++)M+=1/Ws((i+.5)*2*Math.PI/n);M/=n;};
+let bb=null, spin=0, status='';
+const textBox=()=>{try{const b=$('htb').getBBox();bb={x:b.x,w:b.width,y:b.y,h:b.height};if(!(b.width>20))throw 0;}catch(e){bb={x:40,w:284,y:100,h:80};}};
+const setGrad=()=>{
   if(!bb)textBox();
-  const lr=litRange(), e=S.soft;
-  $('lit').setAttribute('fill',P.c);
-  const lg=$('lg'), ph=(S.tilt+S.sweep)*Math.PI/180, ux=Math.cos(ph), uy=Math.sin(ph), cx=bb.x+bb.w/2, cy=bb.y+bb.h/2;
+  const ph=(S.tilt+S.sweep)*rad,ux=Math.cos(ph),uy=Math.sin(ph),cx=bb.x+bb.w/2,cy=bb.y+bb.h/2;
   const ts=[[bb.x,bb.y],[bb.x+bb.w,bb.y],[bb.x,bb.y+bb.h],[bb.x+bb.w,bb.y+bb.h]].map(([px,py])=>(px-cx)*ux+(py-cy)*uy);
-  const t0=Math.min(...ts), t1=Math.max(...ts);
-  lg.setAttribute('x1',(cx+t0*ux).toFixed(1)); lg.setAttribute('y1',(cy+t0*uy).toFixed(1)); lg.setAttribute('x2',(cx+t1*ux).toFixed(1)); lg.setAttribute('y2',(cy+t1*uy).toFixed(1));
-  $('glw').style.opacity=Math.min(1,S.glow); $('glw').firstElementChild.parentNode.setAttribute('filter','url(#bl)'); document.querySelector('#bl feGaussianBlur').setAttribute('stdDeviation',(2+S.glow*6).toFixed(1));
-  const st=(id,o)=>$(id).setAttribute('offset',Math.max(0,Math.min(1,o)).toFixed(3));
-  if(lr){const [L,R]=lr;const o=(id,v)=>$(id).setAttribute('offset',v.toFixed(4));
-    // offsets may run past 0..1; clamp but keep order
-    const a0=Math.max(0,Math.min(1,L-e)),a1=Math.max(a0,Math.min(1,L)),a2=Math.max(a1,Math.min(1,R)),a3=Math.max(a2,Math.min(1,R+e));
-    o('s0',a0);o('s1',a1);o('s2',a2);o('s3',a3);
-    $('s0').setAttribute('stop-opacity',L-e<0?(L<=0?1:Math.max(0,(e-L)/e)).toFixed(3):'0');
-    $('s3').setAttribute('stop-opacity',R+e>1?(R>=1?1:Math.max(0,(R+e-1)/e)).toFixed(3):'0');
-    $('lit').style.display='';}
-  else $('lit').style.display='none';
-  // status + output
-  $('stat').innerHTML=`<span>Planet: <b>${P.n}</b></span><span>Angle: <b>${deg(a).toFixed(0)}°</b></span><span>${s>0?'In front':'Behind'}</span><span>Lit/dark: <b>${litPct()}</b></span><span>Lit now: <b>${lr?Math.round(Math.max(0,Math.min(1,lr[1])-Math.max(0,lr[0]))*100)+'%':'none'}</b></span>`;
-  $('out').value=JSON.stringify({rx:S.rx,ry:S.ry,tilt:S.tilt,planetSize:S.size,secondsPerOrbit:S.period,lightStartDeg:Math.round(S.start),fullyLitDeg:Math.round(S.full),lightStopDeg:Math.round(S.stop),slowNearFull:S.ease,backSpeed:S.back,depthFade:S.fade,crossfadeDeg:S.xf,litDarkPct:litPct(),edgeSoftness:S.soft,sweepAngleOffsetDeg:S.sweep,glow:S.glow,switchPlanetBehind:$('cyc').checked,
-    note:'angle 0 = left end of orbit, 90 = front centre, 180 = right end, 270 = back centre; planets move 0 to 90 to 180 across the front'},null,1);
+  const t0=Math.min(...ts),t1=Math.max(...ts);
+  lg.setAttribute('x1',(cx+t0*ux).toFixed(1));lg.setAttribute('y1',(cy+t0*uy).toFixed(1));lg.setAttribute('x2',(cx+t1*ux).toFixed(1));lg.setAttribute('y2',(cy+t1*uy).toFixed(1));
+  $('hblr').setAttribute('stdDeviation',(2+S.glow*6).toFixed(1));
+};
+const place=(th,k,op,par,tr,DUAL)=>{
+  const dg=deg(th), n=Math.floor((th+Math.PI/2)/TWO);
+  let cur,nxt,prv; if(DUAL){ const pr=[2*k,2*k+1], j=((n-1)%2+2)%2; cur=pr[j]; nxt=prv=pr[1-j]; } else { cur=(((n-1)%4)+4)%4; nxt=(cur+1)%4; prv=(cur+3)%4; }
+  const sn=Math.sin(th), dd=(sn+1)/2, x=-S.rx*Math.cos(th), y=S.ry*sn, tl=S.tilt*rad;
+  const X=180+x*Math.cos(tl)-y*Math.sin(tl), Y=140+x*Math.sin(tl)+y*Math.cos(tl);
+  const sc=S.sizeMin+(S.sizeMax-S.sizeMin)*dd, base=1-S.fade*Math.pow(1-dd,1.5);
+  let A=cur,Bi=cur,t=0;
+  if(S.xf>0&&Math.abs(dg-270)<S.xf/2){t=(dg-(270-S.xf/2))/S.xf; if(dg<270)Bi=nxt; else A=prv;}
+  const p=sn>0?F:B, T=`translate(${X.toFixed(1)} ${Y.toFixed(1)}) scale(${sc.toFixed(3)})`;
+  op[A]=(op[A]||0)+base*(1-t); if(Bi!==A)op[Bi]=(op[Bi]||0)+base*t;
+  par[A]=p; par[Bi]=p; tr[A]=T; tr[Bi]=T;
+  return [litRange(dg),cur];
+};
+const draw=(th,thB)=>{
+  const DUAL=S.dual, op=[],par=[],tr=[];
+  const a=place(th,0,op,par,tr,DUAL), b=(DUAL&&thB!=null)?place(thB,1,op,par,tr,DUAL):null;
+  els.forEach((g,i)=>{
+    const o=op[i]||0;
+    if(o<=.003){ if(g.parentNode)g.parentNode.removeChild(g); return; }
+    g.setAttribute('transform',tr[i]);g.style.opacity=o.toFixed(3);
+    if(g.parentNode!==par[i])par[i].appendChild(g);
+  });
+  texs.forEach((e,i)=>e.setAttribute('transform',`translate(${((spin*(3+i*.9))%44).toFixed(2)} 0)`));
+  setGrad();
+  const hit=a[0]?a:(b&&b[0]?b:null);
+  status=`<span>Angle A: <b>${deg(th).toFixed(0)}°</b></span><span>Lit: <b>${hit?'yes':'dark'}</b></span>`;
+  if(!hit){lit.style.display='none';return;}
+  const lr=hit[0],c=HERO_RGB[hit[1]],E=S.soft,L=lr[0],Rr=lr[1];
+  lit.setAttribute('fill',`rgb(${c})`);
+  const a0=Math.max(0,Math.min(1,L-E)),a1=Math.max(a0,Math.min(1,L)),a2=Math.max(a1,Math.min(1,Rr)),a3=Math.max(a2,Math.min(1,Rr+E));
+  [a0,a1,a2,a3].forEach((v,i)=>$('hs'+i).setAttribute('offset',v.toFixed(4)));
+  $('hs0').setAttribute('stop-opacity',L-E<0?(L<=0?1:Math.max(0,(E-L)/E)).toFixed(3):'0');
+  $('hs3').setAttribute('stop-opacity',Rr+E>1?(Rr>=1?1:Math.max(0,(Rr+E-1)/E)).toFixed(3):'0');
+  lit.style.display='';
+};
+// ---- clock ----
+let el0=.5, th0=TH0, playing=true, last=0, curA=TH0;
+const render=()=>{
+  if(S.dual){curA=angAt(el0);draw(curA,angAt(el0+P2));}
+  else{curA=th0;draw(th0,null);}
+  const ex=S.dual?`<span>Time: <b>${(((el0%(2*S.dperiod))+2*S.dperiod)%(2*S.dperiod)).toFixed(2)}s</b></span>`:'';
+  $('stat').innerHTML=status+ex;
+  const sv=S.dual?((el0%(2*S.dperiod))+2*S.dperiod)%(2*S.dperiod)/(2*S.dperiod):(((th0-TH0)%(8*Math.PI))+8*Math.PI)%(8*Math.PI)/(8*Math.PI);
+  if(!scrubbing)$('scrub').value=Math.round(sv*1000);
+  $('v_ratioRO').textContent=S.dual?(S.ratio>0?S.ratio:solved).toFixed(2)+'x':'n/a';
+};
+let scrubbing=false;
+const fmt=()=>{const o=['rx','ry','tilt','sizeMin','sizeMax','period','start','full','stop','soft','sweep','glow','ease','back','fade','xf','dual','dperiod','dark','ratio'];
+  return 'const HERO_S={'+o.map(k=>k+':'+S[k]).join(',')+'};';};
+const changed=()=>{
+  if(S.dual)buildTable(); else calcM();
+  SL.forEach(([k])=>{if(k!=='ratioRO')$('v_'+k).textContent=S[k];});
+  $('out').value=fmt(); render();
+};
+const setMode=d=>{S.dual=d;document.body.className=d?'dual':'single';$('mdual').classList.toggle('on',d);$('msingle').classList.toggle('on',!d);changed();};
+$('mdual').onclick=()=>setMode(true);$('msingle').onclick=()=>setMode(false);
+$('play').onclick=()=>{playing=!playing;$('play').textContent=playing?'Pause':'Play';};
+$('scrub').addEventListener('input',e=>{scrubbing=true;playing=false;$('play').textContent='Play';const v=+e.target.value/1000;
+  if(S.dual)el0=v*2*S.dperiod; else th0=TH0+v*8*Math.PI; render();});
+$('scrub').addEventListener('change',()=>{scrubbing=false;});
+$('bs').onclick=()=>{setVal('start',Math.round(deg(curA)));};$('bf').onclick=()=>{setVal('full',Math.round(deg(curA)));};$('be').onclick=()=>{setVal('stop',Math.round(deg(curA)));};
+$('reset').onclick=()=>{const keep=S.dual;S=Object.assign({},DEF);SL.forEach(([k])=>{if(k!=='ratioRO')$('r_'+k).value=S[k];});setMode(DEF.dual);};
+$('copy').onclick=()=>{const t=$('out').value,b=$('copy');const ok=()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1200);};
+  const fb=()=>{$('out').select();try{document.execCommand('copy');}catch(e){}ok();};
+  try{navigator.clipboard.writeText(t).then(ok,fb);}catch(e){fb();}};
+const loop=(t)=>{
+  if(!last)last=t; const dt=Math.min(.1,(t-last)/1000); last=t;
+  if(playing){ spin+=dt;
+    if(S.dual){ el0+=dt; if(el0>S.dperiod*400)el0-=S.dperiod*400; }
+    else{ th0+=dt*TWO*Ws(th0)*M/S.period; if(th0>Math.PI*40)th0-=Math.PI*8; }
+    render(); }
+  requestAnimationFrame(loop);
+};
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{bb=null;render();});
+setMode(true);
+requestAnimationFrame(loop);
 }
-function litPct(){const L=fromStart(S.stop),st=S.start;let sum=0;const n=360;for(let i=0;i<n;i++){const d=st+L*(i+.5)/n;sum+=1/W(d*Math.PI/180);}const f=sum*L/n/invInt(0,360);return Math.round(f*100)+'/'+(100-Math.round(f*100));}
-function toSvg(ev){const sv=$('st'),p=sv.createSVGPoint();p.x=ev.clientX;p.y=ev.clientY;return p.matrixTransform(sv.getScreenCTM().inverse());}
-function angleAt(pt){const th=-S.tilt*Math.PI/180,x0=pt.x-180,y0=pt.y-140;
-  const x=x0*Math.cos(th)-y0*Math.sin(th), y=x0*Math.sin(th)+y0*Math.cos(th);
-  return Math.atan2(y/S.ry,-x/S.rx);}
-let prevS=Math.sin(a);
-function setA(na){
-  // passing the back centre (270 deg) moving forward switches planet
-  const d0=deg(a), d1=deg(na);
-  if($('cyc').checked && d0<270 && d1>=270 && d1-d0<90) pi=(pi+1)%4;
-  a=na;}
-$('st').addEventListener('pointerdown',ev=>{drag=true;playing=false;$('play').textContent='Play';$('st').setPointerCapture(ev.pointerId);setA(angleAt(toSvg(ev)));draw();});
-$('st').addEventListener('pointermove',ev=>{if(!drag)return;setA(angleAt(toSvg(ev)));draw();});
-['pointerup','pointercancel'].forEach(t=>$('st').addEventListener(t,()=>{drag=false;}));
-$('bs').onclick=()=>{S.start=deg(a);draw();};
-$('bf').onclick=()=>{S.full=deg(a);draw();};
-$('be').onclick=()=>{S.stop=deg(a);draw();};
-$('cyc').onchange=draw;
-$('reset').onclick=()=>{S=Object.assign({},DEF);SL.forEach(([k])=>{$('r_'+k).value=S[k];});a=Math.PI*.25;pi=0;draw();};
-$('play').onclick=()=>{playing=!playing;$('play').textContent=playing?'Pause':'Play';last=0;if(playing)requestAnimationFrame(tick);};
-const W=an=>1+(S.back-1)*(1-Math.sin(an))/2;   // 1 at front centre, S.back at back centre
-function invInt(d0,d1){let sum=0;const n=360;for(let i=0;i<n;i++){const d=d0+(d1-d0)*(i+.5)/n;sum+=1/W(d*Math.PI/180);}return sum*(d1-d0)/n;}
-function tick(t){if(!playing)return;if(!last)last=t;const dt=Math.min(.1,(t-last)/1000);last=t;
-  const M=invInt(0,360)/360;
-  setA(a+dt*2*Math.PI*W(a)*M/S.period); if(a>Math.PI*4)a-=Math.PI*2; draw(); requestAnimationFrame(tick);}
-$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('out').value);$('copy').textContent='Copied';}catch(e){$('out').select();$('copy').textContent='Select and copy the text above';}setTimeout(()=>{$('copy').textContent='Copy settings';},1600);};
-draw();
-if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{bb=null;draw();});
-}
-</script>
-</body></html>
+</script></body></html>
