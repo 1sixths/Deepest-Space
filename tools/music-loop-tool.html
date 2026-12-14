@@ -31,6 +31,14 @@ button.on{background:#5ee7ff;color:#081018}
 .lay .lb i{width:8px;height:8px;border-radius:50%;background:#243044;margin-right:8px;flex:none}
 .lay .lb i.act{background:#4fe0c4}
 .lay select{width:100%;min-height:40px;margin-top:6px;border-radius:10px;border:1px solid #243044;background:#0b0f16;color:#e8eef6;font:14px system-ui,sans-serif;padding:0 8px}
+.lay .lb button.mv{width:36px;margin-left:4px;font-size:14px}
+.lay .lb button.mv:disabled{opacity:.3}
+.lay .lb button.mute{margin-left:4px}
+#sname{width:100%;min-height:40px;margin-top:6px;border-radius:10px;border:1px solid #243044;background:#0b0f16;color:#e8eef6;font:14px system-ui,sans-serif;padding:0 10px}
+.sv{border:1px solid #1b2230;border-radius:10px;padding:8px 10px;margin-top:8px;background:#06090e}
+.sv .nm{font-weight:700;font-size:14px;word-break:break-word}
+.sv .row button{min-height:36px;font-size:12px}
+.sv .row button.del{background:#ff8a5c}
 .st{margin-top:8px;font-size:13px;color:#c8d4e2}
 textarea{width:100%;margin-top:6px;height:130px;background:#0b0f16;color:#cfe;border:1px solid #243044;border-radius:10px;font:12px ui-monospace,monospace;padding:8px}
 </style></head><body><main>
@@ -39,7 +47,13 @@ textarea{width:100%;margin-top:6px;height:130px;background:#0b0f16;color:#cfe;bo
 <div class="st" id="stat">Stopped. D minor, 8 bars.</div>
 <div id="top"></div>
 <h2>Layers</h2>
+<div class="st">&#9650;&#9660; set the build order: top track enters first.</div>
 <div id="layers"></div>
+<h2>Saved</h2>
+<input id="sname" placeholder="Name" maxlength="40" autocomplete="off">
+<div class="row"><button id="ssave">Save</button></div>
+<div class="st" id="smsg"></div>
+<div id="slist"></div>
 <h2>Export / import</h2>
 <textarea id="out" spellcheck="false"></textarea>
 <div class="row"><button id="exp">Export (copy)</button><button class="sec" id="imp">Import from box</button></div>
@@ -47,7 +61,7 @@ textarea{width:100%;margin-top:6px;height:130px;background:#0b0f16;color:#cfe;bo
 <script>
 'use strict';
 const LAYERS=[['drone','Drone',.8],['pulse','Pulse',.6],['organ','Organ',.7],['arp','Arpeggio',.6],['drums','Drums',.8]]; // build order
-const DEF={bpm:128,master:70,build:{on:true,bars:2},layers:{}};
+const DEF={bpm:128,master:70,build:{on:true,bars:2},layers:{},order:LAYERS.map(l=>l[0])};
 LAYERS.forEach(l=>DEF.layers[l[0]]={o:0,v:Math.round(l[2]*100),m:0});
 const S=JSON.parse(JSON.stringify(DEF));
 const OPTS={
@@ -160,9 +174,9 @@ function hit(type,f0,f1,fd,vel,dec,lp,t){ // drum voice with pitch drop
   o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+fd);
   if(lp){const f=A.createBiquadFilter();f.type='lowpass';f.frequency.value=lp;o.connect(f);f.connect(g);}else o.connect(g);
   g.connect(V.bus.drums);o.start(t);o.stop(envOn(g,t,vel,.004,0,dec));}
-function active(i,b){return !S.build.on||b>=i*S.build.bars;}
+function active(k,b){return !S.build.on||b>=S.order.indexOf(k)*S.build.bars;} // build order = S.order
 function barStart(t,b8,bn){ // per-bar: gates + chord-level voices
-  LAYERS.forEach((l,i)=>gains[l[0]].gate.gain.setTargetAtTime(active(i,bn)?1:0,t,.08));
+  LAYERS.forEach(l=>gains[l[0]].gate.gain.setTargetAtTime(active(l[0],bn)?1:0,t,.08));
   const ch=PROG[b8],beat=60/S.bpm,len=beat*4,oq=opt('organ');curB8=b8;
   // organ chord: slow attack, held to the bar end, released into the next bar (fresh voices, so no pitch jumps)
   const notes=[ch.r+24+ch.c[0],ch.r+24+ch.c[1],ch.r+24+ch.c[2],ch.r+36+ch.c[ch.c.length>3?3:0]];
@@ -199,7 +213,7 @@ function tick(){
     if(++step>=16){step=0;bar++;}
   }
   const b=bar%8;document.getElementById('stat').textContent='Playing. Bar '+(b+1)+'/8'+(S.build.on?' (build bar '+(bar+1)+')':'')+', '+S.bpm+' BPM';
-  LAYERS.forEach((l,i)=>{const d=document.getElementById('dot_'+l[0]);if(d)d.className=active(i,bar)&&!S.layers[l[0]].m?'act':'';});
+  LAYERS.forEach(l=>{const d=document.getElementById('dot_'+l[0]);if(d)d.className=active(l[0],bar)&&!S.layers[l[0]].m?'act':'';});
 }
 function silence(){const t=A.currentTime;[V.drone,V.drone2].forEach(v=>{v.g.gain.cancelScheduledValues(t);v.g.gain.setTargetAtTime(0,t,.03);});Object.values(V.bus).forEach(b=>{b.gain.cancelScheduledValues(t);b.gain.setTargetAtTime(0,t,.03);});}
 function play(){
@@ -237,32 +251,66 @@ slider(topEl,'bpm','Tempo',80,180,()=>S.bpm,v=>S.bpm=v,v=>v+' BPM',1);
  ui.build=()=>{bt.textContent='Build: '+(S.build.on?'ON':'OFF');bt.className=S.build.on?'on':'sec';bn.textContent='Every '+S.build.bars+' bar'+(S.build.bars>1?'s':'');};
  bt.onclick=()=>{S.build.on=!S.build.on;ui.build();};
  bn.onclick=()=>{S.build.bars=S.build.bars%4+1;ui.build();};ui.build();}
-const lc=document.getElementById('layers');
+const lc=document.getElementById('layers'),cards={};
 LAYERS.forEach(l=>{const k=l[0],d=document.createElement('div');d.className='lay';
- d.innerHTML='<div class="lb"><i id="dot_'+k+'"></i><span>'+l[1]+'</span><button>Mute</button></div><select aria-label="'+l[1]+' sound">'+OPTS[k].map((n,i)=>'<option value="'+i+'">'+n+'</option>').join('')+'</select>';
+ d.innerHTML='<div class="lb"><i id="dot_'+k+'"></i><span>'+l[1]+'</span><button class="mv" aria-label="Move up">&#9650;</button><button class="mv" aria-label="Move down">&#9660;</button><button class="mute">Mute</button></div><select aria-label="'+l[1]+' sound">'+OPTS[k].map((n,i)=>'<option value="'+i+'">'+n+'</option>').join('')+'</select>';
  const sel=d.querySelector('select');sel.onchange=()=>{S.layers[k].o=+sel.value;applyOpt(k);};
- const mb=d.querySelector('button');
+ const mb=d.querySelector('button.mute'),mv=d.querySelectorAll('button.mv');
+ mv[0].onclick=()=>moveLayer(k,-1);mv[1].onclick=()=>moveLayer(k,1);cards[k]={d,mv};
  const sync=()=>{const m=S.layers[k].m;mb.className=m?'m':'';mb.textContent=m?'Muted':'Mute';d.classList.toggle('muted',!!m);};
  mb.onclick=()=>{S.layers[k].m=S.layers[k].m?0:1;sync();applyAll();};
  slider(d,k,'Volume',0,100,()=>S.layers[k].v,v=>S.layers[k].v=v,v=>v);
  ui['m_'+k]=()=>{sync();sel.value=S.layers[k].o;};sync();lc.appendChild(d);});
-function refreshUI(){['master','bpm',...LAYERS.map(l=>l[0])].forEach(k=>ui[k]());ui.build();LAYERS.forEach(l=>{ui['m_'+l[0]]();applyOpt(l[0]);});}
+function renderOrder(){S.order.forEach((k,i)=>{const c=cards[k];lc.appendChild(c.d);c.mv[0].disabled=i===0;c.mv[1].disabled=i===S.order.length-1;});}
+function moveLayer(k,dir){const i=S.order.indexOf(k),j=i+dir;if(j<0||j>=S.order.length)return;S.order[i]=S.order[j];S.order[j]=k;renderOrder();if(run)tick();}
+renderOrder();
+function refreshUI(){['master','bpm',...LAYERS.map(l=>l[0])].forEach(k=>ui[k]());ui.build();LAYERS.forEach(l=>{ui['m_'+l[0]]();applyOpt(l[0]);});renderOrder();}
 // ---- export / import
 function exportText(){
   const L=LAYERS.map(l=>l[0]+':{o:'+S.layers[l[0]].o+',v:'+S.layers[l[0]].v+',m:'+S.layers[l[0]].m+'}').join(',');
-  return 'MUSIC_CFG.intense = {bpm:'+S.bpm+',master:'+S.master+',build:{on:'+(S.build.on?1:0)+',bars:'+S.build.bars+'},layers:{'+L+'}};';
+  return 'MUSIC_CFG.intense = {bpm:'+S.bpm+',master:'+S.master+',build:{on:'+(S.build.on?1:0)+',bars:'+S.build.bars+'},layers:{'+L+'},order:['+S.order.map(k=>"'"+k+"'").join(',')+']};';
 }
 const out=document.getElementById('out');
 document.getElementById('exp').onclick=()=>{const t=exportText();out.value=t;out.select();
   try{navigator.clipboard.writeText(t).catch(()=>document.execCommand('copy'));}catch(e){try{document.execCommand('copy');}catch(e2){}}};
 document.getElementById('imp').onclick=()=>{
-  try{const t=out.value.replace(/^[^{]*=\s*/,'').replace(/;\s*$/,'');const o=(new Function('return ('+t+')'))();
+  try{const t=out.value.replace(/^[^{]*=\s*/,'').replace(/;\s*$/,'');applyCfg((new Function('return ('+t+')'))());
+  }catch(e){out.value='Import failed: '+e.message;}
+};
+function applyCfg(o){
     const c=(x,a,b,d)=>{x=+x;return isFinite(x)?Math.max(a,Math.min(b,Math.round(x))):d;};
     S.bpm=c(o.bpm,80,180,S.bpm);S.master=c(o.master,0,100,S.master);
     if(o.build){S.build.on=!!+o.build.on;S.build.bars=c(o.build.bars,1,4,S.build.bars);}
     LAYERS.forEach(l=>{const x=o.layers&&o.layers[l[0]];if(x){S.layers[l[0]].v=c(x.v,0,100,S.layers[l[0]].v);S.layers[l[0]].o=c(x.o,0,3,0);S.layers[l[0]].m=+x.m?1:0;}});
+    const ks=LAYERS.map(l=>l[0]);
+    S.order=Array.isArray(o.order)&&o.order.length===ks.length&&ks.every(k=>o.order.includes(k))?o.order.slice():ks.slice();
     refreshUI();applyAll();
-  }catch(e){out.value='Import failed: '+e.message;}
-};
-window.__tool={S,exportText};
+}
+// ---- saved presets (localStorage; Export stays the backup)
+const SKEY='deepest.musictool.saves.v1',snm=document.getElementById('sname'),smsg=document.getElementById('smsg'),slist=document.getElementById('slist');
+let mem={},armed=null;
+function sGet(){try{const v=JSON.parse(localStorage.getItem(SKEY)||'{}');return v&&typeof v==='object'?v:{};}catch(e){return mem;}}
+function sPut(v){mem=v;try{localStorage.setItem(SKEY,JSON.stringify(v));}catch(e){smsg.textContent='Browser storage unavailable: saves last only this session. Use Export as a backup.';}}
+function snap(){return JSON.parse(JSON.stringify({bpm:S.bpm,master:S.master,build:S.build,layers:S.layers,order:S.order,at:Date.now()}));}
+function uniq(n,all){if(!all[n])return n;let i=2;while(all[n+' '+i])i++;return n+' '+i;}
+function esc(x){return String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);}
+function sRender(){const all=sGet(),names=Object.keys(all).sort((a,b)=>(all[b].at||0)-(all[a].at||0));
+  const n=snm.value.trim();document.getElementById('ssave').textContent=n&&all[n]?'Overwrite "'+n+'"':'Save';
+  slist.innerHTML=names.length?'':'<div class="st">No saves yet. Type a name and tap Save.</div>';
+  names.forEach(nm=>{const r=document.createElement('div');r.className='sv';
+    r.innerHTML='<div class="nm">'+esc(nm)+'</div><div class="row"><button>Load</button><button class="sec">Duplicate</button><button class="sec">Rename</button><button class="del">'+(armed===nm?'Sure?':'Delete')+'</button></div>';
+    const b=r.querySelectorAll('button');
+    b[0].onclick=()=>{armed=null;applyCfg(sGet()[nm]);snm.value=nm;smsg.textContent='Loaded "'+nm+'".';sRender();};
+    b[1].onclick=()=>{armed=null;const a=sGet(),c=uniq(nm+' copy',a);a[c]=Object.assign({},a[nm],{at:Date.now()});sPut(a);smsg.textContent='Duplicated as "'+c+'".';sRender();};
+    b[2].onclick=()=>{armed=null;const a=sGet(),t=snm.value.trim();
+      if(!t||t===nm){snm.value=nm;snm.focus();smsg.textContent='Type the new name in the Name box, then tap Rename on "'+nm+'".';sRender();return;}
+      if(a[t]){smsg.textContent='"'+t+'" already exists.';return;}
+      a[t]=a[nm];delete a[nm];sPut(a);smsg.textContent='Renamed "'+nm+'" to "'+t+'".';sRender();};
+    b[3].onclick=()=>{if(armed!==nm){armed=nm;sRender();return;}armed=null;const a=sGet();delete a[nm];sPut(a);smsg.textContent='Deleted "'+nm+'".';sRender();};
+    slist.appendChild(r);});}
+document.getElementById('ssave').onclick=()=>{armed=null;const n=snm.value.trim();if(!n){smsg.textContent='Type a name first.';snm.focus();return;}
+  const a=sGet(),over=!!a[n];a[n]=snap();sPut(a);smsg.textContent=(over?'Overwrote "':'Saved "')+n+'".';sRender();};
+snm.oninput=()=>{armed=null;sRender();};
+sRender();
+window.__tool={S,exportText,applyCfg,moveLayer};
 </script></body></html>
