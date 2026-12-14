@@ -138,7 +138,7 @@ function build(){
   V.blip=osc('sine',G('pulse'));
   V.arp=osc('square',G('arp'),2600);
   V.drone=osc('sine',G('drone'));V.drone2=osc('sawtooth',G('drone'),180);
-  V.kick=osc('sine',G('drums'));V.timp=osc('triangle',G('drums'),900);V.timp2=osc('sine',G('drums'));
+  V.dbus=A.createGain();V.dbus.gain.value=1;V.dbus.connect(G('drums')); // drums: fresh one-shot voices per hit (no clicks, no residual hum)
   applyAll();LAYERS.forEach(l=>applyOpt(l[0]));
 }
 function opt(k){return SND[k][S.layers[k].o];}
@@ -170,8 +170,14 @@ function barStart(t,b8,bn){ // per-bar: gates + chord-level voices
     env(v.g,t,i==3?.5:.9,beat*oq.at,len+beat*.2,rel);});
   const root=mf(ch.r),dq=opt('drums');
   setRoot(t,.05);
-  V.timp.o.frequency.setValueAtTime(root*2*dq.tm,t);V.timp2.o.frequency.setValueAtTime(root*dq.tm,t);
+  V.troot=root*dq.tm;
 }
+function hit(type,f0,f1,fd,vel,dec,lp,t){ // one-shot drum voice: starts at phase 0, fades to true 0, then stops
+  const o=A.createOscillator(),g=A.createGain();o.type=type;
+  o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+fd);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vel,t+.004);g.gain.exponentialRampToValueAtTime(.0005,t+dec);g.gain.linearRampToValueAtTime(0,t+dec+.02);
+  if(lp){const f=A.createBiquadFilter();f.type='lowpass';f.frequency.value=lp;o.connect(f);f.connect(g);}else o.connect(g);
+  g.connect(V.dbus);o.start(t);o.stop(t+dec+.05);}
 function stepAt(t,s,bn){
   const b8=bn%8,ch=PROG[b8],beat=60/S.bpm,sd=beat/4;
   if(s===0)barStart(t,b8,bn);
@@ -191,9 +197,8 @@ function stepAt(t,s,bn){
   if(d!=null){const f=mf(SC[d]),v=V.lead;v.ps.forEach(p=>p.o.frequency.setValueAtTime(f*p.r,t));env(v.g,t,.55,beat*.35*opt('organ').at/1.1,beat*(s%8===6?1.2:2.2),beat*.8);}
   // drums (sound set chosen per option)
   const dq=opt('drums'),kk=dq.k(s),tv=dq.t(s);
-  if(kk){const k=V.kick;k.o.frequency.cancelScheduledValues(t);k.o.frequency.setValueAtTime(kk[1],t);k.o.frequency.exponentialRampToValueAtTime(kk[2],t+.12);
-    k.g.gain.cancelScheduledValues(t);k.g.gain.setValueAtTime(.0001,t);k.g.gain.linearRampToValueAtTime(kk[0],t+.004);k.g.gain.exponentialRampToValueAtTime(.001,t+kk[3]);}
-  if(tv){[V.timp.g,V.timp2.g].forEach((g,j)=>{g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(tv*(j?1:.45),t+.006);g.gain.exponentialRampToValueAtTime(.001,t+dq.td);});}
+  if(kk)hit('sine',kk[1],kk[2],.12,kk[0],kk[3],0,t);
+  if(tv){const r=V.troot||mf(38);hit('sine',r,r*.97,dq.td,tv,dq.td,0,t);hit('triangle',r*2,r*1.96,dq.td,tv*.45,dq.td*.7,900,t);}
 }
 function tick(){
   if(!run)return;
@@ -205,11 +210,11 @@ function tick(){
   const b=bar%8;document.getElementById('stat').textContent='Playing. Bar '+(b+1)+'/8'+(S.build.on?' (build bar '+(bar+1)+')':'')+', '+S.bpm+' BPM';
   LAYERS.forEach((l,i)=>{const d=document.getElementById('dot_'+l[0]);if(d)d.className=active(i,bar)&&!S.layers[l[0]].m?'act':'';});
 }
-function silence(){const t=A.currentTime;[V.drone,V.drone2,V.kick,V.timp,V.timp2,V.arp,V.blip,V.pulse,V.lead,...V.organ].forEach(v=>{v.g.gain.cancelScheduledValues(t);v.g.gain.setTargetAtTime(0,t,.03);});}
+function silence(){const t=A.currentTime;[V.drone,V.drone2,V.arp,V.blip,V.pulse,V.lead,...V.organ].forEach(v=>{v.g.gain.cancelScheduledValues(t);v.g.gain.setTargetAtTime(0,t,.03);});V.dbus.gain.setTargetAtTime(0,t,.03);}
 function play(){
   if(!A)build();
   if(A.state==='suspended')A.resume();
-  run=true;step=0;bar=0;nextT=A.currentTime+.08;
+  run=true;step=0;bar=0;nextT=A.currentTime+.08;V.dbus.gain.cancelScheduledValues(A.currentTime);V.dbus.gain.setValueAtTime(1,A.currentTime);
   // restore drone level after a stop
   tm=setInterval(tick,25);tick();
   document.getElementById('play').textContent='Stop';document.getElementById('play').classList.add('run');
