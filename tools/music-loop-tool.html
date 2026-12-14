@@ -70,6 +70,9 @@ const OPTS={
  organ:['Pipe organ','Church full','Reed','Soft pad'],
  arp:['Pluck','Square lead','Bell','Saw synth'],
  drums:['Timpani','Kick','Taiko','Off-beat toms']};
+// per-option level trims (measured, ear-weighted RMS) so every option matches option 1's loudness
+const OG={drone:[1,1.12,2.41,1.68],pulse:[1,.555,.8,1.34],organ:[1,.883,1.795,1.15],arp:[1,1.255,.261,2.24],drums:[1,1.35,.961,1.206]};
+const LIM=4; // limiter input range: soft tanh up to ±LIM, so even everything at 100 never hard-clips
 const SND={
  organ:[ // partials [ratio,type,gain], lowpass, attack (beats)
   {p:[[1,'sine',1],[2,'sine',.6],[3,'square',.12],[4,'sine',.35]],lp:3200,at:1.1},
@@ -122,7 +125,7 @@ const MOTIF=[
  [4,null,null,null, 5,null,null,null, 6,null,null,null, 4,null,null,null]
 ];
 let A=null,N=null,tm=null,run=false,step=0,nextT=0,bar=0,gains={},V={};
-function curve(a){const n=1024,c=new Float32Array(n);for(let i=0;i<n;i++){const x=i/(n-1)*2-1;c[i]=Math.tanh(x*1.22);}return c;}
+function curve(a){const n=8192,c=new Float32Array(n);for(let i=0;i<n;i++){const x=i/(n-1)*2-1;c[i]=Math.tanh(x*LIM*1.22);}return c;}
 function noiseBuf(a){const n=a.sampleRate,b=a.createBuffer(1,n,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;return b;}
 function osc(type,dest,lp){const o=A.createOscillator(),g=A.createGain();o.type=type;g.gain.value=0;let f=null;
   if(lp){f=A.createBiquadFilter();f.type='lowpass';f.frequency.value=lp;f.Q.value=.7;o.connect(f);f.connect(g);}else o.connect(g);
@@ -148,11 +151,11 @@ function setRoot(t,tc){const q=opt('drone'),root=mf(PROG[Math.max(0,curB8)].r);
   V.drone.o.frequency.setTargetAtTime(root*q.m1,t,tc);V.drone2.o.frequency.setTargetAtTime(root*q.m2,t,tc);
   V.drone.g.gain.setTargetAtTime(q.g1,t,.05);V.drone2.g.gain.setTargetAtTime(q.g2,t,.05);}
 let curB8=0;
-function applyOpt(k){if(!A)return;if(k==='drone')setRoot(A.currentTime,.02);} // other tracks read their option at each note
+function applyOpt(k){if(!A)return;if(k==='drone')setRoot(A.currentTime,.02);applyAll();} // other tracks read their option at each note
 function applyAll(){
   if(!A)return;const t=A.currentTime;
-  N.gain.setTargetAtTime(Math.pow(S.master/100,1.6)*.8,t,.03);
-  LAYERS.forEach(l=>{const c=S.layers[l[0]];gains[l[0]].lg.gain.setTargetAtTime(c.m?0:Math.pow(c.v/100,1.6)*1.0,t,.03);});
+  N.gain.setTargetAtTime(Math.pow(S.master/100,1.6)*.8/LIM,t,.03); // /LIM: the shaper input spans ±LIM
+  LAYERS.forEach(l=>{const c=S.layers[l[0]];gains[l[0]].lg.gain.setTargetAtTime(c.m?0:Math.pow(c.v/100,1.6)*OG[l[0]][c.o],t,.03);});
 }
 // gain envelope: from exact 0, attack to vol, hold, exponential decay, then a short ramp to exact 0
 function envOn(g,t,vol,atk,hold,dec){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+atk);
