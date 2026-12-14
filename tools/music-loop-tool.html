@@ -119,27 +119,14 @@ function env(g,t,vol,atk,dur,rel){ // attack to vol, hold, then exponential rele
   g.gain.linearRampToValueAtTime(.0001,t+dur);}
 function build(){
   A=new (window.AudioContext||window.webkitAudioContext)();
-  const ws=A.createWaveShaper();ws.curve=curve();ws.connect(A.destination);
+  const ws=A.createWaveShaper();ws.curve=curve();ws.oversample='4x';ws.connect(A.destination);
   N=A.createGain();N.connect(ws);
-  LAYERS.forEach(l=>{const lg=A.createGain(),gate=A.createGain();gate.connect(lg);lg.connect(N);gains[l[0]]={lg,gate};});
-  const G=k=>gains[k].gate;
-  // organ: 3 chord-tone voices + 1 octave-up, each = 4 additive partials (drawbars); plus a lead voice of 3 partials
-  const PART=SND.organ[0].p;
-  V.organ=[];for(let i=0;i<4;i++){const gv=A.createGain();gv.gain.value=0;gv.connect(G('organ'));
-    const lp=A.createBiquadFilter();lp.type='lowpass';lp.frequency.value=3200;lp.connect(gv);
-    const ps=PART.map(p=>{const o=A.createOscillator(),pg=A.createGain();o.type=p[1];pg.gain.value=p[2]*.22;o.connect(pg);pg.connect(lp);o.start();return {o,pg,r:p[0]};});
-    V.organ.push({g:gv,ps,lp});}
-  {const gv=A.createGain();gv.gain.value=0;gv.connect(G('organ'));
-    const ps=[[1,'sine',1],[2,'sine',.5],[3,'square',.1]].map(p=>{const o=A.createOscillator(),pg=A.createGain();o.type=p[1];pg.gain.value=p[2]*.2;o.connect(pg);pg.connect(gv);o.start();return {o,pg,r:p[0]};});
-    V.lead={g:gv,ps};}
-  // pulse: one looping noise -> highpass/bandpass -> gain; plus a high blip on accents
-  const ns=A.createBufferSource(),bp=A.createBiquadFilter(),pg=A.createGain();ns.buffer=noiseBuf(A);ns.loop=true;bp.type='bandpass';bp.frequency.value=7000;bp.Q.value=1.4;pg.gain.value=0;
-  ns.connect(bp);bp.connect(pg);pg.connect(G('pulse'));ns.start();V.pulse={g:pg,f:bp};
-  V.blip=osc('sine',G('pulse'));
-  V.arp=osc('square',G('arp'),2600);
-  V.drone=osc('sine',G('drone'));V.drone2=osc('sawtooth',G('drone'),180);
-  V.dbus=A.createGain();V.dbus.gain.value=1;V.dbus.connect(G('drums')); // drums: fresh one-shot voices per hit (no clicks, no residual hum)
-  applyAll();LAYERS.forEach(l=>applyOpt(l[0]));
+  V.bus={};
+  LAYERS.forEach(l=>{const lg=A.createGain(),gate=A.createGain(),bus=A.createGain();bus.connect(gate);gate.connect(lg);lg.connect(N);gains[l[0]]={lg,gate};V.bus[l[0]]=bus;});
+  V.nbuf=noiseBuf(A);
+  // drone is the only always-on voice (a held note); every other sound is a one-shot that fades to true silence and stops
+  V.drone=osc('sine',V.bus.drone);V.drone2=osc('sawtooth',V.bus.drone,180);
+  applyAll();applyOpt('drone');
 }
 function opt(k){return SND[k][S.layers[k].o];}
 function setRoot(t,tc){const q=opt('drone'),root=mf(PROG[Math.max(0,curB8)].r);
@@ -147,55 +134,59 @@ function setRoot(t,tc){const q=opt('drone'),root=mf(PROG[Math.max(0,curB8)].r);
   V.drone.o.frequency.setTargetAtTime(root*q.m1,t,tc);V.drone2.o.frequency.setTargetAtTime(root*q.m2,t,tc);
   V.drone.g.gain.setTargetAtTime(q.g1,t,.05);V.drone2.g.gain.setTargetAtTime(q.g2,t,.05);}
 let curB8=0;
-function applyOpt(k){ // live: retune the persistent voices for the chosen sound
-  if(!A)return;const t=A.currentTime,q=opt(k);
-  if(k==='organ'){V.organ.forEach(v=>{v.lp.frequency.setTargetAtTime(q.lp,t,.02);v.ps.forEach((p,i)=>{const d=q.p[i];p.o.type=d[1];p.r=d[0];p.pg.gain.value=d[2]*.22;});});
-    V.lead.ps.forEach((p,i)=>{const d=q.p[i];p.o.type=d[1];p.r=d[0];p.pg.gain.value=d[2]*.2;});
-    }
-  if(k==='pulse'){V.pulse.f.frequency.setTargetAtTime(q.f,t,.02);V.pulse.f.Q.value=q.q;V.blip.o.type=q.bt;}
-  if(k==='drone')setRoot(t,.02);
-}
+function applyOpt(k){if(!A)return;if(k==='drone')setRoot(A.currentTime,.02);} // other tracks read their option at each note
 function applyAll(){
   if(!A)return;const t=A.currentTime;
   N.gain.setTargetAtTime(Math.pow(S.master/100,1.6)*.8,t,.03);
   LAYERS.forEach(l=>{const c=S.layers[l[0]];gains[l[0]].lg.gain.setTargetAtTime(c.m?0:Math.pow(c.v/100,1.6)*1.0,t,.03);});
 }
+// gain envelope: from exact 0, attack to vol, hold, exponential decay, then a short ramp to exact 0
+function envOn(g,t,vol,atk,hold,dec){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+atk);
+  if(hold>0)g.gain.setValueAtTime(vol,t+atk+hold);const e=t+atk+Math.max(hold,0)+dec;
+  g.gain.exponentialRampToValueAtTime(vol*.001+1e-6,e);g.gain.linearRampToValueAtTime(0,e+.015);return e+.03;}
+// one-shot tone: parts = [[freqRatio,type,gain]], optional lowpass (static or swept)
+function tone(k,f,parts,t,vol,atk,hold,dec,lp,lp2,lpT){
+  const g=A.createGain();g.connect(V.bus[k]);let dest=g,fl=null;
+  if(lp){fl=A.createBiquadFilter();fl.type='lowpass';fl.Q.value=.7;fl.frequency.setValueAtTime(lp,t);if(lp2)fl.frequency.exponentialRampToValueAtTime(lp2,t+lpT);fl.connect(g);dest=fl;}
+  const end=envOn(g,t,vol,atk,hold,dec);
+  parts.forEach(p=>{const o=A.createOscillator(),pg=A.createGain();o.type=p[1];o.frequency.setValueAtTime(f*p[0],t);pg.gain.value=p[2];o.connect(pg);pg.connect(dest);o.start(t);o.stop(end);});
+  return end;}
+function noiseHit(k,t,vol,f,q,dec){
+  const src=A.createBufferSource(),bp=A.createBiquadFilter(),g=A.createGain();src.buffer=V.nbuf;
+  bp.type='bandpass';bp.frequency.value=f;bp.Q.value=q;src.connect(bp);bp.connect(g);g.connect(V.bus[k]);
+  const end=envOn(g,t,vol,.002,0,dec);src.start(t,Math.random()*.8);src.stop(end);}
+function hit(type,f0,f1,fd,vel,dec,lp,t){ // drum voice with pitch drop
+  const o=A.createOscillator(),g=A.createGain();o.type=type;
+  o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+fd);
+  if(lp){const f=A.createBiquadFilter();f.type='lowpass';f.frequency.value=lp;o.connect(f);f.connect(g);}else o.connect(g);
+  g.connect(V.bus.drums);o.start(t);o.stop(envOn(g,t,vel,.004,0,dec));}
 function active(i,b){return !S.build.on||b>=i*S.build.bars;}
 function barStart(t,b8,bn){ // per-bar: gates + chord-level voices
   LAYERS.forEach((l,i)=>gains[l[0]].gate.gain.setTargetAtTime(active(i,bn)?1:0,t,.08));
-  const ch=PROG[b8],beat=60/S.bpm,len=beat*4,rel=beat*.9,oq=opt('organ');curB8=b8;
-  // organ chord (slow attack)
+  const ch=PROG[b8],beat=60/S.bpm,len=beat*4,oq=opt('organ');curB8=b8;
+  // organ chord: slow attack, held to the bar end, released into the next bar (fresh voices, so no pitch jumps)
   const notes=[ch.r+24+ch.c[0],ch.r+24+ch.c[1],ch.r+24+ch.c[2],ch.r+36+ch.c[ch.c.length>3?3:0]];
-  V.organ.forEach((v,i)=>{const f=mf(notes[i]);v.ps.forEach(p=>p.o.frequency.setValueAtTime(f*p.r,t));
-    env(v.g,t,i==3?.5:.9,beat*oq.at,len+beat*.2,rel);});
-  const root=mf(ch.r),dq=opt('drums');
+  const parts=oq.p.map(p=>[p[0],p[1],p[2]*.22]),atk=Math.min(beat*oq.at,len*.6);
+  notes.forEach((n,i)=>tone('organ',mf(n),parts,t,i==3?.5:.9,atk,len-atk,beat*.9,oq.lp));
+  V.troot=mf(ch.r)*opt('drums').tm;
   setRoot(t,.05);
-  V.troot=root*dq.tm;
 }
-function hit(type,f0,f1,fd,vel,dec,lp,t){ // one-shot drum voice: starts at phase 0, fades to true 0, then stops
-  const o=A.createOscillator(),g=A.createGain();o.type=type;
-  o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+fd);
-  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vel,t+.004);g.gain.exponentialRampToValueAtTime(.0005,t+dec);g.gain.linearRampToValueAtTime(0,t+dec+.02);
-  if(lp){const f=A.createBiquadFilter();f.type='lowpass';f.frequency.value=lp;o.connect(f);f.connect(g);}else o.connect(g);
-  g.connect(V.dbus);o.start(t);o.stop(t+dec+.05);}
 function stepAt(t,s,bn){
   const b8=bn%8,ch=PROG[b8],beat=60/S.bpm,sd=beat/4;
   if(s===0)barStart(t,b8,bn);
   // pulse: every 16th, accented on beats
   const pq=opt('pulse'),pa=(s%4===0?.5:(s%2===0?.3:.18))*pq.ng;
-  V.pulse.g.gain.cancelScheduledValues(t);V.pulse.g.gain.setValueAtTime(0,t);V.pulse.g.gain.linearRampToValueAtTime(pa,t+.002);V.pulse.g.gain.exponentialRampToValueAtTime(.0005,t+Math.min(pq.nd,sd*.9));
-  if(s%2===0&&pq.bg){V.blip.o.frequency.setValueAtTime(s%4===0?pq.b[0]:pq.b[1],t);V.blip.g.gain.cancelScheduledValues(t);V.blip.g.gain.setValueAtTime(.0001,t);V.blip.g.gain.linearRampToValueAtTime((s%4===0?.14:.07)*pq.bg,t+.002);V.blip.g.gain.exponentialRampToValueAtTime(.0003,t+pq.bd);}
+  if(pa>0)noiseHit('pulse',t,pa,pq.f,pq.q,Math.min(pq.nd,sd*.9));
+  if(s%2===0&&pq.bg)tone('pulse',s%4===0?pq.b[0]:pq.b[1],[[1,pq.bt,1]],t,(s%4===0?.14:.07)*pq.bg,.002,0,pq.bd);
   // arpeggio: 16ths, up through 2 octaves of chord tones, pattern 0 1 2 3 2 1
   const tones=[];for(let o=0;o<2;o++)ch.c.forEach(c=>tones.push(ch.r+36+12*o+c));
-  const idx=[0,1,2,3,4,3,2,1][s%8]%tones.length;
-  const aq=opt('arp');V.arp.o.type=aq.t;
-  V.arp.o.frequency.setValueAtTime(mf(tones[idx])*aq.m,t);
-  V.arp.f.frequency.setValueAtTime(s%4===0?aq.ac:aq.lo+(aq.ac-aq.lo)*.3,t);V.arp.f.frequency.exponentialRampToValueAtTime(aq.lo,t+sd);
-  V.arp.g.gain.cancelScheduledValues(t);V.arp.g.gain.setValueAtTime(.0001,t);V.arp.g.gain.linearRampToValueAtTime(aq.g,t+.004);V.arp.g.gain.exponentialRampToValueAtTime(.002,t+sd*aq.d);
-  // lead motif (organ layer), slow attack
+  const idx=[0,1,2,3,4,3,2,1][s%8]%tones.length,aq=opt('arp');
+  tone('arp',mf(tones[idx])*aq.m,[[1,aq.t,1]],t,aq.g,.004,0,sd*aq.d,s%4===0?aq.ac:aq.lo+(aq.ac-aq.lo)*.3,aq.lo,sd);
+  // lead motif (organ track), slow attack
   const d=MOTIF[b8][s];
-  if(d!=null){const f=mf(SC[d]),v=V.lead;v.ps.forEach(p=>p.o.frequency.setValueAtTime(f*p.r,t));env(v.g,t,.55,beat*.35*opt('organ').at/1.1,beat*(s%8===6?1.2:2.2),beat*.8);}
-  // drums (sound set chosen per option)
+  if(d!=null){const lq=opt('organ'),dur=beat*(s%8===6?1.2:2.2),atk=Math.min(beat*.35*lq.at/1.1,dur*.5);
+    tone('organ',mf(SC[d]),[[1,'sine',.2],[2,'sine',.1],[3,'square',.02]],t,.55,atk,dur-atk-beat*.8,beat*.8,3200);}
+  // drums
   const dq=opt('drums'),kk=dq.k(s),tv=dq.t(s);
   if(kk)hit('sine',kk[1],kk[2],.12,kk[0],kk[3],0,t);
   if(tv){const r=V.troot||mf(38);hit('sine',r,r*.97,dq.td,tv,dq.td,0,t);hit('triangle',r*2,r*1.96,dq.td,tv*.45,dq.td*.7,900,t);}
@@ -210,11 +201,11 @@ function tick(){
   const b=bar%8;document.getElementById('stat').textContent='Playing. Bar '+(b+1)+'/8'+(S.build.on?' (build bar '+(bar+1)+')':'')+', '+S.bpm+' BPM';
   LAYERS.forEach((l,i)=>{const d=document.getElementById('dot_'+l[0]);if(d)d.className=active(i,bar)&&!S.layers[l[0]].m?'act':'';});
 }
-function silence(){const t=A.currentTime;[V.drone,V.drone2,V.arp,V.blip,V.pulse,V.lead,...V.organ].forEach(v=>{v.g.gain.cancelScheduledValues(t);v.g.gain.setTargetAtTime(0,t,.03);});V.dbus.gain.setTargetAtTime(0,t,.03);}
+function silence(){const t=A.currentTime;[V.drone,V.drone2].forEach(v=>{v.g.gain.cancelScheduledValues(t);v.g.gain.setTargetAtTime(0,t,.03);});Object.values(V.bus).forEach(b=>{b.gain.cancelScheduledValues(t);b.gain.setTargetAtTime(0,t,.03);});}
 function play(){
   if(!A)build();
   if(A.state==='suspended')A.resume();
-  run=true;step=0;bar=0;nextT=A.currentTime+.08;V.dbus.gain.cancelScheduledValues(A.currentTime);V.dbus.gain.setValueAtTime(1,A.currentTime);
+  run=true;step=0;bar=0;nextT=A.currentTime+.08;Object.values(V.bus).forEach(b=>{b.gain.cancelScheduledValues(A.currentTime);b.gain.setValueAtTime(1,A.currentTime);});
   // restore drone level after a stop
   tm=setInterval(tick,25);tick();
   document.getElementById('play').textContent='Stop';document.getElementById('play').classList.add('run');
