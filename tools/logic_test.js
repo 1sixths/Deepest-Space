@@ -111,7 +111,7 @@ t('boss relinked on load',()=>{ const R=L.newRun(),V=L.newVoyage(R.deck,3); cons
 const rng=(seed=1)=>()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646;};
 const fresh=(n=1,pids=[])=>{const V=L.newVoyage(L.makeDeck(),n,rng(5),pids);V.free=0;V.hand=[];V.draw=[];for(let i=0;i<8;i++)V.draw.push(mk(0,2));return V;};
 
-t('version 0.10.17',()=>{ assert.strictEqual(L.VERSION,'0.10.17'); assert.strictEqual(L.SAVE_GV,'0.9'); });
+t('version 0.10.18',()=>{ assert.strictEqual(L.VERSION,'0.10.18'); assert.strictEqual(L.SAVE_GV,'0.9'); });
 t('last day: play ends voyage immediately, no draw',()=>{
   const V=fresh(); V.days=1; const c=mk(0,5); V.hand=[c,mk(1,3)]; V.draw=[mk(2,4),mk(2,5)];
   const r=L.playCard(V,[],c.id); assert(r.ok); assert.strictEqual(V.days,0); assert(V.over); assert.strictEqual(V.draw.length,2);
@@ -311,7 +311,7 @@ t('log: voyage record + text (finished)',()=>{
   assert(rec.cols[3].line==='Aurum: (not started)');
   L.postLog(R,'Removed Cinder 2 (-3 ◈)');
   const txt=L.buildLogText(R,V,'2026-12-10 12:00');
-  for(const k of ['DEEPEST SPACE RUN LOG v0.10.17','2026-12-10 12:00','Standard','Crew: Unbroken | Disc: Reverse Course','Deck ','Legend:','M1 T60','C: B 9 8g 5w 3e |','Plays 6 · disc 17 · draws 20 · takes 3','Removed ']) assert(txt.includes(k),'missing '+k+'\n'+txt);
+  for(const k of ['DEEPEST SPACE RUN LOG v0.10.18','2026-12-10 12:00','Standard','Crew: Unbroken | Disc: Reverse Course','Deck ','Legend:','M1 T60','C: B 9 8g 5w 3e |','Plays 6 · disc 17 · draws 20 · takes 3','Removed ']) assert(txt.includes(k),'missing '+k+'\n'+txt);
   assert(!txt.includes('CURRENT MISSION'),'finished mission must not be duplicated as current');
 });
 t('log: mid-voyage section, abandoned marker, legacy',()=>{
@@ -1087,7 +1087,7 @@ t('v0.10 buying a crew tile: pays its price (sale applies), joins the crew, tile
   const R=L.newRun(); R.gold=30; L.enterTradingPost(R,rng2(2)); R.sp.crew[0]=L.crewTile('longhaul',true); assert.strictEqual(R.sp.crew[0].price,8);
   const c=L.canBuyTile(R,'crew',1); assert(c.ok); const r=L.buyTile(R,'crew',0); assert(r.ok&&r.price===8&&R.gold===22&&R.patrons.includes('longhaul')&&R.sp.crew[0].sold);
   assert(!L.buyTile(R,'crew',0).ok,'a sold tile cannot be bought again'); assert.strictEqual(R.gold,22);
-  R.gold=1; const poor=L.canBuyTile(R,'crew',1); assert(!poor.ok&&poor.need===L.PATRON_BY_ID[R.sp.crew[1].id].price-1&&/Need \d+ more/.test(poor.msg)); assert(!L.buyTile(R,'crew',1).ok&&R.gold===1&&R.patrons.length===1);
+  R.gold=1; const poor=L.canBuyTile(R,'crew',1); assert(!poor.ok&&poor.need===L.PATRON_BY_ID[R.sp.crew[1].id].price-1&&poor.msg==='Not enough credits'); assert(!L.buyTile(R,'crew',1).ok&&R.gold===1&&R.patrons.length===1);
   const F=L.newRun(); F.gold=99; ['luckynumber','highroller','pathfinder','longhaul','lowceiling'].forEach(id=>assert(BP(F,id).ok)); F.sp.crew[1]=L.crewTile('caravan'); assert(!L.buyTile(F,'crew',1).ok&&/slots full/i.test(L.canBuyTile(F,'crew',1).msg)&&F.patrons.length===5);
   const P=L.newRun(); P.gold=99; assert(OP(P,'tech',rng2(1)).ok); assert(!L.canBuyTile(P,'crew',0).ok&&/open pack/.test(L.canBuyTile(P,'crew',0).msg));
 });
@@ -1208,7 +1208,7 @@ t('discoveries: boss reward picks come from beating a boss only (rollDiscoveries
   const R=L.newRun(rng2(2)); R.voyage=2; const V=L.startMission(R,rng(1)); const r=L.settleVoyage(R,V,winRes(V,V.target)); assert.strictEqual(R.discoveryOffers.length,3);
   const N=L.newRun(); const V1=L.startMission(N,rng(1)); L.settleVoyage(N,V1,winRes(V1,V1.target)); assert.deepStrictEqual(N.discoveryOffers,[],'a normal mission gives no Discovery');
   const g=R.gold, id=R.discoveryOffers[0]; assert(L.pickDiscovery(R,id).ok&&R.gold===g&&R.res.rewarded&&R.discoveries.includes(id)&&!R.discoveryOffers.length); assert(!L.pickDiscovery(R,id).ok);
-  assert(R.log.voyages[0].post.some(x=>x.startsWith('Boss reward: discovery '+L.PATRON_BY_ID[id].name)));
+  assert(R.log.voyages[0].post.some(x=>x.startsWith('Hazard reward: discovery '+L.PATRON_BY_ID[id].name)));
 });
 
 // ---- saves ----
@@ -1247,9 +1247,9 @@ t('v0.9 logs cover sectors, boss replays, packs opened + what was picked, planet
   L.leaveTradingPost(R); V=L.startMission(R,rng(2)); V.over=true; V.cols[1]=[mk(1,9)]; L.settleVoyage(R,V,L.scoreVoyage(V,[]));
   R.discoveryOffers=['escapepod']; L.pickDiscovery(R,'escapepod');
   const txt=L.buildLogText(R,null,'d'), full=L.buildFullLogText(R,null,'d');
-  for(const k of ['M3 BOSS '+L.BOSS_DEFS[bossId].name,'M3r2','replay next','Boss plan: M3 ','Disc: Cartographer','Planets ','Shop: ','Planet Survey [','Tech Crate [','Next: M3 (BOSS REPLAY)']) assert((txt+full).includes(k),k+'\n'+full);
+  for(const k of ['M3 HAZARD '+L.BOSS_DEFS[bossId].name,'M3r2','replay next','Hazard plan: M3 ','Disc: Cartographer','Planets ','Shop: ','Planet Survey [','Tech Crate [','Next: M3 (HAZARD REPLAY)']) assert((txt+full).includes(k),k+'\n'+full);
   assert(full.includes('V1 after M')&&full.includes('Starport visits: 1'));
-  const V2=L.startMission(R,rng(3)); assert.strictEqual(V2.attempt,3); const cur=L.buildFullLogText(R,V2,'d'); assert(cur.includes('M3r3 BOSS ')&&cur.includes('(in progress)'));
+  const V2=L.startMission(R,rng(3)); assert.strictEqual(V2.attempt,3); const cur=L.buildFullLogText(R,V2,'d'); assert(cur.includes('M3r3 HAZARD ')&&cur.includes('(in progress)'));
   assert(L.buildLogText(R,null,'d').includes('Disc: Cartographer, Escape Pod'));
   assert.strictEqual(R.log.voyages.length,2); assert.deepStrictEqual(R.log.voyages.map(v=>v.attempt),[1,2]);
 });
@@ -1826,11 +1826,11 @@ t('Demolition: destroying the pile top banks +10 Distance on that card\'s color 
 });
 t('Turbo-only crews are never offered or owned in Standard, but do appear in Turbo',()=>{
   const ids=['chainreaction','marathon','grandtour','demolition']; assert(ids.every(id=>L.PATRON_BY_ID[id].turbo));
-  const off=['oddfleet','evenfleet','salvager','grandtour']; assert(off.every(id=>L.PATRON_BY_ID[id].disabled),'v0.10.17 disabled crews'); assert(off.every(id=>!L.crewPool([],'turbo').some(p=>p.id===id)&&!L.crewPool([],'standard').some(p=>p.id===id)),'never offered');
+  const off=['oddfleet','evenfleet','salvager','grandtour','demolition']; assert(off.every(id=>L.PATRON_BY_ID[id].disabled),'v0.10.17 disabled crews'); assert(off.every(id=>!L.crewPool([],'turbo').some(p=>p.id===id)&&!L.crewPool([],'standard').some(p=>p.id===id)),'never offered');
   for(let s=1;s<=150;s++){ const R=L.newRun(rng2(s)); L.enterTradingPost(R,rng2(s)); assert(R.sp.crew.every(c=>!ids.includes(c.id)),'Standard shop'); L.rerollOffers(R,rng2(s+9));
     R.gold=99; R.sp.supply[0]=L.supplyTile('recruit',s%2===0); L.buyTile(R,'supply',0,rng2(s)); if(R.pack) assert(R.pack.opts.every(id=>!ids.includes(id)),'Standard recruit pack'); }
-  assert(L.crewPool([],'standard').every(p=>!p.turbo)); assert.strictEqual(L.crewPool([],'turbo').length,L.PATRONS.length-4);
-  let seen=new Set(); for(let s=1;s<=300;s++){ const R=L.newRun(rng2(s),'turbo'); L.enterTradingPost(R,rng2(s)); R.sp.crew.forEach(c=>seen.add(c.id)); } assert(ids.filter(id=>id!=='grandtour').every(id=>seen.has(id)),'Turbo shop offers them: '+[...seen].filter(i=>ids.includes(i)));
+  assert(L.crewPool([],'standard').every(p=>!p.turbo)); assert.strictEqual(L.crewPool([],'turbo').length,L.PATRONS.length-5);
+  let seen=new Set(); for(let s=1;s<=300;s++){ const R=L.newRun(rng2(s),'turbo'); L.enterTradingPost(R,rng2(s)); R.sp.crew.forEach(c=>seen.add(c.id)); } assert(ids.filter(id=>id!=='grandtour'&&id!=='demolition').every(id=>seen.has(id)),'Turbo shop offers them: '+[...seen].filter(i=>ids.includes(i)));
 });
 t('credit and milestone texts (v0.10.3): mission clear credits = the full mission number; Lucky Number / Long-Hauler text',()=>{
   assert.strictEqual(L.CFG.creditClear,1); useReal(); const V=mkv(null,[],[0,0,0,0],5); const res=L.scoreVoyage(V,[]); const cr=L.creditBreakdown(5,res,true,V.lv); assert.strictEqual(cr.clear,5); assert.strictEqual(L.creditBreakdown(12,res,true,V.lv).clear,12); assert.strictEqual(L.creditBreakdown(5,res,false,V.lv).clear,0); useLegacy();
@@ -1889,5 +1889,22 @@ t('v0.10.17 shipped crew numbers and disabled crews',()=>{
   assert.strictEqual(L.PATRON_BY_ID.highroller.desc,'Route: each Booster adds an additional +0.15 Warp for each number card after it, but now also reduces warp by 0.15 for each number card before it. This can result in a negative warp.');
   assert.strictEqual(L.PATRON_BY_ID.encore.desc,'Route: at mission end, the last card you played is copied onto its route.');
   assert.strictEqual(L.PATRON_BY_ID.compound.desc,'The second Booster on a route multiplies its route\'s Warp by 1.5 in addition to its normal effects.');
-  for(const id of ['oddfleet','evenfleet','salvager','grandtour']) assert(L.PATRON_BY_ID[id].disabled,id);
+  for(const id of ['oddfleet','evenfleet','salvager','grandtour','demolition']) assert(L.PATRON_BY_ID[id].disabled,id);
+});
+// ---- v0.10.18 ----
+t('v0.10.18 Demolitions Expert is disabled (never offered) but an owned copy still works',()=>{
+  assert(L.PATRON_BY_ID.demolition.disabled);
+  for(const m of ['standard','turbo']) assert(!L.crewPool([],m).some(p=>p.id==='demolition'),m);
+  for(let s=1;s<=100;s++){ const R=L.newRun(rng2(s),'turbo'); L.enterTradingPost(R,rng2(s)); assert(R.sp.crew.every(c=>c.id!=='demolition')); }
+  assert(L.PATRON_BY_ID.demolition.desc.includes('Distance'));
+});
+t('v0.10.18 pack skip rules: every pack can be skipped except a Planet Survey that still has a planet to level (never a soft-lock)',()=>{
+  for(const [kind,plus,want] of [['tech',false,true],['tech',true,true],['recruit',false,true],['chart',false,true],['planet',false,false],['planet',true,false]]){
+    const R=L.newRun(); R.gold=40; assert(OP(R,kind,rng2(4),plus).ok,kind); assert.strictEqual(L.packCanSkip(R),want,kind+(plus?'+':'')); }
+  const R=L.newRun(); R.gold=40; OP(R,'planet',rng2(4)); assert(R.pack.opts.length>0&&R.pack.opts.every(i=>R.planets[i]<L.CFG.planetMax),'always a pickable planet');
+  R.planets=[5,5,5,5]; assert(L.packCanSkip(R),'nothing left to level: skip allowed'); assert(!L.packCanSkip(L.newRun()),'no pack, no skip');
+  const T=L.newRun(); T.gold=40; OP(T,'tech',rng2(5)); const id=T.pack.opts[0]; assert(L.packPick(T,id,rng2(6)).ok&&T.pack.stage===2&&L.packCanSkip(T),'tech stage 2 can be skipped'); assert(L.packSkip(T)&&!T.pack);
+});
+t('v0.10.18 not enough credits wording',()=>{
+  const R=L.newRun(); R.gold=1; L.enterTradingPost(R,rng2(1)); const c=L.canBuyTile(R,'crew',0); assert(!c.ok&&c.msg==='Not enough credits'&&c.need>0);
 });

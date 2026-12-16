@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Deepest Space</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;800&display=swap" media="print" onload="this.media='all'">
-<meta name="claude:search" content="Deepest Space v0.10.7 is a solo space-themed roguelike card game prototype in the style of Balatro, built on Lost Cities rules. Play numbered cards in equal-or-rising order into four planet Routes (Cinder, Glacia, Verdant, Aurum), or discard them onto ONE shared discard pile. Each turn you play a hand card, play the discard pile's top card, or discard (the first 3 discards each mission are free); then you draw from the deck or take the discard pile's top card. Boosters add Warp for every number card placed after them; each route costs 25 Fuel and routes with 7+ cards earn a Deep Space bonus. A run is 12 missions in 4 sectors of 3 with 18 days each; every third mission is a boss (Solar Storm, Nebula, Asteroid Field, Black Hole, Gravity Well, Meteor Shower, Ion Storm, and the final Tax Collector), shown in advance. You have 3 hull points: a missed mission costs one and continues, a missed boss is replayed, and the run ends at zero. At the Starport spend Credits on Crew, Tech research packs (Gilded, Echo, Wild, Tractor card upgrades), Planet research packs (levels give Distance and Warp, with a milestone at level 3) and a Recruit pack or Discovery chart. Beating a boss lets you choose a Discovery (rule-changing permanent perks such as Reverse Course, Second Wind, Wormhole, Dark Star, Escape Pod, Recon). Includes generated sound effects and ambient music, a deck and discard pile viewer, copyable run logs, an in-game help screen and automatic save and continue.">
+<meta name="claude:search" content="Deepest Space v0.10.7 is a solo space-themed roguelike card game prototype in the style of Balatro, built on Lost Cities rules. Play numbered cards in equal-or-rising order into four planet Routes (Cinder, Glacia, Verdant, Aurum), or discard them onto ONE shared discard pile. Each turn you play a hand card, play the discard pile's top card, or discard (the first 3 discards each mission are free); then you draw from the deck or take the discard pile's top card. Boosters add Warp for every number card placed after them; each route costs 25 Fuel and routes with 7+ cards earn a Deep Space bonus. A run is 12 missions in 4 sectors of 3 with 18 days each; every third mission is a hazard (Solar Storm, Nebula, Asteroid Field, Black Hole, Gravity Well, Meteor Shower, Ion Storm, and the final Tax Collector), shown in advance. You have 3 hull points: a missed mission costs one and continues, a missed hazard is replayed, and the run ends at zero. At the Starport spend Credits on Crew, Tech research packs (Gilded, Echo, Wild, Tractor card upgrades), Planet research packs (levels give Distance and Warp, with a milestone at level 3) and a Recruit pack or Discovery chart. Beating a hazard lets you choose a Discovery (rule-changing permanent perks such as Reverse Course, Second Wind, Wormhole, Dark Star, Escape Pod, Recon). Includes generated sound effects and ambient music, a deck and discard pile viewer, copyable run logs, an in-game help screen and automatic save and continue.">
 
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;touch-action:manipulation}
@@ -29,7 +29,7 @@ button{font:inherit;color:inherit}
 .tb:active span{transform:scale(.9)}
 .tb svg{display:block}
 .tb.off span{opacity:.5}
-.gold{font-size:16px;color:#ffd35a;font-weight:800;margin-left:auto;white-space:nowrap}
+.gold{font-size:16px;color:#ffd35a;font-weight:800;margin-left:auto;margin-right:7px;white-space:nowrap}
 .stats{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:6px;margin:2px 0 4px}
 .stats>div{position:relative;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.1);border-radius:10px;text-align:center;padding:2px 0}
 .stats label{display:block;font-size:9px;letter-spacing:.14em;opacity:.65}
@@ -39,7 +39,8 @@ button{font:inherit;color:inherit}
 #hull svg,.hullrow svg{display:block;width:15px;height:17px}
 .hullrow{display:inline-flex;gap:3px;vertical-align:middle}.hullrow svg{width:20px;height:23px}
 .hi-on{fill:#5ec8ff;stroke:#d4f2ff}.hi-off{fill:#1c2a4a;stroke:#4a5a80}
-#qmb{position:absolute;left:50%;transform:translateX(-50%);bottom:-7px;z-index:2;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.6);font-size:8px;font-weight:900;letter-spacing:.03em;padding:1px 4px;border-radius:6px;background:linear-gradient(#ffd35a,#e29a14);color:#2a1700;display:none}
+#daybox{cursor:pointer}
+#pilezone .qmb{position:absolute;bottom:-1px;z-index:72;pointer-events:none;transform:translateX(-100%);white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.6);font-size:10px;font-weight:900;letter-spacing:.03em;padding:1px 5px;border-radius:6px;background:linear-gradient(#ffd35a,#e29a14);color:#2a1700;display:block}
 #prow{display:flex;align-items:center}
 #patrons{display:flex;gap:4px;height:36px;align-items:center;flex:1;min-width:0}
 .badge{position:relative;width:33px;height:33px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px;flex:none;
@@ -530,7 +531,7 @@ html,body{background:#02040c}
 .ph2{display:flex;align-items:center;gap:8px;font-size:11.5px;color:#eaf0ff;opacity:.9;white-space:nowrap;overflow:hidden}
 .phull{display:inline-flex;gap:1px;flex:none;background:none;border:none;padding:6px 2px;margin:-6px 0;cursor:pointer}.phull svg{width:14px;height:16px;display:block}
 .pboss{display:flex;align-items:center;gap:6px;width:100%;text-align:left;background:rgba(42,18,8,.72);border:1.5px solid #ff8a5c;border-radius:10px;padding:4px 8px;font-size:11.5px;line-height:1.2;cursor:pointer;overflow:hidden;min-height:28px}
-.pboss .bi{font-size:16px;flex:none}.pboss .bt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pboss b{color:#ff9d78}
+.pboss .bi{font-size:16px;flex:none}.pboss .bt{flex:1;min-width:0}.pboss b{color:#ff9d78}
 .pboss.rp{border-color:#ff5a4a;box-shadow:0 0 10px rgba(255,90,74,.5)}.pboss.none{opacity:.6;cursor:default}
 .psec{display:flex;flex-direction:column;gap:4px}
 .phd{display:flex;align-items:center;gap:6px;font-size:10.5px;letter-spacing:.2em;color:#9fe9ff;font-weight:800;min-height:24px}
@@ -585,7 +586,7 @@ html,body{background:#02040c}
 #sheet .box .car{display:none;position:absolute;width:14px;height:14px;background:#0a1238;border:2px solid var(--rc,#9aa4b8);transform:rotate(45deg)}
 #sheet .box.near .car{display:block}#sheet .box.near.up .car{border-width:2px 0 0 2px;top:-8px}#sheet .box.near.dn .car{border-width:0 2px 2px 0;bottom:-8px}
 #sheet .box.plus{border-color:#8fefff;box-shadow:0 0 18px rgba(94,231,255,.5),0 10px 30px rgba(0,0,0,.85)}
-#sheet .box.boss{border-color:#ff8a5c;background:#2a1208}
+#sheet .box.boss{border-color:#ff8a5c;background:#2a1208;--rc:#ff8a5c}#sheet .box.boss .car{background:#2a1208}
 .shtop{display:flex;gap:12px;align-items:center}.shic{flex:none;width:56px;height:56px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:32px;background:rgba(255,255,255,.07);border:2px solid var(--rc,#9aa4b8)}
 .shn{font-weight:900;font-size:19px;color:#ffd35a;line-height:1.1}.shs{font-size:12px;opacity:.75;margin-top:1px}.shm{font-size:12.5px;margin-top:3px}.shm b{color:#ffd35a}.shm s{opacity:.6}
 .salechip{background:#d62d2d;color:#fff;font-size:10px;font-weight:900;border-radius:6px;padding:1px 5px}
@@ -684,10 +685,27 @@ html,body{background:#02040c}
 @keyframes liveG{50%{box-shadow:0 0 10px 3px rgba(150,235,255,.8),0 2px 5px rgba(0,0,0,.5)}}
 .badge.live:not(.rdy):not(.rdy2){animation:liveG 2.5s ease-in-out infinite}
 /* the planets in the route headers turn slowly; the spin pauses while a mission is being scored */
-@keyframes plspin{to{transform:rotate(360deg)}}
-.col .chead .pl svg .spn{transform-origin:16px 16px;animation:plspin 60s linear infinite;will-change:transform}
+@keyframes plspin{to{transform:translateX(44px)}}
+.col .chead .pl svg .spn{animation:plspin 19s linear infinite;will-change:transform}
 #app.scr .spn,#app.res .spn{animation-play-state:paused}
 @media (prefers-reduced-motion:reduce){.badge.live,.col .chead .pl svg .spn{animation:none!important}}
+/* ===================== v0.10.18 ===================== */
+/* Starport tiles: bigger icons and text that fill the tile (the sizes follow the tile height) */
+.tile .ti{width:calc(var(--th)*.44);height:calc(var(--th)*.44);max-width:64px;max-height:64px}
+.tile.sale .ti{width:calc(var(--th)*.37);height:calc(var(--th)*.37)}
+.tile .tn{font-size:clamp(12px,1.62vh,14px);line-height:1.1;font-weight:800}
+.tile .tp{font-size:13px;padding:2px 10px}
+.tile.slot .ti{width:calc(var(--sh)*.5);height:calc(var(--sh)*.5);max-width:42px;max-height:42px}
+.tile.slot .tn{font-size:clamp(9.5px,1.2vh,10.5px);line-height:1.05;font-weight:800;letter-spacing:-.01em}
+.pmini{height:clamp(44px,6vh,54px)}
+.pmini .pl{transform:scale(1.3);margin:0 8px 0 6px}.pmini small{font-size:13px}
+.pkb{display:flex;gap:10px;width:100%}.pkb .big{flex:1;min-width:0;padding:12px 6px;font-size:15px;letter-spacing:.02em}
+.big.launch.ret{background:linear-gradient(#ffd35a,#f08a1a);color:#2a1200;box-shadow:0 5px 0 #8a4a08,0 0 18px rgba(255,170,60,.6);animation:retp 1.6s ease-in-out infinite}
+@keyframes retp{50%{box-shadow:0 5px 0 #8a4a08,0 0 28px rgba(255,200,90,.95)}}
+@media (prefers-reduced-motion:reduce){.big.launch.ret{animation:none}}
+.sc.pmin .tile:not(.slot.empty){cursor:help}
+@media (max-height:720px){.tile.slot .ti{width:calc(var(--sh)*.38);height:calc(var(--sh)*.38)}.tile .tn{font-size:11.5px}.tile .tp{font-size:12px;padding:1px 8px}.tile.sale .ti{width:calc(var(--th)*.3);height:calc(var(--th)*.3)}.tile:not(.sale):not(.slot) .ti{width:calc(var(--th)*.4);height:calc(var(--th)*.4)}}
+@media (max-width:380px){.tile.slot .tn{font-size:9px}}
 </style>
 </head>
 <body>
@@ -704,7 +722,7 @@ html,body{background:#02040c}
     <div class="stats">
       <div><label>TARGET</label><b id="target">30</b></div>
       <div id="infobox"><label id="projlbl">MISSION</label><b id="proj" class="info">S1 · M1</b><small id="projsub"></small></div>
-      <div><label>DAY</label><b id="days">1 / 18</b><span id="qmb"></span></div>
+      <div id="daybox"><label>DAY</label><b id="days">1 / 18</b></div>
     </div>
     <div id="prow"><div id="patrons"></div><div id="hull" title="Hull"></div><span class="gold">&#x25C8; <b id="gold">4</b></span></div>
     <div id="drow"></div>
@@ -753,7 +771,7 @@ html,body{background:#02040c}
 <!-- ===================== PURE GAME LOGIC (no DOM) ===================== -->
 <script id="logic">
 'use strict';
-const VERSION='0.10.17';
+const VERSION='0.10.18';
 const DISCORD_WEBHOOK='https://discord.com/api/webhooks/1578967879913705572/emBBF7_gGXRqzVIYhJsgEXuZiED3Sl0oK7uIvivEhnh2v2KycXzi0PSDeEEBbL5ayAhK';
 const SAVE_GV='0.9';
 const COLORS = [
@@ -778,17 +796,17 @@ function shuffle(a, rng=Math.random){
 }
 
 /* ===================== v0.9: DATA TABLES (Part B edits these) =====================
- CFG ............ every tunable number (targets, prices, planet levels, boss numbers)
- BOSS_DEFS ...... bosses (flags are read by the logic: faceDown / nebula / noNewAfter / noFree / handMinus / meteor / ionHalf / supply)
+ CFG ............ every tunable number (targets, prices, planet levels, hazard numbers)
+ BOSS_DEFS ...... hazards (flags are read by the logic: faceDown / nebula / noNewAfter / noFree / handMinus / meteor / ionHalf / supply)
  UPGRADES ....... Tech (card upgrades) with rarity -> add rows here; scoring effects live in scoreColumn (see STAGES below)
  PATRONS ........ Crew (points + synergy, bought in the Starport) -> add rows here
- DISCOVERIES .... rule changes, boss rewards / Discovery charts only
+ DISCOVERIES .... rule changes, hazard rewards / Discovery charts only
  PLANETS ........ Lv 3 milestone texts (the code for each milestone is in newVoyage / scoreVoyage / creditBreakdown)
 */
 const CFG = {
   handSize:7, days:18, longVoyageBonus:1, deepPockets:1, baseSupply:25, cardChips:10, invMult:0.2, salvageChips:8, longLen:7, longBonus:15, startGold:4, maxPatrons:5,
   voyages:12, perSector:3, finalBoss:'tax',
-  // v0.9.1 targets (retuned with the sim9 bot: first-try clear ~96% at M1 falling to ~59% at the final boss, bot win rate ~44%): index = mission number - 1
+  // v0.9.1 targets (retuned with the sim9 bot: first-try clear ~96% at M1 falling to ~59% at the final hazard, bot win rate ~44%): index = mission number - 1
   targets:[45,65,65,145,205,210,395,520,585,1055,1320,1340],   // v0.10.3 Standard fit (tune10 generalist, 6 rounds x 600)
   targetsTurbo:[35,58,50,118,155,165,310,392,438,735,945,935],   // v0.10.4 Turbo fit (+1 streak; tune10 --mode turbo 6x600, then eased ~3% for a ~38% win rate)
   gildedMult:1, creditClear:1, milestoneLv:3, turboStreak:1, overcharged:30, beacon:2, supernova:1.8, creditBase:4, creditPositive:1, creditDeep:1,
@@ -821,9 +839,9 @@ const BOSS_DEFS = {
   gravity: {id:'gravity', name:'Gravity Well',   icon:'', handMinus:1, desc:'Hand size −1 (you hold one card fewer).'},
   meteor:  {id:'meteor',  name:'Meteor Shower',  icon:'', meteor:true, desc:'The first number card on each route scores 0 Distance.'},
   ion:     {id:'ion',     name:'Ion Storm',      icon:'', ionHalf:true, desc:'Booster Warp bonuses are halved.'},
-  tax:     {id:'tax',     name:'Tax Collector',  icon:'', supply:40, final:true, desc:'Fuel costs 40 per route (instead of 25). The final boss.'}
+  tax:     {id:'tax',     name:'Tax Collector',  icon:'', supply:40, final:true, desc:'Fuel costs 40 per route (instead of 25). The final hazard.'}
 };
-const BOSS_POOL = ['solar','nebula','asteroid','blackhole','gravity','meteor','ion'];   // random bosses for missions 3, 6, 9 (no repeats)
+const BOSS_POOL = ['solar','nebula','asteroid','blackhole','gravity','meteor','ion'];   // random hazards for missions 3, 6, 9 (no repeats)
 const isBossMission = n => n%CFG.perSector===0;
 const sectorOf = n => Math.ceil(n/CFG.perSector);
 const sectorCount = () => Math.ceil(CFG.voyages/CFG.perSector);
@@ -834,7 +852,7 @@ function rollBossPlan(rng=Math.random){
   for(let m=CFG.perSector;m<CFG.voyages;m+=CFG.perSector) plan[m]=pool[i++];
   plan[CFG.voyages]=CFG.finalBoss; return plan;
 }
-// the boss definition for mission n (null for a normal mission). plan = R.bossPlan ({3:'solar',...}); without a plan a fixed default is used.
+// the hazard definition for mission n (null for a normal mission). plan = R.bossPlan ({3:'solar',...}); without a plan a fixed default is used.
 function bossFor(plan,n){ if(!isBossMission(n)&&n!==CFG.voyages) return null; return BOSS_DEFS[(plan&&plan[n])||defaultBossId(n)]||null; }
 const bossDesc = (b,mode) => (b&&b.id==='solar'&&mode==='turbo')?'Discards are immediately destroyed.':b.desc;
 const bossLine = (b,mode) => b.name+' — '+bossDesc(b,mode);
@@ -845,7 +863,7 @@ const RARITY = {
 };
 const RARITY_ORDER=['common','uncommon','rare'];
 // Card: {id, c:route/color index, w:true for a Booster, v:value, up:null|'gilded'|'echo'|'wild', off:true if played out of order via Cartographer, rs:true if that play restarted the route's climb (Wormhole),
-//        hid:true while hidden by the Nebula boss, tmp:true for the free Cinder Lv5 Booster (never part of the deck), hist:[short strings; [] = starting deck]}
+//        hid:true while hidden by the Nebula hazard, tmp:true for the free Cinder Lv5 Booster (never part of the deck), hist:[short strings; [] = starting deck]}
 function makeDeck(){
   let id=0; const d=[];
   for(let c=0;c<4;c++){
@@ -1063,7 +1081,7 @@ const PATRONS = [
    desc:'Turbo: play a card to all 4 routes before you draw and every route gets +'+CN.grandtour+' Distance.',
    routeDist:(cards,X)=>{ const n=(X.tb&&X.tb.grand)||0; return n?{chips:CN.grandtour*n,label:'Grand Tour',txt:'Grand Tour +'+(CN.grandtour*n)}:null; },
    stat:(cs,V)=>V&&V.tb?'This mission: '+V.tb.grand+' tour'+(V.tb.grand===1?'':'s')+' done':''},
-  {id:'demolition', name:'Demolition', icon:'', rarity:'common', price:5, turbo:true,
+  {id:'demolition', disabled:true, name:'Demolition', icon:'', rarity:'common', price:5, turbo:true,
    desc:'Turbo: destroying the top card of the discard pile gives +'+CN.demolition+' Distance to that card\'s color route.',
    routeDist:(cards,X)=>{ const d=(X.tb&&X.tb.demo&&X.tb.demo[X.ci])||0; return d?{chips:d,label:'Demolition',txt:'Demolition +'+d}:null; },
    stat:(cs,V)=>V&&V.tb?'Banked: '+V.tb.demo.map((d,i)=>COLORS[i].name+' +'+d).join(', '):''},
@@ -1085,7 +1103,7 @@ const PATRONS = [
    stat:(cs)=>'currently ×'+nOf(CN.dare+(cs.daredevil||0))+' on every route'}
 ];
 PATRONS.forEach(p=>{ if(!(p.price>0)) p.price=RARITY[p.rarity].price; });   // safety net only: every crew row carries its own price
-/* Discoveries: permanent rule changes for the run. They come ONLY from beating a boss (pick 1 of 3, free) or from a Discovery chart in the Starport. `short` is the one-line card text. */
+/* Discoveries: permanent rule changes for the run. They come ONLY from beating a hazard (pick 1 of 3, free) or from a Discovery chart in the Starport. `short` is the one-line card text. */
 const DISCOVERIES = [
   {id:'reverse', name:'Reverse Course', icon:'', disc:true, reverse:true,
    short:'A route\'s first two numbers set its direction: it may descend.',
@@ -1125,8 +1143,8 @@ const DISCOVERIES = [
    short:'+1 hull (maximum and current).',
    desc:'+1 hull point, both your maximum and your current hull.'},
   {id:'recon', name:'Recon', icon:'', disc:true,
-   short:'See every boss ahead; once per run, reroll the next boss.',
-   desc:'Reveals all the remaining bosses of the run in the Starport. Once per run, in the Starport, you may reroll the next boss (not the final boss, and not a boss you are replaying).'}
+   short:'See every hazard ahead; once per run, reroll the next hazard.',
+   desc:'Reveals all the remaining hazards of the run in the Starport. Once per run, in the Starport, you may reroll the next hazard (not the final hazard, and not a hazard you are replaying).'}
 ];
 /* v0.10 role names: a crew is shown by its ROLE name (p.name); its effect name stays in p.fx (small subtitle when it differs) */
 const ROLE_NAMES = {luckynumber:'The Gambler', highroller:'High Roller', pathfinder:'The Navigator', lowceiling:'Safety Officer', caravan:'Convoy Leader', oddfleet:'The Oddball', evenfleet:'The Even-Keel',
@@ -1175,7 +1193,7 @@ const pileFaceDown = V => !!(V.boss&&V.boss.faceDown&&!isTurbo(V));
 // Solar Storm in Turbo: discards are destroyed at once instead of going face-down on the pile
 const discardsDestroyed = V => !!(V.boss&&V.boss.faceDown&&isTurbo(V));
 function newStats(){ return {plays:0,discards:0,drawDeck:0,drawDisc:0,free:0,freeDisc:0,paidDisc:0,pilePlays:0,undos:0,noPlay:0,deadEnd:0,destroyed:0}; }
-// opt: {boss (a BOSS_DEFS entry or null), lv:[4 planet levels], attempt, dark (the run's Dark Star route)}. Without opt.boss the default boss for that mission number is used.
+// opt: {boss (a BOSS_DEFS entry or null), lv:[4 planet levels], attempt, dark (the run's Dark Star route)}. Without opt.boss the default hazard for that mission number is used.
 /* ---------- Turbo (v0.10.4) ----------
  V.mode 'turbo': a turn is any number of actions (play from hand / play the pile top: 1 day; discard: free while V.free>0 else 1 day; destroy the pile top: 1 day), then refillHand (no day).
  V.tb = per-mission Turbo counters: streak (consecutive plays), plays (plays since the last refill, for Marathon), marathon (bonuses earned), cyc (routes played to this cycle) / cycDone / grand (Grand Tour count),
@@ -1603,7 +1621,7 @@ function investInfo(cards, P, boss){
   return {rate,pen,compound,invs,add,factor:Math.round(factor*1e6)/1e6,mult:Math.round(add*factor*1e6)/1e6,half};
 }
 const glaciaDistance = V => V.cols[1].filter(c=>!c.w).length*(CFG.cardChips+CFG.lvChips*((V.lv||[])[1]||0));
-// per-route scoring context: planet level, boss, and the extra Distance this route receives from the Glacia Lv 5 milestone
+// per-route scoring context: planet level, hazard, and the extra Distance this route receives from the Glacia Lv 5 milestone
 function colOpts(V,ci){
   const lv=V.lv||[0,0,0,0], o={ci,lv:lv[ci]||0,boss:V.boss||null,extra:[]};
   if((lv[1]||0)>=CFG.milestoneLv&&ci!==1&&isStarted(V.cols[ci])){ const half=Math.floor(glaciaDistance(V)/2); if(half>0) o.extra.push({label:'Glacia',chips:half,txt:'Glacia Lv '+CFG.milestoneLv}); }
@@ -1742,9 +1760,9 @@ function newRun(rng=Math.random,mode='standard'){
           planets:[0,0,0,0], cs:{}, bossPlan:rollBossPlan(rng), reconUsed:false, darkOffer:0, bestCol:0, sp:null, pack:null, res:null,
           log:{abandoned:false, legacy:false, voyages:[], visits:[]}};
 }
-// The mission that will be played next: the same boss mission again after a missed boss, else the one after the last started
+// The mission that will be played next: the same hazard mission again after a missed hazard, else the one after the last started
 const nextMissionNo = R => R.replay?R.voyage:R.voyage+1;
-// Start the next mission (pure): handles boss replays (same boss, same target), attempt counting and the planet levels
+// Start the next mission (pure): handles hazard replays (same hazard, same target), attempt counting and the planet levels
 function startMission(R,rng=Math.random){
   const n=nextMissionNo(R); R.voyage=n; R.replay=false; R.res=null;
   if(!R.attempts) R.attempts={};
@@ -1752,22 +1770,22 @@ function startMission(R,rng=Math.random){
   if(!R.cs||typeof R.cs!=='object') R.cs={};
   return newVoyage(R.deck,n,rng,allPids(R),{mode:R.mode,boss:bossFor(R.bossPlan,n),lv:planetLvs(R),attempt,dark:R.darkRoute,cs:R.cs,gold:R.gold,missing:Math.max(0,hullMax(R)-(typeof R.hull==='number'?R.hull:CFG.hull))});
 }
-// bosses ahead (next boss = the first boss mission at or after `from`, default the next mission to play)
+// hazards ahead (next hazard = the first hazard mission at or after `from`, default the next mission to play)
 function nextBossMission(R,from){ for(let m=from==null?nextMissionNo(R):from;m<=CFG.voyages;m++) if(isBossMission(m)) return m; return null; }
 function nextBossInfo(R,from){ const m=nextBossMission(R,from); return m?{n:m,boss:bossFor(R.bossPlan,m),replay:!!R.replay&&m===R.voyage&&from==null}:null; }
 function upcomingBosses(R){ const out=[]; for(let m=nextMissionNo(R);m<=CFG.voyages;m++) if(isBossMission(m)) out.push({n:m,boss:bossFor(R.bossPlan,m)}); return out; }
-/* Recon: once per run (in the Starport) reroll the next boss. Not the final boss, not a boss you are replaying. */
+/* Recon: once per run (in the Starport) reroll the next hazard. Not the final hazard, not a hazard you are replaying. */
 function canRerollBoss(R){
   if(!(R.discoveries||[]).includes('recon')||R.reconUsed) return false;
   const nb=nextBossInfo(R); return !!nb&&!nb.boss.final&&!nb.replay;
 }
 function rerollBoss(R,rng=Math.random){
-  if(!canRerollBoss(R)) return {ok:false,msg:'No boss can be rerolled'};
+  if(!canRerollBoss(R)) return {ok:false,msg:'No hazard can be rerolled'};
   const nb=nextBossInfo(R), taken=Object.values(R.bossPlan), pool=BOSS_POOL.filter(id=>!taken.includes(id));
-  if(!pool.length) return {ok:false,msg:'No other boss to roll'};
+  if(!pool.length) return {ok:false,msg:'No other hazard to roll'};
   const id=pool[Math.min(pool.length-1,Math.floor(rng()*pool.length))], old=R.bossPlan[nb.n];
   R.bossPlan[nb.n]=id; R.reconUsed=true;
-  postLog(R,'Recon: rerolled the boss of mission '+nb.n+' ('+BOSS_DEFS[old].name+' -> '+BOSS_DEFS[id].name+')');
+  postLog(R,'Recon: rerolled the hazard of mission '+nb.n+' ('+BOSS_DEFS[old].name+' -> '+BOSS_DEFS[id].name+')');
   return {ok:true,n:nb.n,from:old,to:id};
 }
 /* Permanent crew counters (R.cs, shared with the mission as V.cs). Updated once per mission, from the finished scoring. */
@@ -1784,8 +1802,8 @@ function updateCounters(R,V,res,win){
   if(has('daredevil')&&win&&started.length<=2){ cs.daredevil=r6((cs.daredevil||0)+N.dareGrow); log('Daredevil now ×'+nOf(N.dare+cs.daredevil)); }
 }
 /* Settle a finished mission (pure; the UI calls this once). Always pays the credit breakdown (a miss has no clear bonus).
-   Win: (+ boss discovery offers on a boss that isn't the final one). Miss: hull -1; the run ends at 0 hull. A MISSED BOSS is replayed (same boss, same target,
-   after a Starport visit paid with this attempt's credits); a missed normal mission just continues. Beating the final boss wins the run. */
+   Win: (+ hazard discovery offers on a hazard that isn't the final one). Miss: hull -1; the run ends at 0 hull. A MISSED HAZARD is replayed (same hazard, same target,
+   after a Starport visit paid with this attempt's credits); a missed normal mission just continues. Beating the final hazard wins the run. */
 function settleVoyage(R,V,res,rng=Math.random){
   const win=res.total>=V.target, last=V.n>=CFG.voyages, hullBefore=typeof R.hull==='number'?R.hull:CFG.hull;
   R.bestCol=Math.max(R.bestCol||0,...res.cols.map(c=>c.score)); R.lastTotal=res.total;
@@ -1798,7 +1816,7 @@ function settleVoyage(R,V,res,rng=Math.random){
   R.res={win,total:res.total,reward,credits:cr,last,hullLost:win?0:1,hull:R.hull,over,replay,boss:V.boss?V.boss.name:null,n:V.n,attempt:V.attempt||1};
   logVoyage(R,V,res,win,reward,hullBefore);
   updateCounters(R,V,res,win);
-  if(win&&V.boss&&!last){ R.discoveryOffers=rollDiscoveries(R.discoveries||[],rng); R.darkOffer=rollDarkRoute(rng); }   // boss reward only when the boss is beaten; a Dark Star offer names its route
+  if(win&&V.boss&&!last){ R.discoveryOffers=rollDiscoveries(R.discoveries||[],rng); R.darkOffer=rollDarkRoute(rng); }   // hazard reward only when the hazard is beaten; a Dark Star offer names its route
   return R.res;
 }
 
@@ -1887,7 +1905,7 @@ function canBuyTile(R,zone,i){
   const t=R.sp&&R.sp[zone]&&R.sp[zone][i]; if(!t) return {ok:false,msg:'Not offered'};
   if(t.sold) return {ok:false,msg:'Sold'};
   if(R.pack) return {ok:false,msg:'Finish the open pack first'};
-  if(R.gold<t.price) return {ok:false,msg:'Need '+(t.price-R.gold)+' more',need:t.price-R.gold};
+  if(R.gold<t.price) return {ok:false,msg:'Not enough credits',need:t.price-R.gold};
   if(t.k==='crew'&&R.patrons.length>=CFG.maxPatrons) return {ok:false,msg:'Crew slots full: sell one first'};
   if(t.k==='supply'&&t.kind==='planet'&&!planetsOpen(R)) return {ok:false,msg:'Every planet is at max level'};
   return {ok:true,price:t.price};
@@ -1914,14 +1932,14 @@ function sellPatron(run,id){
 function undoSell(run,id,at){
   if(run.patrons.includes(id)) return {ok:false,msg:'Already back'};
   if(run.patrons.length>=CFG.maxPatrons) return {ok:false,msg:'Crew slots full'};
-  if(run.gold<CFG.sellValue) return {ok:false,msg:'Need '+(CFG.sellValue-run.gold)+' more to undo'};
+  if(run.gold<CFG.sellValue) return {ok:false,msg:'Not enough credits'};
   run.gold-=CFG.sellValue; run.patrons.splice(Math.max(0,Math.min(at|0,run.patrons.length)),0,id);
   postLog(run,'Undid the sale of '+crewLabelId(id)+' (-'+CFG.sellValue+' ◈)'); return {ok:true};
 }
-// Boss reward: take one discovery for free (permanent for the run).
+// Hazard reward: take one discovery for free (permanent for the run).
 function pickDiscovery(run,id){
   if(!(run.discoveryOffers||[]).includes(id)) return {ok:false,msg:'Not offered'};
-  run.discoveryOffers=[]; if(run.res) run.res.rewarded=true; grantDiscovery(run,id,'Boss reward',run.darkOffer);
+  run.discoveryOffers=[]; if(run.res) run.res.rewarded=true; grantDiscovery(run,id,'Hazard reward',run.darkOffer);
   return {ok:true};
 }
 // Reroll the UNSOLD crew tiles (price climbs +1 per reroll this visit). A tile on sale keeps its sale in that slot.
@@ -1930,7 +1948,7 @@ function rerollOffers(run,rng=Math.random){
   const idx=sp.crew.map((t,i)=>t.sold?-1:i).filter(i=>i>=0);
   if(!idx.length) return {ok:false,msg:'No crew tiles to reroll'};
   const price=rerollPrice(run);
-  if(run.gold<price) return {ok:false,msg:'Need '+(price-run.gold)+' more',need:price-run.gold};
+  if(run.gold<price) return {ok:false,msg:'Not enough credits',need:price-run.gold};
   run.gold-=price; sp.rerolls=(sp.rerolls||0)+1;
   const ids=rollOffers(run.patrons,rng,idx.length,run.mode);
   idx.forEach((ti,k)=>{ if(ids[k]) sp.crew[ti]=crewTile(ids[k],sp.crew[ti].sale); });
@@ -2017,6 +2035,8 @@ function packApply(R,cardId){
   R.pack=null; return {ok:true,replaced,card};
 }
 const packBack = R => { if(R.pack&&R.pack.kind==='tech'&&R.pack.stage===2){ R.pack.stage=1; R.pack.tech=null; R.pack.cards=[]; return true; } return false; };
+// UI rule (v0.10.18): every pack can be skipped (no refund) except a Planet Survey that still has a planet to level (there is no reason to skip those)
+const packCanSkip = R => { const pk=R.pack; if(!pk) return false; if(pk.kind!=='planet') return true; return !(pk.opts||[]).some(i=>planetLvs(R)[i]<CFG.planetMax); };
 function packSkip(R){
   const pk=R.pack; if(!pk) return false;
   const rec=packRec(R); if(rec) rec.skipped=true; postLog(R,'Skipped the '+packName(pk.kind,pk.plus)+' (no refund)');
@@ -2173,8 +2193,8 @@ function buildLogText(R,V,dateStr,opt){
   const H=[], B=[];
   H.push('DEEPEST SPACE RUN LOG v'+VERSION+' · '+(dateStr||new Date().toISOString().slice(0,16).replace('T',' '))+' · '+(R.mode==='turbo'?'Turbo':'Standard')+' · '+runStatus(R)+' '+won+'/'+TOT+' cleared'+(R.res&&R.res.total!=null?' (last '+R.res.total+')':''));
   H.push('Crew: '+((R.patrons||[]).map(crewFx).join(', ')||'none')+' | Disc: '+(((R.discoveries||[]).map(crewFx).join(', '))||'none'));
-  H.push('Planets '+planetsShort(lvs)+(legacy?'':' | Boss plan: '+bossPlanText(R)+(R.reconUsed?' (Recon used)':'')));
-  H.push('Deck '+R.deck.length+' ('+upS+') | ◈ '+R.gold+' | Hull '+(typeof R.hull==='number'?R.hull:CFG.hull)+'/'+hullMax(R)+' | Best route '+R.bestCol+(legacy?'':' | Next: M'+Math.min(CFG.voyages,R.voyage?nextMissionNo(R):1)+(R.replay?' (BOSS REPLAY)':'')));
+  H.push('Planets '+planetsShort(lvs)+(legacy?'':' | Hazard plan: '+bossPlanText(R)+(R.reconUsed?' (Recon used)':'')));
+  H.push('Deck '+R.deck.length+' ('+upS+') | ◈ '+R.gold+' | Hull '+(typeof R.hull==='number'?R.hull:CFG.hull)+'/'+hullMax(R)+' | Best route '+R.bestCol+(legacy?'':' | Next: M'+Math.min(CFG.voyages,R.voyage?nextMissionNo(R):1)+(R.replay?' (HAZARD REPLAY)':'')));
   if(log.legacy) B.push('(Started on an earlier version; earlier missions are not logged.)');
   (log.pre||[]).forEach(t=>B.push('Shop: '+t));
   let prevCrew=null, prevLv=null;
@@ -2182,7 +2202,7 @@ function buildLogText(R,V,dateStr,opt){
     const att=v.attempt||1, tag='M'+v.n+(att>1?'r'+att:''), miss=!v.win;
     const crewS=(v.patrons||[]).map(x=>x.replace(/^.*\((.*)\)$/,'$1')).join(', ')+' | '+((v.discoveries||v.golden||[]).join(', '));
     B.push('');
-    B.push(tag+(v.boss?' BOSS '+v.boss:'')+' T'+v.target+' → '+v.total+' '+(v.win?'✓':'✗')+(typeof v.hullAfter==='number'?' | Hull '+(v.hullBefore!=null&&v.hullBefore!==v.hullAfter?v.hullBefore+'→':'')+v.hullAfter:'')+(miss&&v.boss&&v.replay?' | replay next':'')+(miss&&!(v.hullAfter>0)&&typeof v.hullAfter==='number'?' | RUN OVER':'')+(v.credits?' | '+(v.credits.total>=0?'◈ +'+v.credits.total:'◈ '+v.credits.total)+' = '+v.goldAfter:(v.reward!=null?' | ◈ +'+v.reward+' = '+v.goldAfter:'')));
+    B.push(tag+(v.boss?' HAZARD '+v.boss:'')+' T'+v.target+' → '+v.total+' '+(v.win?'✓':'✗')+(typeof v.hullAfter==='number'?' | Hull '+(v.hullBefore!=null&&v.hullBefore!==v.hullAfter?v.hullBefore+'→':'')+v.hullAfter:'')+(miss&&v.boss&&v.replay?' | replay next':'')+(miss&&!(v.hullAfter>0)&&typeof v.hullAfter==='number'?' | RUN OVER':'')+(v.credits?' | '+(v.credits.total>=0?'◈ +'+v.credits.total:'◈ '+v.credits.total)+' = '+v.goldAfter:(v.reward!=null?' | ◈ +'+v.reward+' = '+v.goldAfter:'')));
     if(crewS!==prevCrew){ B.push('Crew: '+((v.patrons||[]).map(x=>x.replace(/^.*\((.*)\)$/,'$1')).join(', ')||'none')+' | Disc: '+(((v.discoveries||v.golden||[]).join(', '))||'none')); prevCrew=crewS; }
     const lvS=planetsShort(v.lv||[0,0,0,0]); if(lvS!==prevLv){ B.push('Planets '+lvS); prevLv=lvS; }
     if(v.dark!=null) B.push('Dark Star: '+COLORS[v.dark].name);
@@ -2195,7 +2215,7 @@ function buildLogText(R,V,dateStr,opt){
   });
   if(V&&!loggedAttempt(log,V)){
     const pr=scoreVoyage(V,pids);
-    B.push(''); B.push('M'+V.n+((V.attempt||1)>1?'r'+V.attempt:'')+(V.boss?' BOSS '+V.boss.name:'')+' T'+V.target+' (in progress) | Day '+Math.min(V.days0||CFG.days,dayNo(V))+'/'+(V.days0||CFG.days)+' | Hull '+(typeof R.hull==='number'?R.hull:CFG.hull)+'/'+hullMax(R)+' | free left '+V.free+(pids.includes('secondwind')?' | Second Wind '+(V.swUsed?'used':'ready'):'')+(pids.includes('cartographer')?' | Cartographer '+(V.cartoUsed?'used':'ready'):'')+(V.dark!=null?' | Dark Star '+COLORS[V.dark].name+' '+darkLeft(V)+'/'+CFG.darkCharges:''));
+    B.push(''); B.push('M'+V.n+((V.attempt||1)>1?'r'+V.attempt:'')+(V.boss?' HAZARD '+V.boss.name:'')+' T'+V.target+' (in progress) | Day '+Math.min(V.days0||CFG.days,dayNo(V))+'/'+(V.days0||CFG.days)+' | Hull '+(typeof R.hull==='number'?R.hull:CFG.hull)+'/'+hullMax(R)+' | free left '+V.free+(pids.includes('secondwind')?' | Second Wind '+(V.swUsed?'used':'ready'):'')+(pids.includes('cartographer')?' | Cartographer '+(V.cartoUsed?'used':'ready'):'')+(V.dark!=null?' | Dark Star '+COLORS[V.dark].name+' '+darkLeft(V)+'/'+CFG.darkCharges:''));
     if(V.lv&&V.lv.some(x=>x>0)) B.push('Planets '+planetsShort(V.lv));
     if(V.startHand&&V.startHand.length) B.push('Hand0: '+groupHand(V.startHand));
     V.cols.forEach((c,ci)=>{ if(isStarted(c)) B.push(compactRoute(c,ci,pr.cols[ci])); else B.push(CLET[ci]+': (not started)'); });
@@ -2218,7 +2238,7 @@ function buildFullLogText(R,V,dateStr,opt){
   L.push('Starport visits: '+(visits.length||'none')+'  (offered / rerolls / skipped)');
   visits.forEach((v,i)=>{
     const t=(v.tiles||[]).map(x=>x.name+'('+(x.sale?x.price+'S':x.price)+')').join(' ')||((v.crew||[]).map(c=>c.name+'('+c.price+')').join(' ')||'-');
-    L.push('V'+(i+1)+' after M'+v.after+(v.replay?' (boss replay next)':'')+' ◈'+v.startGold+'→'+(v.endGold==null?'open':v.endGold)+': '+t+((v.rerolls||[]).length?' | rerolls '+v.rerolls.length:'')+((v.skipped||[]).length?' | skipped '+v.skipped.map(x=>String(x).replace(/ \(.*$/,'')).join(', '):''));
+    L.push('V'+(i+1)+' after M'+v.after+(v.replay?' (hazard replay next)':'')+' ◈'+v.startGold+'→'+(v.endGold==null?'open':v.endGold)+': '+t+((v.rerolls||[]).length?' | rerolls '+v.rerolls.length:'')+((v.skipped||[]).length?' | skipped '+v.skipped.map(x=>String(x).replace(/ \(.*$/,'')).join(', '):''));
   });
   const ms=log.voyages.map(v=>({n:v.n,att:v.attempt||1,stats:v.stats||{},turns:v.turns,done:true,free:v.freeMax}));
   if(V&&!loggedAttempt(log,V)) ms.push({n:V.n,att:V.attempt||1,stats:V.stats,turns:V.turnLog,done:false,free:V.freeMax,hand:V.hand});
@@ -2450,7 +2470,7 @@ const INS_SYM={
  twin:()=>`<rect x="9" y="11" width="18" height="25" rx="3.5" fill="$S" opacity=".6" transform="rotate(-9 18 24)"/><rect x="20" y="13" width="19" height="25" rx="3.5" fill="$S" stroke="$K" stroke-width="1.8"/>`,
  tractor:()=>_c(24,15,6.5)+`<ellipse cx="24" cy="19" rx="15" ry="5.5" fill="$S"/>`+_f('M17 26H31L38 41H10Z').replace('fill="$S"','fill="$S" opacity=".6"'),
  numberless:()=>_ring(24,24,16,11)+`<rect x="21.4" y="5" width="5.2" height="38" rx="2.6" fill="$S" stroke="$K" stroke-width="1.6" transform="rotate(45 24 24)"/>`,
- /* bosses */
+ /* hazards */
  solar:()=>_c(24,24,9)+[...Array(8).keys()].map(i=>_rot(i*45,_f('M24 4.5L28 14H20Z'))).join(''),
  nebula:()=>_f('M11 27C7 20 14 11 22 13.5C27 8 37 11 36 19C42 22 41 32 33 33C31 39 22 40 19 35C14 37 8 33 11 27Z')+_kc(20,22,2)+_kc(29,26,2.4)+_kc(24,32,1.6),
  asteroid:()=>_f('M9 21L14 12L24 11L29 18L25 28L14 29Z')+_f('M27 28L33 22L40 26L39 35L31 38L26 34Z')+_f('M21 32L27 35L24 41L18 39Z')+_kc(17,19,2.4)+_kc(34,30,1.8),
@@ -2461,7 +2481,7 @@ const INS_SYM={
  tax:()=>_c(24,24,15)+_k('M24 12L36 24L24 36L12 24Z')+_r(17.5,22,13,4,1.8),
  /* supplies */
  s_tech:()=>_r(13,13,22,22,4)+[16.5,22.5,28.5].map(x=>_r(x,7.5,3,5.5,1)+_r(x,35,3,5.5,1)+_r(7.5,x,5.5,3,1)+_r(35,x,5.5,3,1)).join('')+_kr(18.5,18.5,11,11,2.5)+_c(24,24,2.6),
- s_planet:()=>_c(24,24,12.5)+`<ellipse cx="24" cy="26" rx="20" ry="5.5" fill="none" stroke="$K" stroke-width="5" transform="rotate(-22 24 24)"/><ellipse cx="24" cy="26" rx="20" ry="5.5" fill="none" stroke="$S" stroke-width="2.6" transform="rotate(-22 24 24)"/>`,
+ s_planet:()=>`<path d="M4 26A20 5.5 0 0 1 44 26" fill="none" stroke="$K" stroke-width="5" transform="rotate(-22 24 24)"/><path d="M4 26A20 5.5 0 0 1 44 26" fill="none" stroke="$S" stroke-width="2.6" transform="rotate(-22 24 24)"/>`+_c(24,24,12.5)+`<path d="M4 26A20 5.5 0 0 0 44 26" fill="none" stroke="$K" stroke-width="5" transform="rotate(-22 24 24)"/><path d="M4 26A20 5.5 0 0 0 44 26" fill="none" stroke="$S" stroke-width="2.6" transform="rotate(-22 24 24)"/>`,
  s_recruit:()=>_s('M12 22L24 11L36 22',5.4)+_s('M12 35L24 24L36 35',5.4),
  s_chart:()=>_f('M7 14L18 10L30 14L41 10V34L30 38L18 34L7 38Z')+_ks('M18 10V34',2)+_ks('M30 14V38',2)+`<path fill="$K" d="${_star(24,24,5,2,4)}"/>`
 };
@@ -3100,8 +3120,9 @@ function planetSVG(ci){
     body=`<circle cx="16" cy="16" r="11" fill="url(#${id}b)"/><g clip-path="url(#${id}c)"><rect x="4" y="9" width="24" height="2.2" fill="#a8680c" opacity=".5"/><rect x="4" y="13" width="24" height="1.4" fill="#fff3c0" opacity=".5"/><rect x="4" y="16" width="24" height="2.6" fill="#a8680c" opacity=".5"/><rect x="4" y="21" width="24" height="2" fill="#b87a14" opacity=".45"/></g>`;
     post=`<g transform="rotate(-20 16 16)"><path d="M1 16A15 4.6 0 0 0 31 16" fill="none" stroke="#f7e6ae" stroke-width="1.7"/></g>`;
   }
-  const bc=`<circle cx="16" cy="16" r="11" fill="url(#${id}b)"/>`;   // v0.10.17: the surface (everything after the base disc) spins slowly on the main screen; light and shadow stay put
-  const surf=body.startsWith(bc)?bc+'<g class="spn">'+body.slice(bc.length)+'</g>':body;
+  const bc=`<circle cx="16" cy="16" r="11" fill="url(#${id}b)"/>`;   // v0.10.18: the surface turns about the planet's vertical axis (a clipped texture scrolling sideways, like the home-screen planets); light, shadow, ring and moons stay put
+  const one=texOne(ci), tiles=[-88,-44,0,44].map(k=>`<g transform="translate(${k} 0)">${one}</g>`).join('');
+  const surf=bc+`<g clip-path="url(#${id}c)"><g transform="translate(16 16) scale(.5)"><g class="spn">${tiles}</g></g></g>`+(ci===0?`<circle cx="16" cy="16" r="11" fill="none" stroke="#ffb347" stroke-width="1.1" opacity=".85"/>`:'');
   return `<svg viewBox="0 0 32 32" aria-hidden="true"><defs>${defs}${common}</defs>${pre}${surf}${top}${post}</svg>`;
 }
 function buildBoard(){
@@ -3266,6 +3287,7 @@ function renderPile(){
     h+=faceOf(c,'pc',cls,`left:${g.xs[i]}px;z-index:${50+i}`,'data-pz="play"');
   });
   if(V.pile.length) h+=`<div class="cnt" style="right:auto;left:${g.W-8}px;transform:translateX(-100%)">${V.pile.length}</div>`;
+  if(V.free>0) h+=`<span class="qmb" style="left:${Math.max(48,(g.top.length?g.xs[0]:g.W-g.cw)-3)}px">FREE ×${V.free}</span>`;
   h+='<span class="zlbl">DISCARD</span>';
   pz.innerHTML=h; pz.dataset.fan=fan?'1':'';
 }
@@ -3324,23 +3346,22 @@ function updateGlow(){
 }
 function renderTop(pr){
   const V=G.V,R=G.run;
-  $('#vname').textContent=['Deepest Space',V.attempt>1?'TRY '+V.attempt:''].filter(Boolean).join(' · ');   // v0.10.7: mode tag moved here; mission/sector line and "Next boss" line removed (the mission tile shows them)
+  $('#vname').textContent=['Deepest Space',V.attempt>1?'TRY '+V.attempt:''].filter(Boolean).join(' · ');   // v0.10.7: mode tag moved here; mission/sector line and "Next hazard" line removed (the mission tile shows them)
   const bs=$('#boss');
-  if(V.boss){ bs.className='tap'; bs.innerHTML=`${V.boss.icon} BOSS: ${V.boss.name.toUpperCase()}`+(V.attempt>1?' (replay)':''); }
+  if(V.boss){ bs.className='tap'; bs.innerHTML=`${V.boss.icon} HAZARD: ${V.boss.name.toUpperCase()}`+(V.attempt>1?' (replay)':''); }
   else{ const nb=nextBossInfo(R,V.n);
     bs.className=''; bs.textContent=''; }
   $('#target').textContent=V.target;
   { const d0=V.days0||CFG.days; countTo($('#days'),Math.min(d0,dayNo(V)),.3,v=>Math.round(v)+' / '+d0); }
-  const qb=$('#qmb');qb.style.display=V.free>0?'block':'none';qb.textContent='FREE ×'+V.free;
-  countTo($('#gold'),R.gold,.5);
+    countTo($('#gold'),R.gold,.5);
   renderHull();
   if(!G.scoring){
     if(G.phase==='result'){countTo($('#proj'),pr.total,.5);$('#proj').className=pr.total>=V.target?'ok':'low';}
-    else{ // v0.10.4: sector / mission / boss info (design rule: no live or projected mission score anywhere)
+    else{ // v0.10.4: sector / mission / hazard info (design rule: no live or projected mission score anywhere)
       const p=$('#proj'); p._o=null; p.className='info'; p.textContent='S'+sectorOf(V.n)+' · M'+V.n;
       $('#projlbl').textContent='MISSION'; $('#infobox').classList.remove('sc');
       const nb=V.boss?null:nextBossInfo(R,V.n), sub=$('#projsub');
-      sub.textContent=V.boss?'Boss now: '+V.boss.name:(nb?'Boss: '+nb.boss.name+' (M'+nb.n+')':'');
+      sub.textContent=V.boss?'Hazard now: '+V.boss.name:(nb?'Hazard: '+nb.boss.name+' (M'+nb.n+')':'');
     }
   }
 }
@@ -3448,17 +3469,24 @@ function updateHints(){
 /* ---------- screens ---------- */
 function screen(html,cls){fxClear();gsap.globalTimeline.timeScale(1);const o=$('#overlay'), again=cls==='port'&&o.classList.contains('port')&&o.style.display==='flex';o.classList.toggle('port',cls==='port');o.classList.remove('ttl');o.innerHTML=`<div class="sc${cls?' '+cls:''}">${html}</div>`;o.style.display='flex';app.classList.add('ov');o.scrollTop=0;if(!again)gsap.fromTo(o,{opacity:0},{opacity:1,duration:.3});}
 function hideScreen(){fxClear();const o=$('#overlay');o.style.display='none';o.classList.remove('port');app.classList.remove('ov');hideSheet();hideSold();}
+/* one 44-wide period of surface features per planet (shared by the home-screen hero and the route planets); copies tile it so a horizontal scroll loops with no jump */
+function texOne(ci){
+  const E=(x,y,rx,ry,f,o)=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${f}" opacity="${o}"/>`;
+  const Rc=(y,h,f,o)=>`<rect x="-2" y="${y}" width="48" height="${h}" fill="${f}" opacity="${o}"/>`;
+  let one='';
+  if(ci===0) one=E(8,-8,7,4,'#7a1d0a',.55)+E(26,6,9,5,'#7a1d0a',.55)+E(38,-12,5,3,'#7a1d0a',.5)+E(16,12,5,2,'#ffb27a',.5)+E(34,-2,4,2,'#ffd2a0',.45);
+  if(ci===1) one=Rc(-17,5,'#fff',.85)+Rc(11,4,'#fff',.75)+E(20,-3,8,3,'#fff',.55)+E(36,17,6,2.4,'#dff3ff',.6)+E(6,2,4,2,'#9ad0ff',.6);
+  if(ci===2) one=E(10,-4,8,5,'#1d6b3c',.7)+E(30,8,9,5,'#1d6b3c',.7)+E(22,-14,5,3,'#1d6b3c',.6)+E(6,14,7,1.8,'#fff',.6)+E(28,-8,8,1.8,'#fff',.55)+E(38,-1,4,2.5,'#2f8d52',.6);
+  if(ci===3) one=Rc(-19,5,'#c98a1a',.85)+Rc(-11,4,'#ffe08a',.85)+Rc(-4,5,'#d99a22',.85)+Rc(4,4,'#ffd060',.85)+Rc(11,6,'#b87a14',.85)+E(14,7,6.5,3.4,'#a8480a',.85)+E(14,7,3.2,1.5,'#ffe9a0',.7)+E(35,-7,3.4,2,'#fff3c0',.7)+E(38,2,2.2,1.4,'#8a4a08',.6);
+  return one;
+}
 function titlePlanetParts(ci){
   const R=22,id='tp'+ci;
   const cols=['#e4572e','#2e86de','#3bb273','#f2b134'], c=cols[ci];
   const light=['#ffb27a','#bfe3ff','#c4f5c9','#fff0b0'][ci], dark=['#5a1408','#0a2a5a','#0b3a22','#6a4208'][ci];
   const E=(x,y,rx,ry,f,o)=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${f}" opacity="${o}"/>`;
   const Rc=(y,h,f,o)=>`<rect x="-2" y="${y}" width="48" height="${h}" fill="${f}" opacity="${o}"/>`;
-  let one='';   // one 44-wide period of surface features; copies tile it so the spin loops with no jump
-  if(ci===0) one=E(8,-8,7,4,'#7a1d0a',.55)+E(26,6,9,5,'#7a1d0a',.55)+E(38,-12,5,3,'#7a1d0a',.5)+E(16,12,5,2,'#ffb27a',.5)+E(34,-2,4,2,'#ffd2a0',.45);
-  if(ci===1) one=Rc(-17,5,'#fff',.85)+Rc(11,4,'#fff',.75)+E(20,-3,8,3,'#fff',.55)+E(36,17,6,2.4,'#dff3ff',.6)+E(6,2,4,2,'#9ad0ff',.6);
-  if(ci===2) one=E(10,-4,8,5,'#1d6b3c',.7)+E(30,8,9,5,'#1d6b3c',.7)+E(22,-14,5,3,'#1d6b3c',.6)+E(6,14,7,1.8,'#fff',.6)+E(28,-8,8,1.8,'#fff',.55)+E(38,-1,4,2.5,'#2f8d52',.6);
-  if(ci===3) one=Rc(-19,5,'#c98a1a',.85)+Rc(-11,4,'#ffe08a',.85)+Rc(-4,5,'#d99a22',.85)+Rc(4,4,'#ffd060',.85)+Rc(11,6,'#b87a14',.85)+E(14,7,6.5,3.4,'#a8480a',.85)+E(14,7,3.2,1.5,'#ffe9a0',.7)+E(35,-7,3.4,2,'#fff3c0',.7)+E(38,2,2.2,1.4,'#8a4a08',.6);
+  const one=texOne(ci);
   const tex=[-88,-44,0,44].map(k=>`<g transform="translate(${k} 0)">${one}</g>`).join('');
   const ring=ci===3;
   return {back:ring?`<path d="M-37 0 A37 9 0 0 1 37 0" stroke="#e9c987" stroke-width="5" fill="none" opacity=".75" transform="rotate(-18)"/>`:'',
@@ -3611,7 +3639,7 @@ function showStart(){
     btns=`<button class="big" data-act="loadsave">CONTINUE<small>${missionLabel(Math.min(CFG.voyages,Math.max(1,n)))} · ${sv.run.gold} ◈${sv.where==='shop'?' · Starport':''}</small></button>
           <div class="nrl">NEW RUN</div>${modeBtns('modenew')}${how}`;
   }else if(old){
-    notice=`<div class="replay" style="max-width:380px"><b>Welcome back, Commander!</b> Deepest Space v${VERSION} changed the run structure (12 missions in 4 sectors, boss replays, a new Starport, planet levels), so the run you had in progress on v0.8 can't continue. Your sound settings are kept. Copy its log first if you want to keep it, then start a fresh run.</div>`;
+    notice=`<div class="replay" style="max-width:380px"><b>Welcome back, Commander!</b> Deepest Space v${VERSION} changed the run structure (12 missions in 4 sectors, hazard replays, a new Starport, planet levels), so the run you had in progress on v0.8 can't continue. Your sound settings are kept. Copy its log first if you want to keep it, then start a fresh run.</div>`;
     btns=`<button class="big sec" data-act="copyold">COPY OLD RUN LOG</button><button class="big" data-act="startfresh">START NEW RUN</button>`;
   }else btns=modeBtns('mode')+how;
   screen(`${heroHTML()}${notice}${btns}<div class="ver">v${VERSION}</div>`);
@@ -3629,7 +3657,7 @@ function confirmDlg(text,okLabel,cb){
 function helpHTML(){
   const S=CFG, ex=[{t:'INV',w:1},{v:4},{v:6},{v:7},{v:9},{v:10}];
   const exN=6, exChips=exN*S.cardChips, exLong=S.longBonus, exBase=exChips+exLong-S.baseSupply, exMult=1+exN*S.invMult, exScore=Math.round(exBase*exMult);
-  const bosses=Object.values(BOSS_DEFS).map(b=>`<p><b>${b.icon} ${b.name}</b>${b.final?' (final boss, mission '+S.voyages+')':''} &mdash; ${b.desc}${b.id==='solar'?' <i>(Turbo: '+bossDesc(b,'turbo')+')</i>':''}</p>`).join('');
+  const hazards=Object.values(BOSS_DEFS).map(b=>`<p><b>${b.icon} ${b.name}</b>${b.final?' (final hazard, mission '+S.voyages+')':''} &mdash; ${b.desc}${b.id==='solar'?' <i>(Turbo: '+bossDesc(b,'turbo')+')</i>':''}</p>`).join('');
   const note={
     luckynumber:'The number is rolled when each mission starts (2 to 10) and shown on the badge. It only matches cards that have a number on their route (a Shifter counts as the number it shows; Numberless cards never match). Echo cards that match score three times.',
     highroller:'Example: a Booster with 4 number cards after it and 1 before it is worth 4 × 0.35 − 1 × 0.15 = +1.25 Warp (the normal +0.2 per later card plus 0.15 extra). Played last on a long route it can be negative. Ion Storm halves each bonus.',
@@ -3654,12 +3682,12 @@ function helpHTML(){
     PATRONS.filter(p=>p.rarity===r&&!p.turbo&&!p.disabled).map(p=>`<div class="hi"><div class="badge r-${r}">${p.icon}</div><div><b>${p.name}</b>${p.fx&&p.fx!==p.name?' <span style="opacity:.65;font-size:12px">('+p.fx+')</span>':''} <span style="opacity:.7">${p.price} ◈</span><br>${p.desc}${note[p.id]?'<br><i>'+note[p.id]+'</i>':''}</div></div>`).join('')).join('');
   const dnote={
     cartographer:'Its badge shows 1 while it is ready and ✓ once it is used this mission, and it glows when a card in your hand or on the discard pile could use it right now. It works for one card in the whole mission. That card is marked <b>off-course</b> (see Off-course cards below). An unused Cartographer also counts when the game decides whether a hand card is dead.',
-    quartermaster:'You start each mission with 3 + 2 = 5 free discards (none under the Black Hole boss). A free discard still needs a draw (back to a full hand); it just doesn\'t cost a day. The counter under DAY shows how many are left (FREE ×n), and the discard pile says "free (n)" when you select a card.',
+    quartermaster:'You start each mission with 3 + 2 = 5 free discards (none under the Black Hole hazard). A free discard still needs a draw (back to a full hand); it just doesn\'t cost a day. The FREE ×n counter by the discard pile shows how many are left, and the discard pile says "free (n)" when you select a card.',
     wormhole:'Example: a route climbs 3, 6, 9. Cartographer plays a 4 on it: with Wormhole, the route now needs ≥ 4 (not ≥ 9), so 5, 6, 7&hellip; can follow. The 4 keeps its off-course mark. Under Reverse Course the route has no direction until the next number card is played on it, and that card sets the new direction. It uses the same once-per-mission use as Cartographer (both badges show it).',
     darkstar:'Every Dark Star offer names its route (&ldquo;Dark Star: Cinder&rdquo;), rolled when the offer is made. Taking it locks that route for the whole run, with no choice each mission. During a mission the route accepts up to 3 off-color cards: the badge shows the charges left (&ldquo;2 left&rdquo;) and glows while some remain, and the route header shows a moon with the number. An off-color card keeps its own color, number and suit on the route (a small moon marks it): it counts for the route\'s length, Deep Space and Booster counts, and color crew (Relays) see its true color. Wild cards and Open Boosters don\'t use a charge. A card Second Wind sends back gives its charge back.',
-    forecast:'The deck shows its top card face-up with a NEXT label. Under the Nebula boss, every 4th card you draw is still hidden once it is in your hand.',
+    forecast:'The deck shows its top card face-up with a NEXT label. Under the Nebula hazard, every 4th card you draw is still hidden once it is in your hand.',
     escapepod:'Your hull row grows by one shield and you gain that point immediately.',
-    recon:'In the Starport, a line lists every boss still ahead, and a REROLL NEXT BOSS button (glowing while you can use it) swaps the next boss for one you haven\'t met. Once per run. The final boss and a boss you are replaying can\'t be rerolled.',
+    recon:'In the Starport, a line lists every hazard still ahead, and a REROLL NEXT HAZARD button (glowing while you can use it) swaps the next hazard for one you haven\'t met. Once per run. The final hazard and a hazard you are replaying can\'t be rerolled.',
     reverse:'With 0 or 1 numbers in a route any number may be played. An arrow in the route header shows the direction once set. Cartographer\'s exception and Unbroken (steps of exactly 1 in the route\'s direction) follow it.',
     openinv:'Select a Booster and every route lights up &mdash; tap one to drop it there (a swipe up makes it float above the board until you tap a route). It boosts the number cards placed after it in the route it is in.',
     deepsalvage:'Both cards sit apart from the rest of the discard pile and both can be played (during the play step) or taken (during the draw step), in either order. The card you discarded this turn still can\'t be taken back. With Solar Storm both are face-down.',
@@ -3667,16 +3695,16 @@ function helpHTML(){
   };
   const discs=DISCOVERIES.map(p=>`<div class="hi"><div class="badge disc"><span class="di">${p.icon}</span></div><div><b>${p.name}</b><br>${p.desc}${dnote[p.id]?'<br><i>'+dnote[p.id]+'</i>':''}</div></div>`).join('');
   const ups=UPGRADES.map(u=>`<div class="hi"><div class="badge up ${u.id}">${u.icon}</div><div><b>${u.name}</b> <span class="rar ${u.rarity}">${RARITY[u.rarity].label}</span><br>${u.desc}</div></div>`).join('');
-  const runBtns=G.run?`<h3>RUN LOG</h3><p>Every mission (and boss replay), Starport visit, pack you opened and what you picked, planet level and Discovery is recorded. <b>COPY RUN LOG</b> is the short summary. <b>COPY FULL LOG</b> adds every Starport visit (offers, rerolls, purchases, skipped items, credits on leaving), one line per turn (hand, play or discard, draw or take, days left, undos) for the last ${S.turnLogMissions} missions, and per-mission stats: dead cards left in hand, free vs paid discards and turns with no playable hand card.</p><div style="display:flex;gap:8px"><button class="big" style="flex:1;padding:10px 6px;font-size:13px" data-act="copylog">COPY RUN LOG</button><button class="big" style="flex:1;padding:10px 6px;font-size:13px" data-act="copyfull">COPY FULL LOG</button></div><div style="margin-top:8px"><button class="big" style="width:100%;padding:10px 6px;font-size:13px" data-act="sendlog">SEND LOG</button></div>${G.active?'<div style="margin-top:8px"><button class="big sec" style="width:100%;padding:10px 6px;font-size:13px" data-act="abandon">ABANDON RUN</button></div>':''}`:'';
+  const runBtns=G.run?`<h3>RUN LOG</h3><p>Every mission (and hazard replay), Starport visit, pack you opened and what you picked, planet level and Discovery is recorded. <b>COPY RUN LOG</b> is the short summary. <b>COPY FULL LOG</b> adds every Starport visit (offers, rerolls, purchases, skipped items, credits on leaving), one line per turn (hand, play or discard, draw or take, days left, undos) for the last ${S.turnLogMissions} missions, and per-mission stats: dead cards left in hand, free vs paid discards and turns with no playable hand card.</p><div style="display:flex;gap:8px"><button class="big" style="flex:1;padding:10px 6px;font-size:13px" data-act="copylog">COPY RUN LOG</button><button class="big" style="flex:1;padding:10px 6px;font-size:13px" data-act="copyfull">COPY FULL LOG</button></div><div style="margin-top:8px"><button class="big" style="width:100%;padding:10px 6px;font-size:13px" data-act="sendlog">SEND LOG</button></div>${G.active?'<div style="margin-top:8px"><button class="big sec" style="width:100%;padding:10px 6px;font-size:13px" data-act="abandon">ABANDON RUN</button></div>':''}`:'';
   return `
   ${runBtns}
-  <h3>GOAL</h3><p>Beat the target on each of <b>${S.voyages} missions</b>, in <b>${sectorCount()} sectors of ${S.perSector}</b> (targets ${targetsFor(G.run?G.run.mode:'standard').join(', ')}). The last mission of every sector is a <b>boss</b> with a special rule, and mission ${S.voyages} is the <b>final boss</b>, the Tax Collector. The header shows <b>Sector 2 &middot; Mission 5/12</b> and, below it, the next boss (tap it for its rule). Survive all twelve to win.</p>
-  <h3>HULL POINTS</h3><p>Your ship has <b>${S.hull} hull points</b> (the shield icons at the top, and in the Starport; tap them any time). <b>Missing a mission's target costs 1 hull</b>: you get <b>no clear bonus</b> (you still earn Credits for your routes) and the run continues with the next mission. <b>Missing a boss also costs 1 hull, and you must REPLAY that boss</b>: the same boss, the same target, after a Starport visit paid with that attempt's credits, with the deck fully reshuffled. The boss's Discovery comes only when the boss is beaten. Missing the final boss is a replay too. <b>The run ends only at 0 hull.</b> Beating a target never restores hull (an Escape Pod adds a point).</p>
+  <h3>GOAL</h3><p>Beat the target on each of <b>${S.voyages} missions</b>, in <b>${sectorCount()} sectors of ${S.perSector}</b> (targets ${targetsFor(G.run?G.run.mode:'standard').join(', ')}). The last mission of every sector is a <b>hazard</b> with a special rule, and mission ${S.voyages} is the <b>final hazard</b>, the Tax Collector. The header shows <b>Sector 2 &middot; Mission 5/12</b> and, below it, the next hazard (tap it for its rule). Survive all twelve to win.</p>
+  <h3>HULL POINTS</h3><p>Your ship has <b>${S.hull} hull points</b> (the shield icons at the top, and in the Starport; tap them any time). <b>Missing a mission's target costs 1 hull</b>: you get <b>no clear bonus</b> (you still earn Credits for your routes) and the run continues with the next mission. <b>Missing a hazard also costs 1 hull, and you must REPLAY that hazard</b>: the same hazard, the same target, after a Starport visit paid with that attempt's credits, with the deck fully reshuffled. The hazard's Discovery comes only when the hazard is beaten. Missing the final hazard is a replay too. <b>The run ends only at 0 hull.</b> Beating a target never restores hull (an Escape Pod adds a point).</p>
   <h3>A TURN</h3><p>You hold <b>${S.handSize} cards</b> and have ${S.days} days per mission. Each turn has two steps. <b>Play step:</b> do exactly one of: <b>play a hand card</b> onto its route; <b>play the discard pile's top card</b> onto its route (that is your play for the turn); or <b>discard a hand card</b> onto the discard pile. <b>Draw step:</b> draw the top of the deck <b>or</b> take the discard pile's top card into your hand &mdash; <b>but only when your hand is below ${S.handSize}</b> (Deep Pockets: ${S.handSize+S.deepPockets}). Playing the discard pile's card leaves your hand full, so it skips the draw. You can't take back the card you just discarded this turn. <b>Why draw before your next play?</b> The card you draw might change what you want to play: holding a 4 and a 7, the next draw could be a 5 or 6.</p>
-  <p><b>Days:</b> every <b>play</b> (from your hand or the discard pile) costs a day. A <b>discard</b> costs a day too, <b>unless it is free</b>: you get <b>${S.freeDiscards} free discards per mission</b> (Quartermaster: +${S.qmFree}; none under the Black Hole), shown as FREE ×n under DAY. Drawing or taking never costs a day. Second Wind is free as well. <b>When a play or paid discard spends your last day the mission ends at once: there is no final draw.</b> The mission also ends if you need a draw and there is nothing to draw (empty deck and nothing takeable on the discard pile).</p>
+  <p><b>Days:</b> every <b>play</b> (from your hand or the discard pile) costs a day. A <b>discard</b> costs a day too, <b>unless it is free</b>: you get <b>${S.freeDiscards} free discards per mission</b> (Quartermaster: +${S.qmFree}; none under the Black Hole), the count (FREE ×n) shows by the discard pile; tap DAY for the rules. Drawing or taking never costs a day. Second Wind is free as well. <b>When a play or paid discard spends your last day the mission ends at once: there is no final draw.</b> The mission also ends if you need a draw and there is nothing to draw (empty deck and nothing takeable on the discard pile).</p>
   <h3>CONTROLS</h3>
   <p><b>Hand card:</b> <b>tap it</b> to select. <b>Hold it</b> (about half a second, or a long press) to open a <b>details panel</b> instead: its color and number, any Tech with its full text, and where it can be played right now, or why it can't. Nothing is played or selected; tap anywhere to close it. When selected, its legal route(s) light up green and say <b>Play</b>; the discard pile lights up and says <b>Discard</b> with <b>free (n)</b> or <b>−1 day</b>. Tap a lit zone, or <b>drag the card onto it</b>, to act. Tap the card again or tap empty space to cancel. A card no route will take (a <b>dead card</b>) is <b>dimmed</b>; selecting it lights only the discard pile. Shortcuts: <b>swipe up</b> plays, <b>swipe down</b> discards.</p>
-  <p><b>Discard pile</b> (bottom right; the one shared discard pile): the playable card(s) &mdash; normally just the top card &mdash; sit apart from the rest, which is tucked behind them. <b>Tap or drag a playable discard pile card</b> just like a hand card: during the play step its legal route(s) light up (<b>Play</b>); during the draw step your hand lights up (<b>Take</b>). A dimmed discard pile card can't be played right now. <b>Hold a playable discard pile card</b> for the same details panel. A card with the <b>Tractor</b> Tech glows cyan and works like a top card from <b>anywhere</b> in the discard pile (fan the discard pile, or open the list, and select it). <b>Tap the tucked stack</b> to fan it out to the left, showing every card's value and suit; it stays fanned (also on later turns) until you tap it again, and the playable cards stay usable. If the discard pile is too big for the fan, tapping opens the full list instead. <b>Hold</b> the tucked stack (about half a second) to open the full list any time. Under the Solar Storm boss the whole discard pile is face-down: you can't play from it, taking its top card is a <b>blind take</b>, and the fan and list show card backs.</p>
+  <p><b>Discard pile</b> (bottom right; the one shared discard pile): the playable card(s) &mdash; normally just the top card &mdash; sit apart from the rest, which is tucked behind them. <b>Tap or drag a playable discard pile card</b> just like a hand card: during the play step its legal route(s) light up (<b>Play</b>); during the draw step your hand lights up (<b>Take</b>). A dimmed discard pile card can't be played right now. <b>Hold a playable discard pile card</b> for the same details panel. A card with the <b>Tractor</b> Tech glows cyan and works like a top card from <b>anywhere</b> in the discard pile (fan the discard pile, or open the list, and select it). <b>Tap the tucked stack</b> to fan it out to the left, showing every card's value and suit; it stays fanned (also on later turns) until you tap it again, and the playable cards stay usable. If the discard pile is too big for the fan, tapping opens the full list instead. <b>Hold</b> the tucked stack (about half a second) to open the full list any time. Under the Solar Storm hazard the whole discard pile is face-down: you can't play from it, taking its top card is a <b>blind take</b>, and the fan and list show card backs.</p>
   <p><b>Deck</b> (bottom left): during the draw step <b>tap it</b> or <b>swipe it up</b> to draw. <b>Hold</b> it to open the deck viewer.</p>
   <p><b>Wild cards, Open Boosters and Dark Star:</b> select the card and every route that can take it lights up; tap the one you want. (A swipe up also works: the card floats above the board until you tap a route; tap it or CANCEL to put it back.)</p>
   <p><b>Undo:</b> after a play or a discard a small <b>UNDO</b> button appears next to the hint line. It puts back everything (days, free discards, routes, discard pile, hand). It is only there until you draw or take a card, never on the scoring screen, and Second Wind clears it.</p>
@@ -3695,20 +3723,20 @@ function helpHTML(){
   <div class="ex" style="margin-top:6px"><b>Order matters:</b> 3, 5, BOOST, 8, 9, 10 gives the Booster only 3 cards after it: Warp = 1 + 3 &times; ${S.invMult} = &times;${fmtMult(1+3*S.invMult)}. And 3, 5, 8, 9, 10, BOOST gives +0.</div>
   <h3>DEEP SPACE BONUS</h3><p>A route with ${S.longLen} or more cards (Boosters count) earns <b>+${S.longBonus} Distance</b> before Fuel is taken off. Each route's footer shows a small counter, <b>n/${S.longLen}</b>; at ${S.longLen} it lights up gold as <b>DEEP +${S.longBonus}</b>. (Verdant at Lv ${S.planetMax} changes this: see Planets.)</p>
   <h3>FUEL</h3><p>Every route you start costs <b>${S.baseSupply} Fuel</b> when it scores (routes you never start cost nothing). Under the <b>Tax Collector</b> (mission ${S.voyages}) it is <b>${BOSS_DEFS.tax.supply}</b>.</p>
-  <h3>BOSSES</h3><p>Missions ${S.perSector}, ${2*S.perSector}, ${3*S.perSector} and ${S.voyages} are bosses. Missions ${S.perSector}, ${2*S.perSector} and ${3*S.perSector} draw a <b>random boss, never the same twice in a run</b>; mission ${S.voyages} is always the Tax Collector. <b>You always know the next boss in advance</b>: it is shown under the header (&ldquo;Next boss: &hellip;&rdquo;) and at the top of the Starport. Tap a boss name for its rule. Beating a boss earns a <b>Discovery</b> (choose 1 of ${S.discChoices}); missing one costs 1 hull and you replay it.</p>${bosses}
-  <h3>CREDITS</h3><p>After <b>every</b> mission you earn Credits (&#9672;): <b>Base +${S.creditBase}</b>, <b>+${S.creditPositive} per positive route</b> (a route that scores above 0), <b>+${S.creditDeep} per deep route</b> (${S.longLen}+ cards), and <b>+ the mission number if you cleared it</b> (mission 5 cleared = +5). Aurum from Lv ${S.milestoneLv} adds +${S.aurumCredits} per Aurum level when its route scores positive. A missed mission (or boss) still pays the base and route credits &mdash; hull loss is the penalty. The result screen lists the tally line by line. Example: 3 positive routes, 1 deep route, mission 5 cleared = 4 + 3 + 1 + 5 = <b>13 &#9672;</b>.</p>
+  <h3>HAZARDS</h3><p>Missions ${S.perSector}, ${2*S.perSector}, ${3*S.perSector} and ${S.voyages} are hazards. Missions ${S.perSector}, ${2*S.perSector} and ${3*S.perSector} draw a <b>random hazard, never the same twice in a run</b>; mission ${S.voyages} is always the Tax Collector. <b>You always know the next hazard in advance</b>: it is shown under the header (&ldquo;Next hazard: &hellip;&rdquo;) and at the top of the Starport. Tap a hazard name for its rule. Beating a hazard earns a <b>Discovery</b> (choose 1 of ${S.discChoices}); missing one costs 1 hull and you replay it.</p>${hazards}
+  <h3>CREDITS</h3><p>After <b>every</b> mission you earn Credits (&#9672;): <b>Base +${S.creditBase}</b>, <b>+${S.creditPositive} per positive route</b> (a route that scores above 0), <b>+${S.creditDeep} per deep route</b> (${S.longLen}+ cards), and <b>+ the mission number if you cleared it</b> (mission 5 cleared = +5). Aurum from Lv ${S.milestoneLv} adds +${S.aurumCredits} per Aurum level when its route scores positive. A missed mission (or hazard) still pays the base and route credits &mdash; hull loss is the penalty. The result screen lists the tally line by line. Example: 3 positive routes, 1 deep route, mission 5 cleared = 4 + 3 + 1 + 5 = <b>13 &#9672;</b>.</p>
   <h3>PLANETS</h3><p>Each planet is a route with a <b>level</b> (0 to ${S.planetMax}). <b>Every level gives its route ${planetLvText}</b> (added with the other additive Warp). Levels show as <b>small moons orbiting the planet</b>, as <b>Lv n</b> in the route header, and in the planet's tooltip (tap the planet). Raise them with Planet Surveys from the Starport. From <b>Lv ${S.milestoneLv}</b> a planet gets a <b>milestone</b> (its ring turns gold):</p>${PLANETS.map(pl=>`<div class="hi"><div class="badge" style="border-color:${COLORS[pl.ci].hex}">${COLORS[pl.ci].glyph}</div><div><b>${COLORS[pl.ci].name}</b><br>${pl.milestone}</div></div>`).join('')}
-  <h3>STARPORT</h3><p>After every mission you visit the Starport: <b>one screen, no scrolling</b>. At the top: your credits, hull, the next mission and the next boss (tap it for its rule). <b>Your ship</b> shows your ${S.maxPatrons} crew slots (empty ones are dashed), your Discoveries and your four planets with their levels (tap any for details). Below are <b>${S.crewTiles} crew tiles</b> and <b>${S.supplyTiles} supply tiles</b>, then the big <b>LAUNCH</b> button for the next mission.</p>
+  <h3>STARPORT</h3><p>After every mission you visit the Starport: <b>one screen, no scrolling</b>. At the top: your credits, hull, the next mission and the next hazard (tap it for its rule). <b>Your ship</b> shows your ${S.maxPatrons} crew slots (empty ones are dashed), your Discoveries and your four planets with their levels (tap any for details). Below are <b>${S.crewTiles} crew tiles</b> and <b>${S.supplyTiles} supply tiles</b>, then the big <b>LAUNCH</b> button for the next mission.</p>
   <p><b>Tiles:</b> each has an icon, a short name and a price. The border shows rarity: grey Common, blue Uncommon, gold Rare. <b>Tap</b> a tile for its full details and a BUY button; <b>swipe it up</b> to buy it (the swipe has to be a clear, long one, so taps never buy by accident). An unaffordable tile is dimmed and shakes, saying how many credits you are short. A bought tile turns into a greyed SOLD slot. <b>Swipe a crew in your ship down</b> to sell it for ${S.sellValue} &#9672; (a 3-second <b>Undo</b> appears); tapping it also offers SELL. The small <b>reroll</b> button replaces the crew tiles you haven't bought: ${S.rerollCost} &#9672;, +${S.rerollStep} for every reroll this visit.</p>
   <p><b>Supplies</b> (each tile is a one-shot purchase, ${S.supplyTiles} per visit, each drawn at random): <b>Tech Crate</b> (${S.supplyPrice.tech} &#9672;): ${S.techChoices} random Tech upgrades, pick 1, then pick which of ${S.techCards} random deck cards gets it. <b>Planet Survey</b> (${S.supplyPrice.planet} &#9672;): ${S.planetChoices} random planets, pick 1 for +1 level. <b>Recruit Call</b> (${S.supplyPrice.recruit} &#9672;): ${S.recruitChoices} crew, pick 1. With full crew slots you pick one of your crew to replace (it is sold for ${S.sellValue} &#9672;), or skip; the pack is paid either way. Each supply has a ${Math.round(S.plusChance*100)}% chance to be <b>Plus</b> (a glowing tile marked +, ${S.plusExtra} &#9672; more): <b>Tech Crate+</b> offers ${S.techPlusChoices} Tech with better Uncommon and Rare odds; <b>Planet Survey+</b> lets you choose ANY planet; <b>Recruit Call+</b> offers ${S.recruitChoices} crew, all Uncommon or better, with a much better Rare chance.</p>
   <p><b>Star Chart</b> (${S.chartPrice} &#9672;): each visit there is a ${Math.round(S.chartChance*100)}% chance that ONE supply tile is a Star Chart instead: pick 1 of ${S.discChoices} Discoveries, a permanent rule change. <b>Sales:</b> each visit there is a ${Math.round(S.saleChance*100)}% chance that exactly one crew or supply tile (never a Star Chart) is <b>${Math.round(S.salePct*100)}% off</b>, marked with a red SALE ribbon. Your deck is fixed: cards change only through Tech.</p>
   <p>Crew tiles are ${S.crewTiles} crew you don't own, each rolled by rarity: Common ${RARITY.common.weight}%, Uncommon ${RARITY.uncommon.weight}%, Rare ${RARITY.rare.weight}%. Every crew has its own price, listed below. A crew is shown by its <b>role name</b> (&ldquo;The Navigator&rdquo;) with its effect name as a small subtitle (&ldquo;Pathfinder&rdquo;).</p>
-  <h3>TURBO MODE</h3><p>At the start of a run you pick <b>Standard</b> or <b>Turbo</b>. Everything else (hand ${S.handSize}, ${S.days} days, ${S.freeDiscards} free discards, Fuel, Warp, scoring, the Starport, bosses, Discoveries) is the same. In Turbo a turn is <b>any number of actions in any order</b>, then you <b>tap the deck to refill your hand</b> to full (that costs no day and is disabled while your hand is full):</p>
+  <h3>TURBO MODE</h3><p>At the start of a run you pick <b>Standard</b> or <b>Turbo</b>. Everything else (hand ${S.handSize}, ${S.days} days, ${S.freeDiscards} free discards, Fuel, Warp, scoring, the Starport, hazards, Discoveries) is the same. In Turbo a turn is <b>any number of actions in any order</b>, then you <b>tap the deck to refill your hand</b> to full (that costs no day and is disabled while your hand is full):</p>
   <p><b>Play</b> a hand card: 1 day. <b>Play the top discard pile card</b>: 1 day (Deep Salvage: the top 2; Tractor works as usual; cards are never taken from the discard pile into your hand). <b>Discard</b> a hand card: free while free discards last, then 1 day. <b>Destroy the top discard pile card</b> (drag it onto the dark Destroy zone that appears between the deck and the discard pile): 1 day; it is removed for the rest of this mission only and returns to the deck next mission. Nothing draws automatically. The mission ends when your days run out (or no action is left).</p>
   <p><b>Streak:</b> consecutive plays (from your hand or the discard pile) form a streak. The nth card of the streak scores <b>+${S.turboStreak}×(n−1) bonus Distance</b> (the 1st +0, the 2nd +${S.turboStreak}, the 3rd +${2*S.turboStreak}&hellip;). A discard, a destroy or tapping the deck breaks it. The header shows TURBO and your current streak.</p>
   <p><b>Turbo-only Crew</b> (never offered in Standard):</p>${PATRONS.filter(p=>p.turbo&&!p.disabled).map(p=>`<div class="hi"><div class="badge r-${p.rarity}">${p.icon}</div><div><b>${p.name}</b> <span style="opacity:.7">${p.price} ◈</span><br>${p.desc}</div></div>`).join('')}
   <h3>CREW</h3>${pats}
-  <h3>DISCOVERIES</h3><p>Discoveries come <b>only from beating a boss</b> (choose 1 of ${S.discChoices}, free) or from a Star Chart in the Starport. A Discovery is a permanent rule change for the rest of the run. They have their own row of diamond badges under your Crew, don't use Crew slots, and can't be sold. <b>Ready-ability glow:</b> a badge with a limited-use action that you can use right now (Cartographer, Wormhole, Second Wind, Dark Star while it has charges left, and Recon&rsquo;s reroll in the Starport) <b>glows softly</b>, and stops once it is used or can&rsquo;t be used. If the card you have selected could use it right now (say Cartographer on a card no route will take), the badge <b>pulses brighter</b>.</p>${discs}
+  <h3>DISCOVERIES</h3><p>Discoveries come <b>only from beating a hazard</b> (choose 1 of ${S.discChoices}, free) or from a Star Chart in the Starport. A Discovery is a permanent rule change for the rest of the run. They have their own row of diamond badges under your Crew, don't use Crew slots, and can't be sold. <b>Ready-ability glow:</b> a badge with a limited-use action that you can use right now (Cartographer, Wormhole, Second Wind, Dark Star while it has charges left, and Recon&rsquo;s reroll in the Starport) <b>glows softly</b>, and stops once it is used or can&rsquo;t be used. If the card you have selected could use it right now (say Cartographer on a card no route will take), the badge <b>pulses brighter</b>.</p>${discs}
   <h3>TECH (CARD UPGRADES)</h3><p>Tech comes from Tech Crates in the Starport. A card holds one Tech (a new one replaces the old); number cards only. A Shifter&rsquo;s picker offers −1, same and +1 for the route you tap; a Numberless card never changes what the next card must beat; Booster Core boosts only the number cards after it; <b>Tractor</b> lets that card be played or taken from anywhere in the discard pile (it still costs a day to play it; taking it is a normal draw-step take), not under the face-down Solar Storm discard pile.</p>${ups}
   <p style="opacity:.5;margin-top:18px">Deepest Space v${VERSION}. Your run saves automatically on this device.</p>`;
 }
@@ -3724,7 +3752,7 @@ function abilityNote(id){
   if(id==='cartographer'||id==='wormhole')return used(V.cartoUsed,'Ready: select a number card no route will take (it pulses this badge), then tap a lit route.');
   if(id==='secondwind')return used(V.swUsed,'Ready: tap this badge, then tap a route. Its top card goes back to the discard pile.');
   if(id==='darkstar')return 'Locked route: '+COLORS[V.dark].name+'. '+darkLeft(V)+' of '+CFG.darkCharges+' off-color charges left this mission.';
-  if(id==='recon')return R.reconUsed?'The reroll is used. All bosses ahead are shown in the Starport.':'Reroll is ready in the Starport. All bosses ahead are shown there.';
+  if(id==='recon')return R.reconUsed?'The reroll is used. All hazards ahead are shown in the Starport.':'Reroll is ready in the Starport. All hazards ahead are shown there.';
   if(id==='quartermaster')return 'Free discards left this mission: '+V.free;
   if(id==='forecast')return 'The top card of the deck is shown on the deck.';
   return '';
@@ -3735,24 +3763,33 @@ function showTip(btn,pid){
   const rl=p.disc?'<span class="rar disc">Discovery</span>':`<span class="rar ${p.rarity}">${RARITY[p.rarity].label}</span>`;
   tipBox(btn,`<b>${p.icon} ${p.name}</b>${(!p.disc&&p.fx&&p.fx!==p.name)?' <span style="opacity:.65;font-size:12px">('+p.fx+')</span>':''} &nbsp;${rl}<br>${p.desc}${stH}<small>tap anywhere to close</small>`,p.disc?' dsc':'','pat:'+pid);
 }
-// the boss rule: the current boss during a boss mission, otherwise the NEXT boss (shown in advance)
+// the hazard rule: the current hazard during a hazard mission, otherwise the NEXT hazard (shown in advance)
 function showBossTip(btn){
   const V=G.V,R=G.run; if(!V||!R)return;
-  if(V.boss) tipBox(btn,`<b>${V.boss.icon} BOSS: ${V.boss.name}</b><br>${bossDesc(V.boss,V.mode)}<small>${missionLabel(V.n)} &middot; target ${V.target}${V.attempt>1?' &middot; replay (try '+V.attempt+')':''} &middot; tap anywhere to close</small>`,' boss','boss');
-  else{ const nb=nextBossInfo(R,V.n); if(nb) tipBox(btn,`<b>${nb.boss.icon} NEXT BOSS: ${nb.boss.name}</b> (mission ${nb.n})<br>${bossDesc(nb.boss,R.mode)}<small>${missionLabel(nb.n)} &middot; target ${targetsFor(R.mode)[nb.n-1]} &middot; tap anywhere to close</small>`,' boss','boss'); }
+  if(V.boss) tipBox(btn,`<b>${V.boss.icon} HAZARD: ${V.boss.name}</b><br>${bossDesc(V.boss,V.mode)}<small>${missionLabel(V.n)} &middot; target ${V.target}${V.attempt>1?' &middot; replay (try '+V.attempt+')':''} &middot; tap anywhere to close</small>`,' boss','boss');
+  else{ const nb=nextBossInfo(R,V.n); if(nb) tipBox(btn,`<b>${nb.boss.icon} NEXT HAZARD: ${nb.boss.name}</b> (mission ${nb.n})<br>${bossDesc(nb.boss,R.mode)}<small>${missionLabel(nb.n)} &middot; target ${targetsFor(R.mode)[nb.n-1]} &middot; tap anywhere to close</small>`,' boss','boss'); }
 }
 function showMissionTip(btn){
   const V=G.V,R=G.run; if(!V||!R)return;
   const nb=V.boss?null:nextBossInfo(R,V.n);
   let h=`<b>SECTOR ${sectorOf(V.n)} &middot; MISSION ${V.n}/${CFG.voyages}</b><br>Target ${V.target}`;
-  if(V.boss) h+=`<br><b>${V.boss.icon} Boss now: ${V.boss.name}</b><br>${bossDesc(V.boss,V.mode)}`;
-  else if(nb) h+=`<br><b>${nb.boss.icon} Next boss: ${nb.boss.name}</b> (mission ${nb.n})<br>${bossDesc(nb.boss,R.mode)}`;
-  else h+='<br>No boss ahead.';
+  if(V.boss) h+=`<br><b>${V.boss.icon} Hazard now: ${V.boss.name}</b><br>${bossDesc(V.boss,V.mode)}`;
+  else if(nb) h+=`<br><b>${nb.boss.icon} Next hazard: ${nb.boss.name}</b> (mission ${nb.n})<br>${bossDesc(nb.boss,R.mode)}`;
+  else h+='<br>No hazard ahead.';
   tipBox(btn,h+'<small>tap anywhere to close</small>',' boss','mission');
+}
+function showDaysTip(btn){
+  const V=G.V,R=G.run; if(!V||!R)return;
+  const nf=!!(V.boss&&V.boss.noFree), tot=nf?0:(typeof V.freeMax==='number'?V.freeMax:freeFor(allPids(R))), left=nf?0:Math.max(0,V.free), d0=V.days0||CFG.days;
+  let h=`<b>DAY ${Math.min(d0,dayNo(V))} of ${d0}</b> &middot; each mission has ${d0} days<br>`;
+  if(nf) h+=`<b>No free discards</b> (${V.boss.name}): every discard costs a day.<br>`;
+  else h+=`<b>Free discards: ${left} of ${tot} left</b> this mission. A free discard costs no day.${left>0?' The count shows by the discard pile.':''}<br>`;
+  h+=`<b>Costs a day:</b> playing a card (hand or discard pile)${V.mode==='turbo'?', destroying the top discard pile card':''}${nf?'':', and any discard once free ones run out'}.<br><b>Free:</b> drawing${V.mode==='turbo'?'':' or taking a card'}${R.discoveries.includes('secondwind')?', Second Wind':''}.`;
+  tipBox(btn,h+'<small>tap anywhere to close</small>','','days');
 }
 function showHullTip(btn){
   const R=G.run; if(!R)return;
-  tipBox(btn,`<b>HULL ${R.hull}/${hullMax(R)}</b> ${hullHTML(R.hull,true,hullMax(R))}<br>Missing a mission target costs 1 hull (no clear bonus). Missing a boss also costs 1 hull and you replay that boss. At 0 hull the run ends.<small>tap anywhere to close</small>`,'','hull');
+  tipBox(btn,`<b>HULL ${R.hull}/${hullMax(R)}</b> ${hullHTML(R.hull,true,hullMax(R))}<br>Missing a mission target costs 1 hull (no clear bonus). Missing a hazard also costs 1 hull and you replay that hazard. At 0 hull the run ends.<small>tap anywhere to close</small>`,'','hull');
 }
 function showPlanetTip(btn,ci){
   const R=G.run; if(!R)return;
@@ -3771,13 +3808,14 @@ function tipBox(btn,html,cls,key){
   let top=r.bottom+8; if(top+bh>innerHeight-10)top=r.top-bh-8; top=Math.max(10,Math.min(innerHeight-bh-10,top));
   b.style.left=left+'px';b.style.top=top+'px';
 }
-// which tooltip target (if any) is this element? crew / discovery badge, boss name or mission label, hull
+// which tooltip target (if any) is this element? crew / discovery badge, hazard name or mission label, hull
 function tipTarget(el){
-  const b=el.closest&&el.closest('[data-pat],#boss.tap,#hull,[data-planet],.col .pl,#infobox:not(.sc)'); if(!b||!G.run||!G.active)return null;
+  const b=el.closest&&el.closest('[data-pat],#boss.tap,#hull,[data-planet],.col .pl,#infobox:not(.sc),#daybox'); if(!b||!G.run||!G.active)return null;
   if(b.dataset.pat)return {el:b,key:'pat:'+b.dataset.pat,open:()=>showTip(b,b.dataset.pat)};
   if(b.dataset.planet!=null||b.classList.contains('pl')){ const ci=b.dataset.planet!=null?+b.dataset.planet:+b.closest('.col').dataset.ci; return {el:b,key:'planet:'+ci,open:()=>showPlanetTip(b,ci)}; }
   if(b.id==='hull')return {el:b,key:'hull',open:()=>showHullTip(b)};
   if(b.id==='infobox')return {el:b,key:'mission',open:()=>showMissionTip(b)};
+  if(b.id==='daybox')return {el:b,key:'days',open:()=>showDaysTip(b)};
   return {el:b,key:'boss',open:()=>showBossTip(b)};
 }
 // tapping ANOTHER target while a tooltip is open switches straight to that tooltip; the same target or empty space closes it
@@ -3978,11 +4016,11 @@ function prepVoyageUI(){
 }
 async function nextVoyage(){
   const R=G.run;
-  G.V=startMission(R); G.busy=true; G.phase='play';        // handles boss replays (same boss, same target) and planet levels
+  G.V=startMission(R); G.busy=true; G.phase='play';        // handles hazard replays (same hazard, same target) and planet levels
   prepVoyageUI(); render();
   persist('voyage');
   const V=G.V, rp=V.attempt>1&&V.boss;
-  await banner(V.boss?(rp?'BOSS REPLAY: ':'BOSS: ')+V.boss.name.toUpperCase():missionLabel(V.n).toUpperCase(), V.boss?bossDesc(V.boss,V.mode)+'  Target '+V.target:'Target '+V.target, V.boss?'#ff7a45':'#ffd35a', V.boss?1.9:1);
+  await banner(V.boss?(rp?'HAZARD REPLAY: ':'HAZARD: ')+V.boss.name.toUpperCase():missionLabel(V.n).toUpperCase(), V.boss?bossDesc(V.boss,V.mode)+'  Target '+V.target:'Target '+V.target, V.boss?'#ff7a45':'#ffd35a', V.boss?1.9:1);
   G.busy=false; render();
 }
 // Continue from a saved snapshot
@@ -4000,7 +4038,7 @@ function continueSave(sv){
   G.scoring=false;G.phase='result';clearSel();
   const res=scoreVoyage(G.V,PIDS());
   const R0=G.run;
-  if(R0.res&&R0.res.win&&G.V.boss&&!R0.res.last&&!R0.res.rewarded&&!(R0.discoveryOffers||[]).length){R0.discoveryOffers=rollDiscoveries(R0.discoveries||[]);R0.darkOffer=rollDarkRoute();} // boss reward still owed
+  if(R0.res&&R0.res.win&&G.V.boss&&!R0.res.last&&!R0.res.rewarded&&!(R0.discoveryOffers||[]).length){R0.discoveryOffers=rollDiscoveries(R0.discoveries||[]);R0.darkOffer=rollDarkRoute();} // hazard reward still owed
   $('#handwrap').style.display='none';$('#deck').style.visibility='hidden';$('#scorepanel').style.display='flex';$('#speedhint').style.display='none';
   $('#projlbl').textContent='SCORE';$('#projsub').textContent='';$('#infobox').classList.add('sc'); app.classList.add('res');
   render();G.quietMeters=false;
@@ -4370,7 +4408,7 @@ async function startScoring(){
 async function finishVoyage(res){
   if(G.dead)return;
   const V=G.V,R=G.run;
-  const r0=settleVoyage(R,V,res), win=r0.win;     // pays credits / takes hull ONCE, logs, rolls the boss reward on a win
+  const r0=settleVoyage(R,V,res), win=r0.win;     // pays credits / takes hull ONCE, logs, rolls the hazard reward on a win
   G.phase='result';
   app.classList.add('res'); renderColumns();   // result layout: drop the empty piles + bar so the board keeps its height
   persist('result');
@@ -4397,12 +4435,12 @@ function showResultPanel(anim){
   const tally=cr&&!(r.over)?tallyHTML(cr):'';
   const bn=V.boss?V.boss.name:'';
   if(r.win){
-    rz.innerHTML=`<h2 style="color:#6dff9c">${V.boss?(r.last?'FINAL BOSS BEATEN!':'BOSS BEATEN!'):'TARGET BEATEN!'}</h2><div class="stat">${r.total} / ${V.target}</div>${tally}<button class="big" data-act="${r.last?'victory':'shop'}">${r.last?'CLAIM VICTORY':((R.discoveryOffers||[]).length?'BOSS REWARD':'STARPORT')}</button>`;
+    rz.innerHTML=`<h2 style="color:#6dff9c">${V.boss?(r.last?'FINAL HAZARD BEATEN!':'HAZARD BEATEN!'):'TARGET BEATEN!'}</h2><div class="stat">${r.total} / ${V.target}</div>${tally}<button class="big" data-act="${r.last?'victory':'shop'}">${r.last?'CLAIM VICTORY':((R.discoveryOffers||[]).length?'HAZARD REWARD':'STARPORT')}</button>`;
   }else if(r.over){
     rz.innerHTML=`<h2 style="color:#ff8f7a">FELL SHORT</h2><div class="stat">${r.total} / ${V.target}<br>Your hull is destroyed.</div>${hullHTML(0,true,hullMax(R))}<button class="big" data-act="gameover">CONTINUE</button>`;
   }else{
     rz.innerHTML=`<h2 style="color:#ff8f7a;font-size:17px">FELL SHORT &mdash; &minus;1 HULL (${r.hull} left)</h2><div class="stat">${r.total} / ${V.target} &nbsp;·&nbsp; no clear bonus<br>${hullHTML(r.hull,true,hullMax(R))}</div>
-      ${r.replay?`<div class="replay">Missed by ${V.target-r.total}: replay the boss (Hull −1).</div>`:''}${tally}<button class="big" data-act="shop">STARPORT</button>`;
+      ${r.replay?`<div class="replay">Missed by ${V.target-r.total}: replay the hazard (Hull −1).</div>`:''}${tally}<button class="big" data-act="shop">STARPORT</button>`;
   }
   if(anim)gsap.from(rz,{y:30,opacity:0,duration:.4,ease:'back.out(1.5)'});
   if(tally)revealTally(rz,anim); else if(r.win||!r.over)countTo($('#gold'),R.gold,.8);
@@ -4414,8 +4452,8 @@ const discTitle=(p,route)=>p.id==='darkstar'&&route>=0?'Dark Star: '+darkRouteNa
 const discCard=(p,act,id,route)=>`<button class="dcard" data-act="${act}" data-id="${id}"><span class="dic"><span>${p.icon}</span></span><span class="dt"><b>${discTitle(p,route)}</b><span>${p.id==='darkstar'&&route>=0?darkRouteName(route)+' accepts up to '+CFG.darkCharges+' off-color cards each mission.':(p.short||p.desc)}</span></span></button>`;
 function showBossReward(){
   const R=G.run;
-  screen(`<h1 class="gold-h" style="font-size:30px">BOSS REWARD</h1>
-   <div class="stat">You beat <b>${G.V.boss?G.V.boss.name:'the boss'}</b>.<br>Choose <b>one</b> Discovery. It is a permanent rule change for the rest of the run.</div>${(R.discoveryOffers||[]).map(id=>discCard(PATRON_BY_ID[id],'takedisc',id,R.darkOffer)).join('')}`);
+  screen(`<h1 class="gold-h" style="font-size:30px">HAZARD REWARD</h1>
+   <div class="stat">You beat <b>${G.V.boss?G.V.boss.name:'the hazard'}</b>.<br>Choose <b>one</b> Discovery. It is a permanent rule change for the rest of the run.</div>${(R.discoveryOffers||[]).map(id=>discCard(PATRON_BY_ID[id],'takedisc',id,R.darkOffer)).join('')}`);
 }
 function enterShop(){
   const R=G.run;
@@ -4440,7 +4478,7 @@ function tileHTML(zone,i,t){
   const R=G.run;
   if(t.sold) return `<div class="tile sold" data-zone="${zone}" data-i="${i}"><span class="soldtx">SOLD</span></div>`;
   const v=tileView(t), poor=R.gold<t.price;
-  return `<div class="tile ${v.cls}${t.sale?' sale':''}${poor?' poor':''}" data-zone="${zone}" data-i="${i}">${t.sale?`<span class="rib">SALE &minus;${Math.round(CFG.salePct*100)}%</span>`:''}${v.plus?'<span class="plusmk">+</span>':''}<span class="ti">${v.icon}</span><span class="tn">${v.name}</span><span class="tfx">${v.sub||'&nbsp;'}</span><span class="tp">${t.sale?`<s>${t.base}</s> `:''}${t.price} ◈</span></div>`;
+  return `<div class="tile ${v.cls}${t.sale?' sale':''}${poor?' poor':''}" data-zone="${zone}" data-i="${i}">${t.sale?`<span class="rib">SALE &minus;${Math.round(CFG.salePct*100)}%</span>`:''}${v.plus?'<span class="plusmk">+</span>':''}<span class="ti">${v.icon}</span><span class="tn">${v.name}</span><span class="tp">${t.sale?`<s>${t.base}</s> `:''}${t.price} ◈</span></div>`;
 }
 function slotHTML(i){
   const R=G.run, id=R.patrons[i];
@@ -4454,12 +4492,13 @@ function pminiHTML(ci,lv){
 }
 function showShop(msg){
   const R=G.run;
-  if(R.pack){ showPack(msg); return; }
+  if(R.pack&&G.packMin!==R.pack){ showPack(msg); return; }
+  const pkL=packLocked();
   if(!R.sp) { R.sp=rollStarport(R); }
   hideSheet();
   const lv=planetLvs(R), nm=Math.min(CFG.voyages,nextMissionNo(R)), nb=nextBossInfo(R), sp=R.sp, rp=rerollPrice(R);
   const unsold=sp.crew.some(t=>!t.sold);
-  const bossLine=nb?`<button class="pboss${nb.replay?' rp':''}" data-act="bosssheet"><span class="bi">${nb.boss.icon}</span><span class="bt">${nb.replay?'<b>BOSS REPLAY</b>: ':'Next boss: '}<b>${nb.boss.name}</b> (M${nb.n}) &middot; ${bossDesc(nb.boss,R.mode)}</span></button>`:'<div class="pboss none">No more bosses ahead</div>';
+  const bossLine=nb?`<button class="pboss${nb.replay?' rp':''}" data-act="bosssheet"><span class="bi">${nb.boss.icon}</span><span class="bt">${nb.replay?'Hazard replay':'Next hazard'} on mission ${nb.n}: <b>${nb.boss.name}</b>. Tap for details.</span></button>`:'<div class="pboss none">No more hazards ahead</div>';
   const discs=(R.discoveries||[]).map(id=>{const p=PATRON_BY_ID[id];return `<button class="badge disc" data-pat="${p.id}" title="${discTitle(p,id==='darkstar'?R.darkRoute:-1)}"><span class="di">${p.icon}</span></button>`;}).join('');
   const o=$('#overlay');
   screen(`<div class="ph"><div class="ph1"><b class="ptitle">STARPORT</b><span class="pgold">&#9672; <b>${R.gold}</b></span></div>
@@ -4468,22 +4507,25 @@ function showShop(msg){
      <div class="slots">${[0,1,2,3,4].map(slotHTML).join('')}</div>
      <div class="drow2"><span class="dl">DISCOVERIES</span><span class="dbs${(R.discoveries||[]).length>6?' many':''}">${discs||'<i>none yet</i>'}</span></div>
      <div class="pminis">${[0,1,2,3].map(i=>pminiHTML(i,lv[i])).join('')}</div></div>
-   <div class="psec"><div class="phd">CREW <small>swipe up to buy</small><button class="rrb${R.gold<rp?' poor':''}" data-act="reroll"${unsold?'':' disabled'}>&#8635; reroll ${rp} &#9672;</button></div>
+   <div class="psec"><div class="phd">CREW <small>swipe up to buy &middot; tap for details</small><button class="rrb${R.gold<rp?' poor':''}" data-act="reroll"${unsold&&!pkL?'':' disabled'}>&#8635; reroll ${rp} &#9672;</button></div>
      <div class="tiles">${sp.crew.map((t,i)=>tileHTML('crew',i,t)).join('')}</div></div>
    <div class="psec"><div class="phd">SUPPLIES <small>swipe up to buy &middot; tap for details</small></div>
      <div class="tiles">${sp.supply.map((t,i)=>tileHTML('supply',i,t)).join('')}</div></div>
-   <button class="big launch" data-act="continue">LAUNCH: Mission ${nm}${R.replay?' · REPLAY':''}</button>`,'port');
+   ${pkL?`<button class="big launch ret" data-act="packreturn">RETURN TO ${packName(R.pack.kind,R.pack.plus).toUpperCase()}</button>`:`<button class="big launch" data-act="continue">LAUNCH: Mission ${nm}${R.replay?' · REPLAY':''}</button>`}`,'port');
+  if(pkL) document.querySelector('#overlay .sc').classList.add('pmin');
   if(msg) toastTop(msg);
 }
 // an open pack (paid already; lives in the save)
 function showPack(msg){
   const R=G.run, pk=R.pack; if(!pk){showShop();return;}
+  G.packMin=null; G.swapOpen=null;
+  const pkb=(...x)=>`<div class="pkb">${x.join('')}</div>`, bMin=`<button class="big sec" data-act="packmin">MINIMIZE</button>`, bSkip=`<button class="big sec" data-act="packskip">SKIP (no refund)</button>`;
   const note=msg?`<div class="stat" style="color:#ff9a86">${msg}</div>`:'';
   if(pk.kind==='tech'&&pk.stage===2){
     const u=UP_BY_ID[pk.tech], cards=packCards(R);
     screen(`<h2>APPLY ${u.name.toUpperCase()}</h2><div class="stat">${u.icon} ${u.desc}<br>Tap the card that should get it &mdash; ${cards.length} random eligible deck cards. A card holds one Tech (a new one replaces the old).</div>${note}
       <div class="decklist pk">${cards.map(c=>cardHTML(c,'dl','','',`data-act="packcard"`)).join('')}</div>
-      <button class="big sec" data-act="packback">BACK (free)</button>`);
+      ${pkb(bMin,bSkip)}`);
     return;
   }
   let title,sub,list;
@@ -4501,16 +4543,16 @@ function showPack(msg){
     title='STAR CHART'; sub=`Pick <b>1 of ${pk.opts.length}</b> Discoveries: a permanent rule change for the rest of the run.`;
     list=pk.opts.map(id=>discCard(PATRON_BY_ID[id],'packpick',id,pk.dark)).join('');
   }
-  screen(`<h2>${title}</h2><div class="stat">${sub}</div>${note}${list}<button class="big sec" data-act="packskip">${pk.kind==='recruit'&&R.patrons.length>=CFG.maxPatrons?'SKIP: TAKE NOTHING (no refund)':'SKIP PACK (no refund)'}</button>`);
+  screen(`<h2>${title}</h2><div class="stat">${sub}</div>${note}${list}${pkb(bMin,packCanSkip(R)?bSkip:'')}`);
 }
 // Recruit Call with full crew slots: which of your crew does the new one replace?
 function showSwap(id){
-  const R=G.run, p=PATRON_BY_ID[id]; G.swapNew=id;
+  const R=G.run, p=PATRON_BY_ID[id]; G.swapNew=id; G.swapOpen=id; G.packMin=null;
   screen(`<h2>REPLACE WHICH CREW?</h2><div class="stat">Your crew slots are full. <b>${p.icon} ${p.name}</b> <span class="rar ${p.rarity}" style="display:inline">${RARITY[p.rarity].label}</span> takes the slot of the crew you tap, and that crew is <b>sold for ${CFG.sellValue} ◈</b>.<br>${p.desc}</div>
     ${R.patrons.map(oid=>{const o=PATRON_BY_ID[oid];return `<button class="dcard cr" data-act="packswap" data-id="${oid}"><span class="dic"><span>${o.icon}</span></span><span class="dt"><b>${o.name} <span class="rar ${o.rarity}" style="display:inline">${RARITY[o.rarity].label}</span></b><span>${o.desc}</span><span style="color:#ffd35a">Sell for ${CFG.sellValue} ◈ and replace</span></span></button>`;}).join('')}
-    <button class="big sec" data-act="packbackswap">BACK</button><button class="big sec" data-act="packskip">SKIP: TAKE NOTHING (no refund)</button>`);
+    <div class="pkb"><button class="big sec" data-act="packbackswap">BACK</button><button class="big sec" data-act="packmin">MINIMIZE</button></div><button class="big sec" data-act="packskip">SKIP: TAKE NOTHING (no refund)</button>`);
 }
-/* ---- detail sheet (tap a tile or a boss line) ---- */
+/* ---- detail sheet (tap a tile or a hazard line) ---- */
 function hideSheet(){ const s=$('#sheet'); if(s) s.style.display='none'; G.sheet=null; }
 const priceHTML = t => t.sale?`<s>${t.base}</s> <b>${t.price} ◈</b> <span class="salechip">SALE &minus;${Math.round(CFG.salePct*100)}%</span>`:`<b>${t.price} ◈</b>`;
 function openSheet(zone,i){
@@ -4521,11 +4563,11 @@ function openSheet(zone,i){
   let meta, btn;
   if(sellId){
     meta=`${rl} &middot; Crew &middot; in your ship`;
-    btn=`<button class="big sell" data-sheet="sell">SELL &middot; +${CFG.sellValue} ◈</button>`;
+    btn=packLocked()?'':`<button class="big sell" data-sheet="sell">SELL &middot; +${CFG.sellValue} ◈</button>`;
   }else{
     const c=canBuyTile(R,zone,i);
     meta=`${rl} &middot; ${v.role} &middot; ${priceHTML(t)}`;
-    btn=`<button class="big" data-sheet="buy"${c.ok?'':' disabled'}>${c.ok?'BUY &middot; '+t.price+' ◈':(c.need?'NEED '+c.need+' MORE':(zone==='crew'&&R.patrons.length>=CFG.maxPatrons?'CREW FULL: SELL ONE':c.msg.toUpperCase()))}</button>`;
+    btn=packLocked()?'':`<button class="big" data-sheet="buy"${c.ok?'':' disabled'}>${c.ok?'BUY &middot; '+t.price+' ◈':(c.need?'NOT ENOUGH CREDITS':(zone==='crew'&&R.patrons.length>=CFG.maxPatrons?'CREW FULL: SELL ONE':c.msg.toUpperCase()))}</button>`;
   }
   const b=$('#sheet .box'); b.className='box r-'+rar+(v.plus?' plus':'');
   b.innerHTML=`<div class="shtop"><div class="shic">${v.icon}</div><div class="shh"><div class="shn">${v.name}</div>${v.sub?`<div class="shs">Effect: ${v.sub}</div>`:''}<div class="shm">${meta}</div></div></div>
@@ -4548,17 +4590,20 @@ function openBossSheet(){
   const R=G.run, nb=nextBossInfo(R); if(!nb) return;
   const b=nb.boss, recon=(R.discoveries||[]).includes('recon'), ahead=upcomingBosses(R);
   const bx=$('#sheet .box'); bx.className='box boss'; bx.style.cssText='';
-  bx.innerHTML=`<div class="shtop"><div class="shic">${b.icon}</div><div class="shh"><div class="shn">${nb.replay?'BOSS REPLAY: ':'Next boss: '}${b.name}</div><div class="shm">Mission ${nb.n}/${CFG.voyages} &middot; target ${targetsFor(R.mode)[nb.n-1]}</div></div></div>
-   <div class="shd">${bossDesc(b,R.mode)}${nb.replay?'<br><i>Same boss, same target. Beat it to earn its Discovery.</i>':''}</div>
-   ${recon?`<div class="shd" style="opacity:.85">&#x1F4E1; Recon: bosses ahead: ${ahead.map(x=>'M'+x.n+' '+x.boss.name).join(' &middot; ')}</div>`:''}
-   <div class="shb"><button class="big sec" data-sheet="close">CLOSE</button>${recon?`<button class="big" data-sheet="bossreroll"${canRerollBoss(R)?'':' disabled'}>${R.reconUsed?'REROLL USED':(b.final?'FINAL BOSS: FIXED':(nb.replay?'CAN\'T REROLL A REPLAY':'REROLL BOSS'))}</button>`:''}</div>`;
+  bx.innerHTML=`<div class="shtop"><div class="shic">${b.icon}</div><div class="shh"><div class="shn">${nb.replay?'HAZARD REPLAY: ':'Next hazard: '}${b.name}</div><div class="shm">Mission ${nb.n}/${CFG.voyages} &middot; target ${targetsFor(R.mode)[nb.n-1]}</div></div></div>
+   <div class="shd">${bossDesc(b,R.mode)}${nb.replay?'<br><i>Same hazard, same target. Beat it to earn its Discovery.</i>':''}</div>
+   ${recon?`<div class="shd" style="opacity:.85">&#x1F4E1; Recon: hazards ahead: ${ahead.map(x=>'M'+x.n+' '+x.boss.name).join(' &middot; ')}</div>`:''}
+   <div class="shb"><button class="big sec" data-sheet="close">CLOSE</button>${recon&&!packLocked()?`<button class="big" data-sheet="bossreroll"${canRerollBoss(R)?'':' disabled'}>${R.reconUsed?'REROLL USED':(b.final?'FINAL HAZARD: FIXED':(nb.replay?'CAN\'T REROLL A REPLAY':'REROLL HAZARD'))}</button>`:''}</div>`;
+  bx.insertAdjacentHTML('beforeend','<i class="car"></i>');
   $('#sheet').style.display='block'; G.sheet={zone:'boss'}; G.sheetTs=performance.now(); sfx.select();
+  placeSheetNear(bx,document.querySelector('.pboss'));
 }
 $('#sheet').addEventListener('click',e=>{
   const b=e.target.closest('[data-sheet]');
   if(!b){ if(e.target.classList.contains('bd')&&!(G.sheetTs&&performance.now()-G.sheetTs<350)) hideSheet(); return; }
   if(b.disabled) return;
   const a=b.dataset.sheet, sh=G.sheet, R=G.run;
+  if(a!=='close'&&packLocked()){ sfx.err(); return; }
   if(a==='close') hideSheet();
   else if(a==='buy'&&sh){ const el=document.querySelector(`.tile[data-zone="${sh.zone}"][data-i="${sh.i}"]`); hideSheet(); doBuyTile(sh.zone,sh.i,el); }
   else if(a==='sell'&&sh){ hideSheet(); doSell(sh.i); }
@@ -4572,12 +4617,12 @@ function showSold(id,at){
   G.soldT=setTimeout(hideSold,6000);
 }
 $('#undosold').addEventListener('click',()=>{
-  const u=G.soldUndo; if(!u||!G.run) return; hideSold();
+  const u=G.soldUndo; if(!u||!G.run) return; if(packLocked()){ sfx.err(); return; } hideSold();
   const r=undoSell(G.run,u.id,u.at);
   if(r.ok){ sfx.coin(); persist('shop'); showShop(); } else { sfx.err(); toastTop(r.msg); }
 });
 function doSell(i,el){
-  const R=G.run, id=R.patrons[i]; if(!id||G.pbusy) return;
+  const R=G.run, id=R.patrons[i]; if(!id||G.pbusy||packLocked()) return;
   const r=sellPatron(R,id); if(!r.ok) return;
   sfx.coin(); persist('shop');
   if(el&&!RM&&typeof gsap!=='undefined'){   // v0.10.8: destroy FX on a clone of the tile + "+N ◈"
@@ -4603,15 +4648,15 @@ function flyClone(el,toRect){
 }
 function denyTile(el,msg){
   sfx.err();
-  if(el&&typeof gsap!=='undefined'&&!RM){ gsap.killTweensOf(el); gsap.fromTo(el,{x:-7},{x:0,duration:.45,ease:'elastic.out(1.2,.25)'}); }
+  if(el&&typeof gsap!=='undefined'&&!RM){ gsap.killTweensOf(el); gsap.fromTo(el,{x:-7},{x:0,duration:.45,ease:'elastic.out(1.2,.25)',onComplete:()=>{ if(el.isConnected) gsap.set(el,{clearProps:'transform'}); }}); }
   if(el&&msg){ const r=el.getBoundingClientRect(); floatText(msg,r.left+r.width/2,r.top+r.height/3,'#ff9a86',15,38,.9); }
 }
 async function doBuyTile(zone,i,el){
-  const R=G.run; if(G.pbusy||!R||!R.sp) return;
+  const R=G.run; if(G.pbusy||!R||!R.sp||packLocked()) return;
   const c=canBuyTile(R,zone,i);
-  if(!c.ok){ if(el) resetTile(el); denyTile(el,c.msg); return; }
+  if(!c.ok){ if(el) resetTile(el,true); denyTile(el,c.msg); return; }   // v0.10.18: snap back at once (the tile's drag offset is an inline style; an animated reset was killed by denyTile, leaving it raised)
   const t=R.sp[zone][i], crew=t.k==='crew';
-  const r=buyTile(R,zone,i); if(!r.ok){ if(el) resetTile(el); denyTile(el,r.msg); return; }
+  const r=buyTile(R,zone,i); if(!r.ok){ if(el) resetTile(el,true); denyTile(el,r.msg); return; }
   hideSold(); sfx.coin(); persist('shop'); G.pbusy=true;
   try{
     if(el&&!RM&&typeof gsap!=='undefined'){   // v0.10.8: buy pop + "-N ◈"
@@ -4626,6 +4671,8 @@ async function doBuyTile(zone,i,el){
 }
 /* ---- tile gestures: tap = details; swipe up = buy; swipe down on a crew in your ship = sell. A swipe needs SWIPE px, mostly vertical; anything smaller snaps back ---- */
 const SWIPE=56, TAPMAX=12;
+/* v0.10.18: an open pack can be MINIMIZED to look around the Starport (details only). While minimized nothing may change: every action handler and the tile drag check this. UI state only (never saved). */
+const packLocked=()=>!!(G.run&&G.run.pack&&G.packMin===G.run.pack);
 let TG=null;
 const portOn=()=>$('#overlay').classList.contains('port')&&$('#overlay').style.display==='flex';
 function resetTile(el,instant){ if(typeof gsap!=='undefined'&&!instant) gsap.to(el,{y:0,duration:.18,ease:'power2.out',overwrite:true}); else el.style.transform=''; el.classList.remove('arm','sellarm','buyarm','dragging'); el.style.zIndex=''; const ov=el.querySelector('.sellov'); if(ov) ov.remove(); }
@@ -4639,7 +4686,7 @@ $('#overlay').addEventListener('pointermove',e=>{
   if(!TG||e.pointerId!==TG.pid) return;
   const dx=e.clientX-TG.x, dy=e.clientY-TG.y, z=TG.el.dataset.zone;
   if(!TG.moved&&Math.hypot(dx,dy)>TAPMAX) TG.moved=true;
-  if(!TG.moved) return;
+  if(!TG.moved||packLocked()) return;
   const y=z==='slot'?Math.max(0,Math.min(70,dy)):Math.max(-70,Math.min(0,dy));
   TG.el.style.transform=`translateY(${y}px)`;
   if(!TG.el.classList.contains('dragging')) TG.el.classList.add('dragging');   // v0.10.15: above everything (planet icons etc.) while dragged
@@ -4649,10 +4696,10 @@ $('#overlay').addEventListener('pointermove',e=>{
     TG.el.classList.toggle('arm',arm); TG.el.classList.toggle('sellarm',arm);
     if(arm&&!ov){ ov=document.createElement('div'); ov.className='sellov'; ov.textContent='Sell: +'+CFG.sellValue+' ◈'; TG.el.appendChild(ov); }
     else if(!arm&&ov) ov.remove();
-  }else{   // v0.10.15: green tint + "Buy: −N ◈" while armed (red "Need N more ◈" when it can't be bought)
+  }else{   // v0.10.15: green tint + "Buy: −N ◈" while armed (red "Not enough credits" when it can't be bought)
     const c=arm?canBuyTile(G.run,z,+TG.el.dataset.i):null, ok=!!(c&&c.ok);
     TG.el.classList.toggle('arm',arm&&ok); TG.el.classList.toggle('buyarm',arm&&ok); TG.el.classList.toggle('sellarm',arm&&!ok);
-    if(arm){ const txt=ok?'Buy: −'+G.run.sp[z][+TG.el.dataset.i].price+' ◈':(c.need?'Need '+c.need+' more ◈':c.msg);
+    if(arm){ const txt=ok?'Buy: −'+G.run.sp[z][+TG.el.dataset.i].price+' ◈':(c.need?'Not enough credits':c.msg);
       if(!ov){ ov=document.createElement('div'); TG.el.appendChild(ov); } ov.className='sellov'+(ok?' buyov':''); ov.textContent=txt; }
     else if(ov) ov.remove();
   }
@@ -4664,6 +4711,7 @@ function endTile(e,cancel){
   const vert=Math.abs(dy)>=SWIPE&&Math.abs(dy)>Math.abs(dx)*1.5;
   try{g.el.releasePointerCapture(g.pid);}catch(_){}
   if(cancel){ resetTile(g.el); return; }
+  if(packLocked()){ resetTile(g.el,true); if(!g.moved) openSheet(z,i); return; }   // minimized pack: details only
   if(vert&&dy<0&&z!=='slot'){ doBuyTile(z,i,g.el); }   // v0.10.7: no snap-back first; the fly/expand starts from the release position (denied buys snap back in doBuyTile)
   else if(vert&&dy>0&&z==='slot'){ resetTile(g.el,true); doSell(i,g.el); }
   else if(!g.moved){ resetTile(g.el,true); openSheet(z,i); }
@@ -4983,6 +5031,7 @@ $('#dvbody').addEventListener('click',e=>{
 $('#boss').addEventListener('click',e=>{if(G.V&&G.active&&e.currentTarget.classList.contains('tap'))showBossTip(e.currentTarget);});
 $('#infobox').addEventListener('click',e=>{if(G.V&&G.active&&G.run&&!e.currentTarget.classList.contains('sc'))showMissionTip(e.currentTarget);});
 $('#hull').addEventListener('click',e=>{if(G.run&&G.active)showHullTip(e.currentTarget);});
+$('#daybox').addEventListener('click',e=>{if(G.V&&G.active&&G.run&&!G.scoring)showDaysTip(e.currentTarget);});
 $('#deckbtn').addEventListener('click',openDeck);
 $('#dvclose').addEventListener('click',closeDeck);
 $('#logclose').addEventListener('click',()=>{$('#logp').style.display='none';});
@@ -5006,6 +5055,7 @@ function onAct(e){
   { const bp=e.currentTarget&&e.currentTarget.id==='overlay'&&e.target.closest('.badge[data-pat]'); if(bp){ showTip(bp,bp.dataset.pat); return; } }
   const t=e.target.closest('[data-act]');if(!t||t.disabled)return;
   const a=t.dataset.act,R=G.run;
+  if(packLocked()&&!['packreturn','planettip','bosssheet','hulltip'].includes(a)){ sfx.err(); return; }
   if(a==='start'){
     if(readSave())confirmDlg('Start a new run? Your saved run will be erased.','ERASE & START',()=>{lsDel();showModePick();});
     else showModePick();
@@ -5042,7 +5092,9 @@ function onAct(e){
     if(r.ok){sfx.gild();celebrateSmall();persist('shop');showShop((u?u.name:'Tech')+' applied to '+cardLabel(r.card).replace(/ \[.*$/,'')+(r.replaced?' (replaced '+UP_BY_ID[r.replaced].name+')':'')+'.');}
     else{sfx.err();showPack(r.msg);}}
   else if(a==='packback'){packBack(R);persist('shop');showPack();}
-  else if(a==='packskip'){packSkip(R);persist('shop');showShop('Pack skipped (no refund).');}
+  else if(a==='packmin'){ if(R.pack){ G.packMin=R.pack; sfx.select(); showShop(); } }
+  else if(a==='packreturn'){ if(R.pack){ G.packMin=null; sfx.select(); if(G.swapOpen) showSwap(G.swapOpen); else showPack(); } }
+  else if(a==='packskip'){ if(!packCanSkip(R)){ sfx.err(); return; } packSkip(R);persist('shop');showShop('Pack skipped (no refund).');}
   else if(a==='continue'){if(G.pbusy)return;hideSheet();hideSold();leaveTradingPost(R);nextVoyage();}
 }
 $('#overlay').addEventListener('click',onAct);
