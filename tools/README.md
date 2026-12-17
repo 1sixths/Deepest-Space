@@ -1,4 +1,4 @@
-# Deepest Space: sim and test tools (updated for v0.10.3)
+# Deepest Space: sim and test tools (updated for v0.10.19)
 
 All four scripts run with Node.js 18 or newer and need no packages. They load the game's real rules from the `<script id="logic">` block inside the game's HTML file, so put them next to a copy of the game.
 
@@ -20,7 +20,7 @@ Options:
 - `--runs N`: number of runs.
 - `--seed N`: starting random seed. The same seed gives the same runs.
 - `--arch NAME`: strategy bot: `generalist` (default), `deep`, `wide`, `balanced`, `planet`, `tech`, `booster` or `economy`.
-- `--mode standard|turbo`: game mode (default standard). Turbo uses a Turbo bot (chains good plays from hand and the pile top, refills when nothing worthwhile is left, plays for the streak, and aims for Marathon's 5th play and Grand Tour's 4 routes when it owns them).
+- `--mode turbo|standard`: rules (default turbo since v0.10.19: the multi-action rules are the only mode players see; `--mode standard` still runs the old Standard rules, switched off in the game by `CFG.standardEnabled=false`). Turbo uses a Turbo bot (chains good plays from hand and the pile top, refills when nothing worthwhile is left, plays for the streak, and aims for Marathon's 5th play and Grand Tour's 4 routes when it owns them).
 - `--procs N`: number of processes to use (2 is a good default).
 - `--force crew:ID,tech:ID,disc:ID`: always give the bot these items.
 - `--forceAt N`: start forcing them from mission N (e.g. 4).
@@ -32,12 +32,12 @@ Options:
 
 ## tune10.js: target fitter
 
-Adjusts the 12 mission targets so the bot's first-try clear rate falls smoothly from about 95% (mission 1) to about 60% (mission 12). It prints the win rate, clear rates and suggested targets after each round. Copy the last `targets` line into `CFG.targets` in the game (with `--mode turbo` it tunes and prints `targetsTurbo`, which goes into `CFG.targetsTurbo`).
+Adjusts the 12 mission targets so the bot's first-try clear rate falls smoothly from about 95% (mission 1) to about 60% (mission 12). It prints the win rate, clear rates and suggested targets after each round. Copy the last `targets` line into `CFG.targets` in the game (by default it tunes and prints `targetsTurbo`, which goes into `CFG.targetsTurbo`).
 
 ```
 node tune10.js generalist 800 4
 ```
-Arguments: strategy, runs per round, rounds. Add `--mode turbo` to fit Turbo's own targets (`CFG.targetsTurbo`). Set `T0='[45,65,...]'` to start from your own targets.
+Arguments: strategy, runs per round, rounds. The default is `--mode turbo` (fits `CFG.targetsTurbo`); `--mode standard` fits the old `CFG.targets`. Set `T0='[45,65,...]'` to start from your own targets.
 
 ## force10.js: item impact scan
 

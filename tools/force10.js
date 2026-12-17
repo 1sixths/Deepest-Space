@@ -2,7 +2,7 @@
 // Standard mode skips the Turbo-only crews; Turbo mode scans all items (set ITEMS=crew:marathon,... to limit). CSV=/path writes category,id,mode,delta rows.
 const cp=require('child_process'), path=require('path'), S=require('./sim10.js'), L=S.L;
 const RUNS=process.argv[2]||600, arch=process.argv[3]||'generalist', extra=process.argv.slice(4);
-const mi=extra.indexOf('--mode'), MODE=mi>=0?extra[mi+1]:'standard';
+const mi=extra.indexOf('--mode'), MODE=mi>=0?extra[mi+1]:'turbo';
 function win(force){ const f='/tmp/f_'+process.pid+'.json'; cp.execFileSync('node',[path.join(__dirname,'sim10.js'),'--runs',RUNS,'--procs','2','--arch',arch,'--quiet','--json',f,'--forceAt','4',...(force?['--force',force]:[]),...extra],{encoding:'utf8'}); const A=JSON.parse(require('fs').readFileSync(f,'utf8')); return 100*A.wins/A.runs; }
 const base=win(null); console.log('base',MODE,base.toFixed(1));
 const only=process.env.ITEMS?process.env.ITEMS.split(','):null;

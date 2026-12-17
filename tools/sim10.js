@@ -1,6 +1,6 @@
 'use strict';
 // Deepest Space v0.10 bot + simulator. Runs the REAL logic (the <script id="logic"> block) for full 12-mission runs.
-// usage: node sim9.js --runs 2000 [--seed 1] [--cfg '{"targets":[...]}'] [--cn '{"reserve":50}'] [--force crew:luckynumber,tech:gilded,disc:deeppockets] [--json out.json] [--procs 2] [--mode standard|turbo] [--quiet]
+// usage: node sim9.js --runs 2000 [--seed 1] [--cfg '{"targets":[...]}'] [--cn '{"reserve":50}'] [--force crew:luckynumber,tech:gilded,disc:deeppockets] [--json out.json] [--procs 2] [--mode turbo|standard (default turbo)] [--quiet]
 const fs=require('fs'), cp=require('child_process');
 const FILE=process.env.EXPEDITIONS_HTML||require('path').join(__dirname,'..','index.html');
 function loadLogic(){
@@ -311,7 +311,7 @@ function report(A,label){
 }
 
 /* ============================ CLI ============================ */
-function parseArgs(){ const a=process.argv.slice(2),o={}; for(let i=0;i<a.length;i++){ if(a[i].startsWith('--')){ const k=a[i].slice(2); const nx=a[i+1]; if(nx==null||nx.startsWith('--')) o[k]=true; else { o[k]=nx; i++; } } } return o; }
+function parseArgs(){ const a=process.argv.slice(2),o={}; for(let i=0;i<a.length;i++){ if(a[i].startsWith('--')){ const k=a[i].slice(2); const nx=a[i+1]; if(nx==null||nx.startsWith('--')) o[k]=true; else { o[k]=nx; i++; } } } if(!o.mode) o.mode='turbo'; return o; }   // v0.10.19: Turbo rules are the default (--mode standard still works)
 function applyOverrides(o){
   if(o.cfg){ Object.assign(L.CFG,JSON.parse(o.cfg)); }
   if(o.cn){ Object.assign(L.CFG.cn,JSON.parse(o.cn)); }

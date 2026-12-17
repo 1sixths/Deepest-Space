@@ -2,7 +2,7 @@
 const S=require('./sim10.js'); const L=S.L;
 const arch=process.argv[2]||'generalist', RUNS=+process.argv[3]||800, IT=+process.argv[4]||4;
 const want=n=>0.95-0.43*(n-1)/11;
-const MI=process.argv.indexOf('--mode'), MODE=MI>=0?process.argv[MI+1]:(process.env.MODE||'standard');
+const MI=process.argv.indexOf('--mode'), MODE=MI>=0?process.argv[MI+1]:(process.env.MODE||'turbo');
 const TK=MODE==='turbo'?'targetsTurbo':'targets';
 let T=L.CFG[TK].slice(); if(process.env.T0) T=JSON.parse(process.env.T0);
 for(let it=0;it<IT;it++){
