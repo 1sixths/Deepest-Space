@@ -56,6 +56,7 @@ button{font:inherit;color:inherit}
 .rar{font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
 .rar.common{color:#9db8d9}.rar.uncommon{color:#52d17c}.rar.rare{color:#c98bff}.rar.disc{color:#4fe0d0}
 .badge .pc{position:absolute;right:-4px;bottom:-4px;min-width:15px;height:15px;border-radius:8px;background:#ffd35a;color:#2a1700;font-style:normal;font-size:10px;font-weight:900;line-height:15px;text-align:center;padding:0 2px;border:1px solid #fff}
+.badge .pc.carto{color:#fff;text-shadow:0 1px 2px #000,0 0 3px #000;border-color:#fff}
 .badge .pc.used{background:#55607f;color:#c9d2ee}
 .badge.empty{background:none;border:2px dashed rgba(255,255,255,.2);box-shadow:none}
 .badge.up{background:radial-gradient(circle at 35% 30%,#ffe58a,#a8700c);border-color:#fff1b8}
@@ -143,7 +144,8 @@ button{font:inherit;color:inherit}
 .col[data-heat=fire] .fs.pos{color:#ffe14d;text-shadow:0 0 8px #ff7a00}
 .fm{font-size:10px;opacity:.8;white-space:nowrap;line-height:13px;height:13px;overflow:hidden}
 .lc{font-size:10px;font-weight:800;line-height:13px;height:13px;white-space:nowrap;color:#8fa0c8;letter-spacing:.02em}
-.lc.lit{color:#ffd35a;text-shadow:0 0 8px rgba(255,200,60,.9);font-weight:900}
+.lc .lcn{color:#c9d3ee;font-weight:800;text-shadow:none}.lc.lit .lcd{color:#ffd35a}
+.lc.lit{font-size:9px;letter-spacing:0;color:#ffd35a;text-shadow:0 0 8px rgba(255,200,60,.9);font-weight:900}
 /* cards (v0.8): ONE shape (5:7) everywhere; --u is the card's width in px and every size is derived from it */
 :root{--cw:52px;--ch:72.8px}
 .card{--u:52px;position:relative;aspect-ratio:5/7;border-radius:calc(var(--u)*.13);color:#fff;font-family:var(--disp,'Orbitron',system-ui,sans-serif);font-weight:800;
@@ -203,7 +205,14 @@ button{font:inherit;color:inherit}
 .card.mini .ix i{font-size:calc(var(--fs,calc(var(--u)*.26))*.8);margin:0}
 .card.mini .bl.ibon{left:auto;right:calc(var(--u)*.06);top:var(--ixt,0px);bottom:auto;text-align:right;font-size:var(--fs,calc(var(--u)*.26));letter-spacing:0;color:#fff3b0;line-height:1.1}
 .card.mini .bl.ibon.zero{opacity:.6;color:#fff}
-.card.mini .ub{top:var(--ixt,0px);font-size:max(8px,calc(var(--fs,12px)*.8))}
+.card.mini .ub{font-size:max(8px,calc(var(--fs,12px)*.8))}
+.ubs{position:absolute;right:calc(var(--u)*.05);top:calc(var(--u)*.05);z-index:4;display:flex;flex-direction:column;align-items:flex-end;gap:1px}
+.ubs .ub{position:static}
+.card.mini .ubs{top:var(--ixt,0px);flex-direction:row-reverse;gap:1px}
+.tl1{margin:3px 0 6px}
+.ub.u-more{background:#2b2f4a;color:#fff;border-color:#9fb0ff}
+.ubs.multi .ub{min-width:calc(var(--u)*.22);font-size:calc(var(--u)*.17)}
+.card.mini .ubs.multi .ub{min-width:0;font-size:max(6px,calc(var(--fs,12px)*.52));line-height:1.1;padding:0 1px;border-width:.5px}
 .card.mini .otag{bottom:calc(var(--u)*.05)}
 .card.mini.zm .otag{top:calc(var(--ixt,0px) + 1px);bottom:auto;left:auto;right:calc(var(--u)*.3);transform:none}
 .card.pc{position:absolute;top:6px;--u:var(--cw);width:var(--cw);cursor:pointer;transition:transform .15s,filter .2s,box-shadow .15s;touch-action:none}
@@ -557,6 +566,11 @@ html,body{background:#02040c}
 .rrb{margin-left:auto;flex:none;min-height:30px;padding:0 10px;border:none;border-radius:9px;font-weight:900;font-size:12px;letter-spacing:.02em;background:linear-gradient(#cdd8f5,#8a9bc9);color:#10193a;box-shadow:0 2px 0 #4b5a85;cursor:pointer;white-space:nowrap}
 .rrb.poor{background:linear-gradient(#8b93ad,#59617d);color:#d7dcec}.rrb:disabled{filter:grayscale(1) brightness(.6)}
 .slots{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.card.mini .rw{position:absolute;left:50%;transform:translateX(-50%);top:var(--ixt,0px);font-size:max(7px,calc(var(--fs,12px)*.62));font-weight:800;color:rgba(190,205,240,.55);pointer-events:none;line-height:1.15}
+.tiles.four{grid-template-columns:repeat(4,1fr);gap:5px}.tiles.four .tile .tn{font-size:10.5px}
+.tile.free .rib{background:#1f9d57}.tile.free{border-color:#6dff9c;box-shadow:0 0 12px 2px rgba(109,255,156,.55),0 2px 6px rgba(0,0,0,.55)}
+.slots.many{gap:3px}.slots.many .tile.slot .tn{font-size:8px}.slots.many .tile.slot{padding:3px 1px}
+#patrons.sm8{gap:2px}#patrons.sm8 .badge:not(.disc){width:25px;height:25px;font-size:12px}
 .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .r-common{--rc:#9aa4b8}.r-uncommon{--rc:#4a9dff}.r-rare{--rc:#ffc83d}
 .tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;height:var(--th);min-width:0;padding:5px 3px 4px;text-align:center;border-radius:12px;overflow:hidden;
@@ -696,6 +710,7 @@ html,body{background:#02040c}
 .nrl{font-size:11px;letter-spacing:.2em;opacity:.7;margin-top:4px}
 /* ===================== v0.10.17 ===================== */
 #days{font-size:17px;white-space:nowrap}
+#daysleft{display:block;font-size:9px;line-height:10px;height:10px;opacity:.7;white-space:nowrap;margin-top:-2px}
 .badge.disc:has(.ins) .pc{transform:none}   /* the Discovery icons are round now: the old -45deg counter-rotation left the number chips angled */
 .badge .pc.ls{background:#ffd35a;color:#2a1700;font-size:9px;padding:0 3px}
 .badge .pc.ls.on{background:#7dffa4;color:#04260f}
@@ -740,7 +755,7 @@ html,body{background:#02040c}
     <div class="stats">
       <div><label>TARGET</label><b id="target">30</b></div>
       <div id="infobox"><label id="projlbl">MISSION</label><b id="proj" class="info">S1 · M1</b><small id="projsub"></small></div>
-      <div id="daybox"><label>DAY</label><b id="days">1 / 18</b></div>
+      <div id="daybox"><label>DAY</label><b id="days">1 / 18</b><small id="daysleft">18 days left</small></div>
     </div>
     <div id="prow"><div id="patrons"></div><div id="hull" title="Hull"></div><span class="gold">&#x25C8; <b id="gold">4</b></span></div>
     <div id="drow"></div>
@@ -789,7 +804,7 @@ html,body{background:#02040c}
 <!-- ===================== PURE GAME LOGIC (no DOM) ===================== -->
 <script id="logic">
 'use strict';
-const VERSION='0.10.19';
+const VERSION='0.10.20';
 const DISCORD_WEBHOOK='https://discord.com/api/webhooks/1578967879913705572/emBBF7_gGXRqzVIYhJsgEXuZiED3Sl0oK7uIvivEhnh2v2KycXzi0PSDeEEBbL5ayAhK';
 const SAVE_GV='0.9';
 const COLORS = [
@@ -827,19 +842,20 @@ const CFG = {
   voyages:12, perSector:3, finalBoss:'tax',
   // v0.9.1 targets (retuned with the sim9 bot: first-try clear ~96% at M1 falling to ~59% at the final hazard, bot win rate ~44%): index = mission number - 1
   targets:[45,65,65,145,205,210,395,520,585,1055,1320,1340],   // v0.10.3 Standard fit (tune10 generalist, 6 rounds x 600)
-  targetsTurbo:[35,58,50,118,155,165,310,392,438,735,945,935],   // v0.10.4 Turbo fit (+1 streak; tune10 --mode turbo 6x600, then eased ~3% for a ~38% win rate)
+  targetsTurbo:[35,58,50,118,155,165,310,392,438,735,945,935],   // v0.10.4 fit, kept in v0.10.20 (several Tech per card and 14 new items; see CLAUDE.md for the bot win rate)
   gildedMult:1, creditClear:1, milestoneLv:3, turboStreak:1, overcharged:30, beacon:2, supernova:1.8, creditBase:4, creditPositive:1, creditDeep:1,
   pathFrom:4, pathMult:0.3, unbrokenFrom:5, unbrokenMult:0.9, sprintMin:3, sprintMax:4, sprintHigh:9,
   // v0.9.1 crew numbers (CFG.cn) -- every crew number lives here so the bot tuning can find it
   cn:{hrRate:0.35, hrPen:0.15, path:0.5, low:2, lowMax:7, lowMin:4, caravan:0.1, fleetUp:6, fleetDown:5, late:4, odo:0.1, odoGrow:0.1, contractor:2, tight:6,
       sprintFrom:8, sprintDist:2, portfolio:1.05, formation:5, oak:3, oakLoss:2, heavy:4, heavyFrom:8, survey:3, surveyFrom:7, capstone:8, escort:7, common:0.3, commonMin:3, comet:2, relay:0.1, stash:2, sabo:0.2, sabo2:0.25, invest:0.2,
-      trophyStart:6, trophy:10, trophyGrow:10, techLover:0.8, fleetCmd:0.1, wolf:3.2, wolfLoss:0.7, reserve:40, reserveLoss:2, finance:2, compound:1.5, burn:1.5, burnLoss:0.1, stand:0.3,
+      trophyStart:6, trophy:10, trophyGrow:10, techLover:0.8, fleetCmd:0.1, wolf:3.2, wolfLoss:0.7, reserve:40, reserveLoss:2, finance:2, compound:1.5, burn:1.2, burnLoss:0.1, stand:0.3,
+      odd:20, even:1, bull:30, fullrow:0.15, pointTimes:2, wander:1, drumEvery:5, drum:30, ration:2, rationLoss:0.05, complete:1.3, bosun:2, research:2, geo:2,
       longhaul:1.1, lhGrow:0.1, matched:1.5, dare:1.15, dareGrow:0.25,
       // v0.10.4 Turbo-only crews (placeholders for the bot tuning): chainreaction = streak bonus multiplier, marathon = Warp per 5 plays, grandtour/demolition = Distance
       chainreaction:2, marathon:0.15, marathonEvery:5, grandtour:7, demolition:10},
   darkCharges:2, freeDiscards:3, qmFree:2, turnLogMissions:2, hull:3, discChoices:3, lastLightDays:3, sellValue:2,
   // planets: each level = +lvChips Distance per number card on that route and +lvWarp Warp (additive stage); Lv 5 = milestone
-  planetMax:5, lvChips:3, lvWarp:0.2, aurumCredits:1, verdantFrom:5, verdantBase:5, verdantPer:6,
+  planetMax:5, planetMaxDeep:6, glaciaPer:3, aurumFree:1, lvChips:3, lvWarp:0.2, verdantFrom:5, verdantBase:5, verdantPer:6,
   // v0.10 Starport: 3 crew tiles + 3 supply tiles per visit, each tile is a one-shot purchase. Only the reroll climbs within a visit.
   rerollCost:2, rerollStep:1,
   supplyPrice:{tech:6,planet:6,recruit:8}, plusExtra:3, plusChance:0.25, chartPrice:14, chartChance:0.12, saleChance:0.5, salePct:0.25,
@@ -882,13 +898,13 @@ const RARITY = {
   rare:    {id:'rare',    label:'Rare',     weight:10, price:10, ring:'#b266ff'}
 };
 const RARITY_ORDER=['common','uncommon','rare'];
-// Card: {id, c:route/color index, w:true for a Booster, v:value, up:null|'gilded'|'echo'|'wild', off:true if played out of order via Cartographer, rs:true if that play restarted the route's climb (Wormhole),
+// Card: {id, c:route/color index, w:true for a Booster, v:value, ups:[] (Tech ids, one of each; Wild/Shifter/Numberless are exclusive), off:true if played out of order via Cartographer, rs:true if that play restarted the route's climb (Wormhole),
 //        hid:true while hidden by the Nebula hazard, tmp:true for the free Cinder Lv5 Booster (never part of the deck), hist:[short strings; [] = starting deck]}
 function makeDeck(){
   let id=0; const d=[];
   for(let c=0;c<4;c++){
-    d.push({id:id++,c,w:true,v:0,up:null,hist:[]},{id:id++,c,w:true,v:0,up:null,hist:[]});
-    for(let v=2;v<=10;v++) d.push({id:id++,c,w:false,v,up:null,hist:[]});
+    d.push({id:id++,c,w:true,v:0,ups:[],hist:[]},{id:id++,c,w:true,v:0,ups:[],hist:[]});
+    for(let v=2;v<=10;v++) d.push({id:id++,c,w:false,v,ups:[],hist:[]});
   }
   return d;
 }
@@ -908,14 +924,18 @@ const UPGRADES = [
   {id:'wild',      name:'Wild',        icon:'', mark:'W',  tl:'w', when:'play', rarity:'uncommon', desc:'On play: can go into ANY route and counts as that route’s color while there.'},
   {id:'shifter',   name:'Shifter',     icon:'', mark:'±',  tl:'h', when:'play', rarity:'uncommon', desc:'On play: choose −1, same or +1; the card shows that number while on the route (1–10). Number cards 2–10 only.',
    needs:c=>c.v>=2&&c.v<=10},
-  {id:'boostercore',name:'Booster Core',icon:'', mark:'B+', tl:'c', when:'play', rarity:'uncommon', desc:'On play: this number card also acts as a Booster for the later number cards on its route. It still scores its 10 Distance.'},
-  {id:'supernova', name:'Supernova',   icon:'', mark:'S',  tl:'s', when:'play', rarity:'rare',     desc:'On play: ×'+CFG.supernova+' Warp on its route.'},
+  {id:'boostercore',name:'Booster Core',icon:'', mark:'B+', tl:'c', when:'play', rarity:'uncommon', desc:'On play: this card counts as a Booster in addition to its other effects.'},
+  {id:'supernova', name:'Supernova',   icon:'', mark:'S',  tl:'s', when:'end', rarity:'rare',     desc:'Mission end: multiplies its route\'s total Warp by '+CFG.supernova+'.'},
   {id:'twin',      name:'Twin',        icon:'', mark:'×2', tl:'t', when:'play', rarity:'rare',     desc:'On play: a Copy of it is added to the route (a real extra card for this mission only).'},
   {id:'tractor',   name:'Tractor',     icon:'', mark:'T',  tl:'r', rarity:'uncommon', desc:'This card can be played from anywhere in the discard pile, not just the top. It still costs a day.'},
   {id:'numberless',name:'Numberless',  icon:'', mark:'∅',  tl:'n', when:'play', rarity:'rare',     desc:'On play: can be played on its route regardless of its number, and does not change the route’s climb (the next card is still compared to the previous top).'}
 ];
 const UP_BY_ID = Object.fromEntries(UPGRADES.map(u=>[u.id,u]));
-const techEligible = (u,card) => !card.w && card.up!==u.id && (!u.needs||u.needs(card));
+const upsOf = c => Array.isArray(c.ups)?c.ups:[];
+const hasUp = (c,id) => !!c && Array.isArray(c.ups) && c.ups.includes(id);
+const EXCL_UPS = ['wild','shifter','numberless'];        // a card holds at most one of these three
+const techEligible = (u,card) => !card.w && !hasUp(card,u.id) && (!EXCL_UPS.includes(u.id)||!upsOf(card).some(x=>EXCL_UPS.includes(x))) && (!u.needs||u.needs(card));
+const migrateCard = c => { if(c&&typeof c==='object'){ if(!Array.isArray(c.ups)) c.ups=(c.up!=null&&typeof c.up==='string')?[c.up]:[]; delete c.up; c.ups=c.ups.filter((x,i,a)=>UP_BY_ID[x]&&a.indexOf(x)===i); } return c; };
 
 /* ---------- crew (patrons) + discoveries: data + hooks ----------
  (Player-facing names: Mission = voyage, Route = column/expedition, Distance = chips, Warp = mult, Fuel = supplies,
@@ -944,7 +964,8 @@ const techEligible = (u,card) => !card.w && card.up!==u.id && (!u.needs||u.needs
  PART B HOOK: new crew = a new row in PATRONS (rarity picks its Starport weight and price). */
 /* ---- value helpers: a Shifter shows a shifted value (sh); a Numberless card has no route value ---- */
 const ev = c => c.sh!=null?c.sh:c.v;                       // the value a card has ON A ROUTE
-const hasVal = c => !c.w && c.up!=='numberless';           // number card that has a value for route checks
+const isBoost = c => !!c&&(c.w||hasUp(c,'boostercore'));      // a Booster Core card is both a number card and a Booster
+const hasVal = c => !c.w && !hasUp(c,'numberless');           // number card that has a value for route checks
 const valsOf = cards => cards.filter(hasVal);
 const cardColor = c => c.pc!=null?c.pc:c.c;                // color a card counts as on its route (Wild / Dark Star)
 const r6 = x => Math.round(x*1e6)/1e6;
@@ -965,94 +986,98 @@ function sprintOK(cards){
 }
 // Scoring context X (built by scoreVoyage): {ci,P,cs (permanent crew counters),cols (every route's cards),pos (positive?),npos,lucky,days0,missing,gold,bestCi}
 const othersX = X => (X.cols||[]).filter((c,i)=>i!==X.ci);
-const retrigLabels = (card,P,X) => { const l=[]; if(card.up==='echo') l.push('AGAIN!'); for(const p of P) if(p.retriggers){ const n=p.retriggers(card,X)|0; for(let k=0;k<n;k++) l.push(p.rtLabel?(typeof p.rtLabel==='function'?p.rtLabel(X):p.rtLabel):'AGAIN!'); } return l; };
+// every extra scoring of a card: [{label,when}] (Echo + crew retriggers; a Mission end retrigger (Mirror Pilot) counts only in scoring)
+const retrigInfo = (card,P,X) => { const l=[]; if(hasUp(card,'echo')) l.push({label:'AGAIN!',when:'play'}); for(const p of P) if(p.retriggers){ const n=p.retriggers(card,X)|0; for(let k=0;k<n;k++) l.push({label:p.rtLabel?(typeof p.rtLabel==='function'?p.rtLabel(X):p.rtLabel):'AGAIN!',when:p.when==='end'?'end':'play'}); } return l; };
+const retrigLabels = (card,P,X) => retrigInfo(card,P,X).map(x=>x.label);
+// which route (k) and row (i) a card sits in, across the whole board (X.cols)
+const rowOf = (card,X) => { const cols=X.cols||[]; for(let k=0;k<cols.length;k++){ const i=cols[k].indexOf(card); if(i>=0) return {k,i}; } return null; };
 const fireCount = (card,P,X) => 1+retrigLabels(card,P,X).length;
 const CN = CFG.cn;
-const relayCrew = ci => ({when:'play', id:['cinder','glacia','verdant','aurum'][ci]+'relay', name:COLORS[ci].name+' Relay', icon:'', rarity:'uncommon', price:7,
+const relayCrew = ci => ({when:'play', id:['cinder','glacia','verdant','aurum'][ci]+'relay', name:COLORS[ci].name+' Relay Operator', icon:'', rarity:'uncommon', price:7,
   desc:'On play: each '+COLORS[ci].name+' number card gives +'+nOf(CN.relay)+' Warp to every OTHER route.',
-  addMult:(cards,X)=>{ let n=0; (X.cols||[]).forEach((col,i)=>{ if(i===X.ci) return; col.forEach(c=>{ if(!c.w&&cardColor(c)===ci) n+=fireCount(c,X.P,X); }); });
-    const m=r6(n*CN.relay); return n?{amount:m,note:COLORS[ci].name+' Relay +'+nOf(m)+' Warp'}:null; }});
+  addMult:(cards,X)=>{ let n=0; const PP=X.P.filter(p=>p.when!=='end'); /* a play effect only counts On play retriggers */ (X.cols||[]).forEach((col,i)=>{ if(i===X.ci) return; col.forEach(c=>{ if(!c.w&&cardColor(c)===ci) n+=fireCount(c,PP,X); }); });
+    const m=r6(n*CN.relay); return n?{amount:m,note:COLORS[ci].name+' Relay Operator +'+nOf(m)+' Warp'}:null; }});
 const PATRONS = [
   /* ---------- common ---------- */
-  {id:'luckynumber', when:'play', name:'Lucky Number', icon:'', rarity:'common', price:5, rtLabel:X=>'LUCKY '+X.lucky,
+  {id:'luckynumber', when:'play', name:'The Gambler', icon:'', rarity:'common', price:5, rtLabel:X=>'GAMBLER '+X.lucky,
    desc:'On play: number cards matching this mission\'s random number (2–10, shown on this badge) score an extra time.',
    retriggers:(card,X)=>(X.lucky&&hasVal(card)&&ev(card)===X.lucky)?1:0,
    stat:(cs,V)=>V&&V.lucky?'This mission: '+V.lucky:''},
   {id:'highroller', when:'play', name:'High Roller', icon:'', rarity:'common', price:5, invRate:()=>CN.hrRate, invPenalty:()=>CN.hrPen,
    desc:'On play: each Booster adds an extra +'+nOf(r6(CN.hrRate-CFG.invMult))+' Warp for each number card after it, but −'+nOf(CN.hrPen)+' for each number card before it. Warp can go negative.'},
-  {id:'pathfinder', when:'play', name:'Pathfinder', icon:'', rarity:'common', price:5,
+  {id:'pathfinder', when:'play', name:'The Navigator', icon:'', rarity:'common', price:5,
    desc:'On play: +'+nOf(CN.path)+' Warp for each number card past the '+CFG.pathFrom+'th on a route.',
-   addMult:(cards)=>{const n=Math.max(0,cards.filter(c=>!c.w).length-CFG.pathFrom),m=r6(n*CN.path); return n?{amount:m,note:'Pathfinder +'+nOf(m)+' Warp'}:null;}},
-  {id:'lowceiling', when:'end', name:'Low Ceiling', icon:'', rarity:'common', price:5,
+   addMult:(cards)=>{const n=Math.max(0,cards.filter(c=>!c.w).length-CFG.pathFrom),m=r6(n*CN.path); return n?{amount:m,note:'The Navigator +'+nOf(m)+' Warp'}:null;}},
+  {id:'lowceiling', when:'end', name:'Safety Officer', icon:'', rarity:'common', price:5,
    desc:'Mission end: each route with '+CN.lowMin+' or more number cards and none over '+CN.lowMax+' gets +'+nOf(CN.low)+' Warp.',
-   addMult:(cards)=>{const v=valsOf(cards); if(cards.filter(c=>!c.w).length<CN.lowMin||!v.length||v.reduce((m,c)=>Math.max(m,ev(c)),0)>CN.lowMax) return null; return {amount:CN.low,note:'Low Ceiling +'+nOf(CN.low)+' Warp'};}},
-  {id:'caravan', when:'end', name:'Caravan', icon:'', rarity:'common', price:5,
+   addMult:(cards)=>{const v=valsOf(cards); if(cards.filter(c=>!c.w).length<CN.lowMin||!v.length||v.reduce((m,c)=>Math.max(m,ev(c)),0)>CN.lowMax) return null; return {amount:CN.low,note:'Safety Officer +'+nOf(CN.low)+' Warp'};}},
+  {id:'caravan', when:'end', name:'Convoy Leader', icon:'', rarity:'common', price:5,
    desc:'Mission end: every route gets +'+nOf(CN.caravan)+' Warp per positive route.',
-   addMult:(cards,X)=>{const m=r6((X.npos||0)*CN.caravan); return m?{amount:m,note:'Caravan +'+nOf(m)+' Warp'}:null;}},
-  {id:'oddfleet', when:'play', disabled:true, name:'Odd Fleet', icon:'', rarity:'common', price:5,
-   desc:'On play: odd number cards get +'+CN.fleetUp+' Distance, even number cards get −'+CN.fleetDown+' Distance.',
-   cardDist:(c)=>{ if(!hasVal(c)) return null; return ev(c)%2===1?{chips:CN.fleetUp,label:'ODD FLEET'}:{chips:-CN.fleetDown,label:'ODD FLEET'}; }},
-  {id:'evenfleet', when:'play', disabled:true, name:'Even Fleet', icon:'', rarity:'common', price:5,
-   desc:'On play: even number cards get +'+CN.fleetUp+' Distance, odd number cards get −'+CN.fleetDown+' Distance.',
-   cardDist:(c)=>{ if(!hasVal(c)) return null; return ev(c)%2===0?{chips:CN.fleetUp,label:'EVEN FLEET'}:{chips:-CN.fleetDown,label:'EVEN FLEET'}; }},
-  {id:'heavycargo', when:'play', name:'Heavy Cargo', icon:'', rarity:'common', price:4,
+   addMult:(cards,X)=>{const m=r6((X.npos||0)*CN.caravan); return m?{amount:m,note:'Convoy Leader +'+nOf(m)+' Warp'}:null;}},
+  {id:'oddfleet', when:'end', name:'The Oddball', icon:'', rarity:'common', price:5,
+   desc:'Mission end: each route with an odd number of cards gets +'+CN.odd+' Distance.',
+   routeDist:(cards)=>cards.length%2===1?{chips:CN.odd,label:'The Oddball',txt:'The Oddball +'+CN.odd}:null},
+  {id:'evenfleet', when:'end', name:'The Even-Keel', icon:'', rarity:'common', price:5,
+   desc:'Mission end: each route with an even number of cards gets +'+nOf(CN.even)+' Warp.',
+   addMult:(cards)=>(cards.length>0&&cards.length%2===0)?{amount:CN.even,note:'The Even-Keel +'+nOf(CN.even)+' Warp'}:null},
+  {id:'heavycargo', when:'play', name:'Cargo Master', icon:'', rarity:'common', price:4,
    desc:'On play: number cards '+CN.heavyFrom+'–10 get +'+CN.heavy+' Distance.',
-   cardDist:(c)=>(hasVal(c)&&ev(c)>=CN.heavyFrom)?{chips:CN.heavy,label:'HEAVY CARGO'}:null},
-  {id:'surveyor', when:'end', name:'Surveyor', icon:'', rarity:'common', price:5,
+   cardDist:(c)=>(hasVal(c)&&ev(c)>=CN.heavyFrom)?{chips:CN.heavy,label:'CARGO MASTER'}:null},
+  {id:'surveyor', when:'end', name:'The Surveyor', icon:'', rarity:'common', price:5,
    desc:'Mission end: routes with '+CN.surveyFrom+'+ cards get +'+CN.survey+' Distance per card.',
-   routeDist:(cards)=>cards.length>=CN.surveyFrom?{chips:CN.survey*cards.length,label:'Surveyor',txt:'Surveyor +'+(CN.survey*cards.length)}:null},
-  {id:'oneofakind', when:'end', name:'One of a Kind', icon:'', rarity:'common', price:5,
+   routeDist:(cards)=>cards.length>=CN.surveyFrom?{chips:CN.survey*cards.length,label:'The Surveyor',txt:'The Surveyor +'+(CN.survey*cards.length)}:null},
+  {id:'oneofakind', when:'end', name:'The Purist', icon:'', rarity:'common', price:5,
    desc:'Mission end: each number card gets +'+CN.oak+' Distance, minus '+CN.oakLoss+' for each OTHER number card with the same value on any route (minimum 0).',
    cardDist:(c,X)=>{ if(!hasVal(c)) return null; const v=ev(c); let n=0; (X.cols||[]).forEach(col=>col.forEach(o=>{ if(o!==c&&hasVal(o)&&ev(o)===v) n++; }));
-     const d=Math.max(0,CN.oak-CN.oakLoss*n); return d>0?{chips:d,label:'ONE OF A KIND'}:null; }},
-  {id:'capstone', when:'end', name:'Capstone', icon:'', rarity:'common', price:5,
+     const d=Math.max(0,CN.oak-CN.oakLoss*n); return d>0?{chips:d,label:'THE PURIST'}:null; }},
+  {id:'capstone', when:'end', name:'The Closer', icon:'', rarity:'common', price:5,
    desc:'Mission end: number cards below the last Booster on each route get +'+CN.capstone+' Distance.',
-   routeDist:(cards)=>{ let li=-1; cards.forEach((c,i)=>{ if(c.w) li=i; }); if(li<=0) return null; const n=cards.slice(0,li).filter(c=>!c.w).length; return n?{chips:CN.capstone*n,label:'Capstone',txt:'Capstone +'+(CN.capstone*n)}:null; }},
-  {id:'escort', when:'end', name:'Escort', icon:'', rarity:'common', price:5,
+   routeDist:(cards)=>{ let li=-1; cards.forEach((c,i)=>{ if(isBoost(c)) li=i; }); if(li<=0) return null; const n=cards.slice(0,li).filter(c=>!c.w).length; return n?{chips:CN.capstone*n,label:'The Closer',txt:'The Closer +'+(CN.capstone*n)}:null; }},
+  {id:'escort', when:'end', name:'Escort Pilot', icon:'', rarity:'common', price:5,
    desc:'Mission end: +'+CN.escort+' Distance for each number card with at least one Booster before it and one after it on its route.',
-   cardDist:(c,X,cards,i)=>(!c.w&&cards.slice(0,i).some(x=>x.w)&&cards.slice(i+1).some(x=>x.w))?{chips:CN.escort,label:'ESCORT'}:null},
-  {id:'loneboost', when:'end', name:'Lone Booster', icon:'', rarity:'common', price:5,
+   cardDist:(c,X,cards,i)=>(!c.w&&cards.slice(0,i).some(isBoost)&&cards.slice(i+1).some(isBoost))?{chips:CN.escort,label:'ESCORT PILOT'}:null},
+  {id:'loneboost', when:'end', name:'Solo Engineer', icon:'', rarity:'common', price:5,
    desc:'Mission end: a route with exactly one Booster doubles that Booster\'s Warp.',
-   addMult:(cards,X)=>{ const bs=cards.filter(c=>c.w); if(bs.length!==1) return null; const inv=investInfo(cards,X.P,X.boss).invs.find(v=>v.id===bs[0].id); if(!inv||!inv.bonus) return null;
-     return {amount:inv.bonus,note:'Lone Booster +'+nOf(inv.bonus)+' Warp'}; }},
-  {id:'latestart', when:'play', name:'Late Start', icon:'', rarity:'common', price:4,
+   addMult:(cards,X)=>{ const bs=cards.filter(isBoost); if(bs.length!==1) return null; const inv=investInfo(cards,X.P,X.boss).invs.find(v=>v.id===bs[0].id); if(!inv||!inv.bonus) return null;
+     return {amount:inv.bonus,note:'Solo Engineer +'+nOf(inv.bonus)+' Warp'}; }},
+  {id:'latestart', when:'play', name:'Night Shift Pilot', icon:'', rarity:'common', price:4,
    desc:'On play: a route whose first card is played after day '+Math.floor(CFG.days/2)+' gets +'+nOf(CN.late)+' Warp.',
-   addMult:(cards,X)=>{const f=cards.find(c=>!c.tmp); if(!f||f.pd==null) return null; const d0=X.days0||CFG.days, day=d0-f.pd+1; return day>Math.floor(d0/2)?{amount:CN.late,note:'Late Start +'+nOf(CN.late)+' Warp'}:null;}},
-  {id:'odometer', when:'end', name:'Odometer', icon:'', rarity:'common', price:5,
+   addMult:(cards,X)=>{const f=cards.find(c=>!c.tmp); if(!f||f.pd==null) return null; const d0=X.days0||CFG.days, day=d0-f.pd+1; return day>Math.floor(d0/2)?{amount:CN.late,note:'Night Shift Pilot +'+nOf(CN.late)+' Warp'}:null;}},
+  {id:'odometer', when:'end', name:'Chief Engineer', icon:'', rarity:'common', price:5,
    desc:'Mission end: +'+nOf(CN.odo)+' Warp on every route, growing +'+nOf(CN.odoGrow)+' permanently each mission you clear.',
-   addMult:(cards,X)=>{const m=r6((X.cs.odometer!=null?X.cs.odometer:CN.odo)); return {amount:m,note:'Odometer +'+nOf(m)+' Warp'};},
+   addMult:(cards,X)=>{const m=r6((X.cs.odometer!=null?X.cs.odometer:CN.odo)); return {amount:m,note:'Chief Engineer +'+nOf(m)+' Warp'};},
    stat:(cs)=>'currently +'+nOf(cs.odometer!=null?cs.odometer:CN.odo)+' Warp per route'},
   {id:'contractor', when:'end', name:'Contractor', icon:'', rarity:'common', price:3,
    desc:'Mission end: +'+CN.contractor+' credits per route of 5+ cards.',
    credits:(cards)=>cards.length>=5?{amount:CN.contractor,label:'Contractor'}:null},
-  {id:'tightship', when:'end', name:'Tight Ship', icon:'', rarity:'common', price:3,
+  {id:'tightship', when:'end', name:'First Mate', icon:'', rarity:'common', price:3,
    desc:'Mission end: +'+CN.tight+' credits if all 4 routes are started and all are positive.',
-   missionCredits:(X)=>(X.started.every(Boolean)&&X.pos.every(Boolean))?{amount:CN.tight,label:'Tight Ship'}:null},
+   missionCredits:(X)=>(X.started.every(Boolean)&&X.pos.every(Boolean))?{amount:CN.tight,label:'First Mate'}:null},
   /* ---------- uncommon ---------- */
-  {id:'unbroken', when:'end', name:'Unbroken', icon:'', rarity:'uncommon', price:7,
+  {id:'unbroken', when:'end', name:'Steady Hand', icon:'', rarity:'uncommon', price:7,
    desc:'Mission end: a route\'s longest run of '+CFG.unbrokenFrom+'+ consecutive numbers gives +'+nOf(CFG.unbrokenMult)+' Warp per card in that run (gaps elsewhere are fine).',
-   addMult:(cards,X)=>{const n=unbrokenCount(cards,X&&X.dir),m=r6(n*CFG.unbrokenMult); return n?{amount:m,note:'Unbroken +'+nOf(m)+' Warp'}:null;}},
-  {id:'sprinter', when:'end', name:'Sprinter', icon:'', rarity:'uncommon', price:7, sprint:true,
-   desc:'Mission end: a route with '+CFG.sprintMin+'–'+CFG.sprintMax+' number cards whose highest is '+CFG.sprintHigh+'+ pays no Fuel, and each number card of '+CN.sprintFrom+'+ on it gets +'+CN.sprintDist+' Distance.',
-   cardDist:(c,X,cards)=>(hasVal(c)&&ev(c)>=CN.sprintFrom&&sprintOK(cards))?{chips:CN.sprintDist,label:'SPRINTER'}:null},
-  {id:'formation', when:'play', name:'Formation', icon:'', rarity:'uncommon', price:7, playMark:'fm',
+   addMult:(cards,X)=>{const n=unbrokenCount(cards,X&&X.dir),m=r6(n*CFG.unbrokenMult); return n?{amount:m,note:'Steady Hand +'+nOf(m)+' Warp'}:null;}},
+  {id:'sprinter', when:'end', name:'Hotshot Pilot', icon:'', rarity:'uncommon', price:7, sprint:true,
+   desc:'Mission end: a route with '+CFG.sprintMin+'–'+CFG.sprintMax+' number cards whose highest is '+CFG.sprintHigh+'+ pays half Fuel, and each number card of '+CN.sprintFrom+'+ on it gets +'+CN.sprintDist+' Distance.',
+   cardDist:(c,X,cards)=>(hasVal(c)&&ev(c)>=CN.sprintFrom&&sprintOK(cards))?{chips:CN.sprintDist,label:'HOTSHOT PILOT'}:null},
+  {id:'formation', when:'play', name:'Drill Sergeant', icon:'', rarity:'uncommon', price:7, playMark:'fm',
    desc:'On play: +'+CN.formation+' Distance to a number card equal to the highest number card on any route.',
-   cardDist:(c)=>c.fm?{chips:CN.formation,label:'FORMATION'}:null},
-  {id:'commonground', when:'end', name:'Common Ground', icon:'', rarity:'uncommon', price:7,
+   cardDist:(c)=>c.fm?{chips:CN.formation,label:'DRILL SERGEANT'}:null},
+  {id:'commonground', when:'end', name:'The Diplomat', icon:'', rarity:'uncommon', price:7,
    desc:'Mission end: each value present on '+CN.commonMin+' or more routes gives +'+nOf(CN.common)+' Warp to each of those routes.',
    addMult:(cards,X)=>{ const cols=X.cols||[]; const cnt={}; cols.forEach(c=>valSet(c).forEach(v=>{ cnt[v]=(cnt[v]||0)+1; })); const mine=valSet(cards); const n=Object.keys(cnt).filter(v=>cnt[v]>=CN.commonMin&&mine.has(+v)).length;
-    const m=r6(n*CN.common); return m?{amount:m,note:'Common Ground +'+nOf(m)+' Warp ('+n+' shared)'}:null; }},
-  {id:'comet', when:'end', name:'Comet', icon:'', rarity:'uncommon', price:7,
+    const m=r6(n*CN.common); return m?{amount:m,note:'The Diplomat +'+nOf(m)+' Warp ('+n+' shared)'}:null; }},
+  {id:'comet', when:'end', name:'Comet Chaser', icon:'', rarity:'uncommon', price:7,
    desc:'Mission end: a route containing both a 2 and a 10 gets +'+nOf(CN.comet)+' Warp.',
-   addMult:(cards)=>{const v=valSet(cards); return v.has(2)&&v.has(10)?{amount:CN.comet,note:'Comet +'+nOf(CN.comet)+' Warp'}:null;}},
+   addMult:(cards)=>{const v=valSet(cards); return v.has(2)&&v.has(10)?{amount:CN.comet,note:'Comet Chaser +'+nOf(CN.comet)+' Warp'}:null;}},
   relayCrew(0), relayCrew(1), relayCrew(2), relayCrew(3),
-  {id:'stash', when:'play', name:'Stash', icon:'', rarity:'uncommon', price:7, playMark:'stash',
+  {id:'stash', when:'play', name:'The Scrounger', icon:'', rarity:'uncommon', price:7, playMark:'stash',
    desc:'On play: cards played in a row from the discard pile gain +'+CN.stash+' Distance each, stacking, until you take a different action.',
-   cardDist:(c)=>c.stash?{chips:CN.stash*c.stash,label:'STASH ×'+c.stash}:null},
-  {id:'salvager', when:'end', disabled:true, name:'Salvager', icon:'', rarity:'uncommon', price:5,
+   cardDist:(c)=>c.stash?{chips:CN.stash*c.stash,label:'THE SCROUNGER ×'+c.stash}:null},
+  {id:'salvager', when:'end', disabled:true, name:'Salvage Diver', icon:'', rarity:'uncommon', price:5,
    desc:'Mission end: +'+CFG.salvageChips+' Distance per number card in the discard pile, as a separate Salvage bonus (no Fuel, no Warp). Boosters count 0.',
    voyageBonus:(V)=>({chips:V.pile.reduce((s,c)=>s+(c.w?0:CFG.salvageChips),0),label:'Salvage'})},
-  {id:'encore', when:'end', name:'Encore', icon:'', rarity:'uncommon', price:7, encore:true,
+  {id:'encore', when:'end', name:'The Showman', icon:'', rarity:'uncommon', price:7, encore:true,
    desc:'Mission end: the last card you played is copied onto its route.'},
   {id:'saboteur', when:'end', name:'Saboteur', icon:'', rarity:'uncommon', price:8,
    desc:'Mission end: +'+nOf(CN.sabo)+' Warp on every route. This is increased by '+nOf(CN.sabo)+' permanently every time a route scores negative points.',
@@ -1062,63 +1087,96 @@ const PATRONS = [
    desc:'Mission end: +'+nOf(CN.invest)+' Warp on every route. This is increased by '+nOf(CN.invest)+' permanently for every Booster in the discard pile at the end of a mission.',
    addMult:(cards,X)=>{const m=r6(CN.invest+(X.cs.investor||0)); return m?{amount:m,note:'Investor +'+nOf(m)+' Warp'}:null;},
    stat:(cs)=>'currently +'+nOf(r6(CN.invest+(cs.investor||0)))+' Warp per route'},
-  {id:'trophycase', when:'end', name:'Trophy Case', icon:'', rarity:'uncommon', price:7,
+  {id:'trophycase', when:'end', name:'The Collector', icon:'', rarity:'uncommon', price:7,
    desc:'Mission end: your route with the most cards gains +'+CN.trophy+' Distance. This grows by '+CN.trophyGrow+' permanently each time you finish a route of 8 or more cards.',
-   longDist:(X)=>{const m=CN.trophy+(X.cs.trophyGrow||0); return {chips:m,label:'Trophy Case',txt:'Trophy Case +'+m};},
+   longDist:(X)=>{const m=CN.trophy+(X.cs.trophyGrow||0); return {chips:m,label:'The Collector',txt:'The Collector +'+m};},
    stat:(cs)=>'currently +'+(CN.trophy+(cs.trophyGrow||0))+' Distance to your longest route'},
-  {id:'techlover', when:'play', name:'Tech Lover', icon:'', rarity:'uncommon', price:7,
+  {id:'techlover', when:'play', name:'The Tinkerer', icon:'', rarity:'uncommon', price:7,
    desc:'On play: each number card with Tech gives its route +'+nOf(CN.techLover)+' Warp.',
-   cardWarp:(c)=>(!c.w&&c.up)?{amount:CN.techLover,label:'TECH LOVER'}:null},
+   cardWarp:(c)=>(!c.w&&upsOf(c).length)?{amount:CN.techLover,label:'THE TINKERER'}:null},
   {id:'fleetcmd', when:'end', name:'Fleet Commander', icon:'', rarity:'uncommon', price:8,
    desc:'Mission end: +'+nOf(CN.fleetCmd)+' Warp on every route per OTHER crew you own.',
    addMult:(cards,X)=>{const m=r6(Math.max(0,crewCount(X.P)-1)*CN.fleetCmd); return m?{amount:m,note:'Fleet Commander +'+nOf(m)+' Warp'}:null;}},
   {id:'lonewolf', when:'end', name:'Lone Wolf', icon:'', rarity:'uncommon', price:7,
    desc:'Mission end: +'+nOf(CN.wolf)+' Warp on every route, −'+nOf(CN.wolfLoss)+' per OTHER crew you own (minimum 0).',
    addMult:(cards,X)=>{const m=r6(Math.max(0,CN.wolf-CN.wolfLoss*Math.max(0,crewCount(X.P)-1))); return m?{amount:m,note:'Lone Wolf +'+nOf(m)+' Warp'}:null;}},
-  {id:'reservetank', when:'end', name:'Reserve Tank', icon:'', rarity:'uncommon', price:5,
+  {id:'reservetank', when:'end', name:'Fuel Officer', icon:'', rarity:'uncommon', price:5,
    desc:'Mission end: +'+CN.reserve+' Distance to your best route. It loses '+CN.reserveLoss+' permanently per discard (minimum 0).',
-   bestDist:(X)=>{const m=X.cs.reserve!=null?X.cs.reserve:CN.reserve; return m>0?{chips:m,label:'Reserve Tank',txt:'Reserve Tank +'+m}:null;},
+   bestDist:(X)=>{const m=X.cs.reserve!=null?X.cs.reserve:CN.reserve; return m>0?{chips:m,label:'Fuel Officer',txt:'Fuel Officer +'+m}:null;},
    stat:(cs)=>'currently +'+(cs.reserve!=null?cs.reserve:CN.reserve)+' Distance'},
-  {id:'burnout', when:'end', name:'Burnout', icon:'', rarity:'uncommon', price:7,
+  {id:'burnout', when:'end', name:'Burnt-out Veteran', icon:'', rarity:'common', price:5,
    desc:'Mission end: +'+nOf(CN.burn)+' Warp on every route. It loses '+nOf(CN.burnLoss)+' permanently each time a 2 or 10 scores (minimum 0).',
-   addMult:(cards,X)=>{const m=r6(X.cs.burnout!=null?X.cs.burnout:CN.burn); return m>0?{amount:m,note:'Burnout +'+nOf(m)+' Warp'}:null;},
+   addMult:(cards,X)=>{const m=r6(X.cs.burnout!=null?X.cs.burnout:CN.burn); return m>0?{amount:m,note:'Burnt-out Veteran +'+nOf(m)+' Warp'}:null;},
    stat:(cs)=>'currently +'+nOf(cs.burnout!=null?cs.burnout:CN.burn)+' Warp per route'},
   {id:'financier', when:'end', name:'Financier', icon:'', rarity:'uncommon', price:4,
    desc:'Mission end: your longest route gets Distance equal to double your current credits.',
    longDist:(X)=>{const m=CN.finance*(X.gold||0); return m>0?{chips:m,label:'Financier',txt:'Financier +'+m}:null;}},
-  {id:'dividend', when:'end', name:'Dividend', icon:'', rarity:'uncommon', price:4,
+  {id:'dividend', when:'end', name:'The Treasurer', icon:'', rarity:'uncommon', price:4,
    desc:'Mission end: each Booster earns +1 credit per 2 number cards before it on its route (rounded up).',
-   credits:(cards)=>{let before=0,sum=0; cards.forEach(c=>{ if(c.w&&!c.tmp) sum+=Math.ceil(before/2); if(!c.w) before++; }); return sum?{amount:sum,label:'Dividend'}:null;}},
-  {id:'laststand', when:'end', name:'Last Stand', icon:'', rarity:'uncommon', price:8,
+   credits:(cards)=>{let before=0,sum=0; cards.forEach(c=>{ if(isBoost(c)&&!c.tmp) sum+=Math.ceil(before/2); if(!c.w) before++; }); return sum?{amount:sum,label:'The Treasurer'}:null;}},
+  {id:'laststand', when:'end', name:'Old Veteran', icon:'', rarity:'uncommon', price:8,
    desc:'Mission end: +'+nOf(CN.stand)+' Warp on every route per missing hull.',
-   addMult:(cards,X)=>{const m=r6((X.missing||0)*CN.stand); return m?{amount:m,note:'Last Stand +'+nOf(m)+' Warp'}:null;}},
+   addMult:(cards,X)=>{const m=r6((X.missing||0)*CN.stand); return m?{amount:m,note:'Old Veteran +'+nOf(m)+' Warp'}:null;}},
   /* ---------- v0.10.4 Turbo-only crews (turbo:true: never offered or owned in a Standard run) ---------- */
-  {id:'chainreaction', when:'play', name:'Chain Reaction', icon:'', rarity:'uncommon', price:7, turbo:true,
+  {id:'chainreaction', when:'play', name:'The Firestarter', icon:'', rarity:'uncommon', price:7, turbo:true,
    desc:'On play: your streak bonus is doubled (+'+(CFG.turboStreak*CN.chainreaction)+' per earlier card instead of +'+CFG.turboStreak+').'},
-  {id:'marathon', when:'play', name:'Marathon', icon:'', rarity:'uncommon', price:7, turbo:true,
+  {id:'marathon', when:'play', name:'Endurance Pilot', icon:'', rarity:'uncommon', price:7, turbo:true,
    desc:'On play: every '+CN.marathonEvery+'th card you play without refilling your hand gives every route +'+nOf(CN.marathon)+' Warp this mission. Discarding or destroying doesn\'t reset the count.',
-   addMult:(cards,X)=>{ const n=(X.tb&&X.tb.marathon)||0, m=r6(n*CN.marathon); return m?{amount:m,note:'Marathon +'+nOf(m)+' Warp'}:null; },
+   addMult:(cards,X)=>{ const n=(X.tb&&X.tb.marathon)||0, m=r6(n*CN.marathon); return m?{amount:m,note:'Endurance Pilot +'+nOf(m)+' Warp'}:null; },
    stat:(cs,V)=>V&&V.tb?'This mission: '+V.tb.marathon+' bonus'+(V.tb.marathon===1?'':'es')+' (+'+nOf(r6(V.tb.marathon*CN.marathon))+' Warp per route), '+V.tb.plays+'/'+CN.marathonEvery+' plays toward the next':''},
-  {id:'grandtour', when:'play', disabled:true, name:'Grand Tour', icon:'', rarity:'uncommon', price:6, turbo:true,
+  {id:'grandtour', when:'play', disabled:true, name:'The Tour Guide', icon:'', rarity:'uncommon', price:6, turbo:true,
    desc:'On play: play a card to all 4 routes before refilling your hand and every route gets +'+CN.grandtour+' Distance.',
-   routeDist:(cards,X)=>{ const n=(X.tb&&X.tb.grand)||0; return n?{chips:CN.grandtour*n,label:'Grand Tour',txt:'Grand Tour +'+(CN.grandtour*n)}:null; },
+   routeDist:(cards,X)=>{ const n=(X.tb&&X.tb.grand)||0; return n?{chips:CN.grandtour*n,label:'The Tour Guide',txt:'The Tour Guide +'+(CN.grandtour*n)}:null; },
    stat:(cs,V)=>V&&V.tb?'This mission: '+V.tb.grand+' tour'+(V.tb.grand===1?'':'s')+' done':''},
-  {id:'demolition', when:'end', disabled:true, name:'Demolition', icon:'', rarity:'common', price:5, turbo:true,
+  {id:'demolition', when:'end', disabled:true, name:'Demolitions Expert', icon:'', rarity:'common', price:5, turbo:true,
    desc:'Mission end: each card you destroyed gives +'+CN.demolition+' Distance to the route of its color.',
-   routeDist:(cards,X)=>{ const d=(X.tb&&X.tb.demo&&X.tb.demo[X.ci])||0; return d?{chips:d,label:'Demolition',txt:'Demolition +'+d}:null; },
+   routeDist:(cards,X)=>{ const d=(X.tb&&X.tb.demo&&X.tb.demo[X.ci])||0; return d?{chips:d,label:'Demolitions Expert',txt:'Demolitions Expert +'+d}:null; },
    stat:(cs,V)=>V&&V.tb?'Banked: '+V.tb.demo.map((d,i)=>COLORS[i].name+' +'+d).join(', '):''},
+  /* ---------- v0.10.20 crew ---------- */
+  {id:'researcher', when:'end', name:'The Researcher', icon:'', rarity:'common', price:4,
+   desc:'Tech Crates cost '+CN.research+' less.'},
+  {id:'geologist', when:'end', name:'The Geologist', icon:'', rarity:'common', price:4,
+   desc:'Planet Surveys cost '+CN.geo+' less.'},
+  {id:'rationer', when:'end', turbo:true, name:'The Rationer', icon:'', rarity:'common', price:5,
+   desc:'Mission end: +'+nOf(CN.ration)+' Warp on every route. It loses '+nOf(CN.rationLoss)+' permanently each time you refill your hand (minimum 0).',
+   addMult:(cards,X)=>{const m=r6(X.cs.rationer!=null?X.cs.rationer:CN.ration); return m>0?{amount:m,note:'The Rationer +'+nOf(m)+' Warp'}:null;},
+   stat:(cs)=>'currently +'+nOf(cs.rationer!=null?cs.rationer:CN.ration)+' Warp per route'},
+  {id:'bullseye', when:'end', name:'The Sharpshooter', icon:'', rarity:'uncommon', price:7,
+   desc:'Mission end: each number card directly between two Boosters on its route gets +'+CN.bull+' Distance.',
+   cardDist:(c,X,cards,i)=>(!c.w&&i>0&&i<cards.length-1&&isBoost(cards[i-1])&&isBoost(cards[i+1]))?{chips:CN.bull,label:'THE SHARPSHOOTER'}:null},
+  {id:'fullrow', when:'end', name:'Formation Lead', icon:'', rarity:'uncommon', price:7,
+   desc:'Mission end: for each row filled on all 4 routes, every route gets +'+nOf(CN.fullrow)+' Warp.',
+   addMult:(cards,X)=>{ const cols=X.cols||[]; if(cols.length<4) return null; const n=Math.min.apply(null,cols.map(c=>c.length)), m=r6(n*CN.fullrow); return m>0?{amount:m,note:'Formation Lead +'+nOf(m)+' Warp ('+n+' row'+(n===1?'':'s')+')'}:null; }},
+  {id:'pointpilot', when:'play', name:'Point Pilot', icon:'', rarity:'uncommon', price:7, rtLabel:'POINT PILOT',
+   desc:'On play: the first number card on the first route you start each mission scores '+({2:'twice',3:'three times',4:'four times'}[CN.pointTimes]||CN.pointTimes+' times')+'.',
+   retriggers:(card,X)=>{ if(card.w) return 0; const r=rowOf(card,X); if(!r) return 0; const first=X.cols[r.k].find(c=>!c.w); return first===card&&r.k===X.firstCol?CN.pointTimes-1:0; }},
+  {id:'wanderer', when:'play', name:'The Wanderer', icon:'', rarity:'uncommon', price:7,
+   desc:'On play: a card played on a different route than the last gets +'+nOf(CN.wander)+' Distance. This grows by '+nOf(CN.wander)+' for each card played this way, and resets when you play on the same route twice in a row or refill your hand.',
+   cardDist:(c)=>(!c.w&&c.wd)?{chips:c.wd,label:'THE WANDERER'}:null,
+   routeDist:(cards)=>{ const n=cards.reduce((s,c)=>s+((c.w&&c.wd)?c.wd:0),0); return n?{chips:n,label:'The Wanderer',txt:'The Wanderer +'+n,when:'play'}:null; },
+   stat:(cs,V)=>V&&V.tb&&V.tb.wlast>=0?'Next card on another route: +'+Math.round(r6((V.tb.wn||0)+CN.wander))+' Distance':''},
+  {id:'drummer', when:'play', turbo:true, name:'The Drummer', icon:'', rarity:'uncommon', price:7,
+   desc:'Cards no longer earn their normal streak bonus. On play: every '+CN.drumEvery+'th card played in a streak gets +'+CN.drum+' Distance.'},
   /* ---------- rare ---------- */
-  {id:'compound', when:'play', name:'Compound Interest', icon:'', rarity:'rare', price:12, investCompound:true,
-   desc:'On play: the second Booster on a route also multiplies its route\'s Warp by '+nOf(CN.compound)+'.'},
-  {id:'longhaul', when:'end', name:'Long Haul', icon:'', rarity:'rare', price:11,
+  {id:'rowmatch', when:'end', name:'Mirror Pilot', icon:'', rarity:'rare', price:10, rtLabel:'MIRROR PILOT',
+   desc:'Mission end: a number card that matches the numbers in the same row on at least 2 other routes scores twice.',
+   retriggers:(card,X)=>{ if(!hasVal(card)) return 0; const r=rowOf(card,X); if(!r) return 0; return (X.cols||[]).filter((col,k)=>k!==r.k&&col[r.i]&&hasVal(col[r.i])&&ev(col[r.i])===ev(card)).length>=2?1:0; }},
+  {id:'completionist', when:'end', name:'The Completionist', icon:'', rarity:'rare', price:10, negWarp:true, payAll:true,
+   desc:'You always pay Fuel for every route, and Warp applies to negative routes. Mission end: each route gets ×'+nOf(CN.complete)+' Warp.',
+   timesMult:()=>({factor:CN.complete,note:'The Completionist ×'+nOf(CN.complete)})},
+  {id:'bosun', when:'end', name:'The Bosun', icon:'', rarity:'rare', price:10, slots:CN.bosun,
+   desc:'+'+CN.bosun+' crew slots. It uses a slot itself and can\'t be sold or swapped out while that would leave you with more crew than slots.'},
+  {id:'compound', when:'end', name:'The Accountant', icon:'', rarity:'rare', price:12, investCompound:true,
+   desc:'Mission end: multiplies the total Warp of each route with 2 or more Boosters by '+nOf(CN.compound)+'.'},
+  {id:'longhaul', when:'end', name:'Long-Hauler', icon:'', rarity:'rare', price:11,
    desc:'Mission end: routes with 6+ cards get ×'+nOf(CN.longhaul)+' Warp. Gains +×'+nOf(CN.lhGrow)+' permanently each time you finish an 8+ card route.',
-   timesMult:(cards,X)=>{ if(cards.length<6) return null; const f=r6(CN.longhaul+(X.cs.longhaul||0)); return {factor:f,note:'Long Haul ×'+nOf(f)}; },
+   timesMult:(cards,X)=>{ if(cards.length<6) return null; const f=r6(CN.longhaul+(X.cs.longhaul||0)); return {factor:f,note:'Long-Hauler ×'+nOf(f)}; },
    stat:(cs)=>'currently ×'+nOf(CN.longhaul+(cs.longhaul||0))+' on routes of 6+ cards'},
-  {id:'portfolio', when:'end', name:'Diversified Portfolio', icon:'', rarity:'rare', price:10, portfolio:true,
+  {id:'portfolio', when:'end', name:'The Broker', icon:'', rarity:'rare', price:10, portfolio:true,
    desc:'Mission end: each route gets ×'+nOf(CFG.cn.portfolio)+' Warp for every OTHER route that scores positive.'},
-  {id:'matched', when:'end', name:'Matched Routes', icon:'', rarity:'rare', price:10,
+  {id:'matched', when:'end', name:'Twin Pilots', icon:'', rarity:'rare', price:10,
    desc:'Mission end: ×'+nOf(CN.matched)+' Warp for each route whose card count exactly matches another started route\'s.',
-   timesMult:(cards,X)=>{ const o=othersX(X).filter(c=>c.length); return o.some(c=>c.length===cards.length)?{factor:CN.matched,note:'Matched Routes ×'+nOf(CN.matched)}:null; }},
+   timesMult:(cards,X)=>{ const o=othersX(X).filter(c=>c.length); return o.some(c=>c.length===cards.length)?{factor:CN.matched,note:'Twin Pilots ×'+nOf(CN.matched)}:null; }},
   {id:'daredevil', when:'end', name:'Daredevil', icon:'', rarity:'rare', price:10,
    desc:'Mission end: ×'+nOf(CN.dare)+' Warp on every route. Gains +×'+nOf(CN.dareGrow)+' permanently each mission you clear with 2 or fewer routes started. Resets to ×'+nOf(CN.dare)+' the moment you start a 3rd route.',
    timesMult:(cards,X)=>{ const f=r6(CN.dare+(X.cs.daredevil||0)); return {factor:f,note:'Daredevil ×'+nOf(f)}; },
@@ -1166,21 +1224,22 @@ const DISCOVERIES = [
    desc:'+1 hull point, both your maximum and your current hull.'},
   {id:'recon', name:'Recon', icon:'', disc:true,
    short:'See every hazard ahead; once per run, reroll the next hazard.',
-   desc:'Reveals all the remaining hazards of the run in the Starport. Once per run, in the Starport, you may reroll the next hazard (not the final hazard, and not a hazard you are replaying).'}
+   desc:'Reveals all the remaining hazards of the run in the Starport. Once per run, in the Starport, you may reroll the next hazard (not the final hazard, and not a hazard you are replaying).'},
+  {id:'berth', name:'Extra Berth', icon:'', disc:true,
+   short:'+1 crew slot.',
+   desc:'+1 crew slot.'},
+  {id:'deepcore', name:'Deep Core', icon:'', disc:true,
+   short:'Planets can reach Lv '+CFG.planetMaxDeep+'. Pick a planet: it gains a level now.',
+   desc:'Planets can reach Lv '+CFG.planetMaxDeep+' instead of '+CFG.planetMax+'. When you take it, pick a planet: it gains a level now.'},
+  {id:'alignment', name:'Planetary Alignment', icon:'', disc:true,
+   short:'Your 2 lowest planets gain 1 level.',
+   desc:'Your 2 lowest planets each gain 1 level now (ties are random).'}
 ];
-/* v0.10 role names: a crew is shown by its ROLE name (p.name); its effect name stays in p.fx (small subtitle when it differs) */
-const ROLE_NAMES = {luckynumber:'The Gambler', highroller:'High Roller', pathfinder:'The Navigator', lowceiling:'Safety Officer', caravan:'Convoy Leader', oddfleet:'The Oddball', evenfleet:'The Even-Keel',
-  latestart:'Night Shift Pilot', odometer:'Chief Engineer', contractor:'Contractor', tightship:'First Mate', unbroken:'Steady Hand', sprinter:'Hotshot Pilot', formation:'Drill Sergeant',
-  commonground:'The Diplomat', comet:'Comet Chaser', cinderrelay:'Cinder Relay Operator', glaciarelay:'Glacia Relay Operator', verdantrelay:'Verdant Relay Operator', aurumrelay:'Aurum Relay Operator',
-  stash:'The Scrounger', salvager:'Salvage Diver', encore:'The Showman', saboteur:'Saboteur', investor:'Investor', trophycase:'The Collector', techlover:'The Tinkerer', fleetcmd:'Fleet Commander',
-  lonewolf:'Lone Wolf', reservetank:'Fuel Officer', burnout:'Burnt-out Veteran', financier:'Financier', dividend:'The Treasurer', laststand:'Old Veteran', compound:'The Accountant',
-  longhaul:'Long-Hauler', portfolio:'The Broker', matched:'Twin Pilots', daredevil:'Daredevil', heavycargo:'Cargo Master', surveyor:'The Surveyor', oneofakind:'The Purist',
-  capstone:'The Closer', escort:'Escort Pilot', loneboost:'Solo Engineer',
-  chainreaction:'The Firestarter', marathon:'Endurance Pilot', grandtour:'The Tour Guide', demolition:'Demolitions Expert'};
-PATRONS.forEach(p=>{ p.fx=p.name; if(ROLE_NAMES[p.id]) p.name=ROLE_NAMES[p.id]; });
+/* v0.10.20: each crew has ONE name (its role name); p.fx is kept equal to p.name for the code that reads it */
+PATRONS.forEach(p=>{ p.fx=p.name; });
 DISCOVERIES.forEach(p=>{ p.fx=p.name; });
 // "The Navigator (Pathfinder)": the role name, plus the effect name when it differs (used in logs, sheets and tooltips)
-const crewLabel = p => (p.fx&&p.fx!==p.name&&!p.disc)?p.name+' ('+p.fx+')':p.name;
+const crewLabel = p => p.name;
 const crewLabelId = id => { const p=PATRON_BY_ID[id]; return p?crewLabel(p):String(id); };
 const PATRON_BY_ID = Object.fromEntries(PATRONS.concat(DISCOVERIES).map(p=>[p.id,p]));
 const patObjs = ids => ids.map(id=>PATRON_BY_ID[id]).filter(Boolean);
@@ -1190,12 +1249,17 @@ const hasOpenInv = P => P.some(p=>p.openInv);
 /* ---------- planets: levels + the Lv 5 milestone (the code for each is in newVoyage / scoreVoyage / creditBreakdown) ---------- */
 const PLANETS = [
   {ci:0, milestone:'Starts each mission with a free Booster already on its route.'},
-  {ci:1, milestone:'Every other route you start gets +half of Glacia\'s Distance (rounded down).'},
+  {ci:1, milestone:'Mission end: every route gets +'+CFG.glaciaPer+' Distance for each positive route.'},
   {ci:2, milestone:'Its Deep Space bonus starts at '+CFG.verdantFrom+' cards: +'+CFG.verdantBase+', then +'+CFG.verdantPer+' for every extra card ('+(CFG.longLen)+' cards = +'+(CFG.verdantBase+CFG.verdantPer*(CFG.longLen-CFG.verdantFrom))+' instead of +'+CFG.longBonus+').'},
-  {ci:3, milestone:'From Lv '+CFG.milestoneLv+': at the end of each mission where the Aurum route scores positive, +'+CFG.aurumCredits+' credit per Aurum level.'}
+  {ci:3, milestone:'After a mission where Aurum scores positive, the next Starport has a free Tech Crate or Planet Survey.'}
 ];
 const planetLvText = '+'+CFG.lvChips+' Distance per number card and +'+CFG.lvWarp+' Warp on its route';
-const planetLvs = R => { const l=(R&&R.planets)||[]; return [0,1,2,3].map(i=>Math.max(0,Math.min(CFG.planetMax,+l[i]||0))); };
+const planetMaxFor = R => CFG.planetMax+(((R&&R.discoveries)||[]).includes('deepcore')?CFG.planetMaxDeep-CFG.planetMax:0);   // Deep Core: planets can reach Lv 6
+const planetLvs = R => { const l=(R&&R.planets)||[]; return [0,1,2,3].map(i=>Math.max(0,Math.min(planetMaxFor(R),+l[i]||0))); };
+// crew slots: base 5, +1 Extra Berth, +2 The Bosun
+const crewSlots = R => CFG.maxPatrons+(((R&&R.discoveries)||[]).includes('berth')?1:0)+(((R&&R.patrons)||[]).includes('bosun')?CFG.cn.bosun:0);
+// can this crew leave (sold, or swapped for another)? The Bosun can't while that would leave more crew than slots
+function bosunHolds(R,id,swap){ if(id!=='bosun') return null; const left=R.patrons.length-(swap?0:1); return left>crewSlots(R)-CFG.cn.bosun?'The Bosun holds your crew slots: free '+(left-(crewSlots(R)-CFG.cn.bosun))+' more first':null; }
 const hullMax = R => (R&&typeof R.hullMax==='number')?R.hullMax:CFG.hull;
 // Deep Space (a long route): normally CFG.longLen cards = +CFG.longBonus; Verdant at Lv 5 starts earlier and grows with every extra card
 const deepFrom = (ci,lv) => (ci===2&&lv>=CFG.milestoneLv)?CFG.verdantFrom:CFG.longLen;
@@ -1220,10 +1284,13 @@ function newStats(){ return {plays:0,discards:0,drawDeck:0,drawDisc:0,free:0,fre
  V.mode 'turbo': a turn is any number of actions (play from hand / play the pile top: 1 day; discard: free while V.free>0 else 1 day; destroy the pile top: 1 day), then refillHand (no day).
  V.tb = per-mission Turbo counters: streak (consecutive plays), plays (plays since the last refill, for Marathon), marathon (bonuses earned), cyc (routes played to this cycle) / cycDone / grand (Grand Tour count),
         demo (Demolition Distance banked per route), destroyed (cards destroyed this mission: they return to the deck next mission). Card mark card.ts = its place in the streak. */
-const tbNew = () => ({streak:0,plays:0,marathon:0,cyc:[0,0,0,0],cycDone:false,grand:0,demo:[0,0,0,0],destroyed:[]});
+const tbNew = () => ({streak:0,plays:0,marathon:0,cyc:[0,0,0,0],cycDone:false,grand:0,demo:[0,0,0,0],destroyed:[],wlast:-1,wn:0});
 const isTurbo = V => !!V&&V.mode==='turbo';
 // the streak bonus Distance of a card (nth card of the streak: (n-1) x turboStreak, doubled by Chain Reaction)
-const streakChips = (c,P) => (c.ts>1)?CFG.turboStreak*(c.ts-1)*(P.some(p=>p.id==='chainreaction')?CFG.cn.chainreaction:1):0;
+const isDrum = P => P.some(p=>p.id==='drummer');
+const streakChips = (c,P) => { const f=P.some(p=>p.id==='chainreaction')?CFG.cn.chainreaction:1;
+  if(isDrum(P)) return (c.ts>0&&c.ts%CFG.cn.drumEvery===0)?CFG.cn.drum*f:0;      // The Drummer: no normal streak bonus; every 5th card gets +30 (doubled by the Firestarter)
+  return (c.ts>1)?CFG.turboStreak*(c.ts-1)*f:0; };
 function turboPlayed(V,card,ci,pids){
   const t=V.tb; t.streak++; card.ts=t.streak;
   t.plays++; if(t.plays%CFG.cn.marathonEvery===0&&pids.includes('marathon')) t.marathon++;
@@ -1234,8 +1301,8 @@ function turboCanAct(V,pids){ return V.hand.length>0||V.pile.length>0||canRefill
 const canRefill = V => isTurbo(V)&&V.phase==='play'&&!V.over&&V.hand.length<V.hs&&V.draw.length>0;
 function newVoyage(deck, n, rng=Math.random, pids=[], opt={}){
   const boss=opt.boss!==undefined?opt.boss:bossFor(null,n);
-  const lv=[0,1,2,3].map(i=>Math.max(0,Math.min(CFG.planetMax,+((opt.lv||[])[i])||0)));
-  const cards=deck.map(c=>{const k=Object.assign({},c); delete k.pc; delete k.pd; delete k.off; delete k.rs; delete k.hid; delete k.sh; delete k.fm; delete k.stash; delete k.ts; delete k.cp; delete k.dk; if(!k.up)k.up=null; if(Array.isArray(c.hist))k.hist=c.hist.slice(); return k;});
+  const lv=[0,1,2,3].map(i=>Math.max(0,Math.min(CFG.planetMaxDeep,+((opt.lv||[])[i])||0)));
+  const cards=deck.map(c=>{const k=Object.assign({},c); delete k.pc; delete k.pd; delete k.off; delete k.rs; delete k.hid; delete k.sh; delete k.fm; delete k.stash; delete k.ts; delete k.wd; delete k.cp; delete k.dk; k.ups=upsOf(c).slice(); delete k.up; if(Array.isArray(c.hist))k.hist=c.hist.slice(); return k;});
   const hs=Math.max(1,handSizeFor(pids)-((boss&&boss.handMinus)||0)), free=(boss&&boss.noFree)?0:freeFor(pids), days=daysFor(pids);
   const V={n, mode:opt.mode==='turbo'?'turbo':'standard', tb:tbNew(), attempt:opt.attempt||1, target:targetsFor(opt.mode)[n-1], boss:boss||null, bossId:boss?boss.id:null, supply:supplyCostFor(boss), lv,
     draw:shuffle(cards,rng), hand:[], cols:[[],[],[],[]], pile:[],
@@ -1245,7 +1312,7 @@ function newVoyage(deck, n, rng=Math.random, pids=[], opt={}){
     undo:null, turnLog:[], turnCur:null, stats:newStats(),
     cs:opt.cs||{}, gold:opt.gold||0, missing:opt.missing||0, lucky:pids.includes('luckynumber')?2+Math.floor(rng()*9):0, streak:0, lastPlay:null, cid:5000, endDone:false};
   // Cinder Lv 5: a free, temporary Booster already sits on its route (it is not part of the deck and never reaches the hand or the pile)
-  if(lv[0]>=CFG.milestoneLv) V.cols[0].push({id:TMP_ID,c:0,w:true,v:0,up:null,tmp:true,hist:['Cinder Lv 3 free Booster']});
+  if(lv[0]>=CFG.milestoneLv) V.cols[0].push({id:TMP_ID,c:0,w:true,v:0,ups:[],tmp:true,hist:['Cinder Lv 3 free Booster']});
   for(let i=0;i<V.hs&&V.draw.length;i++) V.hand.push(V.draw.pop());
   V.startHand=sortHand(V.hand).map(c=>CLET[c.c]+lcard(c));   // for the run log (v0.10.17: compact codes like C3, VB, A7g)
   return V;
@@ -1292,19 +1359,19 @@ function refreshCarto(V,pids){
 // Which routes may physically take this card (ignoring its number): its own colour, Wild anywhere, Open Boosters, and the Dark Star route
 const darkUsed = V => V.dark==null?0:V.cols[V.dark].filter(c=>c.dk&&!c.cp).length;      // off-color cards on the Dark Star route (a Copy does not use a charge)
 const darkLeft = V => V.dark==null?0:Math.max(0,CFG.darkCharges-darkUsed(V));
-const colAllowed=(V,card,ci,P)=>ci===card.c||card.up==='wild'||(card.w&&hasOpenInv(P))||(V.dark===ci&&darkLeft(V)>0&&P.some(p=>p.darkstar));
+const colAllowed=(V,card,ci,P)=>ci===card.c||hasUp(card,'wild')||(card.w&&hasOpenInv(P))||(V.dark===ci&&darkLeft(V)>0&&P.some(p=>p.darkstar));
 const allowedCols=(V,P,card)=>[0,1,2,3].filter(ci=>colAllowed(V,card,ci,P));
 // canPlayAt(V,P,card,ci): ci = target column.
 // Shifter: the values it may take on a route (−1 / same / +1, clamped 1-10, distinct): [{d,v}]; null for any other card
 function shiftVals(card){
-  if(card.up!=='shifter'||card.w) return null;
+  if(!hasUp(card,'shifter')||card.w) return null;
   const o=[]; for(const d of [-1,0,1]){ const v=Math.min(10,Math.max(1,card.v+d)); if(!o.some(x=>x.v===v)) o.push({d,v}); }
   return o;
 }
 function canPlayVal(V,P,card,ci,val){
   const col=V.cols[ci], b=V.boss;
   if(b&&b.noNewAfter&&!isStarted(col)&&dayNo(V)>b.noNewAfter) return {ok:false,reason:b.name+': no new routes after day '+b.noNewAfter};
-  if(card.w||card.up==='numberless') return {ok:true};   // Boosters and Numberless cards may be played at any time
+  if(card.w||hasUp(card,'numberless')) return {ok:true};   // Boosters and Numberless cards may be played at any time
   const dir=colDirection(col,P);
   if(dir===null) return {ok:true};
   const top=colTop(col), low=colLow(col);
@@ -1336,7 +1403,7 @@ const pickCols = (V,pids,card) => card.hid?allowedCols(V,patObjs(pids),card):leg
 // Should the UI ask which column? (Wild always; otherwise only when more than its own route could take it)
 function needsPick(V,pids,card){
   const cols=pickCols(V,pids,card);
-  if(card.up==='wild') return cols.length>0;
+  if(hasUp(card,'wild')) return cols.length>0;
   return cols.length>1||(cols.length===1&&cols[0]!==card.c);
 }
 /* Why a card can't be played right now, in the player's words (one entry per route that could have taken it by color):
@@ -1345,7 +1412,7 @@ function playBlockReason(V,pids,card){
   const P=patObjs(pids); if(legalCols(V,pids,card).length) return null;
   const parts=[];
   for(const ci of allowedCols(V,P,card)){ const r=canPlayAt(V,P,card,ci); if(!r.ok&&r.reason&&!parts.includes(r.reason)) parts.push(r.reason); }
-  if(V.dark!=null&&P.some(p=>p.darkstar)&&V.dark!==card.c&&card.up!=='wild'&&!(card.w&&hasOpenInv(P))&&darkLeft(V)<=0) parts.push('Dark Star: '+COLORS[V.dark].name+' has no charges left');
+  if(V.dark!=null&&P.some(p=>p.darkstar)&&V.dark!==card.c&&!hasUp(card,'wild')&&!(card.w&&hasOpenInv(P))&&darkLeft(V)<=0) parts.push('Dark Star: '+COLORS[V.dark].name+' has no charges left');
   return parts.length?parts.join(' · '):'No route takes it';
 }
 // the same for a pile card (Solar Storm hides the pile: it can't be played from at all)
@@ -1355,7 +1422,7 @@ function pileBlockReason(V,pids,card){
 }
 function canPlay(V, pids, card, ci){
   const P=patObjs(pids);
-  if(ci==null && (card.up==='wild'||allowedCols(V,P,card).length>1)){
+  if(ci==null && (hasUp(card,'wild')||allowedCols(V,P,card).length>1)){
     const cols=legalCols(V,pids,card);
     return cols.length?{ok:true,cols}:{ok:false,reason:playBlockReason(V,pids,card),cols};
   }
@@ -1382,17 +1449,18 @@ function playEffects(V,pids,card,ci,fromPile,preHigh){
 function placeCard(V,card,ci,r,pids=[],fromPile=false){
   const wasStarted=isStarted(V.cols[ci]);
   delete card.dk;
-  if(card.up==='wild') card.pc=ci;
+  if(hasUp(card,'wild')) card.pc=ci;
   else if(ci!==card.c){ if(V.dark===ci&&!(card.w&&hasOpenInv(patObjs(pids)))) card.dk=true; else card.pc=ci; }   // Dark Star: an off-color card KEEPS its color (dk = moon mark); Wild / Open Boosters count as the route's color
   card.pd=V.days;
   if(r&&r.lower){ card.off=true; if(r.restart) card.rs=true; else delete card.rs; } else { delete card.off; delete card.rs; }   // off-course mark: ONLY a Cartographer out-of-order play
-  if(card.up==='shifter'&&r&&r.val!=null) card.sh=r.val;
+  if(hasUp(card,'shifter')&&r&&r.val!=null) card.sh=r.val;
   if(fromPile) V.streak=(V.streak||0)+1; else V.streak=0;
+  if(pids.includes('wanderer')&&V.tb){ const t=V.tb; if(t.wlast>=0&&t.wlast!==ci){ t.wn=r6((t.wn||0)+CFG.cn.wander); card.wd=Math.round(t.wn); if(!card.wd) delete card.wd; } else { t.wn=0; delete card.wd; } t.wlast=ci; }   // The Wanderer: a different route than the last play earns a growing bonus
   const preHigh=highestNum(V,card);
   V.cols[ci].push(card); delete card.hid;
   playEffects(V,pids,card,ci,fromPile,preHigh);
   if(isTurbo(V)) turboPlayed(V,card,ci,pids);
-  if(card.up==='twin'&&!card.cp) V.cols[ci].push(makeCopy(V,card));
+  if(hasUp(card,'twin')&&!card.cp) V.cols[ci].push(makeCopy(V,card));
   if(V.firstCol==null) V.firstCol=ci;
   V.lastPlay={id:card.id,ci};
   if(!wasStarted&&!card.tmp&&pids.includes('daredevil')&&startedCount(V)>=3) V.cs.daredevil=0;   // Daredevil resets the moment a 3rd route is started
@@ -1400,7 +1468,7 @@ function placeCard(V,card,ci,r,pids=[],fromPile=false){
 }
 // A Copy is a REAL temporary extra card on the route for this mission (counts for length, Deep Space, Booster counts; vanishes after the mission). A copy of a Twin loses Twin.
 function makeCopy(V,card){
-  const k=Object.assign({},card,{id:V.cid=(V.cid||5000)+1,cp:true,hist:[]}); if(k.up==='twin') k.up=null; delete k.ts; return k;
+  const k=Object.assign({},card,{id:V.cid=(V.cid||5000)+1,cp:true,hist:[]}); k.ups=upsOf(card).filter(x=>x!=='twin'); delete k.up; delete k.ts; return k;
 }
 // Mission end (once): Encore copies the last card played onto its route.
 function finalizeMission(V,pids){
@@ -1409,7 +1477,7 @@ function finalizeMission(V,pids){
   const col=V.cols[V.lastPlay.ci], card=col&&col.find(c=>c.id===V.lastPlay.id); if(!card||card.tmp) return;
   const k=makeCopy(V,card), pre=highestNum(V,k); col.push(k); playEffects(V,pids,k,V.lastPlay.ci,false,pre); if(card.stash) k.stash=card.stash;
 }
-const cleanCard = card => { delete card.dk; delete card.pc; delete card.pd; delete card.off; delete card.rs; delete card.hid; delete card.sh; delete card.fm; delete card.stash; delete card.ts; };
+const cleanCard = card => { delete card.dk; delete card.pc; delete card.pd; delete card.off; delete card.rs; delete card.hid; delete card.sh; delete card.fm; delete card.stash; delete card.ts; delete card.wd; };
 
 
 /* ---------- the shared discard pile (v0.8) ----------
@@ -1419,7 +1487,7 @@ const cleanCard = card => { delete card.dk; delete card.pc; delete card.pd; dele
 const pileTop = (V,pids) => V.pile.slice(-pileDepth(pids));                    // layout order: [second-from-top, top] (one card normally)
 const pileRest = (V,pids) => V.pile.slice(0,Math.max(0,V.pile.length-pileDepth(pids)));
 /* Tractor (Tech): a pile card carrying it can be played or taken from ANYWHERE in the pile, like a top card. (A face-down Solar Storm pile hides what's in it: no Tractor then.) */
-const pileReach = (V,pids) => { const top=pileTop(V,pids); if(pileFaceDown(V)) return top; return V.pile.filter(c=>c.up==='tractor'||top.includes(c)); };
+const pileReach = (V,pids) => { const top=pileTop(V,pids); if(pileFaceDown(V)) return top; return V.pile.filter(c=>hasUp(c,'tractor')||top.includes(c)); };
 const pileTakeable = (V,pids) => pileReach(V,pids).filter(c=>c.id!==V.lastDisc);
 const pileTopTakeable = (V,pids) => pileTop(V,pids).filter(c=>c.id!==V.lastDisc);      // the physical top card(s) only (the default take)
 function canPlayFromPile(V,pids,id){
@@ -1430,7 +1498,7 @@ function canDrawDeck(V){ return V.draw.length>0; }
 
 /* ---------- undo + turn log (v0.8) ---------- */
 const CLET=['C','G','V','A'];
-const tl = c => CLET[c.c]+(c.w?'B':c.v)+(c.up&&UP_BY_ID[c.up]?UP_BY_ID[c.up].tl:'')+(c.cp?'*':'')+(c.hid?'?':'');          // C3, VB, A7g (g gilded, e echo, w wild, s supernova, o overcharged, b beacon, t twin, h shifter, n numberless, c booster core), * = Copy, ? = hidden by the Nebula
+const tl = c => CLET[c.c]+(c.w?'B':c.v)+upsOf(c).map(x=>UP_BY_ID[x]?UP_BY_ID[x].tl:'').join('')+(c.cp?'*':'')+(c.hid?'?':'');          // C3, VB, A7g (g gilded, e echo, w wild, s supernova, o overcharged, b beacon, t twin, h shifter, n numberless, c booster core), * = Copy, ? = hidden by the Nebula
 const jclone = x => JSON.parse(JSON.stringify(x));
 function snapState(V,act){
   return {act,days:V.days,free:V.free,phase:V.phase,lastDisc:V.lastDisc,firstCol:V.firstCol,cartoUsed:V.cartoUsed,swUsed:V.swUsed,streak:V.streak||0,tb:jclone(V.tb||tbNew()),lastPlay:V.lastPlay?{id:V.lastPlay.id,ci:V.lastPlay.ci}:null,cs:jclone(V.cs||{}),
@@ -1467,7 +1535,7 @@ function playCard(V, pids, id, ci, opt){
   const P=patObjs(pids);
   if(ci==null) ci=card.c;
   if(!colAllowed(V,card,ci,P)) return {ok:false,reason:'Wrong route'};
-  let sv; if(card.up==='shifter'&&!card.w){ const d=opt&&opt.sh!=null?opt.sh:null; const so=shiftOptions(V,pids,card,ci); const pick=d==null?so.find(s=>s.ok&&s.d===0)||so.find(s=>s.ok):so.find(s=>s.v===Math.min(10,Math.max(1,card.v+d))); if(!pick||!pick.ok) return failPlay(card,pick?pick.r:{ok:false,reason:'Needs a legal shift'}); sv=pick.v; }
+  let sv; if(hasUp(card,'shifter')&&!card.w){ const d=opt&&opt.sh!=null?opt.sh:null; const so=shiftOptions(V,pids,card,ci); const pick=d==null?so.find(s=>s.ok&&s.d===0)||so.find(s=>s.ok):so.find(s=>s.v===Math.min(10,Math.max(1,card.v+d))); if(!pick||!pick.ok) return failPlay(card,pick?pick.r:{ok:false,reason:'Needs a legal shift'}); sv=pick.v; }
   const r=sv!=null?Object.assign({},canPlayVal(V,P,card,ci,sv),{val:sv}):canPlayAt(V,P,card,ci); if(!r.ok) return failPlay(card,r);
   const act='play '+tl(card)+' → '+CLET[ci]+(r.lower?(r.restart?' (Cartographer + Wormhole, restart)':' (Cartographer, off-course)'):'');
   V.undo=snapState(V,act); beginTurn(V,pids);
@@ -1482,7 +1550,7 @@ function playPileCard(V,pids,card,ci,tag,opt){
   const P=patObjs(pids);
   if(ci==null) ci=card.c;
   if(!colAllowed(V,card,ci,P)) return {ok:false,reason:'Wrong route'};
-  let sv; if(card.up==='shifter'&&!card.w){ const d=opt&&opt.sh!=null?opt.sh:null; const so=shiftOptions(V,pids,card,ci); const pick=d==null?so.find(s=>s.ok&&s.d===0)||so.find(s=>s.ok):so.find(s=>s.v===Math.min(10,Math.max(1,card.v+d))); if(!pick||!pick.ok) return pick?pick.r:{ok:false,reason:'Needs a legal shift'}; sv=pick.v; }
+  let sv; if(hasUp(card,'shifter')&&!card.w){ const d=opt&&opt.sh!=null?opt.sh:null; const so=shiftOptions(V,pids,card,ci); const pick=d==null?so.find(s=>s.ok&&s.d===0)||so.find(s=>s.ok):so.find(s=>s.v===Math.min(10,Math.max(1,card.v+d))); if(!pick||!pick.ok) return pick?pick.r:{ok:false,reason:'Needs a legal shift'}; sv=pick.v; }
   const r=sv!=null?Object.assign({},canPlayVal(V,P,card,ci,sv),{val:sv}):canPlayAt(V,P,card,ci); if(!r.ok) return r;
   const act=tag+' '+tl(card)+' → '+CLET[ci]+(r.lower?(r.restart?' (Cartographer + Wormhole, restart)':' (Cartographer, off-course)'):'');
   V.undo=snapState(V,act); beginTurn(V,pids);
@@ -1497,7 +1565,7 @@ function playFromPile(V, pids, id, ci, opt){
   if(V.phase!=='play'||V.over) return {ok:false,reason:'Not your turn'};
   if(pileFaceDown(V)) return {ok:false,reason:'The discard pile is face-down'};
   const card=pileReach(V,pids).find(c=>c.id===id); if(!card) return {ok:false,reason:'Not a playable discard pile card'};
-  return playPileCard(V,pids,card,ci,card.up==='tractor'&&!pileTop(V,pids).includes(card)?'play discard pile (tractor)':'play discard pile',opt);
+  return playPileCard(V,pids,card,ci,hasUp(card,'tractor')&&!pileTop(V,pids).includes(card)?'play discard pile (tractor)':'play discard pile',opt);
 }
 /* Discard a hand card onto the shared pile. While free discards remain it costs no day (V.free); afterwards it costs a day. */
 function discardCard(V, id, pids=[]){
@@ -1540,7 +1608,8 @@ function refillHand(V,pids){
     const card=V.draw.pop(); V.hand.push(card); V.stats.drawDeck++; V.drawN=(V.drawN||0)+1; got.push(card);
     if(V.boss&&V.boss.nebula&&V.drawN%V.boss.nebula===0) card.hid=true;
   }
-  const t=V.tb; t.streak=0; t.plays=0; t.cyc=[0,0,0,0]; t.cycDone=false;
+  const t=V.tb; t.streak=0; t.plays=0; t.cyc=[0,0,0,0]; t.cycDone=false; t.wn=0; t.wlast=-1;   // a refill also resets The Wanderer
+  if(got.length&&pids.includes('rationer')&&V.cs) V.cs.rationer=Math.max(0,r6((V.cs.rationer!=null?V.cs.rationer:CFG.cn.ration)-CFG.cn.rationLoss));   // The Rationer: -0.05 per refill that drew a card
   V.lastDisc=null; V.undo=null;
   V.turnCur.act='refill'; completeTurn(V,'drew '+got.map(tl).join(' '));
   return {ok:true,cards:got};
@@ -1633,7 +1702,7 @@ function investInfo(cards, P, boss){
   for(let i=cards.length-1;i>=0;i--){ afterN[i]=later; if(!cards[i].w) later++; }
   const invs=[]; let before=0;
   cards.forEach((c,i)=>{ const isNum=!c.w;
-    if(c.w||c.up==='boostercore'){ const after=afterN[i], b=Math.round((rate*after-pen*before)*half*1e6)/1e6; invs.push({id:c.id,after,before,bonus:b,factor:1+b,core:!c.w,strong:false}); }
+    if(c.w||hasUp(c,'boostercore')){ const after=afterN[i], b=Math.round((rate*after-pen*before)*half*1e6)/1e6; invs.push({id:c.id,after,before,bonus:b,factor:1+b,core:!c.w,strong:false}); }
     if(isNum) before++; });
   // Compound Interest (v0.10.17): the SECOND Booster on a route also multiplies the route's Warp by CN.compound; every Booster adds as normal
   let add=1, factor=1;
@@ -1642,11 +1711,9 @@ function investInfo(cards, P, boss){
   add=Math.round(add*1e6)/1e6;   // v0.10.19: no floor: High Roller can push Warp negative
   return {rate,pen,compound,invs,add,factor:Math.round(factor*1e6)/1e6,mult:Math.round(add*factor*1e6)/1e6,half};
 }
-const glaciaDistance = V => V.cols[1].filter(c=>!c.w).length*(CFG.cardChips+CFG.lvChips*((V.lv||[])[1]||0));
 // per-route scoring context: planet level, hazard, and the extra Distance this route receives from the Glacia Lv 5 milestone
 function colOpts(V,ci){
   const lv=V.lv||[0,0,0,0], o={ci,lv:lv[ci]||0,boss:V.boss||null,extra:[]};
-  if((lv[1]||0)>=CFG.milestoneLv&&ci!==1&&isStarted(V.cols[ci])){ const half=Math.floor(glaciaDistance(V)/2); if(half>0) o.extra.push({label:'Glacia',chips:half,txt:'Glacia Lv '+CFG.milestoneLv,when:'play'}); }
   return o;
 }
 // What the player may know DURING play: plain Distance (10 per number card + planet level), Deep Space bonus, Fuel, Booster + planet Warp. Nothing else.
@@ -1662,33 +1729,36 @@ function knownColumn(cards, pids, supply, opts={}){
 function scoreColumn(cards, pids, supply, opts={}){
   const P=patObjs(pids), lv=opts.lv||0, boss=opts.boss||null, ci=opts.ci, live=!!opts.live;
   const Pu=live?P.filter(p=>p.when!=='end'):P;                       // v0.10.19: the live view counts On play effects only (Mission end effects are revealed at scoring)
-  const X=Object.assign({ci,P,cs:{},cols:(ci!=null?[0,1,2,3].map(i=>i===ci?cards:[]):[]),started:[],pos:[],npos:0,lucky:0,days0:CFG.days,missing:0,gold:0},opts.x||{},{ci,P,boss});
+  const X=Object.assign({ci,P,cs:{},cols:(ci!=null?[0,1,2,3].map(i=>i===ci?cards:[]):[]),started:[],pos:[],npos:0,lucky:0,days0:CFG.days,missing:0,gold:0},opts.x||{},{ci,P,boss,live});
   X.dir=colDirection(cards,P)||'asc';
-  const r={steps:[],chips:0,bonus:0,extra:[],supply:0,base:0,wagers:0,gilded:0,cardMult:1,mult:1,planetWarp:0,lv,notes:[],wl:[],score:0,count:cards.length,invs:[],compound:false,neg:false,invMult:1,credits:[],hits:0,scoreWarp:0,streakChips:0,chainChips:0,live};
-  if(!cards.length) return r;
-  const ii=investInfo(cards,P,boss), compound=ii.compound; r.compound=compound; r.invRate=ii.rate; r.invs=ii.invs; r.invMult=ii.mult; r.wagers=ii.invs.length;
+  const r={steps:[],chips:0,bonus:0,extra:[],supply:0,base:0,wagers:0,gilded:0,cardMult:1,mult:1,planetWarp:0,lv,notes:[],wl:[],score:0,count:cards.length,invs:[],compound:false,neg:false,invMult:1,credits:[],hits:0,scoreWarp:0,streakChips:0,chainChips:0,drumChips:0,gildedEnd:0,live,negWarp:false,paid:false};
+  if(opts.paid){ r.paid=true; }
+  if(!cards.length&&!opts.paid) return r;
+  const ii=investInfo(cards,Pu,boss), compound=ii.compound; r.compound=compound; r.invRate=ii.rate; r.invs=ii.invs; r.invMult=ii.mult; r.wagers=ii.invs.length;
   const per=CFG.cardChips+CFG.lvChips*lv; let firstNum=true; const swBy={};
   cards.forEach((c,i)=>{                                              // ---- DISTANCE stage (every effect fires once per scoring of the card) ----
     if(c.w) return;
     const dist=(boss&&boss.meteor&&firstNum)?0:per, met=!!(boss&&boss.meteor&&firstNum&&per>0); firstNum=false;
-    const labels=retrigLabels(c,Pu,X);
+    const rinfo=retrigInfo(c,Pu,X), labels=rinfo.map(x=>x.label);
     for(let k=0;k<=labels.length;k++){
+      const sEnd=k>0&&rinfo[k-1].when==='end';        // a Mission end retrigger: its whole extra scoring is a Mission end line
       const parts=[]; if(dist>0||k===0) parts.push({chips:dist,label:'',when:'play'});
-      if(c.up==='overcharged') parts.push({chips:CFG.overcharged,label:'OVERCHARGED',when:'play'});
+      if(hasUp(c,'overcharged')) parts.push({chips:CFG.overcharged,label:'OVERCHARGED',when:'play'});
       for(const p of Pu) if(p.cardDist){ const d=p.cardDist(c,X,cards,i); if(d) parts.push({chips:d.chips,label:d.label,when:p.when||'play',pid:p.id}); }
-      { const sc=streakChips(c,P); if(sc>0){ parts.push({chips:sc,label:'STREAK ×'+c.ts,when:'play'}); const base=CFG.turboStreak*(c.ts-1); r.streakChips+=base; r.chainChips+=sc-base; } }   // streak bonus (c.ts is only ever set under the multi-action rules)
+      { const sc=streakChips(c,P); if(sc>0){ if(isDrum(P)){ parts.push({chips:sc,label:'DRUMMER ×'+c.ts,when:'play'}); r.drumChips+=sc; } else { parts.push({chips:sc,label:'STREAK ×'+c.ts,when:'play'}); const base=CFG.turboStreak*(c.ts-1); r.streakChips+=base; r.chainChips+=sc-base; } } }   // streak bonus (c.ts is only ever set under the multi-action rules)
+      if(sEnd){ const tot=parts.reduce((s,x)=>s+x.chips,0); parts.length=0; parts.push({chips:tot,label:labels[k-1],when:'end',pid:rinfo[k-1].pid}); }
       const st={id:c.id,chips:parts.reduce((s,x)=>s+x.chips,0),parts,retrig:k>0,label:k>0?labels[k-1]:null,gild:false,times:[],warp:[],cred:0,meteor:met&&k===0};
-      if(c.up==='gilded'){ st.gild=true; r.gilded++; }
-      if(c.up==='supernova'){ st.times.push({label:'SUPERNOVA',factor:CFG.supernova}); r.cardMult*=CFG.supernova; }
-      for(const p of Pu) if(p.cardWarp){ const w=p.cardWarp(c,X); if(w){ st.warp.push(w); r.scoreWarp+=w.amount; swBy[p.id]=r6((swBy[p.id]||0)+w.amount); } }
-      if(c.up==='beacon'){ st.cred=CFG.beacon; r.credits.push({label:'Beacon',amount:CFG.beacon}); }
+      if(hasUp(c,'gilded')){ st.gild=true; if(sEnd) r.gildedEnd++; else r.gilded++; }
+      if(hasUp(c,'supernova')&&!live){ st.times.push({label:'SUPERNOVA',factor:CFG.supernova}); r.cardMult*=CFG.supernova; }
+      for(const p of Pu) if(p.cardWarp){ const w=p.cardWarp(c,X); if(w){ st.warp.push(w); r.scoreWarp+=w.amount; const key=p.id+(sEnd?'|e':''); swBy[key]=r6((swBy[key]||0)+w.amount); } }
+      if(hasUp(c,'beacon')){ st.cred=CFG.beacon; r.credits.push({label:'Beacon',amount:CFG.beacon}); }
       if(hasVal(c)&&(ev(c)===2||ev(c)===10)) r.hits++;
       r.steps.push(st); r.chips+=st.chips;
     }
   });
   r.bonus=deepBonus(ci,lv,cards.length);
   r.extra=(opts.extra||[]).map(e=>({label:e.label,chips:e.chips,txt:e.txt||e.label,when:e.when||'play',pid:e.pid}));
-  for(const p of Pu) if(p.routeDist){ const d=p.routeDist(cards,X); if(d&&d.chips) r.extra.push({label:d.label,chips:d.chips,txt:d.txt||d.label,when:p.when||'play',pid:p.id}); }   // Route Distance, once (Surveyor, Capstone, Grand Tour)
+  for(const p of Pu) if(p.routeDist&&cards.length){ const d=p.routeDist(cards,X); if(d&&d.chips) r.extra.push({label:d.label,chips:d.chips,txt:d.txt||d.label,when:p.when||'play',pid:p.id}); }   // Route Distance, once (Surveyor, Capstone, Grand Tour)
   const xs=r.extra.reduce((s,e)=>s+e.chips,0);
   r.supply=supply;
   r.base=r.chips+r.bonus+xs-supply;
@@ -1697,18 +1767,19 @@ function scoreColumn(cards, pids, supply, opts={}){
   let mult=ii.add;                                                    // ---- WARP additive stage ----
   const W=(k,label,v,when,id)=>r.wl.push({k,label,v,when:when||'play',id});
   if(ii.invs.length) W('add','Boosters',r6(ii.add-1),'play');
-  mult+=r.gilded*CFG.gildedMult; if(r.gilded) W('add','Gilded',r6(r.gilded*CFG.gildedMult),'play');
+  mult+=(r.gilded+r.gildedEnd)*CFG.gildedMult; if(r.gilded) W('add','Gilded',r6(r.gilded*CFG.gildedMult),'play'); if(r.gildedEnd) W('add','Gilded',r6(r.gildedEnd*CFG.gildedMult),'end');
   if(lv>0&&ci!=null){ r.planetWarp=Math.round(lv*CFG.lvWarp*1e6)/1e6; mult+=r.planetWarp; r.notes.push(COLORS[ci].name+' Lv '+lv+' +'+fmtF(r.planetWarp)+' Warp'); W('add',COLORS[ci].name+' Lv '+lv,r.planetWarp,'play'); }
   for(const p of Pu) if(p.addMult){const m=p.addMult(cards,X); if(m){mult+=m.amount; r.notes.push(m.note); W('add',p.fx||p.name,m.amount,p.when,p.id);}}
-  if(r.scoreWarp){ mult+=r.scoreWarp; r.notes.push('Score effects +'+fmtF(r.scoreWarp)+' Warp'); for(const id of Object.keys(swBy)){ const p=PATRON_BY_ID[id]; W('add',p.fx||p.name,swBy[id],p.when,id); } }
+  if(r.scoreWarp){ mult+=r.scoreWarp; r.notes.push('Score effects +'+fmtF(r.scoreWarp)+' Warp'); for(const key of Object.keys(swBy)){ const e=key.endsWith('|e'), id=e?key.slice(0,-2):key, p=PATRON_BY_ID[id]; W('add',p.fx||p.name,swBy[key],e?'end':p.when,id); } }
   if(compound&&ii.factor!==1){ const pc=P.find(p=>p.investCompound); mult*=ii.factor; r.notes.push(pc.fx+' ×'+fmtF(ii.factor)); W('mul',pc.fx,ii.factor,pc.when,pc.id); }
   mult*=r.cardMult;                                                   // ---- WARP multiplicative stage ----
-  if(r.cardMult!==1) W('mul','Supernova',r6(r.cardMult),'play');
+  if(r.cardMult!==1) W('mul','Supernova',r6(r.cardMult),'end');
   for(const p of Pu) if(p.timesMult){const m=p.timesMult(cards,X); if(m){mult*=m.factor; r.notes.push(m.note); W('mul',p.fx||p.name,m.factor,p.when,p.id);}}
   mult=Math.round(mult*1e6)/1e6;
-  if(r.base<0&&!live){
+  r.negWarp=P.some(p=>p.negWarp);                                    // The Completionist: Warp applies to negative routes too
+  if(r.base<0&&!live&&!r.negWarp){
     // v0.10.19 NEGATIVE ROUTE (base below 0): NO Warp at all (no Booster, crew or Tech Warp). Score = base.
-    r.neg=true; r.mult=1; r.cardMult=1; r.gilded=0; r.planetWarp=0; r.scoreWarp=0; r.wl=[];
+    r.neg=true; r.mult=1; r.cardMult=1; r.gilded=0; r.gildedEnd=0; r.planetWarp=0; r.scoreWarp=0; r.wl=[];
     r.steps.forEach(st=>{st.gild=false;st.times=[];st.warp=[];});
     r.notes=['Negative route: no Warp'];
     r.score=r.base;
@@ -1721,8 +1792,8 @@ function scoreVoyage(V, pids, opt){
   const isLive=!!(opt&&opt.live);   // v0.10.19: live = what the player may see during the mission (On play effects only; normal Fuel; no Mission end bonuses)
   const P=patObjs(pids), cs=V.cs||{}, sp=pids.includes('sprinter')&&!isLive;
   const live=V.cols.map(liveCards), started=live.map(c=>c.length>0);
-  const x0={P,cs,cols:live,started,pos:[false,false,false,false],npos:0,lucky:V.lucky||0,days0:V.days0||CFG.days,missing:V.missing||0,gold:V.gold||0,bestCi:-1,tb:V.tb||null};
-  const fuel=(c)=>(sp&&sprintOK(c))?0:V.supply;
+  const x0={P,cs,cols:live,started,pos:[false,false,false,false],npos:0,lucky:V.lucky||0,days0:V.days0||CFG.days,missing:V.missing||0,gold:V.gold||0,bestCi:-1,tb:V.tb||null,firstCol:V.firstCol};
+  const fuel=(c)=>(sp&&sprintOK(c))?Math.ceil(V.supply/2):V.supply;
   // pass 1: Distance stage of every route -> which route is the best (highest base, ties to the first)
   const pre=V.cols.map((c,ci)=>{ if(!started[ci]) return null; const o=colOpts(V,ci); o.x=x0; o.pre=true; o.live=isLive; return scoreColumn(c,pids,fuel(c),o); });
   let best=-1; pre.forEach((r,i)=>{ if(r&&(best<0||r.base>pre[best].base)) best=i; });
@@ -1735,12 +1806,15 @@ function scoreVoyage(V, pids, opt){
   const x1=Object.assign({},x0,{pos,npos,bestCi:best});
   // pass 2: the full route scores
   const cols=V.cols.map((c,ci)=>{
-    if(!started[ci]) return scoreColumn([],pids,0,colOpts(V,ci));      // nothing but the free Cinder Booster: not a started route
+    if(!started[ci]){                                                    // nothing but the free Cinder Booster: not a started route
+      if(P.some(p=>p.payAll)){ const o=colOpts(V,ci); o.x=x1; o.live=isLive; o.paid=true; return scoreColumn([],pids,V.supply,o); }   // The Completionist: an unstarted route still pays Fuel (and its Warp applies)
+      return scoreColumn([],pids,0,colOpts(V,ci)); }
     const spr=sp&&sprintOK(c);
     const o=colOpts(V,ci); o.x=x1; o.live=isLive; if(ci===best) o.extra=o.extra.concat(bx);
     if(ci===longest) o.extra=o.extra.concat(lx);
+    if(!isLive&&(V.lv||[])[1]>=CFG.milestoneLv&&npos>0) o.extra.push({label:'Glacia',chips:CFG.glaciaPer*npos,txt:'Glacia Lv '+CFG.milestoneLv,when:'end'});   // Glacia Lv 3: every started route gets +3 Distance per positive route
     const r=scoreColumn(c,pids,fuel(c),o);
-    if(spr){ r.sprint=true; r.notes.push('Sprinter: no fuel'); }
+    if(spr){ r.sprint=true; r.notes.push('Hotshot Pilot: half fuel'); }
     return r;
   });
   // Diversified Portfolio: mission-level pass. Positive columns are counted from the scores BEFORE this effect.
@@ -1750,7 +1824,7 @@ function scoreVoyage(V, pids, opt){
       if(!c.count||c.neg) return;   // negative columns get no Portfolio mult (they still count as non-positive for the others)
       const others=np-(pp[i]?1:0); if(!others) return;
       const f=Math.pow(CN.portfolio,others);
-      c.mult=Math.round(c.mult*f*1e6)/1e6; c.score=Math.round(c.base*c.mult); c.portfolio=f; c.notes.push('Portfolio ×'+fmtF(f)); c.wl.push({k:'mul',label:'Diversified Portfolio',v:r6(f),when:'end',id:'portfolio'});
+      c.mult=Math.round(c.mult*f*1e6)/1e6; c.score=Math.round(c.base*c.mult); c.portfolio=f; c.notes.push('The Broker ×'+fmtF(f)); c.wl.push({k:'mul',label:'The Broker',v:r6(f),when:'end',id:'portfolio'});
     });
   }
   let salvage={chips:0};
@@ -1766,7 +1840,7 @@ function scoreVoyage(V, pids, opt){
 /* ---------- v0.10.19: itemised route breakdown ----------
  ONE pure source for the board's live numbers, the route tooltip, the result screen and the card pops. Derived from scoreColumn's data (never its own rules).
  routeBreakdown(r,cards,{fuel}) -> {dist:{play:[{amt,txt}],end:[...]}, wl:{play:[{k,txt,v}],end:[...]}, base, warp, neg}
- "play" = On play lines (visible live); "end" = Mission end lines (revealed only in scoring). Fuel is always a play line; Sprinter's refund is an end line. */
+ "play" = On play lines (visible live); "end" = Mission end lines (revealed only in scoring). Fuel is always a play line; Hotshot Pilot's refund is an end line. */
 const sgn = n => (n<0?'−':'+')+fmtF(Math.abs(n));
 const prettyLabel = l => String(l||'').toLowerCase().replace(/(^|[ (])([a-z])/g,(m,a,b)=>a+b.toUpperCase());
 function routeBreakdown(r, cards, opt){
@@ -1774,13 +1848,14 @@ function routeBreakdown(r, cards, opt){
   const nm=id=>{ const c=(cards||[]).find(x=>x.id===id); return c?String(c.sh!=null?c.sh:c.v)+(c.cp?' (copy)':''):'?'; };
   const D={play:[],end:[]}, endAgg={};
   D.play.push({amt:-fuel,txt:'Fuel'});
-  if(r.sprint&&fuel>r.supply) D.end.push({amt:fuel-r.supply,txt:'No Fuel (Sprinter)'});
+  if(r.sprint&&fuel>r.supply) D.end.push({amt:fuel-r.supply,txt:'Half Fuel (Hotshot Pilot)'});
   r.steps.forEach(st=>{
     const pl=st.parts.filter(p=>p.when!=='end'), en=st.parts.filter(p=>p.when==='end');
     const why=pl.filter(p=>p.label).map(p=>/^STREAK/.test(p.label)?'streak '+sgn(p.chips):prettyLabel(p.label)+' '+sgn(p.chips));
     if(st.meteor) why.push('Meteor Shower');
+    { const lvA=(r.lv>0&&!st.meteor&&pl.length&&pl[0].label===''&&pl[0].chips>0)?CFG.lvChips*r.lv:0; if(lvA) why.unshift('Lv '+r.lv+' '+sgn(lvA)); }   // v0.10.20: name the planet-level Distance
     if(st.retrig) why.unshift('again');
-    D.play.push({amt:pl.reduce((s,p)=>s+p.chips,0),txt:nm(st.id)+(why.length?' ('+why.join(', ')+')':'')});
+    if(!(st.retrig&&!pl.length)) D.play.push({amt:pl.reduce((s,p)=>s+p.chips,0),txt:nm(st.id)+(why.length?' ('+why.join(', ')+')':'')});   // a Mission end retrigger has no On play line
     en.forEach(p=>{ const k=prettyLabel(p.label); const e=endAgg[k]||(endAgg[k]={amt:0,n:0,txt:k}); e.amt+=p.chips; e.n++; });
   });
   if(r.bonus) D.play.push({amt:r.bonus,txt:'Deep Space'});
@@ -1789,7 +1864,7 @@ function routeBreakdown(r, cards, opt){
   const W={play:[],end:[]}; let add=1, mul=1;
   (r.wl||[]).forEach(w=>{ (w.when==='end'?W.end:W.play).push({k:w.k,txt:w.label+' '+(w.k==='add'?sgn(w.v):'×'+fmtF(w.v)),v:w.v}); if(w.k==='add') add+=w.v; else mul*=w.v; });
   const base=D.play.concat(D.end).reduce((s,x)=>s+x.amt,0);
-  const neg=!!r.neg||(!!r.live&&base<0);
+  const neg=!!r.neg||(!!r.live&&base<0&&!r.negWarp);
   return {dist:D,wl:W,base,warp:Math.round(add*mul*1e6)/1e6,neg,add:Math.round(add*1e6)/1e6,mul:Math.round(mul*1e6)/1e6};
 }
 // the live (On play only) view of one route, from a scoreVoyage(V,pids,{live:true}) result
@@ -1805,22 +1880,22 @@ function livePops(bef,V,pids,card,ci){
   const aft=liveSnap(V,pids), out=[], tbl=(a)=>{ const o={}; a.forEach(x=>{ o[x.label]=(o[x.label]||0)+x.chips; }); return o; };
   const order=[ci].concat([0,1,2,3].filter(k=>k!==ci));
   for(const k of order){
-    const A=aft.cols[k], B=bef.cols[k], sA=aft.started[k], sB=bef.started[k];
+    const A=aft.cols[k], B=bef.cols[k], sA=aft.started[k], sB=bef.started[k], sBp=sB||!!(B&&B.paid);   // sBp: The Completionist already paid this route's Fuel before it started
     if(!sA||(k!==ci&&!sB)) continue;
     const old=new Set(bef.ids[k]); let acct=0; const push=o=>{ o.ci=k; out.push(o); };
-    if(!sB){ push({k:'fuel',amt:-A.supply}); acct-=A.supply; }
+    if(!sBp){ push({k:'fuel',amt:-A.supply}); acct-=A.supply; }
     if(k===ci) A.steps.forEach(st=>{ if(old.has(st.id)) return;
       if(st.retrig) push({k:'tech',label:st.label||'AGAIN!'});
       st.parts.forEach(pt=>{ push({k:'dist',amt:pt.chips,label:pt.label,pid:pt.pid}); acct+=pt.chips; }); });
-    const dB=A.bonus-(sB?B.bonus:0); if(dB){ push({k:'dist',amt:dB,label:'DEEP SPACE'}); acct+=dB; }
-    const eA=tbl(A.extra), eB=sB?tbl(B.extra):{};
+    const dB=A.bonus-(sBp?B.bonus:0); if(dB){ push({k:'dist',amt:dB,label:'DEEP SPACE'}); acct+=dB; }
+    const eA=tbl(A.extra), eB=sBp?tbl(B.extra):{};
     Object.keys(eA).concat(Object.keys(eB).filter(x=>!(x in eA))).forEach(l=>{ const d=(eA[l]||0)-(eB[l]||0); if(d){ const e=A.extra.find(x=>x.label===l)||(B.extra||[]).find(x=>x.label===l)||{}; push({k:'dist',amt:d,label:String(l).toUpperCase(),pid:e.pid}); acct+=d; } });
-    const resid=(A.base-(sB?B.base:0))-acct; if(resid) push({k:'dist',amt:resid,label:'BONUS'});
-    const wB={}; (sB?B.wl:[]).forEach(w=>{ wB[w.label]=w; });
+    const resid=(A.base-(sBp?B.base:0))-acct; if(resid) push({k:'dist',amt:resid,label:'BONUS'});
+    const wB={}; (sBp?B.wl:[]).forEach(w=>{ wB[w.label]=w; });
     A.wl.forEach(w=>{ const b=wB[w.label];
       if(w.k==='add'){ const d=r6(w.v-(b?b.v:0)); if(d) push({k:'warp',amt:d,label:w.label,pid:w.id}); }
       else{ const f=r6(w.v/((b&&b.v)||1)); if(f!==1) push({k:'warp',mul:f,label:w.label,pid:w.id}); } });
-    (sB?B.wl:[]).forEach(b=>{ if(!A.wl.some(w=>w.label===b.label)){ if(b.k==='add') push({k:'warp',amt:-b.v,label:b.label}); else push({k:'warp',mul:r6(1/b.v),label:b.label}); } });
+    (sBp?B.wl:[]).forEach(b=>{ if(!A.wl.some(w=>w.label===b.label)){ if(b.k==='add') push({k:'warp',amt:-b.v,label:b.label}); else push({k:'warp',mul:r6(1/b.v),label:b.label}); } });
   }
   return out;
 }
@@ -1830,9 +1905,8 @@ function creditBreakdown(n,res,win,lv){
   let pos=0,deep=0;
   res.cols.forEach(c=>{ if(c.count>0&&c.score>0)pos++; if(c.count>=CFG.longLen)deep++; });
   const base=CFG.creditBase, pc=pos*CFG.creditPositive, dc=deep*CFG.creditDeep, clear=win?Math.round(n*CFG.creditClear):0;
-  const aur=(lv&&lv[3]>=CFG.milestoneLv&&res.cols[3]&&res.cols[3].count>0&&res.cols[3].score>0)?CFG.aurumCredits*lv[3]:0;
+  const aur=0;   // v0.10.20: Aurum's Lv 3 milestone is now a free Starport tile (no credits)
   const lines=['Base: +'+base,'Positive routes: '+pos+' → +'+pc,'Deep routes ('+CFG.longLen+'+): '+deep+' → +'+dc];
-  if(aur) lines.push('Aurum Lv '+lv[3]+' milestone: +'+aur);
   const crew=(res.cred||[]); crew.forEach(x=>lines.push(x.label+': +'+x.amount));
   const crewTotal=crew.reduce((s,x)=>s+x.amount,0);
   if(win) lines.push('Mission '+n+' cleared → +'+clear);
@@ -1878,14 +1952,14 @@ function rerollBoss(R,rng=Math.random){
 /* Permanent crew counters (R.cs, shared with the mission as V.cs). Updated once per mission, from the finished scoring. */
 function updateCounters(R,V,res,win){
   const cs=R.cs||(R.cs={}), has=id=>(R.patrons||[]).includes(id), N=CFG.cn;
-  const started=res.cols.filter(c=>c.count>0), negN=started.filter(c=>c.score<0).length;   // v0.10.19: routes that score negative points (a negative base, or negative Warp)
+  const started=res.cols.filter(c=>c.count>0), negN=started.filter(c=>c.score<0).length+res.cols.filter(c=>c.paid&&c.count===0&&c.score<0).length;   // v0.10.19: routes that score negative points (a negative base, or negative Warp)
   const log=t=>postLog(R,t);
-  if(has('odometer')&&win){ cs.odometer=r6((cs.odometer!=null?cs.odometer:N.odo)+N.odoGrow); log('Odometer now +'+nOf(cs.odometer)); }
+  if(has('odometer')&&win){ cs.odometer=r6((cs.odometer!=null?cs.odometer:N.odo)+N.odoGrow); log('Chief Engineer now +'+nOf(cs.odometer)); }
   if(has('saboteur')&&negN){ const g=r6(N.sabo*negN); cs.saboteur=r6((cs.saboteur||0)+g); log('Saboteur +'+nOf(g)+' (now +'+nOf(N.sabo+cs.saboteur)+')'); }
-  if(has('investor')){ const n=V.pile.filter(c=>c.w&&!c.tmp).length; if(n){ cs.investor=r6((cs.investor||0)+N.invest*n); log('Investor +'+nOf(N.invest*n)+' (now +'+nOf(N.invest+cs.investor)+')'); } }
-  if(has('trophycase')){ const n=started.filter(c=>c.count>=8).length; if(n){ cs.trophyGrow=(cs.trophyGrow||0)+N.trophyGrow*n; log('Trophy Case now +'+(N.trophy+cs.trophyGrow)+' Distance'); } }
-  if(has('burnout')&&res.hits){ cs.burnout=Math.max(0,r6((cs.burnout!=null?cs.burnout:N.burn)-N.burnLoss*res.hits)); log('Burnout lost '+nOf(N.burnLoss*res.hits)+' (now +'+nOf(cs.burnout)+')'); }
-  if(has('longhaul')){ const n=started.filter(c=>c.count>=8).length; if(n){ cs.longhaul=r6((cs.longhaul||0)+N.lhGrow*n); log('Long Haul now ×'+nOf(N.longhaul+cs.longhaul)); } }
+  if(has('investor')){ const n=V.pile.filter(c=>isBoost(c)&&!c.tmp).length; if(n){ cs.investor=r6((cs.investor||0)+N.invest*n); log('Investor +'+nOf(N.invest*n)+' (now +'+nOf(N.invest+cs.investor)+')'); } }
+  if(has('trophycase')){ const n=started.filter(c=>c.count>=8).length; if(n){ cs.trophyGrow=(cs.trophyGrow||0)+N.trophyGrow*n; log('The Collector now +'+(N.trophy+cs.trophyGrow)+' Distance'); } }
+  if(has('burnout')&&res.hits){ cs.burnout=Math.max(0,r6((cs.burnout!=null?cs.burnout:N.burn)-N.burnLoss*res.hits)); log('Burnt-out Veteran lost '+nOf(N.burnLoss*res.hits)+' (now +'+nOf(cs.burnout)+')'); }
+  if(has('longhaul')){ const n=started.filter(c=>c.count>=8).length; if(n){ cs.longhaul=r6((cs.longhaul||0)+N.lhGrow*n); log('Long-Hauler now ×'+nOf(N.longhaul+cs.longhaul)); } }
   if(has('daredevil')&&win&&started.length<=2){ cs.daredevil=r6((cs.daredevil||0)+N.dareGrow); log('Daredevil now ×'+nOf(N.dare+cs.daredevil)); }
 }
 /* Settle a finished mission (pure; the UI calls this once). Always pays the credit breakdown (a miss has no clear bonus).
@@ -1903,6 +1977,7 @@ function settleVoyage(R,V,res,rng=Math.random){
   R.res={win,total:res.total,reward,credits:cr,last,hullLost:win?0:1,hull:R.hull,over,replay,boss:V.boss?V.boss.name:null,n:V.n,attempt:V.attempt||1};
   logVoyage(R,V,res,win,reward,hullBefore);
   updateCounters(R,V,res,win);
+  if(CFG.aurumFree&&(V.lv||[])[3]>=CFG.milestoneLv&&res.cols[3]&&res.cols[3].count>0&&res.cols[3].score>0){ R.aurumFree=true; postLog(R,'Aurum Lv '+V.lv[3]+': the next Starport has a free Tech Crate or Planet Survey'); }
   if(win&&V.boss&&!last){ R.discoveryOffers=rollDiscoveries(R.discoveries||[],rng); R.darkOffer=rollDarkRoute(rng); }   // hazard reward only when the hazard is beaten; a Dark Star offer names its route
   return R.res;
 }
@@ -1933,15 +2008,18 @@ function rollDiscoveries(owned, rng=Math.random, n=CFG.discChoices){
   const pool=DISCOVERIES.filter(p=>!owned.includes(p.id)&&(!p.requires||owned.includes(p.requires)));   // Wormhole only with Cartographer
   return shuffle(pool.map(p=>p.id),rng).slice(0,n);
 }
-const planetsOpen = R => planetLvs(R).some(l=>l<CFG.planetMax);
+const planetsOpen = R => planetLvs(R).some(l=>l<planetMaxFor(R));
 function tileBase(t){ return t.k==='crew'?PATRON_BY_ID[t.id].price:(t.kind==='chart'?CFG.chartPrice:CFG.supplyPrice[t.kind]+(t.plus?CFG.plusExtra:0)); }
-function setTilePrice(t){ t.base=tileBase(t); t.price=t.sale?salePrice(t.base):t.base; return t; }
+function setTilePrice(t){ t.base=tileBase(t); t.price=t.free?0:(t.sale?salePrice(t.base):t.base); return t; }
+// The Researcher / The Geologist: Tech Crates / Planet Surveys cost 2 less (Plus and sale tiles too, minimum 0). Applied to every tile in the shop whenever the crew changes.
+const tileOff = (R,t) => (t.k==='supply'&&!t.free)?((t.kind==='tech'&&(R.patrons||[]).includes('researcher'))?CFG.cn.research:(t.kind==='planet'&&(R.patrons||[]).includes('geologist'))?CFG.cn.geo:0):0;
+function repriceTiles(R){ allTiles(R).forEach(t=>{ setTilePrice(t); const o=tileOff(R,t); if(o) t.price=Math.max(0,t.price-o); }); return R; }
 const crewTile = (id,sale) => setTilePrice({k:'crew',id,sale:!!sale,sold:false});
 const supplyTile = (kind,plus,sale) => setTilePrice({k:'supply',kind,plus:!!plus&&kind!=='chart',sale:!!sale,sold:false});
 const tileName = t => t.k==='crew'?crewLabelId(t.id):packName(t.kind,t.plus);
 const tileTier = t => t.k==='crew'?RARITY[PATRON_BY_ID[t.id].rarity].label:(t.kind==='chart'?'Star Chart':(t.plus?'Plus':'Basic'));
-const tileInfo = t => ({zone:t.k,name:tileName(t),tier:tileTier(t),base:t.base,price:t.price,sale:!!t.sale});
-const tileText = i => i.name+' ('+i.tier+', '+(i.sale?i.price+' ◈, SALE -'+Math.round(CFG.salePct*100)+'% from '+i.base:i.price+' ◈')+')';
+const tileInfo = t => ({zone:t.k,name:tileName(t),tier:tileTier(t),base:t.base,price:t.price,sale:!!t.sale,free:!!t.free});
+const tileText = i => i.name+' ('+i.tier+', '+(i.free?'FREE':i.sale?i.price+' ◈, SALE -'+Math.round(CFG.salePct*100)+'% from '+i.base:i.price+' ◈')+')';
 const allTiles = R => R.sp?R.sp.crew.concat(R.sp.supply):[];
 // Roll one Starport: 3 crew tiles, 3 supply tiles (each 25% Plus), 12% one Star Chart replaces one supply tile, 50% one non-Star-Chart tile on sale
 function rollStarport(R,rng=Math.random){
@@ -1950,16 +2028,18 @@ function rollStarport(R,rng=Math.random){
   for(let i=0;i<CFG.supplyTiles;i++){ const kind=kinds[Math.floor(rng()*kinds.length)]; supply.push(supplyTile(kind,rng()<CFG.plusChance)); }
   if(rng()<CFG.chartChance&&rollDiscoveries(R.discoveries||[],rng,1).length>0) supply[Math.floor(rng()*supply.length)]=supplyTile('chart',false);
   if(rng()<CFG.saleChance){ const cand=crew.concat(supply.filter(t=>t.kind!=='chart')); if(cand.length){ const t=cand[Math.min(cand.length-1,Math.floor(rng()*cand.length))]; t.sale=true; setTilePrice(t); } }
-  return {crew,supply,rerolls:0};
+  // Aurum Lv 3: after a mission where Aurum scored positive, one extra FREE basic Tech Crate or Planet Survey (this visit only)
+  if(R.aurumFree){ R.aurumFree=false; const kind=(planetsOpen(R)&&rng()<0.5)?'planet':'tech'; const ft=supplyTile(kind,false); ft.free=true; setTilePrice(ft); supply.push(ft); }
+  const sp={crew,supply,rerolls:0}; repriceTiles({patrons:R.patrons,sp}); return sp;
 }
 // Entering a Starport: a fresh set of tiles; the reroll price starts over.
 function enterTradingPost(R,rng=Math.random){
   R.sp=rollStarport(R,rng); R.pack=null; R.discoveryOffers=R.discoveryOffers||[];
   delete R.offers; delete R.special; delete R.vp;
-  openVisit(R);
+  openVisit(R); openFreePlanet(R);
 }
 /* ---- log helpers ---- */
-const cardLabel = c => COLORS[c.c].name+' '+(c.w?'BOOST':c.v)+(c.up?' ['+UP_BY_ID[c.up].name+']':'');
+const cardLabel = c => COLORS[c.c].name+' '+(c.w?'BOOST':c.v)+(upsOf(c).length?' ['+upsOf(c).map(x=>UP_BY_ID[x].name).join(', ')+']':'');
 function postLog(run,text){
   if(!run.log) run.log={abandoned:false,legacy:true,voyages:[]};
   const cv=curVisit(run); if(cv) cv.acts.push(text);
@@ -1981,10 +2061,20 @@ function leaveTradingPost(R){
   cv.skipped=allTiles(R).filter(t=>!t.sold).map(t=>tileText(tileInfo(t)));
   cv.endGold=R.gold;
 }
+// Deep Core: the free planet pick (the planet pack UI with no price). Opens when a Starport is open and nothing else is.
+function openFreePlanet(R){
+  if(!(R.pendingPlanet>0)||R.pack||!R.sp) return false;
+  const open=[0,1,2,3].filter(i=>planetLvs(R)[i]<planetMaxFor(R));
+  if(!open.length){ R.pendingPlanet=0; return false; }
+  R.pack={kind:'planet',plus:true,free:true,stage:1,opts:open,tech:null,dealt:{},cards:[],price:0,ri:-1};
+  postLog(R,'Deep Core: pick a planet to gain a level'); return true;
+}
 function grantDiscovery(run,id,how,dark){
   (run.discoveries||(run.discoveries=[])).push(id);
   if(id==='darkstar'){ run.darkRoute=(dark>=0&&dark<=3)?dark:(run.darkRoute>=0?run.darkRoute:0); }
   if(id==='escapepod'){ run.hullMax=hullMax(run)+1; run.hull=(typeof run.hull==='number'?run.hull:CFG.hull)+1; }
+  if(id==='alignment'){ const mx=planetMaxFor(run); const lv=planetLvs(run); [0,1,2,3].filter(i=>lv[i]<mx).map(i=>({i,k:lv[i]+Math.random()*.9})).sort((a,b)=>a.k-b.k).slice(0,2).forEach(o=>{lv[o.i]++;}); run.planets=lv;   /* lowest 2, ties random */ }
+  if(id==='deepcore') run.pendingPlanet=(run.pendingPlanet||0)+1;     // Deep Core: a free planet pick, offered as soon as a Starport is open
   postLog(run,how+': discovery '+PATRON_BY_ID[id].name+(id==='darkstar'?': '+darkRouteName(run.darkRoute):''));
 }
 // Can this tile be bought right now? (zone 'crew' | 'supply')
@@ -1993,7 +2083,7 @@ function canBuyTile(R,zone,i){
   if(t.sold) return {ok:false,msg:'Sold'};
   if(R.pack) return {ok:false,msg:'Finish the open pack first'};
   if(R.gold<t.price) return {ok:false,msg:'Not enough credits',need:t.price-R.gold};
-  if(t.k==='crew'&&R.patrons.length>=CFG.maxPatrons) return {ok:false,msg:'Crew slots full: sell one first'};
+  if(t.k==='crew'&&R.patrons.length>=crewSlots(R)) return {ok:false,msg:'Crew slots full: sell one first'};
   if(t.k==='supply'&&t.kind==='planet'&&!planetsOpen(R)) return {ok:false,msg:'Every planet is at max level'};
   return {ok:true,price:t.price};
 }
@@ -2005,6 +2095,7 @@ function buyTile(R,zone,i,rng=Math.random){
     R.gold-=t.price; R.patrons.push(t.id); t.sold=true;
     { const cv=curVisit(R); if(cv) cv.bought.push(t.id); }
     postLog(R,'Bought '+info.name+' ('+info.tier+', -'+t.price+' ◈'+(t.sale?', SALE from '+t.base:'')+')');
+    repriceTiles(R);
     return {ok:true,price:t.price,zone,i,id:t.id};
   }
   const r=startPack(R,t.kind,t.plus,t.price,rng,info); if(!r.ok) return r;
@@ -2012,16 +2103,17 @@ function buyTile(R,zone,i,rng=Math.random){
 }
 function sellPatron(run,id){
   const at=run.patrons.indexOf(id); if(at<0) return {ok:false};
+  { const bh=bosunHolds(run,id,false); if(bh) return {ok:false,msg:bh}; }
   run.patrons.splice(at,1); run.gold+=CFG.sellValue;
-  postLog(run,'Sold '+crewLabelId(id)+' (+'+CFG.sellValue+' ◈)'); return {ok:true,id,at,value:CFG.sellValue};
+  postLog(run,'Sold '+crewLabelId(id)+' (+'+CFG.sellValue+' ◈)'); repriceTiles(run); return {ok:true,id,at,value:CFG.sellValue};
 }
 // Undo a sale (the 3-second toast): the crew returns to its old slot and the credits are taken back
 function undoSell(run,id,at){
   if(run.patrons.includes(id)) return {ok:false,msg:'Already back'};
-  if(run.patrons.length>=CFG.maxPatrons) return {ok:false,msg:'Crew slots full'};
+  if(run.patrons.length>=crewSlots(run)) return {ok:false,msg:'Crew slots full'};
   if(run.gold<CFG.sellValue) return {ok:false,msg:'Not enough credits'};
   run.gold-=CFG.sellValue; run.patrons.splice(Math.max(0,Math.min(at|0,run.patrons.length)),0,id);
-  postLog(run,'Undid the sale of '+crewLabelId(id)+' (-'+CFG.sellValue+' ◈)'); return {ok:true};
+  postLog(run,'Undid the sale of '+crewLabelId(id)+' (-'+CFG.sellValue+' ◈)'); repriceTiles(run); return {ok:true};
 }
 // Hazard reward: take one discovery for free (permanent for the run).
 function pickDiscovery(run,id){
@@ -2060,7 +2152,7 @@ function startPack(R,kind,plus,price,rng=Math.random,info=null){
   if(R.pack) return {ok:false,msg:'Finish the open pack first'};
   let opts;
   if(kind==='tech') opts=rollByRarity(UPGRADES,plus?CFG.techPlusChoices:CFG.techChoices,rng,plus?CFG.techPlusWeights:CFG.techWeights);
-  else if(kind==='planet'){ const open=[0,1,2,3].filter(i=>planetLvs(R)[i]<CFG.planetMax); opts=plus?open:shuffle(open,rng).slice(0,CFG.planetChoices); }
+  else if(kind==='planet'){ const open=[0,1,2,3].filter(i=>planetLvs(R)[i]<planetMaxFor(R)); opts=plus?open:shuffle(open,rng).slice(0,CFG.planetChoices); }
   else if(kind==='recruit') opts=rollByRarity(crewPool(R.patrons,R.mode),CFG.recruitChoices,rng,plus?CFG.recruitPlusWeights:CFG.recruitWeights);
   else opts=rollDiscoveries(R.discoveries||[],rng);
   if(!opts.length) return {ok:false,msg:'Nothing to offer'};
@@ -2087,60 +2179,64 @@ function packPick(R,id,rng=Math.random,replaceId=null){
     return {ok:true,stage:2};
   }
   if(pk.kind==='planet'){
-    const i=id, before=planetLvs(R)[i]; R.planets=planetLvs(R); R.planets[i]=Math.min(CFG.planetMax,before+1);
+    const i=id, before=planetLvs(R)[i]; R.planets=planetLvs(R); R.planets[i]=Math.min(planetMaxFor(R),before+1);
     if(rec) rec.picked=COLORS[i].name+' Lv '+before+' -> '+R.planets[i];
     postLog(R,pl+': '+COLORS[i].name+' Lv '+before+' -> '+R.planets[i]+(R.planets[i]>=CFG.milestoneLv&&before<CFG.milestoneLv?' (milestone unlocked)':''));
+    if(pk.free&&R.pendingPlanet>0) R.pendingPlanet--;
     R.pack=null; return {ok:true,done:true,planet:i,level:R.planets[i]};
   }
   if(pk.kind==='recruit'){
     const cv=curVisit(R), p=PATRON_BY_ID[id];
-    if(R.patrons.length>=CFG.maxPatrons){
+    if(R.patrons.length>=crewSlots(R)){
       if(!replaceId) return {ok:false,need:'replace',msg:'Crew slots full: choose a crew to replace, or skip'};
       const at=R.patrons.indexOf(replaceId); if(at<0) return {ok:false,msg:'Not one of your crew'};
+      { const bh=bosunHolds(R,replaceId,true); if(bh) return {ok:false,msg:bh}; }
       R.gold+=CFG.sellValue; R.patrons[at]=id; if(cv) cv.bought.push(id);
       if(rec) rec.picked=crewLabel(p)+' (replaced '+crewLabelId(replaceId)+')';
       postLog(R,pl+': swapped '+crewLabelId(replaceId)+' (sold +'+CFG.sellValue+' ◈) for '+crewLabel(p)+' ('+RARITY[p.rarity].label+')');
-      R.pack=null; return {ok:true,done:true,swapped:replaceId,at};
+      R.pack=null; repriceTiles(R); return {ok:true,done:true,swapped:replaceId,at};
     }
     R.patrons.push(id); if(cv) cv.bought.push(id);
     if(rec) rec.picked=crewLabel(p); postLog(R,pl+': chose '+crewLabel(p)+' ('+RARITY[p.rarity].label+')');
-    R.pack=null; return {ok:true,done:true};
+    R.pack=null; repriceTiles(R); return {ok:true,done:true};
   }
   grantDiscovery(R,id,pl,pk.dark); if(rec) rec.picked=PATRON_BY_ID[id].name+(id==='darkstar'?': '+darkRouteName(pk.dark):'');
-  R.pack=null; return {ok:true,done:true};
+  R.pack=null; openFreePlanet(R); return {ok:true,done:true};
 }
-// Tech stage 2: put the chosen Tech on one of the dealt deck cards (a card holds one Tech; a new one replaces the old)
+// Tech stage 2: put the chosen Tech on one of the dealt deck cards (a card holds any number of different Tech; Wild / Shifter / Numberless are exclusive with each other)
 function packApply(R,cardId){
   const pk=R.pack; if(!pk||pk.kind!=='tech'||pk.stage!==2) return {ok:false,msg:'No Tech to apply'};
   if(!pk.cards.includes(cardId)) return {ok:false,msg:'Not one of the dealt cards'};
   const card=R.deck.find(c=>c.id===cardId), u=UP_BY_ID[pk.tech];
   if(!card||!techEligible(u,card)) return {ok:false,msg:'That card can\'t take '+(u&&u.name)};
-  const replaced=card.up||null, before=cardLabel(card);
-  card.up=u.id; (card.hist||(card.hist=[])).push(u.name+(replaced?' replaced '+UP_BY_ID[replaced].name:' added')+' after Mission '+R.voyage);
-  const rec=packRec(R); if(rec) rec.target=before+(replaced?' (replaced '+UP_BY_ID[replaced].name+')':'');
-  postLog(R,packName('tech',pk.plus)+': applied '+u.name+' to '+before+(replaced?' (replaced '+UP_BY_ID[replaced].name+')':''));
-  R.pack=null; return {ok:true,replaced,card};
+  const before=cardLabel(card);
+  card.ups=upsOf(card).concat(u.id); (card.hist||(card.hist=[])).push(u.name+' added after Mission '+R.voyage);
+  const rec=packRec(R); if(rec) rec.target=before;
+  postLog(R,packName('tech',pk.plus)+': applied '+u.name+' to '+before);
+  R.pack=null; return {ok:true,card};
 }
 const packBack = R => { if(R.pack&&R.pack.kind==='tech'&&R.pack.stage===2){ R.pack.stage=1; R.pack.tech=null; R.pack.cards=[]; return true; } return false; };
 // UI rule (v0.10.18): every pack can be skipped (no refund) except a Planet Survey that still has a planet to level (there is no reason to skip those)
-const packCanSkip = R => { const pk=R.pack; if(!pk) return false; if(pk.kind!=='planet') return true; return !(pk.opts||[]).some(i=>planetLvs(R)[i]<CFG.planetMax); };
+const packCanSkip = R => { const pk=R.pack; if(!pk) return false; if(pk.kind!=='planet') return true; return !(pk.opts||[]).some(i=>planetLvs(R)[i]<planetMaxFor(R)); };
 function packSkip(R){
   const pk=R.pack; if(!pk) return false;
   const rec=packRec(R); if(rec) rec.skipped=true; postLog(R,'Skipped the '+packName(pk.kind,pk.plus)+' (no refund)');
+  if(pk.free) R.pendingPlanet=0;
   R.pack=null; return true;
 }
 
 /* ---------- run log (pure) ---------- */
-const fmtCard = (c,ci) => (c.w?'BOOST'+(c.tmp?'(free)':'')+(c.pc!=null&&c.pc!==c.c?'[as '+COLORS[c.pc].name+']':''):String(c.v)+(c.up?'['+UP_BY_ID[c.up].mark+(c.up==='wild'&&c.pc!=null?' as '+COLORS[c.pc].name:'')+']':'')+(c.dk?'(off-color, Dark Star)':'')+(c.off?(c.rs?'(off-course, restart)':'(off-course)'):'')+(c.cp?'(copy)':'')+(c.sh!=null&&c.sh!==c.v?'(shows '+c.sh+')':''));
+const fmtCard = (c,ci) => (c.w?'BOOST'+(c.tmp?'(free)':'')+(c.pc!=null&&c.pc!==c.c?'[as '+COLORS[c.pc].name+']':''):String(c.v)+(upsOf(c).length?'['+upsOf(c).map(x=>UP_BY_ID[x].mark).join('')+(hasUp(c,'wild')&&c.pc!=null?' as '+COLORS[c.pc].name:'')+']':'')+(c.dk?'(off-color, Dark Star)':'')+(c.off?(c.rs?'(off-course, restart)':'(off-course)'):'')+(c.cp?'(copy)':'')+(c.sh!=null&&c.sh!==c.v?'(shows '+c.sh+')':''));
 function colLine(cards,ci){
   return COLORS[ci].name+': '+(cards.length?cards.map(fmtCard).join(' '):'(not started)');
 }
 function colSummary(cs){
+  if(!cs.count&&cs.paid) return 'unstarted route, Fuel paid (The Completionist): -fuel '+cs.supply+' = '+cs.base+' x warp '+fmtF(cs.mult)+' = '+cs.score;
   if(!cs.count) return '';
   const inv=cs.invs&&cs.invs.length?' ['+cs.invs.map(v=>(v.core?'CORE ':'BOOST ')+(v.strong?'x'+fmtF(v.factor):(v.bonus<0?'-'+fmtF(-v.bonus):'+'+fmtF(v.bonus)))+' ('+v.after+' later'+(v.before?', '+v.before+' earlier':'')+')').join(', ')+']':'';
   const ex=(cs.extra||[]).map(e=>' + '+(e.txt||e.label).replace(/\s*\+\d+(\.\d+)?$/,'').toLowerCase()+' '+e.chips).join('');
-  const sk=cs.streakChips||0, ch=cs.chainChips||0;
-  return 'distance '+(cs.chips-sk-ch)+(sk?' + streak '+sk:'')+(ch?' + chain reaction '+ch:'')+(cs.bonus?' + deep space '+cs.bonus:'')+ex+' - fuel '+cs.supply+' = '+(cs.base)+' x warp '+fmtF(cs.mult)+inv+(cs.notes.length?' ('+cs.notes.join('; ')+')':'')+' = '+cs.score;
+  const sk=cs.streakChips||0, ch=cs.chainChips||0, dm=cs.drumChips||0;
+  return 'distance '+(cs.chips-sk-ch-dm)+(sk?' + streak '+sk:'')+(ch?' + doubled streak '+ch:'')+(dm?' + drummer '+dm:'')+(cs.bonus?' + deep space '+cs.bonus:'')+ex+' - fuel '+cs.supply+' = '+(cs.base)+' x warp '+fmtF(cs.mult)+inv+(cs.notes.length?' ('+cs.notes.join('; ')+')':'')+' = '+cs.score;
 }
 function logVoyage(R,V,res,win,reward,hullBefore){
   const pids=allPids(R), rec={
@@ -2173,31 +2269,37 @@ const loggedAttempt = (log,V) => log.voyages.some(v=>v.n===V.n&&(v.attempt||1)==
 const LOGTECH={gilded:'g',echo:'e',overcharged:'o',beacon:'b',wild:'w',shifter:'h',boostercore:'k',supernova:'s',twin:'t',tractor:'r',numberless:'∅'};
 function lcard(c){
   if(c.w) return c.tmp?'Bf':'B';
-  let s=hasVal(c)?String(c.v):''; if(c.up&&LOGTECH[c.up]) s+=LOGTECH[c.up];
+  let s=hasVal(c)?String(c.v):''; upsOf(c).forEach(x=>{ if(LOGTECH[x]) s+=LOGTECH[x]; });
   if(c.sh!=null&&c.sh!==c.v) s+='('+c.sh+')';
   if(c.cp) s+='c'; if(c.off) s+=c.rs?'(oc,r)':'(oc)'; if(c.dk) s+='(dk)';
   return s;
 }
 const zf = n => fmtF(n).replace(/^(-?)0\./,'$1.');
 // Short names for crew / effects in the log. Deterministic (built from the crew list), so the legend can be rebuilt from the text alone.
-const LOG_EXTRA_NAMES=['Score effects','Glacia','Capstone','Surveyor','Trophy Case','Financier','Reserve Tank','Grand Tour','Demolition','Salvage'];
+const LOG_EXTRA_NAMES=['Score effects','Glacia','The Closer','The Surveyor','The Collector','Financier','Fuel Officer','The Tour Guide','Demolitions Expert','Salvage'];
 let _abbr=null;
 function logAbbrTable(){
   if(_abbr) return _abbr;
   const names=PATRONS.map(p=>p.fx||p.name).concat(LOG_EXTRA_NAMES), by={}, to={};
   names.forEach(n=>{
     const w=n.split(' '); let a=w.length>1?w.map(x=>x[0]).join('').toUpperCase():n.slice(0,3), k=1;
-    while(by[a]&&by[a]!==n){ k++; a=w.length>1?(w[0].slice(0,k)+w.slice(1).map(x=>x[0]).join('').toUpperCase()):n.slice(0,k+2); }
+    while(by[a]&&by[a]!==n){ k++;
+      if(w.length>1){ const rest=w.slice(1).map(x=>x[0]).join('').toUpperCase();
+        if(k<=w[0].length) a=w[0].slice(0,k)+rest;                                            // "The Surveyor" TS, ThS, TheS ...
+        else if(k<=w[0].length+w[1].length) a=w[0][0]+w[1].slice(0,k-w[0].length+1)+w.slice(2).map(x=>x[0]).join('').toUpperCase();   // ... then TSu, TSur ...
+        else a=w.map(x=>x[0]).join('').toUpperCase()+k; }                                      // always terminates
+      else a=k+2<=n.length?n.slice(0,k+2):n+k; }
     by[a]=n; to[n]=a;
   });
   return _abbr={by,to};
 }
 const logAbbr = n => { const t=logAbbrTable(); return t.to[n]||n.split(' ').map(x=>x[0]).join('').toUpperCase(); };
 function compactRoute(cards,ci,cs){
+  if(!cs.count&&cs.paid) return CLET[ci]+': (unstarted, Fuel paid) −F'+cs.supply+' = '+cs.base+' ×'+zf(cs.mult)+' = '+cs.score;   // The Completionist
   if(!cs.count) return null;
-  const sk=cs.streakChips||0, ch=cs.chainChips||0;
-  let t=CLET[ci]+': '+cards.map(lcard).join(' ')+' | D'+(cs.chips-sk-ch);
-  if(sk) t+=' S'+sk; if(ch) t+=' CR'+ch; if(cs.bonus) t+=' DS'+cs.bonus;
+  const sk=cs.streakChips||0, ch=cs.chainChips||0, dm=cs.drumChips||0;
+  let t=CLET[ci]+': '+cards.map(lcard).join(' ')+' | D'+(cs.chips-sk-ch-dm);
+  if(sk) t+=' S'+sk; if(ch) t+=' CR'+ch; if(dm) t+=' DR'+dm; if(cs.bonus) t+=' DS'+cs.bonus;
   (cs.extra||[]).forEach(e=>{ t+=' +'+logAbbr((e.label||'').replace(/\s*Lv\s*\d+$/,''))+e.chips; });
   t+=' −F'+cs.supply+' = '+cs.base+' ×'+zf(cs.mult);
   const w=[];
@@ -2211,7 +2313,7 @@ function compactRoute(cards,ci,cs){
       if((m=n.match(/^\w+ Lv \d+ \+([\d.]+) Warp$/))) w.push('Lv'+zf(+m[1]));
       else if((m=n.match(/^(.*?) \+([\d.]+) Warp(?: \(.*\))?$/))) w.push(logAbbr(m[1])+zf(+m[2]));
       else if((m=n.match(/^(.*?) ×([\d.]+)$/))) w.push(logAbbr(m[1])+'×'+m[2]);
-      else if(/^Sprinter/.test(n)) w.push('Spr:noF');
+      else if(/^Hotshot Pilot:/.test(n)) w.push('HP:halfF');
       else w.push(n);
     });
   }
@@ -2265,8 +2367,8 @@ function shopCompact(post){
 const crewFx = id => { const p=PATRON_BY_ID[id]; return p?(p.disc?p.name:(p.fx||p.name)):String(id); };
 const planetsShort = lv => COLORS.map((c,i)=>CLET[i]+(lv[i]||0)).join(' ');
 function logLegend(text){
-  const L=['Legend: C/G/V/A = Cinder/Glacia/Verdant/Aurum; B = Booster (Bf = free Cinder Lv3 Booster); ◈ = credits; D = Distance; S = streak bonus; CR = Chain Reaction; DS = Deep Space bonus; F = Fuel; × = Warp; Lv = planet-level Warp; Gld = Gilded Warp; Sup = Supernova; neg: no Warp = negative route (no Warp applies, score = base).',
-    'Cards: g Gilded, e Echo, o Overcharged, b Beacon, w Wild, h Shifter (shows n), k Booster Core, s Supernova, t Twin, r Tractor, ∅ Numberless; c = Copy; (oc) = off-course; (dk) = off-color Dark Star card. Actions: dpile = discard pile, takes = cards taken from the dpile into hand, free = free actions. M = mission (r2 = replay try 2), D = day.'];
+  const L=['Legend: C/G/V/A = Cinder/Glacia/Verdant/Aurum; B = Booster (Bf = free Cinder Lv3 Booster); ◈ = credits; D = Distance; S = streak bonus; CR = doubled streak bonus (The Firestarter); DS = Deep Space bonus; F = Fuel; × = Warp; Lv = planet-level Warp; Gld = Gilded Warp; Sup = Supernova; neg: no Warp = negative route (no Warp applies, score = base).',
+    'Cards (each Tech on a card adds its code, e.g. 7ge = Gilded + Echo): g Gilded, e Echo, o Overcharged, b Beacon, w Wild, h Shifter (shows n), k Booster Core, s Supernova, t Twin, r Tractor, ∅ Numberless; c = Copy; (oc) = off-course; (dk) = off-color Dark Star card. Actions: dpile = discard pile, takes = cards taken from the dpile into hand, free = free actions. M = mission (r2 = replay try 2), D = day.'];
   const t=logAbbrTable(), used=Object.keys(t.by).filter(a=>new RegExp('(^|[ (+])'+a.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?=[\\d.×+ )−-])').test(text)).sort();
   if(used.length) L.push('Names: '+used.map(a=>a+' = '+t.by[a]).join(', ')+'.');
   return L;
@@ -2274,7 +2376,7 @@ function logLegend(text){
 function buildLogText(R,V,dateStr,opt){
   const TOT=(opt&&opt.total)||CFG.voyages, legacy=!!(opt&&opt.legacy);
   const log=R.log||{voyages:[]}, pids=allPids(R), lvs=planetLvs(R);
-  const upc={}; R.deck.forEach(c=>{if(c.up&&UP_BY_ID[c.up])upc[c.up]=(upc[c.up]||0)+1;});
+  const upc={}; R.deck.forEach(c=>upsOf(c).forEach(x=>{if(UP_BY_ID[x])upc[x]=(upc[x]||0)+1;}));
   const upS=Object.keys(upc).map(k=>upc[k]+' '+UP_BY_ID[k].name).join(', ')||'no upgrades';
   const won=new Set(log.voyages.filter(v=>v.win).map(v=>v.n)).size;
   const H=[], B=[];
@@ -2347,7 +2449,8 @@ function serializeSave(run,V,where,mute,music){
   return JSON.stringify({ver:1,gv:SAVE_GV,where,mute:!!mute,music:music!==false,run,V});
 }
 function validCard(c){
-  return c&&typeof c.id==='number'&&c.c>=0&&c.c<=3&&typeof c.w==='boolean'&&typeof c.v==='number'&&(c.up==null||!!UP_BY_ID[c.up]);
+  if(c&&typeof c==='object'&&!Array.isArray(c)) migrateCard(c);   // v0.10.20: old single Tech `up` -> list `ups`
+  return c&&typeof c.id==='number'&&c.c>=0&&c.c<=3&&typeof c.w==='boolean'&&typeof c.v==='number'&&Array.isArray(c.ups);
 }
 // The old run's detailed log, rebuilt from a pre-0.9 save (6 missions, no sectors). Never throws.
 function legacyLogText(s){
@@ -2366,11 +2469,11 @@ function legacyLogText(s){
 // A saved Starport is kept only if every tile is well-formed (prices are recomputed from CFG); otherwise null
 function cleanSp(sp){
   try{
-    if(!sp||typeof sp!=='object'||!Array.isArray(sp.crew)||!Array.isArray(sp.supply)||sp.crew.length>CFG.crewTiles||sp.supply.length>CFG.supplyTiles||!sp.crew.length&&!sp.supply.length) return null;
+    if(!sp||typeof sp!=='object'||!Array.isArray(sp.crew)||!Array.isArray(sp.supply)||sp.crew.length>CFG.crewTiles||sp.supply.length>CFG.supplyTiles+1||!sp.crew.length&&!sp.supply.length) return null;
     const ok=sp.crew.every(t=>t&&t.k==='crew'&&PATRON_BY_ID[t.id]&&!PATRON_BY_ID[t.id].disc)&&sp.supply.every(t=>t&&t.k==='supply'&&['tech','planet','recruit','chart'].includes(t.kind));
     if(!ok) return null;
     sp.crew.forEach(t=>{ t.sale=!!t.sale; t.sold=!!t.sold; setTilePrice(t); });
-    sp.supply.forEach(t=>{ t.sale=!!t.sale; t.sold=!!t.sold; t.plus=!!t.plus&&t.kind!=='chart'; setTilePrice(t); });
+    sp.supply.forEach((t,i)=>{ t.sale=!!t.sale; t.sold=!!t.sold; t.plus=!!t.plus&&t.kind!=='chart'; t.free=!!t.free&&['tech','planet'].includes(t.kind)&&!t.sale&&!t.plus; setTilePrice(t); });
     sp.rerolls=sp.rerolls>=0?Math.floor(sp.rerolls):0; return sp;
   }catch(e){ return null; }
 }
@@ -2420,7 +2523,8 @@ function parseSave(str,rng=Math.random){
     { const pk=R.pack; if(pk&&!(['tech','planet','recruit','chart'].includes(pk.kind)&&Array.isArray(pk.opts)&&pk.opts.length&&(pk.stage===1||pk.stage===2))) R.pack=null; else if(!pk) R.pack=null;
       if(R.pack){ if(!R.pack.dealt||typeof R.pack.dealt!=='object') R.pack.dealt={}; if(!Array.isArray(R.pack.cards)) R.pack.cards=[]; if(R.pack.stage===2&&(!UP_BY_ID[R.pack.tech]||!R.pack.cards.length)){ R.pack.stage=1; R.pack.tech=null; R.pack.cards=[]; } } }
     // ---- v0.9.1 -> v0.10: the Starport tiles. A save made in the old Starport has no tiles: it is restocked with the new offers (an open pack, already paid, is kept) ----
-    R.sp=cleanSp(R.sp);
+    R.sp=cleanSp(R.sp); if(R.sp) repriceTiles(R);
+    if(R.aurumFree) R.aurumFree=true; else delete R.aurumFree; if(R.pendingPlanet>0) R.pendingPlanet=Math.floor(R.pendingPlanet); else delete R.pendingPlanet;
     if(s.where==='shop'){ if(!R.sp){ restockStarport(R,rng); notes.push('The Starport was restocked with the new v0.10 offers'); } }
     else R.sp=null;
     if(!R.cs||typeof R.cs!=='object'||Array.isArray(R.cs)) R.cs={};
@@ -2430,9 +2534,11 @@ function parseSave(str,rng=Math.random){
     if(typeof V.lastDisc!=='number') V.lastDisc=null;
     const all=[].concat(V.draw,V.hand,...V.cols,V.pile);
     if(!all.every(validCard)) return null;
+    { const tb=V.tb&&V.tb.destroyed; if(Array.isArray(tb)) tb.forEach(c=>{ if(c&&typeof c==='object') migrateCard(c); });
+      const u=V.undo; if(u&&typeof u==='object'){ [].concat(u.hand||[],u.pile||[],...(Array.isArray(u.cols)?u.cols:[])).forEach(c=>{ if(c&&typeof c==='object') migrateCard(c); }); } }
     V.boss=(V.bossId&&BOSS_DEFS[V.bossId])||bossFor(R.bossPlan,V.n); V.bossId=V.boss?V.boss.id:null;
     V.supply=supplyCostFor(V.boss);
-    V.lv=planetLvs({planets:V.lv}); V.attempt=V.attempt>=1?V.attempt:1;
+    V.lv=planetLvs({planets:V.lv,discoveries:R.discoveries}); V.attempt=V.attempt>=1?V.attempt:1;
     V.cs=R.cs; V.lucky=V.lucky>=0?V.lucky:0; V.streak=V.streak>=0?V.streak:0; V.cid=V.cid>=5000?V.cid:5000; V.gold=V.gold>=0?V.gold:0; V.missing=V.missing>=0?V.missing:0; V.endDone=!!V.endDone; if(!V.lastPlay||typeof V.lastPlay.id!=='number') V.lastPlay=null;
     V.mode=V.mode==='turbo'?'turbo':'standard'; { const t=V.tb; V.tb=Object.assign(tbNew(),(t&&typeof t==='object'&&!Array.isArray(t))?t:{}); if(!Array.isArray(V.tb.cyc)||V.tb.cyc.length!==4) V.tb.cyc=[0,0,0,0]; if(!Array.isArray(V.tb.demo)||V.tb.demo.length!==4) V.tb.demo=[0,0,0,0]; if(!Array.isArray(V.tb.destroyed)) V.tb.destroyed=[]; if(V.undo&&V.undo.tb&&typeof V.undo.tb!=='object') delete V.undo.tb; }
     V.swUsed=!!V.swUsed; V.drawN=V.drawN>=0?V.drawN:0; delete V.tractorUsed; delete V.darkPending; if(refund) V.gold+=refund;
@@ -2531,6 +2637,21 @@ const INS_SYM={
  marathon:()=>_f('M12 8H17V40H12Z')+_f('M17 9H38L32 17L38 25H17Z')+_r(8,38,12,3.4,1.7),
  grandtour:()=>_ring(24,24,16.5,13)+_c(24,7.5,3.6)+_c(40.5,24,3.6)+_c(24,40.5,3.6)+_c(7.5,24,3.6)+_c(24,24,4.4),
  demolition:()=>_c(24,27,11.5)+_r(21,9,6,6,1.5)+_s('M31 14L37 8',3.4)+`<path fill="$S" d="${_star(38,7,5.2,2,4)}"/>`+_kc(20.5,24.5,2.4),
+ /* v0.10.20 crew + discoveries */
+ researcher:()=>_ring(21,21,13,9)+_s('M30.5 30.5L40 40',5.2)+_c(21,21,3.2),
+ geologist:()=>_f('M24 8L39 20L24 41L9 20Z')+_ks('M9 20H39',2)+_ks('M18 20L24 41L30 20',2)+_ks('M16.5 11.5L24 20L31.5 11.5',2),
+ rationer:()=>_r(11,15,26,25,4.5)+_r(16,8,16,8,2.5)+_kr(16.5,23,15,3,1.5)+_kr(16.5,29.5,15,3,1.5),
+ bullseye:()=>_ring(24,24,16,12)+_r(22,5,4,38,1.8)+_r(5,22,38,4,1.8)+_kc(24,24,5)+_c(24,24,2.6),
+ fullrow:()=>[0,1,2].map(r=>[0,1,2].map(c=>_r(8+c*11.5,8+r*11.5,9,9,2.2)).join('')).join(''),
+ rowmatch:()=>_r(7,11,14,10,2.6)+_r(27,11,14,10,2.6)+_r(7,27,14,10,2.6)+_r(27,27,14,10,2.6)+_r(22.4,7,3.2,34,1.6),
+ pointpilot:()=>_c(24,14,7)+_c(13,33,7)+_c(35,33,7)+_kc(24,14,2.6)+_kc(13,33,2.6)+_kc(35,33,2.6),
+ wanderer:()=>_s('M9 36L18 14L28 36L38 14',4.6)+_f('M41 6L44.5 20L31 16.5Z'),
+ drummer:()=>_f('M9 22A15 6 0 0 1 39 22V35A15 6 0 0 1 9 35Z')+`<ellipse cx="24" cy="22" rx="15" ry="6" fill="$S" stroke="$K" stroke-width="2"/>`+_ks('M14 28L19 37M24 29V38M34 28L29 37',1.8)+_s('M12 5L23 17',3.6)+_s('M36 5L25 17',3.6),
+ completionist:()=>_c(24,24,16)+_ks('M15.5 24.5L21.8 31L33 17.5',4.8),
+ bosun:()=>_r(7,7,15,15,3.4)+_r(26,7,15,15,3.4)+_r(7,26,15,15,3.4)+_s('M33.5 27V40M27 33.5H40',4.4),
+ berth:()=>_r(7,26,34,9,3)+_r(7,16,12,10,3.4)+_r(7,35,4,6,1.2)+_r(37,35,4,6,1.2)+_kr(22,19,17,3,1.5),
+ deepcore:()=>_c(24,24,17.5)+_kc(24,24,12)+_c(24,24,7.6)+_kc(24,24,2.8),
+ alignment:()=>_r(4,22.5,40,3,1.5)+_c(9,24,5.4)+_c(24,24,9)+_c(39,24,5.4),
  /* discoveries */
  reverse:()=>_s('M12 12.5L24 23L36 12.5',5.2)+_s('M12 25L24 35.5L36 25',5.2),
  longvoyage:()=>_f('M12 9H36V12C36 18 30 21 27 24C30 27 36 30 36 36V39H12V36C12 30 18 27 21 24C18 21 12 18 12 12Z')+_k('M17.5 13.5H30.5C29.5 16.5 27 18.8 24 21.5C21 18.8 18.5 16.5 17.5 13.5Z')+_k('M18.5 37H29.5L24 31Z'),
@@ -3002,13 +3123,15 @@ const CHEV='<svg class="chev" viewBox="0 0 24 30" fill="none" stroke="#ffd35a" s
 // kind 'mini' (route) uses the color a Wild was played as (card.pc); everywhere else the card's own color.
 function cardHTML(card,kind,extra='',sx='',attrs=''){
   const ci=(kind==='mini'&&card.pc!=null)?card.pc:card.c, k=COLORS[ci];
-  const up=card.up?' up-'+card.up:'';
+  const ups=upsOf(card).filter(x=>UP_BY_ID[x]), up=ups.map(x=>' up-'+x).join('');
   const off=!!card.off&&kind==='mini';
   const val=(kind==='mini'&&card.sh!=null)?card.sh:card.v, shf=kind==='mini'&&card.sh!=null&&card.sh!==card.v;
   const face=card.hid?`<div class="ix"><b>?</b><i>${k.glyph}</i></div><span class="art">${k.glyph}</span><span class="cv">?</span>`
             :card.w?`<div class="ix"><b>B</b><i>${k.glyph}</i></div><span class="art">${k.glyph}</span>${CHEV}<span class="bl invl">BOOST</span>`
-                    :`<div class="ix"><b>${val}</b><i>${k.glyph}</i></div><span class="art">${k.glyph}</span><span class="cv">${val}</span>${(kind==='mini'&&card.up==='boostercore')?'<span class="bl core"></span>':''}`;
-  const ub=card.up&&UP_BY_ID[card.up]?`<span class="ub u-${card.up}">${UP_BY_ID[card.up].mark}</span>`:'';
+                    :`<div class="ix"><b>${val}</b><i>${k.glyph}</i></div><span class="art">${k.glyph}</span><span class="cv">${val}</span>${(kind==='mini'&&hasUp(card,'boostercore'))?'<span class="bl core"></span>':''}`;
+  const ubOf=x=>`<span class="ub u-${x}">${UP_BY_ID[x].mark}</span>`;
+  const showN=kind==='mini'?2:3, shown=ups.length>showN?showN-1:ups.length;   // 3 badges fit on a hand / popup card; the narrow route strip fits 2 (the 2nd becomes "+n")
+  const ub=ups.length?`<span class="ubs${ups.length>1?' multi':''}">${ups.slice(0,shown).map(ubOf).join('')}${ups.length>shown?`<span class="ub u-more">+${ups.length-shown}</span>`:''}</span>`:'';
   const ot=off?'<span class="otag">off-course</span>':'';
   const cp=(kind==='mini'&&card.cp)?'<span class="cptag">copy</span>':'', mk=(kind==='mini'&&(card.fm||card.stash))?'<span class="mkd" title="marked">◆</span>':'';
   const mn=(kind==='mini'&&card.dk)?'<span class="mnd" title="Dark Star: off-color card">'+insignia('darkstar','disc')+'</span>':'';
@@ -3135,25 +3258,21 @@ function fxFrame(t){
       const a=1-u*u, tx=p.x-p.vx*.045, ty=p.y-p.vy*.045;
       cx.globalAlpha=a*.55; cx.strokeStyle=p.col; cx.lineWidth=p.s*2.4; cx.beginPath(); cx.moveTo(tx,ty); cx.lineTo(p.x,p.y); cx.stroke();
       cx.globalAlpha=a; cx.strokeStyle='#fff'; cx.lineWidth=p.s*.8; cx.beginPath(); cx.moveTo(tx*.4+p.x*.6,ty*.4+p.y*.6); cx.lineTo(p.x,p.y); cx.stroke();
-    }else{ p.a+=p.w*dt; p.deb=1; }
+    }
   }
   cx.globalCompositeOperation='source-over';
-  for(let i=0;i<P.length;i++){ const p=P[i]; if(p.k!==1) continue; const u=p.t/p.life;   // debris: tumbling chunk, fades out
-    cx.globalAlpha=Math.min(1,(1-u)*1.4); cx.fillStyle=p.col; cx.save(); cx.translate(p.x,p.y); cx.rotate(p.a); cx.scale(1,.55+.45*Math.cos(p.a*1.7)); cx.fillRect(-p.s,-p.s*.6,p.s*2,p.s*1.2); cx.restore(); }
   cx.globalAlpha=1;
   if(P.length||FX.rings.length||FX.flashes.length) FX.raf=requestAnimationFrame(fxLoop); else fxClear();
 }
 function spaceBurst(x,y,o){
-  o=o||{}; const sz=FXSZ[o.size]||FXSZ.med, cols=(o.colors&&o.colors.length)?o.colors:COLORS.map(c=>c.hex);
+  o=o||{}; const sz=FXSZ[o.size]||FXSZ.med, cols=['#ffffff','#ffd35a','#ff9a3c'];   // v0.10.20: sparks are always white, gold and orange (no colored debris)
   fxEnsure();
   FX.flashes.push({x,y,r:sz.fl*1.6,d:RM?.3:.28,t:0,c:'rgba(255,240,210,'});
   if(!RM){
-    for(let k=0;k<sz.ring;k++) FX.rings.push({x,y,r:sz.r*(1-k*.3),d:.55+k*.15,t:-k*.08,col:k?cols[0]:'#fff6dc'});
-    const room=FX.cap-FX.parts.length, nS=Math.min(sz.sp,Math.max(0,room)), nD=Math.min(sz.db,Math.max(0,room-nS));
+    for(let k=0;k<sz.ring;k++) FX.rings.push({x,y,r:sz.r*(1-k*.3),d:.55+k*.15,t:-k*.08,col:k?cols[1]:'#fff6dc'});
+    const room=FX.cap-FX.parts.length, nS=Math.min(sz.sp,Math.max(0,room));
     for(let i=0;i<nS;i++){ const an=Math.random()*6.2832, v=sz.v*(.35+Math.random()*.75);
       FX.parts.push({k:0,x,y,vx:Math.cos(an)*v,vy:Math.sin(an)*v,g:40,drag:.955,life:.45+Math.random()*.6,t:0,s:1.2+Math.random()*1.4,col:cols[(Math.random()*cols.length)|0],a:0,w:0}); }
-    for(let i=0;i<nD;i++){ const an=Math.random()*6.2832, v=sz.v*(.12+Math.random()*.3);
-      FX.parts.push({k:1,x,y,vx:Math.cos(an)*v,vy:Math.sin(an)*v,g:30,drag:.975,life:.8+Math.random()*.8,t:0,s:2+Math.random()*3.2,col:cols[(Math.random()*cols.length)|0],a:Math.random()*6.28,w:(Math.random()-.5)*14}); }
   }
   if(!FX.raf){ FX.last=performance.now(); FX.raf=requestAnimationFrame(fxLoop); }
 }
@@ -3202,7 +3321,7 @@ function buildBoard(){
   const b=$('#board'); b.innerHTML='';
   COLORS.forEach((c,i)=>{
     const st=`${cstyle(i)};--cA:${c.rgba(.4)}`;
-    b.insertAdjacentHTML('beforeend',`<div class="col" data-ci="${i}" data-heat="blue" style="${st}"><div class="chead"><span class="pl"><i class="halo"></i><i class="corona"></i>${planetSVG(i)}<span class="moons" data-n="0"></span></span><span class="hm"><span class="nm">${c.name}</span><span class="cmk"></span></span></div><div class="stack"><div class="cards"></div></div><div class="foot"><div class="fs zero">—</div><div class="fm">&nbsp;</div><div class="nx"></div><div class="lc">0/${CFG.longLen}</div></div><span class="zlbl">PLAY</span></div>`);
+    b.insertAdjacentHTML('beforeend',`<div class="col" data-ci="${i}" data-heat="blue" style="${st}"><div class="chead"><span class="pl"><i class="halo"></i><i class="corona"></i>${planetSVG(i)}<span class="moons" data-n="0"></span></span><span class="hm"><span class="nm">${c.name}</span><span class="cmk"></span></span></div><div class="stack"><div class="cards"></div></div><div class="foot"><div class="fs zero">—</div><div class="fm">&nbsp;</div><div class="lc">0/${CFG.longLen}</div></div><span class="zlbl">PLAY</span></div>`);
   });
 }
 
@@ -3290,6 +3409,7 @@ function renderColumns(){
     const left=Math.round((W+4-L.w)/2*10)/10;
     const firstNum=(V.boss&&V.boss.meteor)?(cards.find(c=>!c.w)||{}).id:null;   // Meteor Shower: this card scores 0 Distance
     st.innerHTML=cards.map((c,i)=>cardHTML(c,'mini',(i===n-1?'last ':'')+(L.zoom?'zm ':'')+(c.id===firstNum?'meteor':''),`left:${left}px;top:${(1+i*L.off).toFixed(1)}px;width:${L.w.toFixed(1)}px;height:${L.ch.toFixed(1)}px;z-index:${i+1};--u:${L.w.toFixed(1)}px;--fs:${L.fs.toFixed(1)}px;--ixt:2px`)).join('');
+    if(P.includes('fullrow')||P.includes('rowmatch')) st.querySelectorAll('.card').forEach((el,i)=>el.insertAdjacentHTML('beforeend','<span class="rw">'+(i+1)+'</span>'));   // rows (Formation Lead / Mirror Pilot): the nth card of each route
     // each Booster shows its current Warp bonus (number cards placed after it) in place of the BOOST tag
     const kc=lr.cols[ci];
     (kc.invs||[]).forEach(v=>{const ce=st.querySelector(`.card[data-cid="${v.id}"] .bl`);
@@ -3299,24 +3419,24 @@ function renderColumns(){
     const mk=colEl.querySelector('.cmk'), dir=colDirection(cards,Po);
     mk.innerHTML=`<span class="lvl${lv?'':' z'}${lv>=CFG.milestoneLv?' m':''}" title="Planet level">Lv ${lv}</span>`+((P.includes('reverse')&&dir)?`<span class="dm" title="${dir==='desc'?'descending':'ascending'}">${dir==='desc'?'↓':'↑'}</span>`:'')
       +((V.dark===ci&&P.includes('darkstar'))?`<span class="dm" title="Dark Star: ${darkLeft(V)} off-color charges left">${insignia('darkstar','disc')}${darkLeft(V)}</span>`:'');
-    // off-course (Cartographer) route: show the route's real requirement for the next number
-    const nd=hasOff?nextNeed(cards,Po):null; colEl.querySelector('.nx').textContent=nd?'next '+nd.op+' '+nd.v:'';
     // Deep Space counter (cards incl. Boosters); gold "DEEP +n" once the route is long enough
     const lc=colEl.querySelector('.lc'), df=deepFrom(ci,lv), cn=started?n:0, db=deepBonus(ci,lv,cn);
-    lc.textContent=cn>=df?'DEEP +'+db:cn+'/'+df; lc.classList.toggle('lit',cn>=df);
+    lc.innerHTML=cn>=df?`<span class="lcn">${cn} cards</span> <span class="lcd">DEEP +${db}</span>`:cn+'/'+df; lc.classList.toggle('lit',cn>=df);
     if(!G.scoring){
       const fs=colEl.querySelector('.fs'), fm=colEl.querySelector('.fm');
       if(final){            // finished mission (loaded result screen): exact numbers are fine, the reveal has happened
         const cs=pr.cols[ci];
         fm.classList.remove('ign');
-        if(!started){fs.className='fs zero';fs.textContent='—';fs._o=null;fm.innerHTML='&nbsp;';}
+        if(!started&&cs.paid){fs.className='fs '+(cs.score<0?'neg':'zero');countTo(fs,cs.score,.4,signed);fm.textContent=wTxt(cs.mult)+' Warp';}   // The Completionist: an unstarted route still pays Fuel
+        else if(!started){fs.className='fs zero';fs.textContent='—';fs._o=null;fm.innerHTML='&nbsp;';}
         else{fs.className='fs '+(cs.score>0?'pos':cs.score<0?'neg':'zero');countTo(fs,cs.score,.4,signed);fm.textContent=cs.neg?'no Warp':wTxt(cs.mult)+' Warp';}
-        setMeter(ci,started?cs.score:0,{quiet:true});
+        setMeter(ci,(started||cs.paid)?cs.score:0,{quiet:true});
       }else{                // during play: ONLY On play effects. Big number = live Distance (Fuel included); small line = live Warp. Never a product or a total.
-        if(!started){ fm.classList.remove('ign'); if(sh0.includes(ci)){fs.className='fs start';fs.textContent='−'+V.supply+' to start';fs._o=null;} else {fs.className='fs zero';fs.textContent='—';fs._o=null;} fm.innerHTML='&nbsp;'; }
-        else{fs.className='fs '+(kc.base>0?'pos':kc.base<0?'neg':'zero');countTo(fs,kc.base,.4,signed);fm.textContent=wTxt(kc.mult)+' Warp';fm.classList.toggle('ign',kc.base<0);}
+        if(!started&&kc.paid){ fs.className='fs neg'; countTo(fs,kc.base,.4,signed); fm.textContent=wTxt(kc.mult)+' Warp'; fm.classList.remove('ign'); }   // The Completionist: Fuel is paid up front (shown live)
+        else if(!started){ fm.classList.remove('ign'); if(sh0.includes(ci)){fs.className='fs start';fs.textContent='−'+V.supply+' to start';fs._o=null;} else {fs.className='fs zero';fs.textContent='—';fs._o=null;} fm.innerHTML='&nbsp;'; }
+        else{fs.className='fs '+(kc.base>0?'pos':kc.base<0?'neg':'zero');countTo(fs,kc.base,.4,signed);fm.textContent=wTxt(kc.mult)+' Warp';fm.classList.toggle('ign',kc.base<0&&!kc.negWarp);}
         // rough heat only drives the planet glow (Distance alone while it is negative); never "fire" before the scoring show
-        setMeter(ci,started?(kc.base<0?kc.base:kc.base*kc.mult):0,{nofire:true,quiet:true});
+        setMeter(ci,(started||kc.paid)?(kc.base<0&&!kc.negWarp?kc.base:kc.base*kc.mult):0,{nofire:true,quiet:true});
       }
     }
   });
@@ -3344,7 +3464,7 @@ function renderPile(){
     else if(draw) cls=take.has(c.id)?'tk':'dead';
     if(G.selSrc==='pile'&&G.sel===c.id) cls+=' sel';
     return cls; };
-  const isTz=c=>!fd&&c.up==='tractor'&&reach.has(c.id)&&!g.top.includes(c);
+  const isTz=c=>!fd&&hasUp(c,'tractor')&&reach.has(c.id)&&!g.top.includes(c);
   const faceOf=(c,kind,cls,sx,attrs)=>fd?backHTML(kind+' '+cls,sx,attrs+` data-cid="${c.id}"`):cardHTML(c,kind,cls,sx,attrs);
   let h='';
   if(!V.pile.length) h+=`<div class="pz-empty" style="left:${g.W-g.cw}px">DISCARD</div>`;
@@ -3358,7 +3478,7 @@ function renderPile(){
     }
   }
   g.top.forEach((c,i)=>{
-    const cls=stateCls(c)+((!fd&&c.up==='tractor')?' tz':'');
+    const cls=stateCls(c)+((!fd&&hasUp(c,'tractor'))?' tz':'');
     h+=faceOf(c,'pc',cls,`left:${g.xs[i]}px;z-index:${50+i}`,'data-pz="play"');
   });
   if(V.pile.length) h+=`<div class="cnt" style="right:auto;left:${g.W-8}px;transform:translateX(-100%)">${V.pile.length}</div>`;
@@ -3376,12 +3496,15 @@ function renderDeck(){
 function badgeChip(id){
   const V=G.V,R=G.run; if(!V||!R)return '';
   let s=null;
-  if(id==='cartographer'||id==='wormhole') s={u:V.cartoUsed};
+  if(id==='cartographer'){ if(!V.cartoUsed) s={u:false}; else{ if(G.where!=='voyage') return '';   // v0.10.20: once used, the badge shows that route's current best number (what the next card must meet), in the route's colour
+      const Po=patObjs(allPids(R)), ci=V.cols.findIndex(c=>hasLowerPlay(c,Po)); if(ci<0) return '';
+      const nd=nextNeed(V.cols[ci],Po); return `<i class="pc carto" style="background:${COLORS[ci].hex}" title="${COLORS[ci].name}: next card ${nd?nd.op+' '+nd.v:''}">${nd?nd.v:'–'}</i>`; } }
+  else if(id==='wormhole') return '';
   else if(id==='secondwind') s={u:V.swUsed};
   else if(id==='darkstar'){ if(G.where!=='voyage') return ''; const n=darkLeft(V); return `<i class="pc dkc${n?'':' used'}">${n} left</i>`; }
   else if(id==='recon') s={u:R.reconUsed};
   else if(id==='luckynumber'&&V.lucky&&G.where==='voyage') return `<i class="pc lk">${V.lucky}</i>`;
-  else if(id==='latestart'&&G.where==='voyage'){ const d0=V.days0||CFG.days, from=Math.floor(d0/2)+1, on=dayNo(V)>=from; return `<i class="pc ls${on?' on':''}" title="Late Start: active from day ${from}">${on?'✓':'D'+from}</i>`; }
+  else if(id==='latestart'&&G.where==='voyage'){ const d0=V.days0||CFG.days, from=Math.floor(d0/2)+1, on=dayNo(V)>=from; return `<i class="pc ls${on?' on':''}" title="Night Shift Pilot: active from day ${from}">${on?'✓':'D'+from}</i>`; }
   return s?`<i class="pc${s.u?' used':''}">${s.u?'✓':'1'}</i>`:'';
 }
 // v0.10.17: a badge with a use left (Cartographer, Second Wind, Recon, Dark Star charges) breathes softly
@@ -3395,13 +3518,13 @@ function badgeLive(id){
 }
 function renderPatrons(){
   const R=G.run; let h='';
-  const slots=Math.max(CFG.maxPatrons,R.patrons.length), disc=R.discoveries||[];
+  const slots=Math.max(crewSlots(R),R.patrons.length), disc=R.discoveries||[];
   for(let i=0;i<slots;i++){
     const p=PATRON_BY_ID[R.patrons[i]];
     if(!p){h+=`<div class="badge empty"></div>`;continue;}
     h+=`<button class="badge r-${p.rarity}${badgeLive(p.id)?' live':''}" data-pat="${p.id}" title="${p.name}">${p.icon}${badgeChip(p.id)}</button>`;
   }
-  const pt=$('#patrons'); pt.className=slots>6?'sm':''; pt.innerHTML=h;
+  const pt=$('#patrons'); pt.className=slots>7?'sm sm8':(slots>6?'sm':''); pt.innerHTML=h;
   const dr=$('#drow');
   if(disc.length){
     dr.style.display='flex'; dr.className=disc.length>7?'sm':'';
@@ -3427,7 +3550,7 @@ function renderTop(pr){
   else{ const nb=nextBossInfo(R,V.n);
     bs.className=''; bs.textContent=''; }
   $('#target').textContent=V.target;
-  { const d0=V.days0||CFG.days; countTo($('#days'),Math.min(d0,dayNo(V)),.3,v=>Math.round(v)+' / '+d0); }
+  { const d0=V.days0||CFG.days; countTo($('#days'),Math.min(d0,dayNo(V)),.3,v=>Math.round(v)+' / '+d0); const dl=Math.max(0,V.days|0); $('#daysleft').textContent=dl+(dl===1?' day left':' days left'); }
     countTo($('#gold'),R.gold,.5);
   renderHull();
   if(!G.scoring){
@@ -3548,7 +3671,7 @@ function updateHints(){
     const hasPile=pileReach(V,P).some(x=>canPlayFromPile(V,P,x.id));
     setHint(hasPile?'Tap a card (or a discard pile card) · swipe up to play, down to discard':'Tap a card · swipe up to play, down to discard');return;
   }
-  const nm=c.hid?`${COLORS[c.c].name} ? (hidden)`:`${COLORS[c.c].name} ${c.w?'Booster':c.v}${c.up?' · '+UP_BY_ID[c.up].name:''}`;
+  const nm=c.hid?`${COLORS[c.c].name} ? (hidden)`:`${COLORS[c.c].name} ${c.w?'Booster':c.v}${upsOf(c).length?' · '+upsOf(c).map(x=>UP_BY_ID[x].name).join(' + '):''}`;
   if(G.selSrc==='pile'){ const lc=pileFaceDown(V)?[]:legalCols(V,P,c), dz=canDestroyId(c.id); setHint(!lc.length&&dz?nm+' (discard pile) — tap DESTROY to destroy it (costs 1 day)':nm+' (discard pile) — tap a lit route to play it'+(dz?', or DESTROY':''));return; }
   const r=canPlayUI(V,P,c);
   if(c.hid){setHint(`${nm} — tap a route to try it (a wrong guess just reveals it), or the discard pile to discard`);return;}
@@ -3768,7 +3891,7 @@ function showTip(btn,pid){
   const p=PATRON_BY_ID[pid],t=$('#tipl');
   const st=abilityNote(pid)||(p.stat?p.stat((G.run&&G.run.cs)||{},G.where==='voyage'?G.V:null):''), stH=st?`<br><i>${st}</i>`:'';
   const rl=p.disc?'<span class="rar disc">Discovery</span>':`<span class="rar ${p.rarity}">${RARITY[p.rarity].label}</span>`;
-  tipBox(btn,`<b>${p.icon} ${p.name}</b>${(!p.disc&&p.fx&&p.fx!==p.name)?' <span style="opacity:.65;font-size:12px">('+p.fx+')</span>':''} &nbsp;${rl}<br>${p.desc}${stH}<small>tap anywhere to close</small>`,p.disc?' dsc':'','pat:'+pid);
+  tipBox(btn,`<b>${p.icon} ${p.name}</b> &nbsp;${rl}<br>${p.desc}${stH}<small>tap anywhere to close</small>`,p.disc?' dsc':'','pat:'+pid);
 }
 // the hazard rule: the current hazard during a hazard mission, otherwise the NEXT hazard (shown in advance)
 function showBossTip(btn){
@@ -3802,7 +3925,7 @@ function showPlanetTip(btn,ci){
   const R=G.run; if(!R)return;
   const lv=(G.V&&G.where==='voyage'?G.V.lv:planetLvs(R))[ci]||0, k=COLORS[ci], pl=PLANETS[ci];
   const dk=(G.V&&G.where==='voyage'&&G.V.dark===ci&&allPids(R).includes('darkstar'))?`<br>${insignia('darkstar','disc')} <b>Dark Star route:</b> ${darkLeft(G.V)} of ${CFG.darkCharges} off-color charges left this mission.`:'';
-  tipBox(btn,`<b style="color:${k.light}">${k.glyph} ${k.name}</b> &nbsp;<span class="rar ${lv>=CFG.milestoneLv?'rare':'common'}">Lv ${lv}/${CFG.planetMax}</span><br>Each level: ${planetLvText}. Now: +${lv*CFG.lvChips} Distance per number card, +${fmtF(lv*CFG.lvWarp)} Warp.<br>${lv>=CFG.milestoneLv?'<b>Milestone unlocked:</b> ':'<i>At Lv '+CFG.milestoneLv+':</i> '}${pl.milestone}${dk}<small>tap anywhere to close</small>`,'','planet:'+ci);
+  tipBox(btn,`<b style="color:${k.light}">${k.glyph} ${k.name}</b> &nbsp;<span class="rar ${lv>=CFG.milestoneLv?'rare':'common'}">Lv ${lv}/${planetMaxFor(R)}</span><br>Each level: ${planetLvText}. Now: +${lv*CFG.lvChips} Distance per number card, +${fmtF(lv*CFG.lvWarp)} Warp.<br>${lv>=CFG.milestoneLv?'<b>Milestone unlocked:</b> ':'<i>At Lv '+CFG.milestoneLv+':</i> '}${pl.milestone}${dk}<small>tap anywhere to close</small>`,'','planet:'+ci);
 }
 /* ---- route tooltip (v0.10.19): what is inside a route's number. Live = On play effects only; after the mission = everything, ending in Distance × Warp = score ---- */
 function routeTipHTML(bd,o){
@@ -3811,32 +3934,24 @@ function routeTipHTML(bd,o){
   let h=`<div class="rth" style="color:${k.light}">${k.glyph} ${k.name.toUpperCase()}${o.final?'':' · so far'}</div><div class="rsec">DISTANCE</div>`+bd.dist.play.map(dl).join('');
   if(o.final&&bd.dist.end.length) h+=`<div class="rsub">MISSION END</div>`+bd.dist.end.map(dl).join('');
   h+=`<div class="rtot">= ${signed(bd.base)} Distance</div>`;
-  if(o.final&&bd.neg) h+=`<div class="rsec">WARP</div><div class="rnote">Negative route: no Warp</div><div class="rfin">Score = ${signed(bd.base)}</div>`;
+  if(o.final&&bd.neg&&!o.negWarp) h+=`<div class="rsec">WARP</div><div class="rnote">Negative route: no Warp</div><div class="rfin">Score = ${signed(bd.base)}</div>`;
   else{
     const wp=bd.wl.play, we=bd.wl.end;
-    h+=`<div class="rsec">WARP</div>`+(wp.length?wp.map(wl).join(''):'<div class="rnote">none yet</div>');
+    h+=`<div class="rsec">WARP</div>`+ln('×1','Base')+wp.map(wl).join('');
     if(o.final&&we.length) h+=`<div class="rsub">MISSION END</div>`+we.map(wl).join('');
     h+=`<div class="rtot">= ${wTxt(bd.warp)} Warp</div>`;
-    if(!o.final&&bd.base<0) h+=`<div class="rnote">Negative routes ignore Warp</div>`;
+    if(!o.final&&bd.base<0&&!o.negWarp) h+=`<div class="rnote">Negative routes ignore Warp</div>`;
     if(o.final) h+=`<div class="rfin">${signed(bd.base)} × ${wTxt(bd.warp).slice(1)} = ${signed(o.score)}</div>`;
   }
   if(!o.final&&o.hasEnd) h+=`<div class="rnote">Mission end bonuses: revealed at scoring</div>`;
   return h;
 }
-// players know crew by role name ("Escort Pilot"), so swap the effect names the scoring logic uses ("Escort") in tooltip lines
-let _roleRe=null,_roleTo={};
-function roleText(t){
-  if(!_roleRe){ PATRONS.forEach(p=>{ if(p.fx&&p.fx!==p.name) _roleTo[p.fx.toLowerCase()]=p.name; });
-    _roleRe=new RegExp('\\b('+Object.keys(_roleTo).sort((a,b)=>b.length-a.length).join('|')+')\\b','gi'); }
-  return String(t).replace(_roleRe,m=>_roleTo[m.toLowerCase()]);
-}
 function showRouteTip(btn,ci){
   const V=G.V,P=PIDS(); if(!V||!G.run) return;
   const fin=G.phase==='result', res=scoreVoyage(V,P,fin?undefined:{live:true}), r=res.cols[ci];
   const bd=routeBreakdown(r,V.cols[ci],{fuel:V.supply});
-  [bd.dist.play,bd.dist.end,bd.wl.play,bd.wl.end].forEach(a=>a.forEach(x=>{x.txt=roleText(x.txt);}));
   const hasEnd=patObjs(P).some(p=>!p.disc&&p.when==='end');
-  tipBox(btn,routeTipHTML(bd,{ci,final:fin,score:r.score,hasEnd}),' rtip','route:'+ci);
+  tipBox(btn,routeTipHTML(bd,{ci,final:fin,score:r.score,hasEnd,negWarp:r.negWarp}),' rtip','route:'+ci);
 }
 function tipBox(btn,html,cls,key){
   const t=$('#tipl'),b=t.querySelector('.tb2');
@@ -3852,7 +3967,7 @@ function tipBox(btn,html,cls,key){
 // which tooltip target (if any) is this element? crew / discovery badge, hazard name or mission label, hull
 function tipTarget(el){
   const b=el.closest&&el.closest('[data-pat],#boss.tap,#hull,[data-planet],.col .pl,.col .foot,#infobox:not(.sc),#daybox'); if(!b||!G.run||!G.active)return null;
-  if(b.classList.contains('foot')){ const ci=+b.closest('.col').dataset.ci; if(!G.V||G.phase==='scoring'||!isStarted(G.V.cols[ci]))return null; return {el:b,key:'route:'+ci,open:()=>showRouteTip(b,ci)}; }
+  if(b.classList.contains('foot')){ const ci=+b.closest('.col').dataset.ci; if(!G.V||G.phase==='scoring'||(!isStarted(G.V.cols[ci])&&!allPids(G.run).includes('completionist')))return null; return {el:b,key:'route:'+ci,open:()=>showRouteTip(b,ci)}; }
   if(b.dataset.pat)return {el:b,key:'pat:'+b.dataset.pat,open:()=>showTip(b,b.dataset.pat)};
   if(b.dataset.planet!=null||b.classList.contains('pl')){ const ci=b.dataset.planet!=null?+b.dataset.planet:+b.closest('.col').dataset.ci; return {el:b,key:'planet:'+ci,open:()=>showPlanetTip(b,ci)}; }
   if(b.id==='hull')return {el:b,key:'hull',open:()=>showHullTip(b)};
@@ -3873,14 +3988,14 @@ function findCardById(id){
   return c||(R&&R.deck.find(x=>x.id===id))||null;
 }
 function showCardInfo(card){
-  const ci=card.c, k=COLORS[ci], P=G.run?allPids(G.run):[], Po=patObjs(P), u=card.up?UP_BY_ID[card.up]:null;
+  const ci=card.c, k=COLORS[ci], P=G.run?allPids(G.run):[], Po=patObjs(P), us=upsOf(card).map(x=>UP_BY_ID[x]).filter(Boolean);
   const typ=card.w?`${k.name} Booster`:`${k.name} ${card.v} (number card, ${CFG.cardChips} Distance)`;
   let rule='';
-  if(card.w){
+  if(isBoost(card)){
     const rate=(Po.find(p=>p.invRate)||{invRate:()=>CFG.invMult}).invRate();
     rule=`<div class="cb"><h5>BOOSTER RULE</h5>+${fmtMult(CFG.invMult)} Warp per number card placed after it on its route.`
       +(Po.some(p=>p.invRate)?`<br><i>High Roller: you get +${fmtMult(rate)} instead.</i>`:'')
-      +(Po.some(p=>p.investCompound)?`<br><i>Compound Interest: the 2nd Booster on a route also multiplies the route's Warp by &times;${fmtMult(CFG.cn.compound)}.</i>`:'')
+      +(Po.some(p=>p.investCompound)?`<br><i>The Accountant: a route with 2 or more Boosters has its total Warp multiplied by &times;${fmtMult(CFG.cn.compound)} at mission end.</i>`:'')
       +'</div>';
   }
   const hist=Array.isArray(card.hist)?card.hist:null;
@@ -3889,7 +4004,7 @@ function showCardInfo(card){
   L.querySelector('.ci').innerHTML=`<div class="cardbig">${cardHTML(card,'dl').replace('data-cid=','data-x=')}</div>
    <div class="cn">${k.glyph} ${card.w?'BOOSTER':'NUMBER '+card.v}</div>
    <div class="cb"><h5>TYPE / VALUE</h5>${typ}</div>
-   <div class="cb"><h5>UPGRADE</h5>${u?`<b style="color:#ffd35a">${u.icon} ${u.name}</b> &mdash; ${u.desc}`:'No upgrade'}</div>
+   <div class="cb"><h5>${us.length>1?'TECH ('+us.length+')':'TECH'}</h5>${us.length?us.map(u=>`<div class="tl1"><b style="color:#ffd35a">${u.icon} ${u.name}</b> &mdash; ${u.desc}</div>`).join(''):'No Tech'}</div>
    ${rule}
    <div class="cb"><h5>HISTORY</h5>${histH}</div>
    <small>tap anywhere to close</small>`;
@@ -3897,28 +4012,28 @@ function showCardInfo(card){
 }
 /* Hold for details (v0.9.1): hold a hand card or a playable pile card (about 450 ms, or a long press) to see what it is and where it can go. Nothing is played or selected. */
 function showHoldInfo(card,kind){
-  const V=G.V,P=PIDS(),Po=patObjs(P),k=COLORS[card.c],u=card.up?UP_BY_ID[card.up]:null, hid=!!card.hid;
+  const V=G.V,P=PIDS(),Po=patObjs(P),k=COLORS[card.c],us=upsOf(card).map(x=>UP_BY_ID[x]).filter(Boolean), hid=!!card.hid;
   const draw=G.phase==='draw';
   const num=hid?'?':(card.w?'BOOSTER':card.v);
   let title,body='';
   if(hid){ title='WHERE IT CAN GO'; body='<span class="wy">Hidden by the Nebula: its number shows again after your next draw. Tap a route to try it (a wrong guess just reveals it).</span>'; }
   else{
     const rows=allowedCols(V,Po,card).map(ci=>{
-      const r=canPlayAt(V,Po,card,ci), nd=nextNeed(V.cols[ci],Po), dk=(V.dark===ci&&ci!==card.c&&card.up!=='wild'&&!(card.w&&hasOpenInv(Po)))?' · '+insignia('darkstar','disc')+' Dark Star':'';
+      const r=canPlayAt(V,Po,card,ci), nd=nextNeed(V.cols[ci],Po), dk=(V.dark===ci&&ci!==card.c&&!hasUp(card,'wild')&&!(card.w&&hasOpenInv(Po)))?' · '+insignia('darkstar','disc')+' Dark Star':'';
       return r.ok?`<span class="wy ok">✓ ${COLORS[ci].glyph} ${COLORS[ci].name}${isStarted(V.cols[ci])?(nd?' — next '+nd.op+' '+nd.v:''):' — starts the route'}${dk}${r.lower?' · out of order (Cartographer)':''}</span>`
                :`<span class="wy no">✗ ${COLORS[ci].glyph} ${r.reason}</span>`; });
     const any=legalCols(V,P,card).length>0;
     if(kind==='pile'){
       title=draw?'THE DISCARD PILE':'WHERE IT CAN GO FROM THE DISCARD PILE';
       if(draw) body=(pileTakeable(V,P).some(x=>x.id===card.id)?'<span class="wy ok">You can take it into your hand now (free).</span>':"<span class=\"wy no\">You can't take back the card you just discarded.</span>");
-      else body=(card.up==='tractor'&&!pileTop(V,P).includes(card)?'<span class="wy ok">Tractor: it can be played from anywhere in the discard pile.</span>':'')+rows.join('')+(any?'<span class="wy">Playing it costs a day.</span>':'<span class="wy no">No route takes it right now. You can still take it in the draw step.</span>');
+      else body=(hasUp(card,'tractor')&&!pileTop(V,P).includes(card)?'<span class="wy ok">Tractor: it can be played from anywhere in the discard pile.</span>':'')+rows.join('')+(any?'<span class="wy">Playing it costs a day.</span>':'<span class="wy no">No route takes it right now. You can still take it in the draw step.</span>');
     }else{
       title=draw?'WHERE IT CAN GO (AFTER YOUR DRAW)':'WHERE IT CAN GO RIGHT NOW';
       body=rows.join('')+(any?'<span class="wy">Playing it costs a day.</span>':'<span class="wy no">No route takes it right now. Discard it, or keep it for later.</span>');
       if(draw) body='<span class="wy">Draw first, then play or discard.</span>'+body;
     }
   }
-  const tech=u?`<b style="color:#ffd35a">${u.icon} ${u.name}</b> <span class="rar ${u.rarity}" style="display:inline">${RARITY[u.rarity].label}</span><br>${u.desc}`:'No Tech';
+  const tech=us.length?us.map(u=>`<div class="tl1"><b style="color:#ffd35a">${u.icon} ${u.name}</b> <span class="rar ${u.rarity}" style="display:inline">${RARITY[u.rarity].label}</span><br>${u.desc}</div>`).join(''):'No Tech';
   const typ=card.w?`${k.name} Booster: +${fmtMult(CFG.invMult)} Warp per number card placed after it on its route.`:`${k.name} ${hid?'(number hidden)':card.v}: a number card, ${CFG.cardChips} Distance.`;
   const L=$('#cardinfo');
   L.querySelector('.ci').innerHTML=`<div class="cardbig">${cardHTML(card,'dl').replace('data-cid=','data-x=')}</div>
@@ -3942,7 +4057,7 @@ function toastTop(t){
   clearTimeout(toastTop._t);toastTop._t=setTimeout(()=>{l.style.display='none';},1500);
 }
 function deckSection(cards,showNote){
-  const by=COLORS.map((k,ci)=>cards.filter(c=>c.c===ci).sort((a,b)=>a.v-b.v||(a.up?1:0)-(b.up?1:0)||a.id-b.id));
+  const by=COLORS.map((k,ci)=>cards.filter(c=>c.c===ci).sort((a,b)=>a.v-b.v||upsOf(a).length-upsOf(b).length||a.id-b.id));
   const counts=COLORS.map((k,ci)=>`<span style="color:${k.light}">${k.glyph} ${k.name} <b>${by[ci].length}</b></span>`).join('');
   const grids=by.map((cs,ci)=>cs.length?`<div class="cgrp">${COLORS[ci].glyph} ${COLORS[ci].name.toUpperCase()} (${cs.length})</div><div class="decklist">${cs.map(c=>cardHTML(c,'dl').replace('data-cid=','data-v=')).join('')}</div>`:'').join('');
   return `<div class="cc">${counts}</div>${grids}`;
@@ -3954,7 +4069,7 @@ function pileSection(){
   if(!pile.length)return hd+'<div class="cc" style="opacity:.6">Empty</div>';
   const n=pile.length, take=new Set(pileTakeable(V,P).map(c=>c.id)), reach=new Set(pileReach(V,P).map(c=>c.id));
   return hd+`<div class="decklist">${pile.map((c,i)=>{
-    const isTop=i>=n-k, tz=!isTop&&!fd&&c.up==='tractor'&&reach.has(c.id); let lbl=i===0&&!isTop?'bottom':'';
+    const isTop=i>=n-k, tz=!isTop&&!fd&&hasUp(c,'tractor')&&reach.has(c.id); let lbl=i===0&&!isTop?'bottom':'';
     if(isTop) lbl=(G.phase==='draw'&&!take.has(c.id))?'top (not this turn)':(k>1?'playable / takeable':'top — playable / takeable');
     else if(tz) lbl=(G.phase==='draw'&&!take.has(c.id))?'tractor (not this turn)':'tractor — playable / takeable';
     return `<div class="pvc${isTop?' top':''}${tz?' tz':''}">${fd?backHTML('dl'):cardHTML(c,'dl').replace('data-cid=',(tz&&inVoyage()?'data-pk="1" data-v="'+c.id+'" data-x=':'data-v='))}<div class="pvl">${lbl}</div></div>`;}).join('')}</div>`;
@@ -3977,7 +4092,7 @@ function browseHTML(tab){
   if(tab==='crew'){
     const owned=(R&&R.patrons)||[];
     const items=PATRONS.filter(p=>!p.disabled||owned.includes(p.id)).map(p=>({p,own:owned.includes(p.id)}));
-    return group(items,x=>browseItem(`<div class="badge r-${x.p.rarity}">${x.p.icon}</div>`,x.p.name+(x.p.fx&&x.p.fx!==x.p.name?` <small class="fxn">(${x.p.fx})</small>`:''),' '+rar(x.p)+` <span class="px">${x.p.price} ◈</span>`,x.p.desc,x.own));
+    return group(items,x=>browseItem(`<div class="badge r-${x.p.rarity}">${x.p.icon}</div>`,x.p.name,' '+rar(x.p)+` <span class="px">${x.p.price} ◈</span>`,x.p.desc,x.own));
   }
   if(tab==='disc'){
     const owned=(R&&R.discoveries)||[], own=DISCOVERIES.filter(p=>owned.includes(p.id)), rest=DISCOVERIES.filter(p=>!owned.includes(p.id));
@@ -3985,7 +4100,7 @@ function browseHTML(tab){
     return (own.length?`<h4>OWNED</h4>`+own.map(p=>row(p,true)).join(''):'')+(rest.length?`<h4>${own.length?'NOT YET FOUND':'ALL DISCOVERIES'}</h4>`+rest.map(p=>row(p,false)).join(''):'');
   }
   if(tab==='tech'){
-    const cnt={}; ((R&&R.deck)||[]).forEach(c=>{ if(c.up) cnt[c.up]=(cnt[c.up]||0)+1; });
+    const cnt={}; ((R&&R.deck)||[]).forEach(c=>{ upsOf(c).forEach(x=>{ cnt[x]=(cnt[x]||0)+1; }); });
     const items=UPGRADES.map(u=>({p:u,own:!!cnt[u.id]}));
     return group(items,x=>browseItem(`<div class="badge up ${x.p.id}">${x.p.icon}</div>`,x.p.name+(cnt[x.p.id]>1?' ×'+cnt[x.p.id]:''),' '+rar(x.p),x.p.desc,x.own));
   }
@@ -4238,7 +4353,7 @@ async function doPlay(id,ci,from){
   const V=G.V; if(id==null||G.busy)return;
   const el=cardEl(id); from=from||(el&&el.getBoundingClientRect());
   let opt; const c0=V.hand.find(c=>c.id===id);
-  if(c0&&c0.up==='shifter'&&!c0.hid){ G.busy=true; const d=await pickShift(c0,ci); G.busy=false; if(d==null){killFloat();G.pick=null;clearTargets();render();return;} opt={sh:d}; }
+  if(c0&&hasUp(c0,'shifter')&&!c0.hid){ G.busy=true; const d=await pickShift(c0,ci); G.busy=false; if(d==null){killFloat();G.pick=null;clearTargets();render();return;} opt={sh:d}; }
   G.popBef=liveSnap(V,PIDS());
   const r=playCard(V,PIDS(),id,ci,opt);
   if(!r.ok){
@@ -4255,14 +4370,14 @@ async function doPlay(id,ci,from){
   popPlayed(r.card,r.ci);
   if(V.over){G.busy=true;render();await wait(.6);startScoring();return;} // last day (or empty deck): no draw
   if(!tbo){G.busy=false;render();}
-  if(r.card.up==='twin')toast('Twin: a Copy joins the route');
+  if(hasUp(r.card,'twin'))toast('Twin: a Copy joins the route');
   if(r.lower)toast(r.restart?'Wormhole: the climb restarts here':'Cartographer: out of order!');
 }
 async function doPilePlay(id,ci,from){
   const V=G.V; if(G.busy||G.phase!=='play')return;
   const el=cardEl(id); from=from||(el&&el.getBoundingClientRect());
   let opt; const c0=V.pile.find(c=>c.id===id);
-  if(c0&&c0.up==='shifter'){ G.busy=true; const d=await pickShift(c0,ci==null?c0.c:ci); G.busy=false; if(d==null){killFloat();G.pick=null;clearTargets();render();return;} opt={sh:d}; }
+  if(c0&&hasUp(c0,'shifter')){ G.busy=true; const d=await pickShift(c0,ci==null?c0.c:ci); G.busy=false; if(d==null){killFloat();G.pick=null;clearTargets();render();return;} opt={sh:d}; }
   G.popBef=liveSnap(V,PIDS());
   const r=playFromPile(V,PIDS(),id,ci,opt);
   if(!r.ok){sfx.err();setHint(r.reason,true);return;}
@@ -4419,20 +4534,20 @@ async function startScoring(){
   const abort=()=>{document.removeEventListener('pointerdown',fast);gsap.globalTimeline.timeScale(1);};
   for(let ci=0;ci<4;ci++){
     if(G.dead){abort();return;}
-    const cs=res.cols[ci],cards=V.cols[ci]; if(!cs.count)continue;
+    const cs=res.cols[ci],cards=V.cols[ci]; if(!cs.count&&!cs.paid)continue;
     const colEl=document.querySelector(`.col[data-ci="${ci}"]`),fs=colEl.querySelector('.fs'),fm=colEl.querySelector('.fm');
     colEl.classList.add('active');
     // v0.10.19: Fuel comes FIRST: the route opens at -Fuel (red) and climbs out through the cards (green once positive); nothing is deducted at the end
     let chips=-cs.supply;
     fs._o={v:chips}; fs.className='fs '+(chips<0?'neg':'zero'); fs.textContent=signed(chips); fm.textContent='distance';
     setMeter(ci,chips,{nofire:true,dur:D(.2)});
-    if(cs.sprint){ floatAt(colEl.querySelector('.stack'),'NO FUEL','#6dff9c',22,50);sfx.gild(); }
+    if(cs.sprint){ floatAt(colEl.querySelector('.stack'),'−'+cs.supply+' FUEL','#6dff9c',22,50);sfx.gild(); }
     else{ floatAt(colEl.querySelector('.stack'),'−'+cs.supply+' FUEL','#ff5a4a',22,50);sfx.neg(); }
     await wait(D(.6));
     for(const s of cs.steps){
       const el=cardEl(s.id);
       if(el){const z0=el.style.zIndex;gsap.timeline().set(el,{zIndex:50}).to(el,{scale:1.3,duration:D(.1),ease:'power2.out'}).to(el,{scale:1,duration:D(.14),ease:'back.out(3)',onComplete:()=>{gsap.set(el,{clearProps:'zIndex'});el.style.zIndex=z0;}});
-        (s.parts&&s.parts.length?s.parts:[{chips:s.chips,label:''}]).forEach((pt,k)=>{ const txt=(pt.chips<0?'−'+(-pt.chips):'+'+pt.chips)+(pt.label?' '+pt.label:'')+((k===0&&s.retrig)?' '+(s.label||'AGAIN!'):''); const col=s.retrig&&k===0?'#ffd35a':(pt.label?'#7dffe0':'#9fd4ff'); gsap.delayedCall(D(k*.16),()=>floatAt(el,txt,col,s.retrig&&k===0?24:(k?17:20),40+k*17)); });}
+        (s.parts&&s.parts.length?s.parts:[{chips:s.chips,label:''}]).forEach((pt,k)=>{ const txt=(pt.chips<0?'−'+(-pt.chips):'+'+pt.chips)+(pt.label&&!(s.retrig&&pt.label===s.label)?' '+pt.label:'')+((k===0&&s.retrig)?' '+(s.label||'AGAIN!'):''); const col=s.retrig&&k===0?'#ffd35a':(pt.label?'#7dffe0':'#9fd4ff'); gsap.delayedCall(D(k*.16),()=>floatAt(el,txt,col,s.retrig&&k===0?24:(k?17:20),40+k*17)); });}
       s.retrig?sfx.retrig(stepN++):sfx.blip(stepN++);
       chips+=s.chips; fsCount(fs,chips,D(.2));
       setMeter(ci,chips,{nofire:true,dur:D(.3)});
@@ -4460,7 +4575,7 @@ async function startScoring(){
       const z0=el.style.zIndex; gsap.timeline().set(el,{zIndex:50}).to(el,{scale:1.25,duration:D(.1),ease:'power2.out'}).to(el,{scale:1,duration:D(.14),ease:'back.out(3)',onComplete:()=>{gsap.set(el,{clearProps:'zIndex'});el.style.zIndex=z0;}});
       floatAt(el,(v.core?'CORE ':'BOOST ')+(v.strong?'×'+fmtMult(v.factor):(v.bonus<0?'−'+fmtMult(-v.bonus):'+'+fmtMult(v.bonus)))+' WARP',v.bonus>0?'#ffe58a':(v.bonus<0?'#ff8f7a':'#9aa6c8'),18,50);
       if(v.bonus>0)sfx.gild(); else if(v.bonus<0)sfx.neg(); await wait(D(.34)); }
-    for(const n of cs.notes){ if(n==='Sprinter: no fuel'||n.indexOf('Score effects')===0)continue; floatAt(colEl.querySelector('.stack'),n,'#cbb8ff',15,56);sfx.chime();await wait(D(.4));}
+    for(const n of cs.notes){ if(n==='Hotshot Pilot: half fuel'||n.indexOf('Score effects')===0)continue; floatAt(colEl.querySelector('.stack'),n,'#cbb8ff',15,56);sfx.chime();await wait(D(.4));}
     }
     for(const x of (cs.credits||[])){ if(x.label==='Beacon')continue; floatAt(colEl.querySelector('.stack'),x.label+' +'+x.amount+' ◈','#6dffb0',15,56);sfx.coin(0);await wait(D(.3)); }
     // mult slam (v0.10.19: never on a negative route; safe for a negative Warp)
@@ -4494,7 +4609,7 @@ async function startScoring(){
     floatText('Salvage +'+res.salvage.chips,innerWidth/2,innerHeight*.62,'#9fd4ff',26,50);sfx.coin(0);
     await addTotal(res.salvage.chips,D(.5));await wait(.3);
   }
-  for(const x of (res.cred||[])){ if(x.label==='Beacon'||x.label==='Contractor'||x.label==='Dividend')continue; floatText(x.label+' +'+x.amount+' ◈',innerWidth/2,innerHeight*.5,'#6dffb0',22,50);sfx.coin(0);await wait(D(.5)); }
+  for(const x of (res.cred||[])){ if(x.label==='Beacon'||x.label==='Contractor'||x.label==='The Treasurer')continue; floatText(x.label+' +'+x.amount+' ◈',innerWidth/2,innerHeight*.5,'#6dffb0',22,50);sfx.coin(0);await wait(D(.5)); }
   if(G.dead){abort();return;}
   document.removeEventListener('pointerdown',fast);
   gsap.globalTimeline.timeScale(1);
@@ -4569,13 +4684,13 @@ const SUP_ROLE={tech:'Supply: card upgrade',planet:'Supply: planet level',recrui
 function tileView(t){
   if(t.k==='crew'){ const p=PATRON_BY_ID[t.id]; return {icon:p.icon,name:p.name,sub:'',cls:'r-'+p.rarity,rarity:p.rarity,desc:p.desc,role:'Crew',plus:false}; }
   const names={tech:'Tech Crate',planet:'Planet Survey',recruit:'Recruit Call',chart:'Star Chart'};
-  return {icon:SUP_ICON[t.kind],name:names[t.kind]+(t.plus?'+':''),sub:'',cls:t.kind==='chart'?'chart r-rare':'r-common'+(t.plus?' plus':''),rarity:t.kind==='chart'?'rare':null,desc:supplyDesc(t.kind,t.plus),role:SUP_ROLE[t.kind],plus:t.plus};
+  return {icon:SUP_ICON[t.kind],name:names[t.kind]+(t.plus?'+':''),sub:'',cls:t.kind==='chart'?'chart r-rare':'r-common'+(t.plus?' plus':''),rarity:t.kind==='chart'?'rare':null,desc:supplyDesc(t.kind,t.plus)+(t.free?' This one is FREE (Aurum Lv '+CFG.milestoneLv+'): claim it before you launch.':''),role:SUP_ROLE[t.kind],plus:t.plus,free:!!t.free};
 }
 function tileHTML(zone,i,t){
   const R=G.run;
   if(t.sold) return `<div class="tile sold" data-zone="${zone}" data-i="${i}"><span class="soldtx">SOLD</span></div>`;
   const v=tileView(t), poor=R.gold<t.price;
-  return `<div class="tile ${v.cls}${t.sale?' sale':''}${poor?' poor':''}" data-zone="${zone}" data-i="${i}">${t.sale?`<span class="rib">SALE &minus;${Math.round(CFG.salePct*100)}%</span>`:''}${v.plus?'<span class="plusmk">+</span>':''}<span class="ti">${v.icon}</span><span class="tn">${v.name}</span><span class="tp">${t.sale?`<s>${t.base}</s> `:''}${t.price} ◈</span></div>`;
+  return `<div class="tile ${v.cls}${t.sale?' sale':''}${t.free?' sale free':''}${poor?' poor':''}" data-zone="${zone}" data-i="${i}">${t.free?`<span class="rib">FREE</span>`:t.sale?`<span class="rib">SALE &minus;${Math.round(CFG.salePct*100)}%</span>`:''}${v.plus?'<span class="plusmk">+</span>':''}<span class="ti">${v.icon}</span><span class="tn">${v.name}</span><span class="tp">${t.free?'FREE':(t.sale?`<s>${t.base}</s> `:'')+t.price+' ◈'}</span></div>`;
 }
 function slotHTML(i){
   const R=G.run, id=R.patrons[i];
@@ -4601,13 +4716,13 @@ function showShop(msg){
   screen(`<div class="ph"><div class="ph1"><b class="ptitle">STARPORT</b><span class="pgold">&#9672; <b>${R.gold}</b></span></div>
      <div class="ph2"><button class="phull" data-act="hulltip" aria-label="Hull">${hullHTML(R.hull,false,hullMax(R))}</button><span>Sector ${sectorOf(nm)} &middot; next: Mission ${nm}/${CFG.voyages} &middot; target ${targetsFor(R.mode)[nm-1]}</span></div>${bossLine}</div>
    <div class="psec ship"><div class="phd">YOUR SHIP <small>tap for details &middot; swipe a crew down to sell</small></div>
-     <div class="slots">${[0,1,2,3,4].map(slotHTML).join('')}</div>
+     <div class="slots${crewSlots(R)>5?' many':''}" style="grid-template-columns:repeat(${crewSlots(R)},1fr)">${Array.from({length:crewSlots(R)},(_,i)=>i).map(slotHTML).join('')}</div>
      <div class="drow2"><span class="dl">DISCOVERIES</span><span class="dbs${(R.discoveries||[]).length>6?' many':''}">${discs||'<i>none yet</i>'}</span></div>
      <div class="pminis">${[0,1,2,3].map(i=>pminiHTML(i,lv[i])).join('')}</div></div>
    <div class="psec"><div class="phd">CREW <small>swipe up to buy &middot; tap for details</small><button class="rrb${R.gold<rp?' poor':''}" data-act="reroll"${unsold&&!pkL?'':' disabled'}>&#8635; reroll ${rp} &#9672;</button></div>
      <div class="tiles">${sp.crew.map((t,i)=>tileHTML('crew',i,t)).join('')}</div></div>
    <div class="psec"><div class="phd">SUPPLIES <small>swipe up to buy &middot; tap for details</small></div>
-     <div class="tiles">${sp.supply.map((t,i)=>tileHTML('supply',i,t)).join('')}</div></div>
+     <div class="tiles${sp.supply.length>3?' four':''}">${sp.supply.map((t,i)=>tileHTML('supply',i,t)).join('')}</div></div>
    ${pkL?`<button class="big launch ret" data-act="packreturn">RETURN TO ${packName(R.pack.kind,R.pack.plus).toUpperCase()}</button>`:`<button class="big launch" data-act="continue">LAUNCH: Mission ${nm}${R.replay?' · REPLAY':''}</button>`}`,'port');
   if(pkL) document.querySelector('#overlay .sc').classList.add('pmin');
   if(msg) toastTop(msg);
@@ -4620,7 +4735,7 @@ function showPack(msg){
   const note=msg?`<div class="stat" style="color:#ff9a86">${msg}</div>`:'';
   if(pk.kind==='tech'&&pk.stage===2){
     const u=UP_BY_ID[pk.tech], cards=packCards(R);
-    screen(`<h2>APPLY ${u.name.toUpperCase()}</h2><div class="stat">${u.icon} ${u.desc}<br>Tap the card that should get it &mdash; ${cards.length} random eligible deck cards. A card holds one Tech (a new one replaces the old).</div>${note}
+    screen(`<h2>APPLY ${u.name.toUpperCase()}</h2><div class="stat">${u.icon} ${u.desc}<br>Tap the card that should get it &mdash; ${cards.length} random eligible deck cards. A card can hold several different Tech (one of each; Wild, Shifter and Numberless are exclusive).</div>${note}
       <div class="decklist pk">${cards.map(c=>cardHTML(c,'dl','','',`data-act="packcard"`)).join('')}</div>
       ${pkb(bMin,bSkip)}`);
     return;
@@ -4630,11 +4745,11 @@ function showPack(msg){
     title=packName('tech',pk.plus).toUpperCase(); sub=`Pick <b>1 of ${pk.opts.length}</b> Tech upgrades${pk.plus?' (better Uncommon and Rare odds)':''}. Next you choose which deck card gets it.`;
     list=pk.opts.map(id=>{const u=UP_BY_ID[id];return `<button class="dcard tc" data-act="packpick" data-id="${id}"><span class="dic"><span>${u.icon}</span></span><span class="dt"><b>${u.name} <span class="rar ${u.rarity}" style="display:inline">${RARITY[u.rarity].label}</span></b><span>${u.desc}</span></span></button>`;}).join('');
   }else if(pk.kind==='planet'){
-    title=packName('planet',pk.plus).toUpperCase(); sub=pk.plus?`Pick <b>any planet</b>: it gains <b>+1 level</b>.`:`Pick <b>1 of ${pk.opts.length}</b> planets: it gains <b>+1 level</b>.`;
+    title=pk.free?'DEEP CORE':packName('planet',pk.plus).toUpperCase(); sub=pk.free?`Pick <b>any planet</b>: it gains <b>+1 level</b> now (planets can now reach Lv ${planetMaxFor(R)}). This pick is free.`:pk.plus?`Pick <b>any planet</b>: it gains <b>+1 level</b>.`:`Pick <b>1 of ${pk.opts.length}</b> planets: it gains <b>+1 level</b>.`;
     const lv=planetLvs(R);
-    list=pk.opts.map(i=>{const k=COLORS[i],l=lv[i],pl=PLANETS[i];return `<button class="dcard pln" style="${cstyle(i)}" data-act="packpick" data-id="${i}"><span class="dic"><span class="pl${l+1>=CFG.milestoneLv?' ms':''}">${planetSVG(i)}<span class="moons" data-n="${l+1}">${moonsHTML(l+1)}</span></span></span><span class="dt"><b>${k.name} &nbsp;Lv ${l} &rarr; ${l+1}</b><span>${planetLvText}.</span><span style="opacity:.75;font-size:11.5px">${l+1>=CFG.planetMax?'<b style="color:#ffd35a">Unlocks the Lv '+CFG.planetMax+' milestone:</b> ':'At Lv '+CFG.milestoneLv+': '}${pl.milestone}</span></span></button>`;}).join('');
+    list=pk.opts.map(i=>{const k=COLORS[i],l=lv[i],pl=PLANETS[i];return `<button class="dcard pln" style="${cstyle(i)}" data-act="packpick" data-id="${i}"><span class="dic"><span class="pl${l+1>=CFG.milestoneLv?' ms':''}">${planetSVG(i)}<span class="moons" data-n="${l+1}">${moonsHTML(l+1)}</span></span></span><span class="dt"><b>${k.name} &nbsp;Lv ${l} &rarr; ${l+1}</b><span>${planetLvText}.</span><span style="opacity:.75;font-size:11.5px">${(l+1===CFG.milestoneLv)?'<b style="color:#ffd35a">Unlocks the Lv '+CFG.milestoneLv+' milestone:</b> ':'At Lv '+CFG.milestoneLv+': '}${pl.milestone}</span></span></button>`;}).join('');
   }else if(pk.kind==='recruit'){
-    title=packName('recruit',pk.plus).toUpperCase(); const full=R.patrons.length>=CFG.maxPatrons; sub=`Pick <b>1 of ${pk.opts.length}</b> crew${pk.plus?' (all Uncommon or better, much better Rare chance)':''}.`+(full?` <b>Your crew slots are full:</b> after you pick, you choose which of your crew to replace (it is sold for ${CFG.sellValue} ◈), or you can skip and take nothing. The Recruit Call is already paid either way.`:' They join your crew.');
+    title=packName('recruit',pk.plus).toUpperCase(); const full=R.patrons.length>=crewSlots(R); sub=`Pick <b>1 of ${pk.opts.length}</b> crew${pk.plus?' (all Uncommon or better, much better Rare chance)':''}.`+(full?` <b>Your crew slots are full:</b> after you pick, you choose which of your crew to replace (it is sold for ${CFG.sellValue} ◈), or you can skip and take nothing. The Recruit Call is already paid either way.`:' They join your crew.');
     list=pk.opts.map(id=>{const p=PATRON_BY_ID[id];return `<button class="dcard cr" data-act="packpick" data-id="${id}"><span class="dic"><span>${p.icon}</span></span><span class="dt"><b>${p.name} <span class="rar ${p.rarity}" style="display:inline">${RARITY[p.rarity].label}</span></b>${p.fx&&p.fx!==p.name?`<span style="opacity:.7;font-size:11px">Effect: ${p.fx}</span>`:''}<span>${p.desc}</span></span></button>`;}).join('');
   }else{
     title='STAR CHART'; sub=`Pick <b>1 of ${pk.opts.length}</b> Discoveries: a permanent rule change for the rest of the run.`;
@@ -4646,12 +4761,12 @@ function showPack(msg){
 function showSwap(id){
   const R=G.run, p=PATRON_BY_ID[id]; G.swapNew=id; G.swapOpen=id; G.packMin=null;
   screen(`<h2>REPLACE WHICH CREW?</h2><div class="stat">Your crew slots are full. <b>${p.icon} ${p.name}</b> <span class="rar ${p.rarity}" style="display:inline">${RARITY[p.rarity].label}</span> takes the slot of the crew you tap, and that crew is <b>sold for ${CFG.sellValue} ◈</b>.<br>${p.desc}</div>
-    ${R.patrons.map(oid=>{const o=PATRON_BY_ID[oid];return `<button class="dcard cr" data-act="packswap" data-id="${oid}"><span class="dic"><span>${o.icon}</span></span><span class="dt"><b>${o.name} <span class="rar ${o.rarity}" style="display:inline">${RARITY[o.rarity].label}</span></b><span>${o.desc}</span><span style="color:#ffd35a">Sell for ${CFG.sellValue} ◈ and replace</span></span></button>`;}).join('')}
+    ${R.patrons.map(oid=>{const o=PATRON_BY_ID[oid]; const bh=bosunHolds(R,oid,true); if(bh) return `<div class="dcard cr" style="opacity:.55"><span class="dic"><span>${o.icon}</span></span><span class="dt"><b>${o.name}</b><span style="color:#ff9a86">${bh}</span></span></div>`; return `<button class="dcard cr" data-act="packswap" data-id="${oid}"><span class="dic"><span>${o.icon}</span></span><span class="dt"><b>${o.name} <span class="rar ${o.rarity}" style="display:inline">${RARITY[o.rarity].label}</span></b><span>${o.desc}</span><span style="color:#ffd35a">Sell for ${CFG.sellValue} ◈ and replace</span></span></button>`;}).join('')}
     <div class="pkb"><button class="big sec" data-act="packbackswap">BACK</button><button class="big sec" data-act="packmin">MINIMIZE</button></div><button class="big sec" data-act="packskip">SKIP: TAKE NOTHING (no refund)</button>`);
 }
 /* ---- detail sheet (tap a tile or a hazard line) ---- */
 function hideSheet(){ const s=$('#sheet'); if(s) s.style.display='none'; G.sheet=null; }
-const priceHTML = t => t.sale?`<s>${t.base}</s> <b>${t.price} ◈</b> <span class="salechip">SALE &minus;${Math.round(CFG.salePct*100)}%</span>`:`<b>${t.price} ◈</b>`;
+const priceHTML = t => t.free?`<b>FREE</b>`:t.sale?`<s>${t.base}</s> <b>${t.price} ◈</b> <span class="salechip">SALE &minus;${Math.round(CFG.salePct*100)}%</span>`:`<b>${t.price} ◈</b>`;
 function openSheet(zone,i){
   const R=G.run; let v,t=null,sellId=null,rar='common';
   if(zone==='slot'){ sellId=R.patrons[i]; if(!sellId) return; const p=PATRON_BY_ID[sellId]; v=tileView({k:'crew',id:sellId}); rar=p.rarity; }
@@ -4660,11 +4775,13 @@ function openSheet(zone,i){
   let meta, btn;
   if(sellId){
     meta=`${rl} &middot; Crew &middot; in your ship`;
-    btn=packLocked()?'':`<button class="big sell" data-sheet="sell">SELL &middot; +${CFG.sellValue} ◈</button>`;
+    const bh=bosunHolds(R,sellId,false);
+    btn=packLocked()?'':(bh?`<button class="big sell" data-sheet="sell" disabled>BOSUN HOLDS SLOTS</button>`:`<button class="big sell" data-sheet="sell">SELL &middot; +${CFG.sellValue} ◈</button>`);
+    if(bh) meta+=`<br><span style="color:#ff9a86">${bh}</span>`;
   }else{
     const c=canBuyTile(R,zone,i);
     meta=`${rl} &middot; ${v.role} &middot; ${priceHTML(t)}`;
-    btn=packLocked()?'':`<button class="big" data-sheet="buy"${c.ok?'':' disabled'}>${c.ok?'BUY &middot; '+t.price+' ◈':(c.need?'NOT ENOUGH CREDITS':(zone==='crew'&&R.patrons.length>=CFG.maxPatrons?'CREW FULL: SELL ONE':c.msg.toUpperCase()))}</button>`;
+    btn=packLocked()?'':`<button class="big" data-sheet="buy"${c.ok?'':' disabled'}>${c.ok?'BUY &middot; '+t.price+' ◈':(c.need?'NOT ENOUGH CREDITS':(zone==='crew'&&R.patrons.length>=crewSlots(R)?'CREW FULL: SELL ONE':c.msg.toUpperCase()))}</button>`;
   }
   const b=$('#sheet .box'); b.className='box r-'+rar+(v.plus?' plus':'');
   b.innerHTML=`<div class="shtop"><div class="shic">${v.icon}</div><div class="shh"><div class="shn">${v.name}</div>${v.sub?`<div class="shs">Effect: ${v.sub}</div>`:''}<div class="shm">${meta}</div></div></div>
@@ -4720,7 +4837,7 @@ $('#undosold').addEventListener('click',()=>{
 });
 function doSell(i,el){
   const R=G.run, id=R.patrons[i]; if(!id||G.pbusy||packLocked()) return;
-  const r=sellPatron(R,id); if(!r.ok) return;
+  const r=sellPatron(R,id); if(!r.ok){ if(r.msg){ denyTile(el,'Bosun: sell other crew first'); toastTop(r.msg); } return; }
   sfx.coin(); persist('shop');
   if(el&&!RM&&typeof gsap!=='undefined'){   // v0.10.8: destroy FX on a clone of the tile + "+N ◈"
     const rc=el.getBoundingClientRect(), cl=el.cloneNode(true);
@@ -5190,7 +5307,7 @@ function onAct(e){
     else{ sfx.err(); showPack(r.msg); } }
   else if(a==='packbackswap'){showPack();}
   else if(a==='packcard'){const u=UP_BY_ID[R.pack&&R.pack.tech],r=packApply(R,+t.dataset.cid);
-    if(r.ok){sfx.gild();celebrateSmall();persist('shop');showShop((u?u.name:'Tech')+' applied to '+cardLabel(r.card).replace(/ \[.*$/,'')+(r.replaced?' (replaced '+UP_BY_ID[r.replaced].name+')':'')+'.');}
+    if(r.ok){sfx.gild();celebrateSmall();persist('shop');showShop((u?u.name:'Tech')+' applied to '+cardLabel(r.card).replace(/ \[.*$/,'')+'.');}
     else{sfx.err();showPack(r.msg);}}
   else if(a==='packback'){packBack(R);persist('shop');showPack();}
   else if(a==='packmin'){ if(R.pack){ G.packMin=R.pack; sfx.select(); showShop(); } }

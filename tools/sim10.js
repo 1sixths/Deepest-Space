@@ -8,7 +8,7 @@ function loadLogic(){
   const names=[...src.matchAll(/^(?:function|const)\s+([A-Za-z_]\w*)/gm)].map(m=>m[1]);
   return new Function(src+'\nreturn {'+names.join(',')+'};')();
 }
-const L=loadLogic();
+const L=loadLogic(); const slotsOf=R=>L.crewSlots?L.crewSlots(R):L.CFG.maxPatrons;
 const mulberry=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
 
 /* ============================ the bot ============================ */
@@ -21,28 +21,33 @@ function routeEst(V,pids,ci,cards,top,excl,ctx){
   const lv=(V.lv||[])[ci]||0, per=L.CFG.cardChips+L.CFG.lvChips*lv;
   let nums=0; for(const c of cards) if(!c.w) nums++;
   let later=0, sumAfter=0, B=0;
-  for(let i=cards.length-1;i>=0;i--){ const c=cards[i]; if(c.w||c.up==='boostercore'){ B++; sumAfter+=later; } if(!c.w) later++; }
-  let h=0; for(const c of V.hand){ if(c.w||excl===c||c.hid) continue; if(c.c===ci&&c.v>=top&&c.up!=='numberless') h++; }
+  for(let i=cards.length-1;i>=0;i--){ const c=cards[i]; if(L.isBoost(c)){ B++; sumAfter+=later; } if(!c.w) later++; }
+  let h=0; for(const c of V.hand){ if(c.w||excl===c||c.hid) continue; if(c.c===ci&&c.v>=top&&!L.hasUp(c,'numberless')) h++; }
   let u=0; for(let x=Math.max(2,top);x<=10;x++) u+=ctx.unseen[ci][x];
   const cap=ctx.capK*Math.max(0,V.days-1)/Math.max(1,ctx.open+(L.isStarted(V.cols[ci])?0:1));
   const A=Math.min(h+ctx.pDraw*u,cap,11-nums);
   const cnt=cards.length+A, deep=L.deepBonus(ci,lv,Math.round(cnt));
-  const base=per*(nums+A)+deep-V.supply;
+  const cF=Math.round(cnt), CNn=L.CFG.cn;
+  let base=per*(nums+A)+deep-V.supply;
+  if(pids.includes('oddfleet')&&cF%2===1) base+=CNn.odd;                        // The Oddball: the bot aims for an odd card count
   const rate=ctx.rate;
   const bw=rate*(sumAfter+B*A);
-  const warp=base>=0?(1+lv*L.CFG.lvWarp+bw):Math.max(0.3,1+bw);
+  let warp=base>=0?(1+lv*L.CFG.lvWarp+bw):Math.max(0.3,1+bw);
+  if(pids.includes('evenfleet')&&cF>0&&cF%2===0) warp+=CNn.even;               // The Even-Keel: +1 Warp on an even card count
+  if(pids.includes('completionist')&&base<0) warp=1+lv*L.CFG.lvWarp+bw;           // Warp applies to negative routes too
   return base*warp;
 }
 function playValue(V,pids,P,card,ci,ctx,shiftV){
   const col=V.cols[ci], started=L.isStarted(col), top=L.colTop(col);
-  const before=started?routeEst(V,pids,ci,col,top,null,ctx):0;
+  const before=started?routeEst(V,pids,ci,col,top,null,ctx):(pids.includes('completionist')?-V.supply:0);   // The Completionist: Fuel is already paid
   let after;
   if(card.w){ after=routeEst(V,pids,ci,col.concat([card]),top,card,ctx); }
-  else if(card.up==='numberless'){ after=routeEst(V,pids,ci,col.concat([{w:false,v:top,up:'numberless'}]),top,card,ctx); }
-  else { const v=shiftV!=null?shiftV:card.v; after=routeEst(V,pids,ci,col.concat([{w:false,v,up:card.up,c:ci}]),Math.max(top,v),card,ctx); }
+  else if(L.hasUp(card,'numberless')){ after=routeEst(V,pids,ci,col.concat([{w:false,v:top,ups:['numberless']}]),top,card,ctx); }
+  else { const v=shiftV!=null?shiftV:card.v; after=routeEst(V,pids,ci,col.concat([{w:false,v,ups:L.upsOf(card).slice(),c:ci}]),Math.max(top,v),card,ctx); }
   let val=after-before;
-  if(card.up&&!card.w) val+=1;                          // upgrades want to be scored
+  if(L.upsOf(card).length&&!card.w) val+=L.upsOf(card).length;                          // upgrades want to be scored
   if(!started) val-=BOT.startPen;
+  if(pids.includes('wanderer')&&V.tb&&V.tb.wlast>=0){ const wn=V.tb.wn||0; val+=ci!==V.tb.wlast?(wn+L.CFG.cn.wander):-wn*0.5; }   // The Wanderer: alternate routes (the bonus grows)
   const rt=CUR.route;
   if(rt==='deep'){ if(!started&&ctx.open>=CUR.maxR) val-=6; }
   else if(rt==='wide'){ if(!started) val+=7; }
@@ -53,7 +58,7 @@ function playValue(V,pids,P,card,ci,ctx,shiftV){
 function bestPlacement(V,pids,P,card,ctx){
   let best=null;
   for(const ci of L.legalCols(V,pids,card)){
-    if(card.up==='shifter'&&!card.w){
+    if(L.hasUp(card,'shifter')&&!card.w){
       for(const s of L.shiftOptions(V,pids,card,ci).filter(s=>s.ok)){ const val=playValue(V,pids,P,card,ci,ctx,s.v)+(s.d===0?0.05:0); if(!best||val>best.val) best={val,ci,sh:s.d}; }
     } else { const val=playValue(V,pids,P,card,ci,ctx); if(!best||val>best.val) best={val,ci}; }
   }
@@ -178,11 +183,12 @@ const ARCH={
 let CUR=ARCH.generalist;
 /* ============================ shop / rewards ============================ */
 const TECH_PRI=['supernova','gilded','overcharged','twin','booster core'.replace(' ',''),'beacon','echo','shifter','numberless','wild','tractor'];
-const DISC_PRI=['deeppockets','longvoyage','quartermaster','escapepod','deepsalvage','forecast','openinv','darkstar','secondwind','recon','cartographer','wormhole','reverse'];
+const DISC_PRI=['deeppockets','longvoyage','alignment','deepcore','quartermaster','escapepod','deepsalvage','forecast','openinv','darkstar','secondwind','recon','berth','cartographer','wormhole','reverse'];
 function pickBy(opts,pri,rng){ let best=null,bi=1e9; for(const id of opts){ let i=pri.indexOf(id); if(i<0)i=50; i+=rng()*0.9; if(i<bi){bi=i;best=id;} } return best; }
 function rarityRank(id){ const r=L.PATRON_BY_ID[id].rarity; return r==='rare'?3:r==='uncommon'?2:1; }
+function freePlanet(R,rng){ while(R.pack&&R.pack.kind==='planet'&&R.pack.free){ const lv=L.planetLvs(R); let best=R.pack.opts[0],bv=-1; for(const i2 of R.pack.opts){ const v=lv[i2]+rng()*0.9; if(v>bv){bv=v;best=i2;} } if(!L.packPick(R,best,rng).ok) break; } }
 function botShop(R,rng,pol,stat){
-  L.enterTradingPost(R,rng);
+  L.enterTradingPost(R,rng); freePlanet(R,rng);
   stat.visits++; stat.goldIn+=R.gold; stat.goldVisits.push(R.gold);
   let guard=0;
   const idxOf=(zone,pred)=>R.sp[zone].map((t,i)=>({t,i})).filter(x=>!x.t.sold&&pred(x.t)&&L.canBuyTile(R,zone,x.i).ok);
@@ -191,8 +197,8 @@ function botShop(R,rng,pol,stat){
     const crewN=R.patrons.length;
     const canCrew=idxOf('crew',()=>true);
     const wantCrew=crewN<pol.crewMin;
-    const chooseCrew=()=>{ if(!canCrew.length||R.patrons.length>=L.CFG.maxPatrons) return false; const wv=id=>{const i=CUR.wish.indexOf(id);return i>=0?10-i*0.5:0;}; const pick=canCrew.slice().sort((a,b)=>(wv(b.t.id)-wv(a.t.id))+rarityRank(b.t.id)-rarityRank(a.t.id)+(rng()-.5)*.8)[0]; const r=L.buyTile(R,'crew',pick.i,rng); if(r.ok){ stat.crewBought++; return true;} return false; };
-    if(CUR.wish.length&&canCrew.some(x=>CUR.wish.includes(x.t.id))&&crewN<L.CFG.maxPatrons){ const w=canCrew.filter(x=>CUR.wish.includes(x.t.id)).sort((a,b)=>CUR.wish.indexOf(a.t.id)-CUR.wish.indexOf(b.t.id))[0]; if(L.buyTile(R,'crew',w.i,rng).ok){ stat.crewBought++; acted=true; continue; } }
+    const chooseCrew=()=>{ if(!canCrew.length||R.patrons.length>=slotsOf(R)) return false; const wv=id=>{const i=CUR.wish.indexOf(id);return i>=0?10-i*0.5:0;}; const pick=canCrew.slice().sort((a,b)=>(wv(b.t.id)-wv(a.t.id))+rarityRank(b.t.id)-rarityRank(a.t.id)+(rng()-.5)*.8)[0]; const r=L.buyTile(R,'crew',pick.i,rng); if(r.ok){ stat.crewBought++; return true;} return false; };
+    if(CUR.wish.length&&canCrew.some(x=>CUR.wish.includes(x.t.id))&&crewN<slotsOf(R)){ const w=canCrew.filter(x=>CUR.wish.includes(x.t.id)).sort((a,b)=>CUR.wish.indexOf(a.t.id)-CUR.wish.indexOf(b.t.id))[0]; if(L.buyTile(R,'crew',w.i,rng).ok){ stat.crewBought++; acted=true; continue; } }
     if(wantCrew&&chooseCrew()){ acted=true; continue; }
     if(CUR.saveUntil&&R.voyage<CUR.saveUntil) break;
     // supply tiles: planets and tech alternate, planet first
@@ -207,8 +213,8 @@ function botShop(R,rng,pol,stat){
     }
     if(did){ acted=true; continue; }
     if(CUR.only){ const o2=idxOf('supply',t=>t.kind===(CUR.sup==='planet'?'tech':'planet')); if(o2.length&&R.gold>=o2[0].t.price+0&&stat.visits>0&&R.gold>=10&&buyAndPick(R,o2[0].i,rng,stat)){ acted=true; continue; } }
-    if(crewN<L.CFG.maxPatrons&&chooseCrew()){ acted=true; continue; }
-    const sp=idxOf('supply',t=>(t.kind==='recruit'&&R.patrons.length<L.CFG.maxPatrons)||t.kind==='chart');
+    if(crewN<slotsOf(R)&&chooseCrew()){ acted=true; continue; }
+    const sp=idxOf('supply',t=>(t.kind==='recruit'&&R.patrons.length<slotsOf(R))||t.kind==='chart');
     if(sp.length){ if(buyAndPick(R,sp[0].i,rng,stat)){ acted=true; continue; } }
     if(!acted) break;
   }
@@ -224,7 +230,7 @@ function buyAndPick(R,i,rng,stat){
     if(!pr.ok){ L.packSkip(R); return true; }
     // choose a card: prefer cards without Tech, in the colour with the highest planet level, mid values
     const lv=L.planetLvs(R); let best=null,bv=-1e9;
-    for(const c of L.packCards(R)){ const v=(c.up?-8:0)+lv[c.c]*1.2+(c.v>=4&&c.v<=8?1:0)+rng(); if(v>bv){bv=v;best=c;} }
+    for(const c of L.packCards(R)){ const v=(L.upsOf(c).length?-8:0)+lv[c.c]*1.2+(c.v>=4&&c.v<=8?1:0)+rng(); if(v>bv){bv=v;best=c;} }
     L.packApply(R,best.id); stat.techBought[id]=(stat.techBought[id]||0)+1;
   } else if(kind==='planet'){
     stat.planetPacks++; stat.packs++;
@@ -232,7 +238,7 @@ function buyAndPick(R,i,rng,stat){
     L.packPick(R,best,rng);
   } else if(kind==='recruit'){
     stat.packs++; stat.recruitPacks++; const wv=id=>{const i=CUR.wish.indexOf(id);return i>=0?10-i*0.5:0;}; const id=R.pack.opts.slice().sort((a,b)=>wv(b)-wv(a)+rarityRank(b)-rarityRank(a)+(rng()-.5))[0]; L.packPick(R,id,rng); stat.crewBought++;
-  } else { stat.packs++; stat.chartPacks++; const id=pickBy(R.pack.opts,DISC_PRI,rng); L.packPick(R,id,rng); }
+  } else { stat.packs++; stat.chartPacks++; const id=pickBy(R.pack.opts,DISC_PRI,rng); L.packPick(R,id,rng); freePlanet(R,rng); }
   return true;
 }
 
@@ -245,7 +251,7 @@ function runOne(seed,opt){
   const forceAt=opt.forceAt||1; let forced=false;
   const doForce=()=>{ forced=true; (F.crew||[]).forEach(id=>{ if(!R.patrons.includes(id)) R.patrons.push(id); });
   (F.disc||[]).forEach(id=>{ L.grantDiscovery(R,id,'forced',Math.floor(rng()*4)); });
-  (F.tech||[]).forEach(id=>{ const cands=R.deck.filter(c=>L.techEligible(L.UP_BY_ID[id],c)&&!c.up); const c=cands[Math.floor(rng()*cands.length)]; if(c) c.up=id; }); };
+  (F.tech||[]).forEach(id=>{ const cands=R.deck.filter(c=>L.techEligible(L.UP_BY_ID[id],c)&&!L.upsOf(c).length); const c=cands[Math.floor(rng()*cands.length)]; if(c) c.ups=L.upsOf(c).concat(id); }); };
   const pol={crewMin:opt.crewMin!=null?opt.crewMin:3,noPlanet:!!opt.noPlanet};
   const stat=newStat();
   const res={seed,won:false,over:false,firstTry:[],attempts:[],crewMax:0,missionReached:0,crewOwned:new Set(),discOwned:new Set(),techOwned:new Set(),stat,hullEnd:0,m8:null,dist:{tot:0,streak:0,chain:0}};
@@ -263,7 +269,7 @@ function runOne(seed,opt){
     if(att===1) res.firstTry[V.n]=r.win?1:0;
     res.missionReached=Math.max(res.missionReached,V.n);
     R.patrons.forEach(id=>res.crewOwned.add(id)); (R.discoveries||[]).forEach(id=>res.discOwned.add(id));
-    R.deck.forEach(c=>{ if(c.up) res.techOwned.add(c.up); });
+    R.deck.forEach(c=>{ L.upsOf(c).forEach(x=>res.techOwned.add(x)); });
     if(V.n===8&&att>=1&&res.m8==null) res.m8={crew:R.patrons.length,packs:stat.packs,gold:R.gold};
     if(r.win&&r.last){ res.won=true; break; }
     if(r.over){ res.over=true; break; }

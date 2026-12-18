@@ -1,4 +1,4 @@
-# Deepest Space: sim and test tools (updated for v0.10.19)
+# Deepest Space: sim and test tools (updated for v0.10.20)
 
 All four scripts run with Node.js 18 or newer and need no packages. They load the game's real rules from the `<script id="logic">` block inside the game's HTML file, so put them next to a copy of the game.
 
@@ -7,6 +7,9 @@ All four scripts run with Node.js 18 or newer and need no packages. They load th
 The scripts read `../index.html` (the game at the repo root) by default. To use another copy, set `EXPEDITIONS_HTML=/path/to/index.html`.
 
 `logic_test.js` also loads old game versions for the save-migration tests from `tools/old/` (`index.v0.6.html`, `index.v0.7.html`, `index.v0.9.1.html`). Those backups were not saved, so those save-migration tests are retired (they print RETIRED). The harness resets CFG after a failed test so one failure no longer cascades.
+
+## fuzz_saves.js
+`node fuzz_saves.js [runs=60]`: plays bot runs (odd ones with forced new crew and Discoveries) and saves + parses after every action; exits 1 if any state is unloadable.
 
 ## sim10.js: the bot simulator
 
