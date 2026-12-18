@@ -739,6 +739,69 @@ html,body{background:#02040c}
 .sc.pmin .tile:not(.slot.empty){cursor:help}
 @media (max-height:720px){.tile.slot .ti{width:calc(var(--sh)*.38);height:calc(var(--sh)*.38)}.tile .tn{font-size:11.5px}.tile .tp{font-size:12px;padding:1px 8px}.tile.sale .ti{width:calc(var(--th)*.3);height:calc(var(--th)*.3)}.tile:not(.sale):not(.slot) .ti{width:calc(var(--th)*.4);height:calc(var(--th)*.4)}}
 @media (max-width:380px){.tile.slot .tn{font-size:9px}}
+/* ===================== v0.10.21: accounts, leaderboard ===================== */
+:root{--ih:46px}
+@media (max-height:700px){:root{--ih:46px}}
+.brow2{display:flex;gap:10px;width:100%;max-width:340px}.brow2 .big{flex:1;min-width:0;padding:12px 4px;font-size:13px;letter-spacing:.05em}
+.acct{margin-top:8px;font-size:12px;letter-spacing:.04em;opacity:.9;text-align:center;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;min-height:40px}
+.acct b{color:#ffd35a;font-size:13px}
+.lnk{background:none;border:none;color:var(--cy);font:inherit;font-weight:800;letter-spacing:.08em;text-decoration:underline;text-underline-offset:3px;min-height:40px;padding:0 10px;cursor:pointer}
+.offl{margin:8px 0;padding:8px 10px;border:1px solid rgba(255,138,92,.6);border-radius:10px;background:rgba(80,30,10,.45);font-size:13px;line-height:1.35;color:#ffd9c9}
+.offl a{color:var(--cy);font-weight:800}
+.nbest{display:inline-block;vertical-align:middle;margin-left:8px;padding:2px 7px;border-radius:8px;background:#ffd35a;color:#2a1700;font-size:11px;font-weight:900;letter-spacing:.08em;animation:nbp 1.4s ease-in-out infinite}
+@keyframes nbp{50%{box-shadow:0 0 12px rgba(255,211,90,.9)}}
+@media (prefers-reduced-motion:reduce){.nbest{animation:none}}
+#acctp,#lbp{display:none;top:0;bottom:0;flex-direction:column;background:#050a22}
+#acctp .hh,#lbp .hh{display:flex;align-items:center;justify-content:space-between;padding:calc(8px + env(safe-area-inset-top)) 12px 8px 16px;border-bottom:1px solid rgba(94,231,255,.25)}
+#acctp .hh b,#lbp .hh b{font-size:17px;letter-spacing:.12em;color:var(--cy);font-family:var(--disp)}
+#acctp .lb{flex:1;display:flex;flex-direction:column;align-items:stretch;padding:8px 14px calc(12px + env(safe-area-inset-bottom));gap:8px;min-height:0;overflow:auto}
+#acctp p{margin:0;font-size:13.5px;line-height:1.35;opacity:.9}
+#acctp .big{width:100%;padding:11px 8px;font-size:16px}
+#acctp .big.sm{font-size:14px;min-height:44px;padding:8px}
+.apv{font-family:var(--disp);font-weight:800;font-size:clamp(17px,5.6vw,24px);text-align:center;color:#eafcff;text-shadow:0 0 14px rgba(94,231,255,.6);min-height:2.4em;display:flex;align-items:center;justify-content:center;line-height:1.2;overflow-wrap:anywhere}
+.apv.sm{font-size:18px;min-height:0;padding:4px 0}
+.wheels{display:flex;justify-content:center;align-items:stretch;gap:4px;position:relative;margin:2px 0}
+.wcol{position:relative;min-width:0}.wcol.wd{flex:1 1 0}.wcol.wn{flex:0 0 56px}
+.wheel{height:calc(var(--ih)*5);overflow-y:scroll;scroll-snap-type:y mandatory;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:calc(var(--ih)*2) 0;scrollbar-width:none;touch-action:pan-y;background:#08102e;border:1.5px solid rgba(94,231,255,.4);border-radius:12px;outline:none;-webkit-mask-image:linear-gradient(#0000,#000 28%,#000 72%,#0000);mask-image:linear-gradient(#0000,#000 28%,#000 72%,#0000)}
+.wheel::-webkit-scrollbar{display:none}
+.wheel:focus-visible{border-color:#ffd35a;box-shadow:0 0 0 2px rgba(255,211,90,.5)}
+.wi{height:var(--ih);line-height:var(--ih);scroll-snap-align:center;scroll-snap-stop:normal;text-align:center;font-weight:700;font-size:15px;color:#7f93c7;white-space:nowrap;overflow:hidden;text-overflow:clip;padding:0 2px}
+.wi.sel{color:#fff;font-weight:900}
+.wn .wi{font-variant-numeric:tabular-nums;font-size:17px}
+.wband{position:absolute;left:0;right:0;top:calc(var(--ih)*2);height:var(--ih);border-top:2px solid var(--cy);border-bottom:2px solid var(--cy);background:rgba(94,231,255,.1);pointer-events:none;border-radius:6px;z-index:2}
+.wstrip{flex:0 0 20px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:4px 0;height:calc(var(--ih)*5);touch-action:none;cursor:pointer;color:var(--cy);font-size:8px;font-weight:800;line-height:1;user-select:none;border-radius:8px;background:rgba(94,231,255,.07)}
+.wstrip i{font-style:normal;pointer-events:none}.wstrip i.on{color:#ffd35a}
+.apr{display:flex;gap:10px}.apr .big{flex:1}
+#acctp input[type=text],#acctp input[type=password]{flex:1;min-width:0;height:48px;font-size:18px;padding:0 12px;border-radius:10px;border:1.5px solid rgba(94,231,255,.6);background:#08102e;color:#eaf0ff;-webkit-user-select:text;user-select:text}
+.pwrow{display:flex;gap:8px}.pwrow button{min-width:64px;height:48px;border-radius:10px;border:1.5px solid rgba(94,231,255,.6);background:#0b1a44;color:var(--cy);font-weight:800;font-size:12px;letter-spacing:.06em;cursor:pointer}
+.aperr{min-height:18px;font-size:13.5px;line-height:1.35;color:#ff9d8a}.aperr button{margin-top:6px}
+.apnote{font-size:12.5px;opacity:.8}
+#lbp .lbsub{text-align:center;font-size:12px;letter-spacing:.14em;opacity:.7;padding:6px 0 2px}
+.lbtabs{display:flex;gap:6px;padding:4px 12px}.lbtabs button{flex:1;min-height:44px;border-radius:10px;border:1.5px solid rgba(94,231,255,.5);background:#08102e;color:#cfe;font-weight:900;font-size:13px;letter-spacing:.06em;cursor:pointer}
+.lbtabs button.on{background:var(--cy);color:#04122a}
+.lbopt{display:flex;align-items:center;gap:8px;padding:2px 12px;min-height:44px}
+.lbchk{display:flex;align-items:center;gap:8px;min-height:44px;font-size:14px;font-weight:700;cursor:pointer}
+.lbchk input{width:22px;height:22px;accent-color:#5ee7ff}
+.lbopt small{font-size:11px;opacity:.6;flex:1}
+.lbopt button{min-height:40px;padding:0 10px;border-radius:10px;border:1.5px solid rgba(255,211,90,.7);background:none;color:#ffd35a;font-weight:900;font-size:12px;letter-spacing:.06em;cursor:pointer}
+.lbbody{flex:1;overflow-y:auto;padding:0 12px;min-height:0;-webkit-overflow-scrolling:touch}
+.lbr{display:flex;align-items:center;gap:8px;min-height:44px;padding:3px 8px;border-bottom:1px solid rgba(255,255,255,.08);border-radius:6px}
+.lbr .rk{flex:0 0 34px;font-family:var(--disp);font-weight:800;color:#ffd35a;font-size:14px;text-align:right}
+.lbr .nm{flex:1;min-width:0;font-weight:800;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lbr .nm small{display:block;font-size:11px;font-weight:600;opacity:.6}
+.lbr b{font-size:17px;font-variant-numeric:tabular-nums}
+.lbr.me{background:rgba(94,231,255,.18);border:1px solid var(--cy)}
+.lbmsg{padding:24px 8px;text-align:center;opacity:.8;font-size:14px}
+.lbme{padding:8px 14px calc(10px + env(safe-area-inset-bottom));border-top:2px solid rgba(94,231,255,.4);background:#0a1238;text-align:center;font-weight:900;font-size:16px;min-height:52px;display:flex;align-items:center;justify-content:center}
+.lbme button{min-height:40px;font-weight:900;font-size:15px;color:var(--cy);background:none;border:none;text-decoration:underline;cursor:pointer}
+#lbt5{position:absolute;left:12px;right:12px;top:150px;background:#12254a;border:2px solid var(--cy);border-radius:14px;padding:12px;z-index:5;display:none;box-shadow:0 10px 30px rgba(0,0,0,.7)}
+#lbt5 h4{margin:0 0 6px;letter-spacing:.1em;font-size:13px;color:var(--cy)}#lbt5 div.t{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.1);font-size:13.5px}#lbt5 div.t small{opacity:.6}
+#lbt5 .big{margin-top:10px;width:100%;min-height:44px;padding:8px;font-size:14px}
+#cfp{display:none;top:0;bottom:0;align-items:center;justify-content:center;padding:20px;background:rgba(3,6,13,.9)}
+#cfp .box{width:100%;max-width:340px;background:#0a1238;border:2px solid var(--cy);border-radius:16px;padding:16px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.7)}
+#cfp p{margin:0 0 10px;font-size:15px;line-height:1.35;font-weight:700}
+#cfp .cfl{background:rgba(255,255,255,.07);border-radius:10px;padding:8px;margin:6px 0;font-size:13.5px;line-height:1.35}#cfp .cfl b{display:block;color:#ffd35a;font-size:12px;letter-spacing:.08em}
+#cfp .big{width:100%;margin-top:8px;font-size:14px;padding:10px 6px;min-height:46px}
 </style>
 </head>
 <body>
@@ -795,6 +858,12 @@ html,body{background:#02040c}
 <div class="layer" id="tipl"><div class="bd"></div><div class="tb2"></div></div>
 <div class="layer" id="dv"><div class="hh"><b id="dvtitle">DECK</b><button class="xbtn" id="dvclose">CLOSE</button></div><div class="hb" id="dvbody"></div></div>
 <div class="layer" id="sendp"><div class="hh"><b>SEND LOG</b></div><div class="lb"><div class="rl">FUN (1-5)</div><div class="rr" id="sendfun"></div><div class="rl">DIFFICULTY (1-5)</div><div class="rr" id="senddif"></div><div class="rl">COMMENTS (OPTIONAL)</div><textarea id="sendcm" maxlength="1500" placeholder="Comments (bugs, suggestions)"></textarea><div class="hint" id="sendhint"></div><button class="big" id="sendgo">SEND</button><button class="big sec" id="sendno">CANCEL</button></div></div>
+<div class="layer" id="acctp"><div class="hh"><b id="acctt">ACCOUNT</b><button class="xbtn" id="acctx">CLOSE</button></div><div class="lb" id="acctb"></div></div>
+<div class="layer" id="lbp"><div class="hh"><b>LEADERBOARD</b><button class="xbtn" id="lbx">CLOSE</button></div><div class="lbsub">Best single mission</div>
+ <div class="lbtabs" id="lbtabs"><button data-p="day" class="on">DAILY</button><button data-p="week">WEEKLY</button><button data-p="all">ALL-TIME</button></div>
+ <div class="lbopt"><label class="lbchk"><input type="checkbox" id="lbpatch" checked><span>Latest patch only</span></label><small id="lbsince"></small><button id="lbtop5" style="display:none">MY TOP 5</button></div>
+ <div class="lbbody" id="lbbody"></div><div class="lbme" id="lbme"></div><div id="lbt5"></div></div>
+<div class="layer" id="cfp"><div class="box"><p>This run was also played on another device.</p><div id="cfinfo"></div><button class="big" id="cfthis">USE THIS DEVICE'S RUN</button><button class="big sec" id="cfother">USE THE OTHER ONE</button></div></div>
 <div class="layer" id="logp"><div class="hh"><b>RUN LOG</b><button class="xbtn" id="logclose">CLOSE</button></div><div class="lb"><div class="hint" id="loghint">Select all and copy.</div><textarea id="logta" readonly spellcheck="false"></textarea><button class="big" id="logsel">SELECT ALL</button></div></div>
 <div class="layer" id="cardinfo"><div class="ci"></div></div>
 <div class="layer" id="toastl"><span id="toastt"></span></div>
@@ -804,8 +873,7 @@ html,body{background:#02040c}
 <!-- ===================== PURE GAME LOGIC (no DOM) ===================== -->
 <script id="logic">
 'use strict';
-const VERSION='0.10.20';
-const DISCORD_WEBHOOK='https://discord.com/api/webhooks/1578967879913705572/emBBF7_gGXRqzVIYhJsgEXuZiED3Sl0oK7uIvivEhnh2v2KycXzi0PSDeEEBbL5ayAhK';
+const VERSION='0.10.21';
 const SAVE_GV='0.9';
 const COLORS = [
   {id:'ember', name:'Cinder', hex:'#e4572e', glyph:'▲'},   // red giant
@@ -1917,7 +1985,7 @@ function creditBreakdown(n,res,win,lv){
 /* ---------- run structure ---------- */
 function newRun(rng=Math.random,mode='standard'){
   const deck=makeDeck();
-  return {mode:mode==='turbo'?'turbo':'standard', voyage:0, replay:false, attempts:{}, gold:CFG.startGold, hull:CFG.hull, hullMax:CFG.hull, deck, nextId:deck.length, patrons:[], discoveries:[], discoveryOffers:[],
+  return {runId:newRunId(), mode:mode==='turbo'?'turbo':'standard', voyage:0, replay:false, attempts:{}, gold:CFG.startGold, hull:CFG.hull, hullMax:CFG.hull, deck, nextId:deck.length, patrons:[], discoveries:[], discoveryOffers:[],
           planets:[0,0,0,0], cs:{}, bossPlan:rollBossPlan(rng), reconUsed:false, darkOffer:0, bestCol:0, sp:null, pack:null, res:null,
           log:{abandoned:false, legacy:false, voyages:[], visits:[]}};
 }
@@ -2516,6 +2584,7 @@ function parseSave(str,rng=Math.random){
     if(typeof R.hullMax!=='number'||R.hullMax<R.hull) R.hullMax=Math.max(CFG.hull,R.hull);
     R.replay=!!R.replay; R.reconUsed=!!R.reconUsed; R.mode=R.mode==='turbo'?'turbo':'standard';   // a save with no mode is a Standard run
     { const pk=R.pack; if(pk&&(pk.kind==='chart'||pk.kind==='recruit')&&Array.isArray(pk.opts)){ pk.opts=pk.opts.filter(id=>PATRON_BY_ID[id]&&!!PATRON_BY_ID[id].disc===(pk.kind==='chart')); if(!pk.opts.length){ R.gold+=pk.price||0; R.pack=null; } else if(pk.kind==='chart'&&!(pk.dark>=0&&pk.dark<=3)) pk.dark=0; } }
+    if(typeof R.runId!=='string'||!R.runId) R.runId=newRunId();      // v0.10.21: older saves get one (the leaderboard dedupes on it)
     if(!R.attempts||typeof R.attempts!=='object'||Array.isArray(R.attempts)) R.attempts={};
     R.planets=planetLvs(R);
     if(!R.bossPlan||typeof R.bossPlan!=='object'||Array.isArray(R.bossPlan)||!Object.keys(R.bossPlan).every(m=>BOSS_DEFS[R.bossPlan[m]])) R.bossPlan=rollBossPlan(rng);
@@ -2561,6 +2630,76 @@ function parseSave(str,rng=Math.random){
   }catch(e){ return null; }
 }
 
+const NAME_A=["Amber","Ancient","Arctic","Astral","Atomic","Autumn","Binary","Blazing","Bold","Brave","Breezy","Bright","Brilliant","Candid","Careful","Cheerful","Chilly","Chrome","Clever","Clockwork","Cloudy","Comic","Copper","Coral","Cosmic","Cozy","Crafty","Crimson","Crispy","Crystal","Curious","Daring","Dazzling","Diamond","Digital","Dizzy","Drifting","Dusty","Eager","Early","Echoing","Electric","Elegant","Emerald","Enchanted","Epic","Eternal","Famous","Fancy","Fearless","Fizzy","Flying","Foggy","Forgotten","Friendly","Frosty","Frozen","Galactic","Gentle","Giggling","Glacial","Gleaming","Glitchy","Glowing","Golden","Grand","Grumpy","Happy","Hidden","Holographic","Honest","Humble","Hyper","Icy","Infinite","Invisible","Jade","Jazzy","Jolly","Kinetic","Laughing","Lazy","Legendary","Lively","Lonely","Lost","Loyal","Lucky","Lunar","Magnetic","Marvelous","Midnight","Mighty","Misty","Modern","Mysterious","Mystic","Neon","Nimble","Noble","Nomadic","Orbital","Patient","Peaceful","Peppy","Pixel","Plucky","Polar","Polite","Prismatic","Proud","Puzzled","Quantum","Quick","Quiet","Quirky","Radiant","Rambling","Rapid","Retro","Roaming","Robotic","Royal","Rusty","Sapphire","Scarlet","Secret","Serene","Shiny","Silent","Silver","Sleepy","Sneaky","Solar","Sparkling","Speedy","Spinning","Starry","Static","Stellar","Stormy","Sunny","Super","Supersonic","Swift","Thunder","Topaz","Tranquil","Turbo","Twilight","Twinkling","Vintage","Vivid","Wacky","Wandering","Whimsical","Whirling","Wild","Windy","Wise","Witty","Wobbly","Wondering","Zany","Zappy","Zen","Zesty","Zippy"];
+const NAME_B=["Aardvark","Acrobat","Albatross","Alligator","Alpaca","Anchor","Android","Antelope","Arcade","Armadillo","Asteroid","Astronaut","Aurora","Avocado","Axolotl","Badger","Bagel","Banjo","Beacon","Biscuit","Bison","Blizzard","Blueberry","Bobcat","Broccoli","Buffalo","Burrito","Butterfly","Cactus","Capybara","Caribou","Cartographer","Cassette","Castle","Chameleon","Cheetah","Chinchilla","Chipmunk","Cobra","Comet","Compass","Condor","Constellation","Cosmonaut","Coyote","Cricket","Crouton","Cyclone","Dingo","Dinosaur","Dolphin","Dragon","Dragonfly","Dumpling","Eagle","Eclipse","Elk","Engineer","Explorer","Falcon","Ferret","Firefly","Flamingo","Fox","Gadget","Galaxy","Gazelle","Gecko","Giraffe","Glacier","Gopher","Griffin","Hamster","Hedgehog","Heron","Hippo","Hummingbird","Iguana","Jackal","Jaguar","Jellyfish","Kangaroo","Kazoo","Kiwi","Koala","Kraken","Ladybug","Lantern","Lemur","Leopard","Llama","Lobster","Lynx","Macaroni","Mammoth","Manatee","Mango","Mantis","Marmot","Meerkat","Meteor","Monsoon","Moose","Narwhal","Navigator","Nebula","Newt","Nova","Ocelot","Octopus","Orca","Osprey","Ostrich","Otter","Owl","Pancake","Panda","Pangolin","Panther","Parrot","Pelican","Penguin","Phoenix","Pilot","Pineapple","Pinecone","Pirate","Pixel","Planet","Platypus","Porcupine","Pretzel","Puffin","Pulsar","Puma","Quail","Quasar","Raccoon","Ranger","Raptor","Raven","Ravioli","Robot","Rover","Salamander","Satellite","Seahorse","Sloth","Snowflake","Sparrow","Sphinx","Squid","Starfish","Stingray","Submarine","Sundial","Telescope","Tiger","Toaster","Toucan","Tractor","Tugboat","Turnip","Turtle","Ukulele","Unicorn","Viking","Voyager","Waffle","Wallaby","Walrus","Wizard","Wolf","Wombat","Yak","Yeti","Zebra","Zeppelin"];
+const NAME_SKIP=[69];
+/* ---------- v0.10.21: accounts, cloud run and leaderboard helpers (pure; the network code lives in the ui script) ---------- */
+// Raise SCORE_SEASON here AND in worker/season.js only when Sam says an update is big enough to reset the "Latest patch only" board.
+const SCORE_SEASON=1;
+const SCORE_SEASON_FROM='0.10.21';
+const API_PROD='https://deepest-space.sixths.workers.dev';
+const NAME_NUMS=Array.from({length:100},(_,i)=>i).filter(n=>!NAME_SKIP.includes(n)).map(n=>String(n).padStart(2,'0'));
+const LETTERS='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+function apiBase(host){ return /(^|\.)workers\.dev$/.test(host||'')||host==='localhost'||host==='127.0.0.1'?'':API_PROD; }
+function escH(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+function fullName(a,b,n){ return a+' '+b+' '+n; }
+// 'Amber Badger 07' -> {a,b,n} (indexes into NAME_A, NAME_B, NAME_NUMS) or null
+function parseFullName(s){
+  if(typeof s!=='string') return null; const p=s.split(' '); if(p.length!==3) return null;
+  const a=NAME_A.indexOf(p[0]), b=NAME_B.indexOf(p[1]), n=NAME_NUMS.indexOf(p[2]);
+  return a<0||b<0||n<0?null:{a,b,n};
+}
+// first index of the first word starting with this letter; a letter with no words jumps to the next letter that has some
+function jumpIndex(list,letter){
+  const k=LETTERS.indexOf(String(letter).toUpperCase()); if(k<0) return 0;
+  for(let c=k;c<26;c++){ const i=list.findIndex(w=>w[0]===LETTERS[c]); if(i>=0) return i; }
+  return list.length-1;
+}
+const pwOk=pw=>typeof pw==='string'&&pw.length>=4&&pw.length<=64;
+// the slow password stretch runs on the phone: the server only ever sees this key
+const deriveKey=async(pw,name)=>{
+  const enc=new TextEncoder(), k=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveBits']);
+  const bits=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:enc.encode('deepest-space|'+name),iterations:150000},k,256);
+  return [...new Uint8Array(bits)].map(b=>b.toString(16).padStart(2,'0')).join('');
+};
+function newRunId(){ return Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4); }
+const scoreKey=(runId,n,attempt)=>runId+':'+n+':'+(attempt||1);
+// the leaderboard item for a finished mission, or null (only scores above 0 are sent)
+function scoreItem(R,n,attempt,total){
+  if(!R||!R.runId||!(total>0)||!(n>=1&&n<=12)) return null;
+  return {key:scoreKey(R.runId,n,attempt),score:Math.floor(total),mission:n,season:SCORE_SEASON,version:VERSION};
+}
+// queue: [{key,score,mission,season,version,g}] g=1 for a score made as a guest. Guests keep the last 60.
+function queueAdd(q,item,guest){
+  const out=(Array.isArray(q)?q:[]).filter(x=>x&&x.key!==item.key); out.push(Object.assign({},item,{g:guest?1:0}));
+  const gs=out.filter(x=>x.g===1); if(gs.length>60){ const drop=new Set(gs.slice(0,gs.length-60)); return out.filter(x=>!drop.has(x)); }
+  return out.length>300?out.slice(-300):out;
+}
+const queueDropGuests=q=>(Array.isArray(q)?q:[]).filter(x=>x&&x.g!==1);      // signing in to an existing account: those scores were never theirs
+const queueDropMine=q=>(Array.isArray(q)?q:[]).filter(x=>x&&x.g===1);        // signing out: unsent scores of the account are dropped
+const queueBatch=q=>(Array.isArray(q)?q:[]).slice(0,60).map(x=>({key:x.key,score:x.score,mission:x.mission,season:x.season,version:x.version}));
+const queueRemove=(q,keys)=>(Array.isArray(q)?q:[]).filter(x=>!keys.includes(x.key));
+const isNewBest=(prev,score)=>prev>0&&score>prev;
+function sigOf(s){ if(s==null) return 'null'; let h=5381; for(let i=0;i<s.length;i++) h=((h*33)^s.charCodeAt(i))>>>0; return s.length+':'+h; }
+// what a saved run is, for the "played on another device" question. null when it cannot be opened.
+function saveInfo(str){
+  try{
+    const p=parseSave(str); if(!p||p.legacy||!p.run) return null;
+    const n=p.where==='shop'?nextMissionNo(p.run):p.run.voyage;
+    return {mission:Math.min(CFG.voyages,Math.max(1,n)),where:p.where,gold:p.run.gold,at:p.run.savedAt||0,runId:p.run.runId||''};
+  }catch(e){ return null; }
+}
+// Decide what to do with the run on this device (local, a string or null) and the run in the account (cloud={rev,data}).
+// acct={rev,sig}: the revision and signature last synced from this device (rev undefined: first time signing in here).
+// 'same' nothing to do | 'upload' send the local run | 'adopt' take the cloud run (null = it ended) | 'ask' both changed: ask the player
+function reconcile(local,cloud,acct){
+  const ls=sigOf(local), cs=sigOf(cloud.data); if(ls===cs) return 'same';
+  const synced=!!acct&&typeof acct.rev==='number'&&acct.sig!==undefined;
+  if(!synced){ if(local==null) return 'adopt'; if(cloud.data==null) return 'upload'; return 'ask'; }
+  const localChanged=ls!==acct.sig, cloudChanged=cloud.rev!==acct.rev;
+  if(!cloudChanged) return localChanged?'upload':'same';
+  return localChanged?'ask':'adopt';
+}
 </script>
 
 <!-- ===================== RENDERING / AUDIO / FLOW ===================== -->
@@ -2721,6 +2860,7 @@ function lsDel(k){try{localStorage.removeItem(k||SAVE_KEY);}catch(e){}}
 function persist(where){
   if(where)G.where=where;
   if(!G.run||!G.V||G.dead)return;
+  G.run.savedAt=Date.now();
   lsSet(serializeSave(G.run,G.V,G.where,G.mute,G.music));
 }
 function readAnySave(){return parseSave(lsGet());}
@@ -3836,6 +3976,7 @@ function howtoHTML(){
   <p><b>DAYS</b> Playing a card costs a day. Your first ${S.freeDiscards} discards each mission are free, then they cost a day too. Play as many cards as you like, then tap the deck to refill your hand for free. Cards played in a row earn bonus Distance.</p>
   <p><b>SCORING</b> Each number card is worth ${S.cardChips} Distance, but starting a route costs ${S.baseSupply} Fuel. Boosters add Warp, which multiplies the route, for every number card you play after them.</p>
   <p><b>BETWEEN MISSIONS</b> Spend credits on crew, card upgrades and planets.</p>
+  <p><b>ACCOUNTS</b> Sign in on the title screen to keep your run on any device and post your best mission to the leaderboard.</p>
   <p style="opacity:.7;font-size:13px">Tap a route's score to see what's in it.</p>
   <p style="margin-top:14px"><button class="big sec" style="width:100%;min-height:44px" data-act="browse">BROWSE CREW, DISCOVERIES &amp; TECH</button></p>`;
 }
@@ -3845,7 +3986,7 @@ function openHowto(){
 function showStart(){
   const sv=readSave(), old=sv?null:readLegacy();
   let btns,notice='';
-  const how=`<button class="big sec" data-act="howto">HOW TO PLAY</button>`;
+  const how=`<div class="brow2"><button class="big sec" data-act="howto">HOW TO PLAY</button><button class="big sec" data-act="lb">LEADERBOARD</button></div>`;
   if(sv){
     const n=sv.where==='shop'?nextMissionNo(sv.run):sv.run.voyage;
     btns=`<button class="big" data-act="loadsave">CONTINUE<small>${missionLabel(Math.min(CFG.voyages,Math.max(1,n)))} · ${sv.run.gold} ◈${sv.where==='shop'?' · Starport':''}</small></button>
@@ -3854,8 +3995,8 @@ function showStart(){
     notice=`<div class="replay" style="max-width:380px"><b>Welcome back, Commander!</b> Deepest Space v${VERSION} changed the run structure (12 missions in 4 sectors, hazard replays, a new Starport, planet levels), so the run you had in progress on v0.8 can't continue. Your sound settings are kept. Copy its log first if you want to keep it, then start a fresh run.</div>`;
     btns=`<button class="big sec" data-act="copyold">COPY OLD RUN LOG</button><button class="big" data-act="startfresh">START NEW RUN</button>`;
   }else btns=`<button class="big" data-act="mode">PLAY</button>`+how;
-  screen(`${heroHTML()}${notice}${btns}<div class="ver">v${VERSION}</div>`);
-  $('#overlay').classList.add('ttl');startHero();
+  screen(`${heroHTML()}${notice}${btns}${acctLineHTML()}<div class="ver">v${VERSION}</div>`);
+  $('#overlay').classList.add('ttl');startHero();titleTasks();
 }
 function celebrateSmall(){ if(!RM)setTimeout(()=>spaceBurst(innerWidth*.5,innerHeight*.35,{size:'small'}),40); }   // deferred: the showShop() that follows clears the effects layer first
 function toast(t){floatText(t,innerWidth/2,innerHeight*.4,'#fff',20,40,1.1);}
@@ -4174,7 +4315,7 @@ async function doSendLog(){
     fd.append('payload_json',JSON.stringify({content}));
     const fn='deepest-space-v'+VERSION+'-'+new Date().toISOString().replace(/[:.]/g,'-').slice(0,19)+'.txt';
     fd.append('files[0]',new Blob([log],{type:'text/plain'}),fn);
-    const res=await fetch(DISCORD_WEBHOOK,{method:'POST',body:fd});
+    const res=await api('POST','/api/log',fd,{noauth:true,timeout:10000});
     if(!res.ok) throw new Error('HTTP '+res.status);
     toastTop('Sent! Thanks'); closeSendLog();
   }catch(err){
@@ -4192,6 +4333,270 @@ function copyText(btn,text){
   if(!p){fail();return;}
   p.then(()=>{toastTop('Copied!');if(btn){const o=btn.innerHTML;btn.textContent='COPIED!';setTimeout(()=>{btn.innerHTML=o;},1400);}},fail);
 }
+
+/* ---------- accounts, cloud run, leaderboard (v0.10.21). All of it is optional: the game never waits on the network ---------- */
+const ACCT_KEY='expeditions.acct.v1', NAME_KEY='expeditions.lastname.v1', SCORES_KEY='expeditions.scores.v1', BEST_KEY='expeditions.best.v1';
+const API=apiBase(location.hostname);
+const CL={acct:null,online:null,hAt:0,asking:false,up:false,blocked:false,lastCheck:0,t:0,retry:0};
+try{ const a=JSON.parse(lsGet(ACCT_KEY)); if(a&&typeof a.token==='string'&&/^[0-9a-f]{64}$/.test(a.token)&&parseFullName(a.name)) CL.acct=a; }catch(e){}
+function saveAcct(){ if(CL.acct) lsSet(JSON.stringify(CL.acct),ACCT_KEY); else lsDel(ACCT_KEY); }
+function dropToken(){ if(!CL.acct)return; CL.acct=null; saveAcct(); toastTop('Signed out: sign in again'); if(titleShowing()) showStart(); }
+const titleShowing=()=>{ const o=$('#overlay'); return o.style.display==='flex'&&o.classList.contains('ttl')&&!G.active; };
+async function api(method,path,body,o={}){
+  const ctl=typeof AbortController==='function'?new AbortController():null, to=setTimeout(()=>{ try{ctl&&ctl.abort();}catch(e){} },o.timeout||8000);
+  try{
+    const h={}, authed=!!(CL.acct&&!o.noauth); if(authed) h.Authorization='Bearer '+CL.acct.token;
+    let b; if(typeof FormData==='function'&&body instanceof FormData) b=body; else if(body!==undefined){ b=JSON.stringify(body); h['Content-Type']='application/json'; }
+    const res=await fetch(API+path,{method,headers:h,body:b,signal:ctl?ctl.signal:undefined,keepalive:!!o.keepalive});
+    let data=null; try{ data=await res.json(); }catch(e){}
+    if(res.status===401&&authed&&data&&data.error==='auth') dropToken();
+    return {ok:res.ok,status:res.status,data:data||{}};
+  }catch(e){ return {ok:false,status:0,data:{},net:true}; }
+  finally{ clearTimeout(to); }
+}
+async function checkHealth(force){
+  if(!force&&CL.online!=null&&Date.now()-CL.hAt<60000) return CL.online;
+  const r=await api('GET','/api/health',undefined,{noauth:true,timeout:6000}); CL.online=!!(r.ok&&r.data&&r.data.ok); CL.hAt=Date.now(); return CL.online;
+}
+const framed=()=>{ try{ return window.top!==window.self; }catch(e){ return true; } };
+const offlineHTML=()=>`<div class="offl">Can't reach the server. You can keep playing; your run is saved on this device.${framed()?` <a href="${API_PROD}" target="_blank" rel="noopener">Open the game on its own page</a>`:''}</div>`;
+const fmtWhen=ms=>{ try{ return ms?new Date(ms).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'earlier'; }catch(e){ return ''; } };
+
+/* scores */
+const loadQ=()=>{ try{ const q=JSON.parse(lsGet(SCORES_KEY)); return Array.isArray(q)?q:[]; }catch(e){ return []; } };
+const saveQ=q=>lsSet(JSON.stringify(q),SCORES_KEY);
+function queueScore(item){ if(!item)return; saveQ(queueAdd(loadQ(),item,!CL.acct)); flushScores(); }
+let FLUSHING=false;
+async function flushScores(){
+  if(FLUSHING||!CL.acct)return; FLUSHING=true;
+  try{ for(let i=0;i<5;i++){ const batch=queueBatch(loadQ()); if(!batch.length)break;
+    const r=await api('POST','/api/scores',{items:batch}); if(r.ok||r.status===400) saveQ(queueRemove(loadQ(),batch.map(x=>x.key))); else break; } }catch(e){}
+  FLUSHING=false;
+}
+
+/* cloud run: persist() stays the synchronous local save; this uploads the same string at the sync points and when the page is hidden */
+function cloudSync(delay){ if(!CL.acct||CL.blocked)return; clearTimeout(CL.t); CL.t=setTimeout(()=>cloudUpload(false),delay==null?1200:delay); }
+async function cloudUpload(keepalive){
+  const a=CL.acct; if(!a||CL.asking||CL.up||CL.blocked||typeof a.rev!=='number')return;
+  const data=lsGet(), sig=sigOf(data); if(sig===a.sig)return;
+  CL.up=true; let net=false;
+  try{
+    const r=await api('PUT','/api/run',{data,baseRev:a.rev,force:false},{keepalive:!!keepalive&&(data==null||data.length<60000)});
+    if(CL.acct!==a)return;
+    if(r.ok){ a.rev=r.data.rev; a.sig=sig; saveAcct(); }
+    else if(r.status===409){ if(sigOf(r.data.data)===sig){ a.rev=r.data.rev; a.sig=sig; saveAcct(); } else cloudAsk(data,r.data); }
+    else if(r.net||r.status>=500) net=true;
+  }catch(e){ net=true; }
+  finally{ CL.up=false; }
+  if(CL.acct===a&&!CL.asking&&sigOf(lsGet())!==a.sig){ clearTimeout(CL.retry); if(net) CL.retry=setTimeout(()=>cloudSync(0),30000); else cloudSync(300); }
+}
+function sideLine(who,i,note){ return `<div class="cfl"><b>${who}</b>${i?`Mission ${i.mission}${i.where==='shop'?' · Starport':''} · ${escH(fmtWhen(i.at||note))}`:'No run (it ended)'}</div>`; }
+function cloudAsk(local,cloud){
+  if(CL.asking)return;
+  const li=saveInfo(local), ci=saveInfo(cloud.data);
+  if(cloud.data&&!ci){ CL.blocked=true; toastTop('Your saved run is from a newer version. Reload the game.'); return; }
+  CL.asking=true;
+  $('#cfinfo').innerHTML=sideLine('THIS DEVICE',li,0)+sideLine('THE OTHER RUN',ci,cloud.updated);
+  $('#cfp').style.display='flex';
+  const done=()=>{ $('#cfp').style.display='none'; CL.asking=false; };
+  $('#cfthis').onclick=async()=>{
+    const data=lsGet(), r=await api('PUT','/api/run',{data,baseRev:cloud.rev,force:true});
+    if(r.ok&&CL.acct){ CL.acct.rev=r.data.rev; CL.acct.sig=sigOf(data); saveAcct(); done(); }
+    else toastTop("Couldn't reach the server. Pick again when you're online.");
+  };
+  $('#cfother').onclick=()=>{
+    if(cloud.data==null) lsDel(); else lsSet(cloud.data);
+    if(CL.acct){ CL.acct.rev=cloud.rev; CL.acct.sig=sigOf(cloud.data); saveAcct(); }
+    done(); afterAdopt();
+  };
+}
+function afterAdopt(){   // the run on this device was replaced: stop playing the old one
+  if(G.active||!titleShowing()){ G.dead=true; G.active=false; G.busy=false; try{ hideTip(); }catch(e){} $('#banner').style.display='none'; }
+  showStart();
+}
+// compare this device's run with the account's run; 'ok' | 'adopted' | 'asked' | 'offline' | 'skip'
+async function cloudCheck(maxAge){
+  const a=CL.acct; if(!a||CL.asking)return 'skip';
+  if(maxAge&&Date.now()-CL.lastCheck<maxAge)return 'skip';
+  const r=await api('GET','/api/run',undefined,{timeout:maxAge?5000:8000});
+  if(!r.ok||CL.acct!==a)return 'offline';
+  CL.lastCheck=Date.now();
+  const c=r.data, local=lsGet();
+  if(c.data&&!saveInfo(c.data)){ CL.blocked=true; toastTop('Your saved run is from a newer version. Reload the game.'); return 'ok'; }
+  CL.blocked=false;
+  let act=reconcile(local,c,a);
+  if(act==='adopt'&&G.active) act='ask';
+  if(act==='same'){ a.rev=c.rev; a.sig=sigOf(c.data); saveAcct(); return 'ok'; }
+  if(act==='upload'){ a.rev=c.rev; if(a.sig===sigOf(local)) a.sig='stale'; saveAcct(); cloudSync(0); return 'ok'; }
+  if(act==='adopt'){ if(c.data==null) lsDel(); else lsSet(c.data); a.rev=c.rev; a.sig=sigOf(c.data); saveAcct(); return 'adopted'; }
+  cloudAsk(local,c); return 'asked';
+}
+async function doSignOut(){
+  const a=CL.acct; if(!a)return;
+  clearTimeout(CL.t); toastTop('Saving…');
+  if(typeof a.rev==='number'&&sigOf(lsGet())!==a.sig&&!CL.blocked) await cloudUpload(false);
+  await flushScores();
+  const dirty=!!CL.acct&&sigOf(lsGet())!==CL.acct.sig&&!CL.blocked;
+  const out=async()=>{
+    try{ await api('POST','/api/logout',{},{timeout:3000}); }catch(e){}
+    lsDel(); CL.acct=null; saveAcct(); saveQ(queueDropMine(loadQ())); CL.blocked=false; showStart(); toastTop('Signed out');
+  };
+  if(dirty) confirmDlg("Couldn't save your run to your account. If you sign out now, the run on this device is lost.",'SIGN OUT ANYWAY',out); else out();
+}
+document.addEventListener('visibilitychange',()=>{ if(document.hidden&&CL.acct){ clearTimeout(CL.t); cloudUpload(true); flushScores(); } });
+window.addEventListener('pagehide',()=>{ if(CL.acct){ clearTimeout(CL.t); cloudUpload(true); } });
+window.addEventListener('online',()=>{ cloudSync(0); flushScores(); });
+
+/* title: the account line and the leaderboard button */
+function acctLineHTML(){
+  return CL.acct?`<div class="acct"><span>Signed in as&nbsp;<b>${escH(CL.acct.name)}</b></span><button class="lnk" data-act="signout">SIGN OUT</button></div>`
+    :`<div class="acct"><span>Play as guest</span><button class="lnk" data-act="signin">SIGN IN</button></div>`;
+}
+function titleTasks(){
+  checkHealth(); flushScores();
+  if(CL.acct) cloudCheck(15000).then(r=>{ if(r==='adopted'&&titleShowing()) showStart(); });
+}
+
+/* name picker + sign in / new player */
+const AP={mode:'new',step:'choose',idx:{a:0,b:0,n:0},pw:'',show:true,busy:false,err:'',suggest:''};
+const WL={a:NAME_A,b:NAME_B,n:NAME_NUMS};
+const apName=()=>fullName(NAME_A[AP.idx.a],NAME_B[AP.idx.b],NAME_NUMS[AP.idx.n]);
+function openAcct(){
+  AP.step='choose'; AP.pw=''; AP.err=''; AP.suggest=''; AP.busy=false; $('#acctp').style.display='flex'; renderAcct(); checkHealth(true).then(()=>{ if($('#acctp').style.display==='flex'&&AP.step==='choose') renderAcct(); });
+}
+function closeAcct(){ $('#acctp').style.display='none'; }
+function wheelHTML(w,label,strip){
+  const items=WL[w].map((s,i)=>`<div class="wi" data-i="${i}" role="option">${escH(s)}</div>`).join('');
+  return `<div class="wcol ${strip?'wd':'wn'}"><div class="wheel" tabindex="0" role="listbox" aria-label="${label}" data-w="${w}">${items}</div></div>${strip?`<div class="wstrip" data-w="${w}" aria-hidden="true">${[...LETTERS].map(c=>`<i>${c}</i>`).join('')}</div>`:''}`;
+}
+function renderAcct(){
+  const b=$('#acctb'), off=CL.online===false;
+  $('#acctt').textContent=AP.step==='choose'?'SIGN IN':AP.mode==='new'?'NEW PLAYER':'RETURNING PLAYER';
+  if(AP.step==='choose'){
+    b.innerHTML=`<p>Save your run to the cloud and get on the leaderboard. No email needed.</p>
+     <button class="big" data-ac="new">NEW PLAYER<small>Pick a name and a password</small></button>
+     <button class="big sec" data-ac="ret">RETURNING PLAYER<small>Sign in with your name and password</small></button>${off?offlineHTML():''}`;
+  }else if(AP.step==='pick'){
+    b.innerHTML=`<div class="apv" id="apv" aria-live="polite"></div>
+     <div class="wheels">${wheelHTML('a','First word',true)}${wheelHTML('b','Second word',true)}${wheelHTML('n','Number',false)}<div class="wband"></div></div>
+     <div class="apr"><button class="big sec sm" data-ac="shuffle">SHUFFLE</button><button class="big sm" data-ac="next">NEXT</button></div>
+     <div class="apnote">${AP.mode==='new'?'Scroll each wheel, or tap SHUFFLE. The letters on the side jump ahead.':'Pick the name you signed up with.'}</div>${off?offlineHTML():''}`;
+    initWheels();
+  }else{
+    const ex=AP.mode==='new';
+    b.innerHTML=`<div class="apv sm">${escH(apName())}</div><div style="text-align:center"><button class="lnk" data-ac="back">CHANGE NAME</button></div>
+     <div class="pwrow"><input id="appw" oninput="const e=document.querySelector('#aperr');if(e)e.textContent=''" type="${AP.show?'text':'password'}" autocomplete="${ex?'new-password':'current-password'}" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="64" placeholder="Password (4+ characters)" value="${escH(AP.pw)}"><button data-ac="toggle" aria-label="Show or hide the password">${AP.show?'HIDE':'SHOW'}</button></div>
+     <p class="apnote">Don't reuse a password from anywhere else. There's no way to reset it by email, so write it down.</p>
+     <div class="aperr" id="aperr" role="alert">${AP.err}</div>
+     <button class="big" id="apgo" data-ac="go">${ex?'CREATE ACCOUNT':'SIGN IN'}</button>${off?offlineHTML():''}`;
+    const i=$('#appw'); i.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); apSubmit(); } }); i.addEventListener('input',()=>{ AP.pw=i.value; });
+  }
+}
+function initWheels(){
+  const b=$('#acctb'), ih=()=>b.querySelector('.wi').offsetHeight||40;
+  const upd=()=>{ $('#apv').textContent=apName(); };
+  const mark=(el,i)=>{ const p=el.querySelector('.sel'); if(p)p.classList.remove('sel'); const c=el.children[i]; if(c)c.classList.add('sel'); };
+  const strips={}; b.querySelectorAll('.wstrip').forEach(s=>strips[s.dataset.w]=s);
+  const strip=(w,i)=>{ const s=strips[w]; if(!s)return; const l=WL[w][i][0], k=LETTERS.indexOf(l); [...s.children].forEach((c,j)=>c.classList.toggle('on',j===k)); };
+  b.querySelectorAll('.wheel').forEach(el=>{
+    const w=el.dataset.w, n=WL[w].length;
+    const free=()=>{ el._tgt=null; clearTimeout(el._tt); };
+    const set=(i,smooth)=>{ i=Math.max(0,Math.min(n-1,i)); AP.idx[w]=i; mark(el,i); strip(w,i); upd(); el._tgt=i; clearTimeout(el._tt); el._tt=setTimeout(free,smooth&&!RM?900:120); el.scrollTo({top:i*ih(),behavior:smooth&&!RM?'smooth':'auto'}); };   // while it animates to a target, the target wins over the passing scroll positions
+    ['pointerdown','touchstart','wheel'].forEach(ev=>el.addEventListener(ev,free,{passive:true}));
+    el._set=set;
+    el.addEventListener('scroll',()=>{ if(el._r)return; el._r=requestAnimationFrame(()=>{ el._r=0; if(el._tgt!=null)return; const i=Math.max(0,Math.min(n-1,Math.round(el.scrollTop/ih()))); if(i!==AP.idx[w]){ AP.idx[w]=i; mark(el,i); strip(w,i); upd(); } }); },{passive:true});
+    el.addEventListener('keydown',e=>{
+      const d={ArrowDown:1,ArrowUp:-1,PageDown:5,PageUp:-5}[e.key];
+      if(d){ e.preventDefault(); set((el._tgt!=null?el._tgt:AP.idx[w])+d,true); }
+      else if(e.key==='Home'){ e.preventDefault(); set(0,true); } else if(e.key==='End'){ e.preventDefault(); set(n-1,true); }
+      else if(w!=='n'&&/^[a-z]$/i.test(e.key)){ e.preventDefault(); set(jumpIndex(WL[w],e.key),true); }
+      else if(w==='n'&&/^\d$/.test(e.key)){ e.preventDefault(); const j=NAME_NUMS.findIndex(x=>x[0]===e.key); if(j>=0)set(j,true); }
+    });
+    el.addEventListener('click',e=>{ const c=e.target.closest('.wi'); if(c)set(+c.dataset.i,true); });
+    set(AP.idx[w],false);
+  });
+  b.querySelectorAll('.wstrip').forEach(s=>{
+    const go=e=>{ const r=s.getBoundingClientRect(), k=Math.max(0,Math.min(25,Math.floor((e.clientY-r.top)/r.height*26))); b.querySelector('.wheel[data-w="'+s.dataset.w+'"]')._set(jumpIndex(WL[s.dataset.w],LETTERS[k]),false); };
+    s.addEventListener('pointerdown',e=>{ e.preventDefault(); try{s.setPointerCapture(e.pointerId);}catch(_){} s._d=true; go(e); });
+    s.addEventListener('pointermove',e=>{ if(s._d)go(e); });
+    s.addEventListener('pointerup',()=>{ s._d=false; }); s.addEventListener('pointercancel',()=>{ s._d=false; });
+  });
+  b._shuffle=()=>{ b.querySelectorAll('.wheel').forEach((el,k)=>{ const w=el.dataset.w, i=Math.floor(Math.random()*WL[w].length); setTimeout(()=>el._set(i,true),RM?0:k*90); }); };
+  upd();
+}
+function setNameFrom(s){ const p=parseFullName(s); if(p) AP.idx={a:p.a,b:p.b,n:p.n}; }
+async function apSubmit(){
+  if(AP.busy)return;
+  const inp=$('#appw'), pw=inp?inp.value:AP.pw; AP.pw=pw;
+  const err=m=>{ AP.err=m; const e=$('#aperr'); if(e)e.innerHTML=m; };
+  if(!pwOk(pw)){ err('Use at least 4 characters.'); return; }
+  const btn=$('#apgo'); AP.busy=true; err(''); if(btn){ btn.disabled=true; btn.textContent='WORKING…'; }
+  const name=apName(), isNew=AP.mode==='new';
+  let key; try{ key=await deriveKey(pw,name); }catch(e){ AP.busy=false; if(btn){btn.disabled=false;btn.textContent=isNew?'CREATE ACCOUNT':'SIGN IN';} err("This browser can't secure a password. Try another browser."); return; }
+  const r=await api('POST',isNew?'/api/register':'/api/login',{name,key},{noauth:true});
+  AP.busy=false; if(btn){ btn.disabled=false; btn.textContent=isNew?'CREATE ACCOUNT':'SIGN IN'; }
+  if(r.ok&&r.data.token){ apDone(r.data,isNew); return; }
+  const d=r.data||{};
+  if(r.net) err("Can't reach the server. Check your connection and try again.");
+  else if(d.error==='taken'){ AP.suggest=d.suggest||''; err(d.suggest?`That name is taken. How about <b>${escH(d.suggest)}</b>?<br><button class="big sm" data-ac="useit" style="width:auto;padding:8px 18px">USE IT</button>`:'That name is taken and the others like it are too. Pick different words.'); }
+  else if(d.error==='notfound') err('No account with that name. Check the name, or go back and choose New player.');
+  else if(d.error==='wrong') err('Wrong password.'+(d.left>0&&d.left<5?` ${d.left} ${d.left===1?'try':'tries'} left.`:''));
+  else if(d.error==='locked') err(`Too many wrong passwords. Try again in ${escH(d.minutes||10)} minutes.`);
+  else if(d.error==='busy') err(escH(d.msg||'Too many new accounts today. Try again tomorrow.'));
+  else err('Something went wrong. Try again.');
+}
+async function apDone(data,isNew){
+  CL.acct={token:data.token,name:data.name,rev:undefined,sig:undefined}; CL.blocked=false; lsSet(data.name,NAME_KEY);
+  // a new account takes the guest scores made on this device; an existing one never does
+  if(!isNew) saveQ(queueDropGuests(loadQ()));
+  saveAcct(); closeAcct(); showStart(); toastTop('Signed in as '+data.name);
+  flushScores();
+  const r=await cloudCheck(); if(r==='adopted'&&titleShowing()) showStart();
+}
+$('#acctx').addEventListener('click',closeAcct);
+$('#acctb').addEventListener('click',e=>{
+  const t=e.target.closest('[data-ac]'); if(!t)return; const a=t.dataset.ac, b=$('#acctb');
+  if(a==='new'||a==='ret'){ AP.mode=a==='new'?'new':'ret'; AP.step='pick'; AP.show=a==='new'; AP.err='';
+    if(a==='ret'){ let last=null; try{ last=lsGet(NAME_KEY); }catch(_){} if(parseFullName(last)) setNameFrom(last); else AP.idx={a:0,b:0,n:0}; } else AP.idx={a:Math.floor(Math.random()*NAME_A.length),b:Math.floor(Math.random()*NAME_B.length),n:Math.floor(Math.random()*NAME_NUMS.length)};
+    renderAcct(); }
+  else if(a==='shuffle'){ if(b._shuffle)b._shuffle(); }
+  else if(a==='next'){ AP.step='pw'; AP.err=''; renderAcct(); const i=$('#appw'); if(i&&!AP.show){ try{i.focus();}catch(_){} } }
+  else if(a==='back'){ AP.step='pick'; renderAcct(); }
+  else if(a==='toggle'){ const i=$('#appw'); AP.pw=i?i.value:AP.pw; AP.show=!AP.show; renderAcct(); }
+  else if(a==='go'){ apSubmit(); }
+  else if(a==='useit'){ setNameFrom(AP.suggest); AP.err=''; renderAcct(); apSubmit(); }
+});
+
+/* leaderboard */
+const LB={p:'day',patch:true,seq:0};
+function openBoard(){
+  $('#lbp').style.display='flex'; $('#lbsince').textContent='since v'+SCORE_SEASON_FROM; $('#lbpatch').checked=LB.patch; $('#lbt5').style.display='none';
+  $('#lbtop5').style.display=CL.acct?'':'none';
+  document.querySelectorAll('#lbtabs button').forEach(b=>b.classList.toggle('on',b.dataset.p===LB.p));
+  loadBoard();
+}
+async function loadBoard(){
+  const my=++LB.seq, body=$('#lbbody'), me=$('#lbme');
+  body.innerHTML='<div class="lbmsg">Loading…</div>'; me.innerHTML=CL.acct?'…':'<button data-lb="signin">Sign in to get on the board</button>';
+  const r=await api('GET','/api/board?period='+LB.p+'&patch='+(LB.patch?1:0));
+  if(my!==LB.seq)return;
+  if(!r.ok||!Array.isArray(r.data.rows)){ body.innerHTML=r.net?offlineHTML():'<div class="lbmsg">Something went wrong. Try again in a bit.</div>'; me.innerHTML=CL.acct?'':'<button data-lb="signin">Sign in to get on the board</button>'; return; }
+  const mine=CL.acct&&CL.acct.name;
+  body.innerHTML=r.data.rows.length?r.data.rows.map(x=>`<div class="lbr${x.name===mine?' me':''}"><span class="rk">${escH(x.rank)}</span><span class="nm">${escH(x.name)}<small>Mission ${escH(x.mission)}</small></span><b>${escH(x.score)}</b></div>`).join(''):'<div class="lbmsg">No scores yet. Finish a mission to get on the board.</div>';
+  if(!CL.acct) me.innerHTML='<button data-lb="signin">Sign in to get on the board</button>';
+  else me.textContent=r.data.me?`You: #${r.data.me.rank} · ${r.data.me.score}`:'No score yet';
+}
+$('#lbx').addEventListener('click',()=>{ $('#lbp').style.display='none'; LB.seq++; });
+$('#lbtabs').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b)return; LB.p=b.dataset.p; document.querySelectorAll('#lbtabs button').forEach(x=>x.classList.toggle('on',x===b)); loadBoard(); });
+$('#lbpatch').addEventListener('change',e=>{ LB.patch=e.target.checked; loadBoard(); });
+$('#lbme').addEventListener('click',e=>{ if(e.target.closest('[data-lb="signin"]')){ $('#lbp').style.display='none'; openAcct(); } });
+$('#lbtop5').addEventListener('click',async()=>{
+  const box=$('#lbt5'); box.style.display='block'; box.innerHTML='<h4>YOUR TOP 5</h4><div class="lbmsg">Loading…</div>';
+  const r=await api('GET','/api/me');
+  const rows=r.ok&&Array.isArray(r.data.top)?r.data.top:null;
+  box.innerHTML='<h4>YOUR TOP 5</h4>'+(rows?(rows.length?rows.map((x,i)=>`<div class="t"><span>#${i+1} &nbsp;<b>${escH(x.score)}</b></span><span>Mission ${escH(x.mission)} <small>v${escH(x.version)} · ${escH(fmtWhen(x.created))}</small></span></div>`).join(''):'<div class="lbmsg">No scores yet.</div>'):(r.net?offlineHTML():'<div class="lbmsg">Could not load.</div>'))+'<button class="big sec" id="lbt5x">CLOSE</button>';
+  $('#lbt5x').onclick=()=>{ box.style.display='none'; };
+});
 
 /* ---------- flow ---------- */
 function showModePick(){
@@ -4216,7 +4621,7 @@ async function nextVoyage(){
   const R=G.run;
   G.V=startMission(R); G.busy=true; G.phase='play';        // handles hazard replays (same hazard, same target) and planet levels
   prepVoyageUI(); render();
-  persist('voyage');
+  persist('voyage');cloudSync();
   const V=G.V, rp=V.attempt>1&&V.boss;
   await banner(V.boss?(rp?'HAZARD REPLAY: ':'HAZARD: ')+V.boss.name.toUpperCase():missionLabel(V.n).toUpperCase(), V.boss?bossDesc(V.boss,V.mode)+'  Target '+V.target:'Target '+V.target, V.boss?'#ff7a45':'#ffd35a', V.boss?1.9:1);
   G.busy=false; render();
@@ -4623,7 +5028,10 @@ async function finishVoyage(res){
   const r0=settleVoyage(R,V,res), win=r0.win;     // pays credits / takes hull ONCE, logs, rolls the hazard reward on a win
   G.phase='result';
   app.classList.add('res'); renderColumns();   // result layout: drop the empty piles + bar so the board keeps its height
+  { const prevBest=+lsGet(BEST_KEY)||0; if(isNewBest(prevBest,r0.total)) r0.newBest=true; if(r0.total>prevBest) lsSet(String(Math.floor(r0.total)),BEST_KEY); }
   persist('result');
+  try{ queueScore(scoreItem(R,V.n,V.attempt||1,r0.total)); }catch(e){}
+  cloudSync();
   $('#speedhint').style.display='none';
   if(!win){sfx.lose();if(!RM)shake(10);renderHull();}
   showResultPanel(true);
@@ -4645,13 +5053,13 @@ function showResultPanel(anim){
   const rz=$('#result');rz.style.display='flex';
   const cr=r.credits||(r.reward?{lines:['Credits: +'+r.reward],total:r.reward}:null);
   const tally=cr&&!(r.over)?tallyHTML(cr):'';
-  const bn=V.boss?V.boss.name:'';
+  const bn=V.boss?V.boss.name:'', nb=r.newBest?'<span class="nbest">NEW BEST</span>':'';
   if(r.win){
-    rz.innerHTML=`<h2 style="color:#6dff9c">${V.boss?(r.last?'FINAL HAZARD BEATEN!':'HAZARD BEATEN!'):'TARGET BEATEN!'}</h2><div class="stat">${r.total} / ${V.target}</div>${tally}<button class="big" data-act="${r.last?'victory':'shop'}">${r.last?'CLAIM VICTORY':((R.discoveryOffers||[]).length?'HAZARD REWARD':'STARPORT')}</button>`;
+    rz.innerHTML=`<h2 style="color:#6dff9c">${V.boss?(r.last?'FINAL HAZARD BEATEN!':'HAZARD BEATEN!'):'TARGET BEATEN!'}</h2><div class="stat">${r.total} / ${V.target}${nb}</div>${tally}<button class="big" data-act="${r.last?'victory':'shop'}">${r.last?'CLAIM VICTORY':((R.discoveryOffers||[]).length?'HAZARD REWARD':'STARPORT')}</button>`;
   }else if(r.over){
-    rz.innerHTML=`<h2 style="color:#ff8f7a">FELL SHORT</h2><div class="stat">${r.total} / ${V.target}<br>Your hull is destroyed.</div>${hullHTML(0,true,hullMax(R))}<button class="big" data-act="gameover">CONTINUE</button>`;
+    rz.innerHTML=`<h2 style="color:#ff8f7a">FELL SHORT</h2><div class="stat">${r.total} / ${V.target}${nb}<br>Your hull is destroyed.</div>${hullHTML(0,true,hullMax(R))}<button class="big" data-act="gameover">CONTINUE</button>`;
   }else{
-    rz.innerHTML=`<h2 style="color:#ff8f7a;font-size:17px">FELL SHORT &mdash; &minus;1 HULL (${r.hull} left)</h2><div class="stat">${r.total} / ${V.target} &nbsp;·&nbsp; no clear bonus<br>${hullHTML(r.hull,true,hullMax(R))}</div>
+    rz.innerHTML=`<h2 style="color:#ff8f7a;font-size:17px">FELL SHORT &mdash; &minus;1 HULL (${r.hull} left)</h2><div class="stat">${r.total} / ${V.target}${nb} &nbsp;·&nbsp; no clear bonus<br>${hullHTML(r.hull,true,hullMax(R))}</div>
       ${r.replay?`<div class="replay">Missed by ${V.target-r.total}: replay the hazard (Hull −1).</div>`:''}${tally}<button class="big" data-act="shop">STARPORT</button>`;
   }
   if(anim)gsap.from(rz,{y:30,opacity:0,duration:.4,ease:'back.out(1.5)'});
@@ -4670,7 +5078,7 @@ function showBossReward(){
 function enterShop(){
   const R=G.run;
   enterTradingPost(R);   // fresh tiles every visit
-  persist('shop');showShop();
+  persist('shop');cloudSync();showShop();
 }
 const SUP_ICON={tech:insignia('s_tech','supply'),planet:insignia('s_planet','supply'),recruit:insignia('s_recruit','supply'),chart:insignia('s_chart','supply')};
 function supplyDesc(kind,plus){
@@ -4935,7 +5343,7 @@ $('#overlay').addEventListener('pointerup',e=>endTile(e,false));
 $('#overlay').addEventListener('pointercancel',e=>endTile(e,true));
 function finishRunUI(){ // the run is over: erase the save, stop saving
   lsDel(); G.dead=true; G.active=false; G.busy=false; hideTip();
-  $('#banner').style.display='none';
+  $('#banner').style.display='none'; cloudSync();
 }
 function showGameOver(abandoned){
   const R=G.run,V=G.V; finishRunUI();
@@ -5278,11 +5686,14 @@ function onAct(e){
     else showModePick();
   }
   else if(a==='howto'){openHowto();}
+  else if(a==='lb'){openBoard();}
+  else if(a==='signin'){openAcct();}
+  else if(a==='signout'){doSignOut();}
   else if(a==='menu'){showStart();}
   else if(a==='modenew'){confirmDlg('Start a new run? Your saved run will be erased.','ERASE & START',()=>{lsDel();startRun('turbo');});}
   else if(a==='mode'){ lsDel(); startRun('turbo'); }
   else if(a==='browse'){ openDeck('crew'); }
-  else if(a==='loadsave'){const sv=readSave();if(sv)continueSave(sv);else{showStart();}}
+  else if(a==='loadsave'){ (async()=>{ if(CL.acct){ const r=await cloudCheck(15000); if(r==='asked')return; } const sv=readSave(); if(sv)continueSave(sv); else showStart(); })(); }
   else if(a==='shop'){if((R.discoveryOffers||[]).length)showBossReward();else enterShop();}
   else if(a==='takedisc'){const r=pickDiscovery(R,t.dataset.id);if(r.ok){sfx.win();persist('result');enterShop();setTimeout(celebrate,40);}else sfx.err();}
   else if(a==='copylog')copyLog(t,false);

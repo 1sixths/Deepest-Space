@@ -1,0 +1,15 @@
+# Only index.html is served as a static asset. Everything else in the repo must stay private.
+.git
+.github
+.gitignore
+.nojekyll
+.assetsignore
+.wrangler
+node_modules
+worker
+tools
+wrangler.jsonc
+*.md
+*.mjs
+*.sql
+*.json

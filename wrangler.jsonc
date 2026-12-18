@@ -1,0 +1,15 @@
+{
+  "name": "deepest-space",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-06-01",
+  "workers_dev": true,
+  "assets": {
+    "directory": "./",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "deepest-space", "database_id": "93728756-1666-4815-b9dc-b80376d516c8" }
+  ],
+  "observability": { "enabled": true }
+}

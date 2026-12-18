@@ -111,7 +111,7 @@ t('boss relinked on load',()=>{ const R=L.newRun(),V=L.newVoyage(R.deck,3); cons
 const rng=(seed=1)=>()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646;};
 const fresh=(n=1,pids=[])=>{const V=L.newVoyage(L.makeDeck(),n,rng(5),pids);V.free=0;V.hand=[];V.draw=[];for(let i=0;i<8;i++)V.draw.push(mk(0,2));return V;};
 
-t('version 0.10.20',()=>{ assert.strictEqual(L.VERSION,'0.10.20'); assert.strictEqual(L.SAVE_GV,'0.9'); });
+t('version 0.10.21',()=>{ assert.strictEqual(L.VERSION,'0.10.21'); assert.strictEqual(L.SAVE_GV,'0.9'); });
 t('last day: play ends voyage immediately, no draw',()=>{
   const V=fresh(); V.days=1; const c=mk(0,5); V.hand=[c,mk(1,3)]; V.draw=[mk(2,4),mk(2,5)];
   const r=L.playCard(V,[],c.id); assert(r.ok); assert.strictEqual(V.days,0); assert(V.over); assert.strictEqual(V.draw.length,2);
@@ -311,7 +311,7 @@ t('log: voyage record + text (finished)',()=>{
   assert(rec.cols[3].line==='Aurum: (not started)');
   L.postLog(R,'Removed Cinder 2 (-3 ◈)');
   const txt=L.buildLogText(R,V,'2026-12-10 12:00');
-  for(const k of ['DEEPEST SPACE RUN LOG v0.10.20','2026-12-10 12:00','old rules','Crew: Steady Hand | Disc: Reverse Course','Deck ','Legend:','M1 T60','C: B 9 8g 5w 3e |','Plays 6 · disc 17 · draws 20 · takes 3','Removed ']) assert(txt.includes(k),'missing '+k+'\n'+txt);
+  for(const k of ['DEEPEST SPACE RUN LOG v0.10.21','2026-12-10 12:00','old rules','Crew: Steady Hand | Disc: Reverse Course','Deck ','Legend:','M1 T60','C: B 9 8g 5w 3e |','Plays 6 · disc 17 · draws 20 · takes 3','Removed ']) assert(txt.includes(k),'missing '+k+'\n'+txt);
   assert(!txt.includes('CURRENT MISSION'),'finished mission must not be duplicated as current');
 });
 t('log: mid-voyage section, abandoned marker, legacy',()=>{
@@ -2284,4 +2284,75 @@ T2('v0.10.20 P2 breakdown sums stay exact with every new effect (400 random boar
     assert.strictEqual(res.total,res.cols.reduce((x,c)=>x+c.score,0)+res.salvage.chips);
   }
   assert(n>500&&paidN>20,'coverage '+n+' routes, '+paidN+' unstarted-paid');
+});
+
+/* ===================== v0.10.21: accounts, cloud run, leaderboard helpers ===================== */
+const nodeCrypto=require('crypto');
+T2('v0.10.21 names: inline lists are valid, unique, no 69, parse round-trips',()=>{
+  assert(L.NAME_A.length>100&&L.NAME_B.length>100); assert.strictEqual(new Set(L.NAME_A).size,L.NAME_A.length); assert.strictEqual(new Set(L.NAME_B).size,L.NAME_B.length);
+  assert.strictEqual(L.NAME_NUMS.length,99); assert(!L.NAME_NUMS.includes('69')); assert.strictEqual(L.NAME_NUMS[0],'00'); assert.strictEqual(L.NAME_NUMS[98],'99');
+  for(const [a,b,n] of [[0,0,0],[5,9,68],[L.NAME_A.length-1,L.NAME_B.length-1,98]]){ const s=L.fullName(L.NAME_A[a],L.NAME_B[b],L.NAME_NUMS[n]); assert.deepStrictEqual(L.parseFullName(s),{a,b,n}); }
+  assert.strictEqual(L.parseFullName('Amber Badger 69'),null); assert.strictEqual(L.parseFullName('Amber Zzz 01'),null); assert.strictEqual(L.parseFullName(5),null);
+});
+T2('v0.10.21 letter strip: jumps to the first word with that letter, or the next letter that has words',()=>{
+  const l=['Amber','Arctic','Brave','Cosmic','Zen']; assert.strictEqual(L.jumpIndex(l,'A'),0); assert.strictEqual(L.jumpIndex(l,'b'),2); assert.strictEqual(L.jumpIndex(l,'D'),4); assert.strictEqual(L.jumpIndex(l,'Z'),4); assert.strictEqual(L.jumpIndex(l,'?'),0);
+  for(const c of L.LETTERS){ const i=L.jumpIndex(L.NAME_A,c); assert(i>=0&&i<L.NAME_A.length); if(L.NAME_A.some(w=>w[0]===c)) assert.strictEqual(L.NAME_A[i][0],c); }
+});
+T2('v0.10.21 escH escapes everything',()=>{ assert.strictEqual(L.escH('<img src=x onerror="a()">&\''),'&lt;img src=x onerror=&quot;a()&quot;&gt;&amp;&#39;'); assert.strictEqual(L.escH(null),''); });
+T2('v0.10.21 apiBase: same origin on workers.dev / localhost, else the Worker',()=>{
+  for(const h of ['deepest-space.sixths.workers.dev','localhost','127.0.0.1']) assert.strictEqual(L.apiBase(h),'',h);
+  for(const h of ['1sixths.github.io','','example.com','workers.dev.evil.com','claudemcpcontent.com']) assert.strictEqual(L.apiBase(h),L.API_PROD,h);
+});
+T2('v0.10.21 password rule',()=>{ assert(!L.pwOk('abc')&&L.pwOk('abcd')&&!L.pwOk(5)&&!L.pwOk('x'.repeat(65))); });
+// async: key derivation must match PBKDF2-SHA256 150000 / 32 bytes (the Worker contract)
+(async()=>{ try{ const name='Amber Badger 07', k=await L.deriveKey('hunter22',name);
+  assert(/^[0-9a-f]{64}$/.test(k)); assert.strictEqual(k,nodeCrypto.pbkdf2Sync('hunter22','deepest-space|'+name,150000,32,'sha256').toString('hex')); assert.notStrictEqual(k,await L.deriveKey('hunter22','Amber Badger 08'));
+  console.log('ok   v0.10.21 key derivation matches PBKDF2-SHA256 150000 x 32 bytes'); }catch(e){ console.log('FAIL v0.10.21 key derivation',e.message); process.exitCode=1; } })();
+T2('v0.10.21 runId: new runs have one, old saves get one on load and keep it afterwards',()=>{
+  const R=L.newRun(rng(1),'turbo'); assert(typeof R.runId==='string'&&R.runId.length>=8);
+  const R2=L.newRun(rng(1),'turbo'); assert.notStrictEqual(R.runId,R2.runId);
+  const V=L.startMission(R,rng(2)); const s=L.serializeSave(R,V,'voyage',false,true); assert.strictEqual(L.parseSave(s).run.runId,R.runId);
+  const old=JSON.parse(s); delete old.run.runId; const p=L.parseSave(JSON.stringify(old)); assert(p&&p.run.runId); const again=L.parseSave(L.serializeSave(p.run,p.V,'voyage',false,true)); assert.strictEqual(again.run.runId,p.run.runId);
+
+});
+T2('v0.10.21 score items: only scores above 0, key = runId:mission:attempt, season and version stamped',()=>{
+  const R={runId:'abc123'}; const it=L.scoreItem(R,5,2,812.7); assert.deepStrictEqual(it,{key:'abc123:5:2',score:812,mission:5,season:L.SCORE_SEASON,version:L.VERSION});
+  assert.strictEqual(L.scoreItem(R,5,1,0),null); assert.strictEqual(L.scoreItem({},5,1,10),null); assert.strictEqual(L.scoreItem(R,13,1,10),null); assert.strictEqual(L.scoreItem(R,3,undefined,10).key,'abc123:3:1');
+  assert.strictEqual(L.SCORE_SEASON_FROM,'0.10.21');
+});
+T2('v0.10.21 score queue: dedupe, guests keep the last 60, dropping guests / own scores, batches of 60',()=>{
+  let q=[]; for(let i=0;i<75;i++) q=L.queueAdd(q,{key:'k'+i,score:i+1,mission:1,season:1,version:'v'},true);
+  assert.strictEqual(q.length,60); assert.strictEqual(q[0].key,'k15'); assert.strictEqual(q[59].key,'k74');
+  q=L.queueAdd(q,{key:'k74',score:999,mission:1,season:1,version:'v'},true); assert.strictEqual(q.length,60); assert.strictEqual(q[59].score,999);
+  const mixed=L.queueAdd(q,{key:'mine',score:5,mission:2,season:1,version:'v'},false);
+  assert.strictEqual(L.queueDropGuests(mixed).length,1); assert.strictEqual(L.queueDropMine(mixed).length,60);
+  const b=L.queueBatch(mixed); assert.strictEqual(b.length,60); assert(b.every(x=>!('g' in x))); assert.deepStrictEqual(Object.keys(b[0]).sort(),['key','mission','score','season','version']);
+  assert.strictEqual(L.queueRemove(mixed,['mine']).length,60); assert.strictEqual(L.queueBatch(null).length,0);
+});
+T2('v0.10.21 NEW BEST needs an earlier best to beat',()=>{ assert(!L.isNewBest(0,500)); assert(L.isNewBest(400,401)); assert(!L.isNewBest(400,400)); assert(!L.isNewBest(400,100)); });
+T2('v0.10.21 sigOf and saveInfo',()=>{
+  assert.strictEqual(L.sigOf(null),'null'); assert.notStrictEqual(L.sigOf('a'),L.sigOf('b')); assert.strictEqual(L.sigOf('abc'),L.sigOf('abc'));
+  const R=L.newRun(rng(1),'turbo'); R.savedAt=1700000000000; const V=L.startMission(R,rng(2));
+  const i=L.saveInfo(L.serializeSave(R,V,'voyage',false,true)); assert.strictEqual(i.mission,1); assert.strictEqual(i.where,'voyage'); assert.strictEqual(i.at,1700000000000); assert.strictEqual(i.runId,R.runId);
+  assert.strictEqual(L.saveInfo('garbage'),null); assert.strictEqual(L.saveInfo(null),null); assert.strictEqual(L.saveInfo(JSON.stringify({ver:2})),null);
+  const s=JSON.parse(L.serializeSave(R,V,'voyage',false,true)); s.ver=99; assert.strictEqual(L.saveInfo(JSON.stringify(s)),null,'a newer save format is unusable, never a crash');
+});
+T2('v0.10.21 reconcile: every case of local run vs cloud run',()=>{
+  const A='{"a":1}', B='{"b":2}', sA=L.sigOf(A), sB=L.sigOf(B);
+  const r=L.reconcile;
+  assert.strictEqual(r(A,{rev:3,data:A},undefined),'same'); assert.strictEqual(r(null,{rev:0,data:null},undefined),'same');
+  // first sign-in on this device
+  assert.strictEqual(r(null,{rev:2,data:B},{}),'adopt'); assert.strictEqual(r(A,{rev:2,data:null},{}),'upload'); assert.strictEqual(r(A,{rev:2,data:B},{}),'ask');
+  // already synced here
+  assert.strictEqual(r(A,{rev:5,data:A},{rev:5,sig:sA}),'same');
+  assert.strictEqual(r(B,{rev:5,data:A},{rev:5,sig:sA}),'upload','only this device changed');
+  assert.strictEqual(r(A,{rev:6,data:B},{rev:5,sig:sA}),'adopt','only the other device changed');
+  assert.strictEqual(r(B,{rev:6,data:'{"c":3}'},{rev:5,sig:sA}),'ask','both changed');
+  assert.strictEqual(r(null,{rev:6,data:B},{rev:5,sig:sA}),'ask','run ended here, changed there');
+  assert.strictEqual(r(A,{rev:6,data:null},{rev:5,sig:sA}),'adopt','the run ended on the other device');
+  assert.strictEqual(r(null,{rev:5,data:A},{rev:5,sig:sA}),'upload','run ended here: upload null');
+});
+T2('v0.10.21 saves written with the new fields survive the fuzz-style round trip',()=>{
+  const R=L.newRun(rng(3),'turbo'); R.savedAt=123; const V=L.startMission(R,rng(4)); R.res={win:true,total:50,newBest:true,n:1};
+  const p=L.parseSave(L.serializeSave(R,V,'voyage',false,true)); assert(p&&p.run.res.newBest===true&&p.run.savedAt===123);
 });
