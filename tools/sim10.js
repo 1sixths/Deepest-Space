@@ -244,12 +244,15 @@ function buyAndPick(R,i,rng,stat){
 
 /* ============================ one run ============================ */
 function newStat(){ return {visits:0,goldIn:0,goldOut:0,goldVisits:[],crewBought:0,packs:0,techPacks:0,planetPacks:0,recruitPacks:0,chartPacks:0,techBought:{}}; }
+let SMART=null;
+function botImpl(name){ if(name==='smart'){ if(!SMART) SMART=require('./smart10.js'); return SMART; } return {playMission,botShop}; }   // --bot smart (tools/smart10.js); the default stays the old bot
 function runOne(seed,opt){
+  const BI=botImpl(opt.bot);
   const rng=mulberry(seed*7919+13);
   const R=L.newRun(rng,opt.mode==='turbo'?'turbo':'standard'); R.voyage=0;
   const F=opt.force||{};
   const forceAt=opt.forceAt||1; let forced=false;
-  const doForce=()=>{ forced=true; (F.crew||[]).forEach(id=>{ if(!R.patrons.includes(id)) R.patrons.push(id); });
+  const doForce=()=>{ forced=true; R._forced=(F.crew||[]).slice(); (F.crew||[]).forEach(id=>{ if(!R.patrons.includes(id)) R.patrons.push(id); });
   (F.disc||[]).forEach(id=>{ L.grantDiscovery(R,id,'forced',Math.floor(rng()*4)); });
   (F.tech||[]).forEach(id=>{ const cands=R.deck.filter(c=>L.techEligible(L.UP_BY_ID[id],c)&&!L.upsOf(c).length); const c=cands[Math.floor(rng()*cands.length)]; if(c) c.ups=L.upsOf(c).concat(id); }); };
   const pol={crewMin:opt.crewMin!=null?opt.crewMin:3,noPlanet:!!opt.noPlanet};
@@ -260,7 +263,7 @@ function runOne(seed,opt){
     if(!forced&&(R.voyage||0)+1>=forceAt) doForce();
     const V=L.startMission(R,rng);
     // forced tech on a second card too (2 copies) not needed
-    playMission(R,V,rng,stat);
+    BI.playMission(R,V,rng,stat);
     const pr=L.scoreVoyage(V,L.allPids(R));
     if(V.mode==='turbo'&&pr.cols) pr.cols.forEach(c=>{ res.dist.tot+=(c.chips||0); res.dist.streak+=(c.streakChips||0); res.dist.chain+=(c.chainChips||0); });
     const r=L.settleVoyage(R,V,pr,rng);
@@ -274,17 +277,29 @@ function runOne(seed,opt){
     if(r.win&&r.last){ res.won=true; break; }
     if(r.over){ res.over=true; break; }
     if(r.win&&(R.discoveryOffers||[]).length){ const id=pickBy(R.discoveryOffers,DISC_PRI,rng); L.pickDiscovery(R,id); }
-    botShop(R,rng,pol,stat);
+    BI.botShop(R,rng,pol,stat);
   }
   res.hullEnd=R.hull;
+  if(opt.x) res.x=extras(R,res,stat);
   return res;
 }
 
+// --x: extra numbers for the bot trials (final crew counters, shop offered/bought). Only computed with --x, so default output is unchanged.
+function counterValue(id,cs){ const N=L.CFG.cn; cs=cs||{};
+  switch(id){ case 'investor':return N.invest+(cs.investor||0); case 'saboteur':return N.sabo+(cs.saboteur||0); case 'odometer':return cs.odometer!=null?cs.odometer:N.odo;
+    case 'trophycase':return N.trophy+(cs.trophyGrow||0); case 'longhaul':return N.longhaul+(cs.longhaul||0); case 'daredevil':return N.dare+(cs.daredevil||0);
+    case 'burnout':return cs.burnout!=null?cs.burnout:N.burn; case 'reservetank':return cs.reserve!=null?cs.reserve:N.reserve; case 'rationer':return cs.rationer!=null?cs.rationer:N.ration; }
+  return null; }
+function extras(R,res,stat){ const x={n:1,cv:{},items:stat.items||{}};
+  for(const id of R.patrons){ const v=counterValue(id,R.cs); if(v!=null) x.cv[id]={sum:v,n:1,mis:res.attempts.length}; }
+  return x; }
+function mergeX(a,b){ if(!a) return b; if(!b) return a; if(typeof a==='number') return a+(b||0); const o=Object.assign({},a); for(const k in b) o[k]=k in a?mergeX(a[k],b[k]):b[k]; return o; }
 /* ============================ aggregation ============================ */
 function aggregate(list){
   const A={runs:list.length,wins:0,clear1:new Array(13).fill(0),reach1:new Array(13).fill(0),att:new Array(13).fill(0),crewCount:{},crewWin:{},discCount:{},discWin:{},techCount:{},techWin:{},
     visits:0,goldIn:0,crewBought:0,packs:0,crewM8:0,packsM8:0,m8n:0,lastMission:new Array(14).fill(0),crewEnd:0,goldVisitsTotal:0,dTot:0,dStreak:0,dChain:0};
   for(const r of list){
+    if(r.x) A.x=mergeX(A.x,r.x);
     if(r.won) A.wins++;
     r.firstTry.forEach((v,n)=>{ if(v==null) return; A.reach1[n]++; A.clear1[n]+=v; });
     A.lastMission[r.missionReached]++; A.dTot+=r.dist.tot; A.dStreak+=r.dist.streak; A.dChain+=r.dist.chain;
@@ -299,6 +314,7 @@ function aggregate(list){
 function merge(a,b){
   if(!a) return b;
   const m=Object.assign({},a);
+  if(a.x||b.x) m.x=mergeX(a.x,b.x);
   ['runs','wins','visits','goldIn','crewBought','packs','crewM8','packsM8','m8n','dTot','dStreak','dChain'].forEach(k=>m[k]=a[k]+b[k]);
   ['clear1','reach1','att','lastMission'].forEach(k=>m[k]=a[k].map((x,i)=>x+(b[k][i]||0)));
   ['crewCount','crewWin','discCount','discWin','techCount','techWin'].forEach(k=>{ m[k]=Object.assign({},a[k]); for(const id in b[k]) m[k][id]=(m[k][id]||0)+b[k][id]; });
@@ -316,6 +332,7 @@ function report(A,label){
   return lines.join('\n');
 }
 
+module.exports={BOT,L,runOne,aggregate,merge,report,mulberry,playMission,botShop,newStat,unseenCounts,pickBy,DISC_PRI,freePlanet,slotsOf,counterValue};   // before the CLI block: smart10.js requires this module lazily
 /* ============================ CLI ============================ */
 function parseArgs(){ const a=process.argv.slice(2),o={}; for(let i=0;i<a.length;i++){ if(a[i].startsWith('--')){ const k=a[i].slice(2); const nx=a[i+1]; if(nx==null||nx.startsWith('--')) o[k]=true; else { o[k]=nx; i++; } } } if(!o.mode) o.mode='turbo'; return o; }   // v0.10.19: Turbo rules are the default (--mode standard still works)
 function applyOverrides(o){
@@ -327,7 +344,7 @@ if(require.main===module){
   const o=parseArgs(); REPORT_MODE=o.mode==='turbo'?'turbo':'standard'; applyOverrides(o); if(o.arch) CUR=ARCH[o.arch];
   const runs=+o.runs||200, seed0=+o.seed||1, procs=+o.procs||1, F=parseForce(o.force);
   if(o.child){
-    const out=[]; for(let i=0;i<runs;i++){ const r=runOne(seed0+i,{force:F,forceAt:+o.forceAt||1,crewMin:o.crewMin!=null?+o.crewMin:undefined,noPlanet:!!o.noplanet,mode:o.mode}); out.push(r); }
+    const out=[]; for(let i=0;i<runs;i++){ const r=runOne(seed0+i,{force:F,forceAt:+o.forceAt||1,crewMin:o.crewMin!=null?+o.crewMin:undefined,noPlanet:!!o.noplanet,mode:o.mode,bot:o.bot,x:!!o.x}); out.push(r); }
     const A=aggregate(out); process.stdout.write(JSON.stringify(A)); process.exit(0);
   }
   if(procs>1){
@@ -337,7 +354,6 @@ if(require.main===module){
       const ch=cp.spawn(process.execPath,[__filename,...args0,'--child','--runs',String(Math.min(per,runs-p*per)),'--seed',String(seed0+p*per)],{stdio:['ignore','pipe','inherit']});
       let buf=''; ch.stdout.on('data',d=>buf+=d); ch.on('close',()=>{ agg=merge(agg,JSON.parse(buf)); if(++done===procs){ finish(agg,t0); } });
     }
-  } else { const t0=Date.now(); const out=[]; for(let i=0;i<runs;i++) out.push(runOne(seed0+i,{force:F,forceAt:+o.forceAt||1,crewMin:o.crewMin!=null?+o.crewMin:undefined,noPlanet:!!o.noplanet,mode:o.mode})); finish(aggregate(out),t0); }
+  } else { const t0=Date.now(); const out=[]; for(let i=0;i<runs;i++) out.push(runOne(seed0+i,{force:F,forceAt:+o.forceAt||1,crewMin:o.crewMin!=null?+o.crewMin:undefined,noPlanet:!!o.noplanet,mode:o.mode,bot:o.bot,x:!!o.x})); finish(aggregate(out),t0); }
   function finish(A,t0){ if(o.json) fs.writeFileSync(o.json,JSON.stringify(A)); if(!o.quiet) console.log(report(A,o.label)); console.log('('+((Date.now()-t0)/1000).toFixed(1)+'s)'); }
 }
-module.exports={BOT,L,runOne,aggregate,merge,report,mulberry,playMission,botShop,newStat};

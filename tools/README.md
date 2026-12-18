@@ -32,6 +32,8 @@ Options:
 - `--noplanet`: the bot never buys Planet Surveys.
 - `--json out.json`: also save the results as JSON.
 - `--quiet`: print less.
+- `--bot smart`: use the smart bot (smart10.js) instead of the old one (default `old`, still the one used to fit targets).
+- `--x`: also record final crew counters (growers) and shop offered/bought per item in the result (`A.x`, in the `--json` file).
 
 ## tune10.js: target fitter
 
@@ -63,3 +65,10 @@ Each test prints `ok`, or FAIL with the reason. It stops at the first failure. S
 ## Turbo hooks (v0.10.3)
 
 `newRun(rng,'turbo')` / `newVoyage(deck,n,rng,pids,{mode:'turbo'})`. Turbo actions: `playCard`, `playFromPile`, `discardCard`, `destroyTop(V,pids)`, `refillHand(V,pids)` (all keep `V.phase==='play'`); `canRefill(V)`, `turboCanAct(V,pids)`. Counters live in `V.tb`. Numbers: `CFG.turboStreak`, `CFG.cn.chainreaction / marathon / marathonEvery / grandtour / demolition`. sim10, tune10 and force10 take `--mode turbo` (Turbo bot in sim10.js: `playMissionTurbo`). Env `NODESTROY=1` stops the Turbo bot from ever destroying (to test Demolition).
+
+## smart10.js: the smart bot (`--bot smart`, for rating cards)
+
+Plays toward its crew. Every action is scored by projecting the finished board (hand cards that still fit + an expected share of the unseen deck, limited by the days left) and running the game's real `L.scoreVoyage` on it (owned crew, planets, Tech, counters). It compares plans (which routes keep growing), and only uses what a player sees (hand, pile, unseen counts, never the deck order; `SMART_PEEK=1` re-decides with a shuffled deck and throws if the decision changes). Value J = 3 x target x P(clear) + 0.4 x projected score + growth, so points past a safe finish are worth little and growth takes over. Growth is one table (`GROW` in the file): investor (Boosters in the pile at mission end), saboteur (negative routes), trophycase / longhaul (8+ card routes), daredevil (clears with 2 or fewer routes), odometer (clears), and protection for burnout (2s and 10s), reservetank (per discard) and rationer (per refill). Value = permanent gain x future targets x missions left (0 on mission 12), x0.5.
+Shop: each offer is valued on the last 2 final boards re-scored with the offer applied (+ growth); pick = softmax over the top 3 and 10% fully random buys; it may sell a non-forced crew for a better one (never a forced one). Per item offered/bought counts are in `A.x.items` (with `--x`).
+Tuning knobs: env `SMART='{"q":0.75,"gDisc":0.5,...}'` (see `PARAM`). Cost about 9x the old bot's CPU per run (about 0.4 s). Its base win rate is far above the old bot's (about 75% vs 44%), so for crew deltas scale the targets for this bot only: `--cfg '{"targetsTurbo":[...x1.3...]}'` gives about 43%.
+Trial script idea: `--runs 500 --procs 2 --x --bot smart --force crew:ID --forceAt 4 --cfg ...`. Note: the game itself still uses Math.random in a few places (Planetary Alignment, Wild/Dark choices), so runs repeat exactly only with a seeded Math.random (`node -r seedrand.js`); the old bot's default output is byte-identical with it.
