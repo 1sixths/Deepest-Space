@@ -37,6 +37,22 @@ try {
   await p.evaluate(() => openSheet('crew', 1)); ok(/CREW FULL/.test(await p.locator('#sheet').innerText()), 'other crew still blocked'); await p.evaluate(() => { hideSheet(); openSheet('crew', 0); }); await p.waitForTimeout(400);
   ok(/BUY/.test(await p.locator('[data-sheet="buy"]').innerText()), 'Bosun buyable'); await p.click('[data-sheet="buy"]'); await p.waitForTimeout(1800);
   ok(await p.evaluate(() => G.run.patrons.length === 6 && document.querySelectorAll('.slots > *').length === 7), '6 crew in 7 slots'); await p.screenshot({ path: OUT + '/bosun.png' });
+  // v0.10.24: add-Tech screen: hold a card that has Tech = its Tech names and descriptions (no select, no text selection); tap still picks; no-Tech cards are plain
+  await p.evaluate(() => { const R = G.run; R.gold = 50; enterShop(); const u = UPGRADES.find(x => !x.needs && !EXCL_UPS.includes(x.id)), v = UPGRADES.find(x => x.id !== u.id && !x.needs && !EXCL_UPS.includes(x.id)), w = UPGRADES.find(x => ![u.id, v.id].includes(x.id) && !x.needs && !EXCL_UPS.includes(x.id));
+    const nums = R.deck.filter(c => !c.w && !c.ups.length).slice(0, 5); nums[0].ups = [v.id, w.id]; window.__t = { u: u.id, v: v.id, w: w.id, a: nums[0].id, b: nums[1].id };
+    R.pack = { kind: 'tech', plus: false, stage: 2, opts: [u.id], tech: u.id, dealt: { [u.id]: nums.map(c => c.id) }, cards: nums.map(c => c.id), price: 0, ri: -1 }; showPack(); }); await p.waitForTimeout(500);
+  const T = await p.evaluate(() => window.__t), box = async id => p.locator('#overlay .card[data-cid="' + id + '"]').boundingBox();
+  ok(/\.decklist\.pk \.card[^{]*\{[^}]*-webkit-touch-callout:none/.test(HTML) && await p.locator('#overlay .decklist.pk .card').count() > 0, 'no iOS callout on the cards');
+  { const bb = await box(T.b); await p.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2); await p.mouse.down(); await p.waitForTimeout(700); ok(await p.locator('#cardinfo').isHidden(), 'a card without Tech opens nothing'); await p.mouse.up(); await p.waitForTimeout(100); }
+  ok(await p.evaluate(() => G.run.pack === null), 'a hold on a plain card is still a normal tap (it picks that card)');
+  await p.evaluate((T) => { const R = G.run; R.deck.find(c => c.id === T.b).ups = []; const ids = R.deck.filter(c => !c.w && !c.ups.length || c.id === T.a).slice(0, 5).map(c => c.id); if (!ids.includes(T.a)) ids[0] = T.a; R.pack = { kind: 'tech', plus: false, stage: 2, opts: [T.u], tech: T.u, dealt: { [T.u]: ids }, cards: ids, price: 0, ri: -1 }; showPack(); }, T); await p.waitForTimeout(400);
+  { const ba = await box(T.a); await p.mouse.move(ba.x + ba.width / 2, ba.y + ba.height / 2); await p.mouse.down(); await p.waitForTimeout(250); ok(await p.locator('#cardinfo').isHidden(), 'not yet at 250 ms'); await p.waitForTimeout(500);
+    ok(await p.locator('#cardinfo').isVisible(), 'hold opens the popup'); const txt = await p.locator('#cardinfo').innerText(); const names = await p.evaluate(T => [UP_BY_ID[T.v].name, UP_BY_ID[T.w].name, UP_BY_ID[T.v].desc.slice(0, 12)], T);
+    ok(names.every(n => txt.includes(n)), 'popup lists each Tech with its description: ' + names.join('|')); ok(!(await p.evaluate(() => String(getSelection()))), 'no text selected'); await p.mouse.up(); await p.waitForTimeout(300); }
+  ok(await p.evaluate(T => G.run.pack && G.run.pack.stage === 2 && JSON.stringify(G.run.deck.find(c => c.id === T.a).ups) === JSON.stringify([T.v, T.w]), T), 'the hold did not select or apply'); await p.screenshot({ path: OUT + '/techhold.png' });
+  await p.waitForTimeout(400); await p.mouse.click(8, 8); await p.waitForTimeout(300); if (await p.locator('#cardinfo').isVisible()) await p.evaluate(() => hideCardInfo());
+  { const ids = await p.evaluate(() => G.run.pack.cards), other = ids.find(i => i !== T.a), bo = await box(other); await p.touchscreen.tap(bo.x + bo.width / 2, bo.y + bo.height / 2); await p.waitForTimeout(800); }
+  ok(await p.evaluate(T => G.run.pack === null && G.run.deck.some(c => c.id !== T.a && c.ups.includes(T.u)), T), 'a normal tap still applies the Tech');
   ok(!errs.length, errs.join('|')); console.log('ui tests passed: ' + n);
 } catch (e) { console.log('UI FAIL', e.message, errs.join('|')); await p.screenshot({ path: OUT + '/fail.png' }); process.exitCode = 1; }
 await b.close(); srv.close();

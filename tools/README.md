@@ -1,4 +1,4 @@
-# Deepest Space: sim and test tools (updated for v0.10.20)
+# Deepest Space: sim and test tools (updated for v0.10.24)
 
 All four scripts run with Node.js 18 or newer and need no packages. They load the game's real rules from the `<script id="logic">` block inside the game's HTML file, so put them next to a copy of the game.
 
@@ -12,7 +12,7 @@ The scripts read `../index.html` (the game at the repo root) by default. To use 
 `node fuzz_saves.js [runs=60]`: plays bot runs (odd ones with forced new crew and Discoveries) and saves + parses after every action; exits 1 if any state is unloadable.
 
 ## ui_test.mjs
-`node ui_test.mjs`: in-browser checks of game screens (steady music, Open Boosters, deck view tabs, The Bosun). Needs playwright-core and gsap in /tmp/pw.
+`node ui_test.mjs`: in-browser checks of game screens (steady music, Open Boosters, deck view tabs, The Bosun, hold on the add-Tech screen). `browser_test.mjs` also covers builds/Details, run-log upload, stuck logs and Report a problem (screenshots go to SHOTS). Needs playwright-core and gsap in /tmp/pw.
 
 ## sim10.js: the bot simulator
 

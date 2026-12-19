@@ -6,3 +6,13 @@ CREATE TABLE IF NOT EXISTS scores (id INTEGER PRIMARY KEY, player_id INTEGER NOT
 CREATE INDEX IF NOT EXISTS scores_created ON scores(created);
 CREATE INDEX IF NOT EXISTS scores_season ON scores(season,score);
 CREATE TABLE IF NOT EXISTS counters (key TEXT PRIMARY KEY, n INTEGER NOT NULL);
+-- v0.10.24 (additive): score builds ("Details" on the leaderboard) and automatic run logs
+CREATE TABLE IF NOT EXISTS score_builds (player_id INTEGER NOT NULL, key TEXT NOT NULL, data TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY(player_id,key));
+CREATE TABLE IF NOT EXISTS run_logs (run TEXT PRIMARY KEY, device TEXT NOT NULL, player_id INTEGER, version TEXT NOT NULL, status TEXT NOT NULL, log TEXT NOT NULL, reported INTEGER NOT NULL DEFAULT 0, note TEXT, created INTEGER NOT NULL, updated INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS run_logs_updated ON run_logs(updated);
+CREATE INDEX IF NOT EXISTS run_logs_reported ON run_logs(reported, updated);
+CREATE INDEX IF NOT EXISTS run_logs_device ON run_logs(device);
+CREATE TABLE IF NOT EXISTS mission_builds (run TEXT NOT NULL, mission INTEGER NOT NULL, attempt INTEGER NOT NULL, player_id INTEGER, device TEXT NOT NULL, version TEXT NOT NULL, score INTEGER NOT NULL, target INTEGER NOT NULL, cleared INTEGER NOT NULL, data TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY(run,mission,attempt));
+CREATE INDEX IF NOT EXISTS mission_builds_version ON mission_builds(version, mission);
+CREATE INDEX IF NOT EXISTS mission_builds_score ON mission_builds(cleared, score);
+CREATE INDEX IF NOT EXISTS mission_builds_player ON mission_builds(player_id);

@@ -802,6 +802,31 @@ html,body{background:#02040c}
 #cfp p{margin:0 0 10px;font-size:15px;line-height:1.35;font-weight:700}
 #cfp .cfl{background:rgba(255,255,255,.07);border-radius:10px;padding:8px;margin:6px 0;font-size:13.5px;line-height:1.35}#cfp .cfl b{display:block;color:#ffd35a;font-size:12px;letter-spacing:.08em}
 #cfp .big{width:100%;margin-top:8px;font-size:14px;padding:10px 6px;min-height:46px}
+
+/* v0.10.24: leaderboard rows (row button + DETAILS), build details, stuck-log panel, hold on the add-Tech screen */
+[hidden]{display:none!important}
+.decklist.pk .card,#detbody [data-hold]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.lbr{display:flex;align-items:center;gap:4px;padding:0;border:0;border-bottom:1px solid rgba(255,255,255,.08);border-radius:6px;background:none}
+.lbr.me{background:rgba(94,231,255,.18);border:1px solid var(--cy)}
+.lbr .lbrow{flex:1;min-width:0;display:flex;align-items:center;gap:8px;min-height:44px;padding:3px 8px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;border-radius:6px}
+.lbd{flex:none;min-height:44px;padding:0 10px;margin:0 4px;border-radius:9px;border:1.5px solid rgba(94,231,255,.7);background:#08102e;color:var(--cy);font-weight:900;font-size:11px;letter-spacing:.08em;cursor:pointer}
+#lbt5 div.t .lbd{margin:0 0 0 6px}
+#detp,#stuckp{display:none;top:0;bottom:0;flex-direction:column;background:#050a22}
+#detp .hh,#stuckp .hh{display:flex;align-items:center;justify-content:space-between;padding:calc(8px + env(safe-area-inset-top)) 12px 8px 16px;border-bottom:1px solid rgba(94,231,255,.25)}
+#detp .hh b,#stuckp .hh b{font-size:17px;letter-spacing:.12em;color:var(--cy);font-family:var(--disp)}
+.dbody{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:8px 12px calc(16px + env(safe-area-inset-bottom))}
+.dsum{text-align:center;padding:4px 0 6px}.dnm{font-weight:900;font-size:16px}.dsc2{font-size:22px;margin:2px 0}.dsc2 b{color:#ffd35a;font-family:var(--disp)}.dsc2 span{opacity:.7;font-size:15px}
+.dsc2 em{font-style:normal;font-size:11px;font-weight:900;letter-spacing:.1em;padding:2px 6px;border-radius:6px;vertical-align:middle}.dsc2 em.ok{background:#12502e;color:#8dffb0}.dsc2 em.no{background:#5a1a14;color:#ff9a86}
+.dmeta{font-size:12.5px;opacity:.8;line-height:1.4}.dmeta .ins,.dic2 .ins{width:1.3em;height:1.3em;vertical-align:-.3em}.dtop{margin-top:6px;font-size:13px;color:#ffd35a;font-weight:700}
+.dbody h4{margin:12px 0 4px;font-size:12px;letter-spacing:.14em;color:var(--cy)}
+.dic3{display:flex;flex-wrap:wrap;gap:6px}.dic2{display:flex;flex-direction:column;align-items:center;width:62px;gap:2px;cursor:pointer}.dic2 .ins{width:40px;height:40px}.dic2 small{font-size:9.5px;line-height:1.1;text-align:center;opacity:.8;max-width:62px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dph{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;border:2px dashed rgba(255,255,255,.4);opacity:.7;font-weight:900}
+.dpl{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px}.dnone{font-size:12px;opacity:.6;padding:2px 0}
+.dbr{border-left:3px solid;background:rgba(255,255,255,.04);border-radius:8px;padding:6px 8px;margin:6px 0}.dbh{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-size:12.5px;font-weight:800}.dbh b{color:#fff;font-variant-numeric:tabular-nums}
+.dcs{display:flex;flex-wrap:wrap;gap:5px 4px;margin-top:6px}.dcw{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;width:34px}
+.dcw .card.dl{--u:34px;width:34px}.dcw .dti{display:flex;flex-wrap:wrap;justify-content:center;gap:1px}.dcw .dti .ins{width:12px;height:12px}.dcw .cptag{position:absolute;top:-4px;right:-3px;font-size:7px;background:#3b2a78;border-radius:3px;padding:0 2px}
+.stk{display:flex;flex-direction:column;gap:6px;background:#12254a;border:1.5px solid rgba(94,231,255,.5);border-radius:12px;padding:10px;margin:8px 0}.stt small{display:block;opacity:.65;font-size:11.5px}.stb{display:flex;gap:8px}.stb .big{flex:1;min-height:44px;padding:8px 6px;font-size:13px}
+#stuckp .hint{font-size:13px;opacity:.9;margin:4px 0}.legalnote{font-size:12px;opacity:.65;text-align:center;margin:10px 0 0}
 </style>
 </head>
 <body>
@@ -857,12 +882,14 @@ html,body{background:#02040c}
 <div class="layer" id="sold"><span id="soldtx"></span><button id="undosold">UNDO</button></div>
 <div class="layer" id="tipl"><div class="bd"></div><div class="tb2"></div></div>
 <div class="layer" id="dv"><div class="hh"><b id="dvtitle">DECK</b><button class="xbtn" id="dvclose">CLOSE</button></div><div class="hb" id="dvbody"></div></div>
-<div class="layer" id="sendp"><div class="hh"><b>SEND LOG</b></div><div class="lb"><div class="rl">FUN (1-5)</div><div class="rr" id="sendfun"></div><div class="rl">DIFFICULTY (1-5)</div><div class="rr" id="senddif"></div><div class="rl">COMMENTS (OPTIONAL)</div><textarea id="sendcm" maxlength="1500" placeholder="Comments (bugs, suggestions)"></textarea><div class="hint" id="sendhint"></div><button class="big" id="sendgo">SEND</button><button class="big sec" id="sendno">CANCEL</button></div></div>
+<div class="layer" id="sendp"><div class="hh"><b>REPORT A PROBLEM</b></div><div class="lb"><div class="rl">FUN (1-5)</div><div class="rr" id="sendfun"></div><div class="rl">DIFFICULTY (1-5)</div><div class="rr" id="senddif"></div><div class="rl">COMMENTS (OPTIONAL)</div><textarea id="sendcm" maxlength="1500" placeholder="Comments (bugs, suggestions)"></textarea><div class="hint" id="sendhint"></div><button class="big" id="sendgo">SEND</button><button class="big sec" id="sendno">CANCEL</button></div></div>
 <div class="layer" id="acctp"><div class="hh"><b id="acctt">ACCOUNT</b><button class="xbtn" id="acctx">CLOSE</button></div><div class="lb" id="acctb"></div></div>
 <div class="layer" id="lbp"><div class="hh"><b>LEADERBOARD</b><button class="xbtn" id="lbx">CLOSE</button></div><div class="lbsub" id="lbsub">Best single mission</div>
  <div class="lbtabs" id="lbtabs"><button data-p="day" class="on">DAILY</button><button data-p="week">WEEKLY</button><button data-p="all">ALL-TIME</button></div>
  <div class="lbopt"><label class="lbchk"><input type="checkbox" id="lbpatch" checked><span>Latest patch only</span></label><small id="lbsince"></small><button id="lbtop5" style="display:none">MY TOP 5</button></div>
  <div class="lbbody" id="lbbody"></div><div class="lbme" id="lbme"></div><div id="lbt5"></div></div>
+<div class="layer" id="detp"><div class="hh"><b>BUILD DETAILS</b><button class="xbtn" id="detx">CLOSE</button></div><div class="dbody" id="detbody"></div></div>
+<div class="layer" id="stuckp"><div class="hh"><b>SEND LOG</b><button class="xbtn" id="stuckx">CLOSE</button></div><div class="dbody" id="stuckbody"></div></div>
 <div class="layer" id="cfp"><div class="box"><p>This run was also played on another device.</p><div id="cfinfo"></div><button class="big" id="cfthis">USE THIS DEVICE'S RUN</button><button class="big sec" id="cfother">USE THE OTHER ONE</button></div></div>
 <div class="layer" id="logp"><div class="hh"><b>RUN LOG</b><button class="xbtn" id="logclose">CLOSE</button></div><div class="lb"><div class="hint" id="loghint">Select all and copy.</div><textarea id="logta" readonly spellcheck="false"></textarea><button class="big" id="logsel">SELECT ALL</button></div></div>
 <div class="layer" id="cardinfo"><div class="ci"></div></div>
@@ -873,7 +900,7 @@ html,body{background:#02040c}
 <!-- ===================== PURE GAME LOGIC (no DOM) ===================== -->
 <script id="logic">
 'use strict';
-const VERSION='0.10.23';
+const VERSION='0.10.24';
 const SAVE_GV='0.9';
 const COLORS = [
   {id:'ember', name:'Cinder', hex:'#e4572e', glyph:'▲'},   // red giant
@@ -2107,7 +2134,7 @@ function rollStarport(R,rng=Math.random){
 }
 // Entering a Starport: a fresh set of tiles; the reroll price starts over.
 function enterTradingPost(R,rng=Math.random){
-  R.sp=rollStarport(R,rng); R.pack=null; R.discoveryOffers=R.discoveryOffers||[];
+  R.sp=rollStarport(R,rng); R.pack=null; R.discoveryOffers=R.discoveryOffers||[]; R.sx={o:[],b:[]}; sxAdd(R,'o',R.sp.crew.map(t=>t.id));
   delete R.offers; delete R.special; delete R.vp;
   openVisit(R); openFreePlanet(R);
 }
@@ -2165,7 +2192,7 @@ function buyTile(R,zone,i,rng=Math.random){
   const c=canBuyTile(R,zone,i); if(!c.ok) return c;
   const t=R.sp[zone][i], info=tileInfo(t);
   if(t.k==='crew'){
-    R.gold-=t.price; R.patrons.push(t.id); t.sold=true;
+    R.gold-=t.price; R.patrons.push(t.id); t.sold=true; sxAdd(R,'b',[t.id]);
     { const cv=curVisit(R); if(cv) cv.bought.push(t.id); }
     postLog(R,'Bought '+info.name+' ('+info.tier+', -'+t.price+' ◈'+(t.sale?', SALE from '+t.base:'')+')');
     repriceTiles(R);
@@ -2202,7 +2229,7 @@ function rerollOffers(run,rng=Math.random){
   const price=rerollPrice(run);
   if(run.gold<price) return {ok:false,msg:'Not enough credits',need:price-run.gold};
   run.gold-=price; sp.rerolls=(sp.rerolls||0)+1;
-  const ids=rollOffers(run.patrons,rng,idx.length,run.mode);
+  const ids=rollOffers(run.patrons,rng,idx.length,run.mode); sxAdd(run,'o',ids);
   idx.forEach((ti,k)=>{ if(ids[k]) sp.crew[ti]=crewTile(ids[k],sp.crew[ti].sale); });
   const showed=idx.map(ti=>tileInfo(sp.crew[ti]));
   postLog(run,'Rerolled crew offers (-'+price+' ◈)');
@@ -2230,6 +2257,7 @@ function startPack(R,kind,plus,price,rng=Math.random,info=null){
   else opts=rollDiscoveries(R.discoveries||[],rng);
   if(!opts.length) return {ok:false,msg:'Nothing to offer'};
   const dark=kind==='chart'?rollDarkRoute(rng):null;
+  if(kind==='recruit') sxAdd(R,'o',opts);
   R.gold-=price;
   const pk=R.pack={kind,plus:!!plus&&kind!=='chart',stage:1,opts,tech:null,dealt:{},cards:[],price,ri:-1}; if(dark!=null) pk.dark=dark;
   const cv=curVisit(R); if(cv){ pk.ri=cv.packs.length; cv.packs.push({kind,plus:pk.plus,price,options:packNames(R,pk),picked:null,target:null,skipped:false}); }
@@ -2264,12 +2292,12 @@ function packPick(R,id,rng=Math.random,replaceId=null){
       if(!replaceId) return {ok:false,need:'replace',msg:'Crew slots full: choose a crew to replace, or skip'};
       const at=R.patrons.indexOf(replaceId); if(at<0) return {ok:false,msg:'Not one of your crew'};
       { const bh=bosunHolds(R,replaceId,true); if(bh) return {ok:false,msg:bh}; }
-      R.gold+=CFG.sellValue; R.patrons[at]=id; if(cv) cv.bought.push(id);
+      R.gold+=CFG.sellValue; R.patrons[at]=id; sxAdd(R,'b',[id]); if(cv) cv.bought.push(id);
       if(rec) rec.picked=crewLabel(p)+' (replaced '+crewLabelId(replaceId)+')';
       postLog(R,pl+': swapped '+crewLabelId(replaceId)+' (sold +'+CFG.sellValue+' ◈) for '+crewLabel(p)+' ('+RARITY[p.rarity].label+')');
       R.pack=null; repriceTiles(R); return {ok:true,done:true,swapped:replaceId,at};
     }
-    R.patrons.push(id); if(cv) cv.bought.push(id);
+    R.patrons.push(id); sxAdd(R,'b',[id]); if(cv) cv.bought.push(id);
     if(rec) rec.picked=crewLabel(p); postLog(R,pl+': chose '+crewLabel(p)+' ('+RARITY[p.rarity].label+')');
     R.pack=null; repriceTiles(R); return {ok:true,done:true};
   }
@@ -2589,6 +2617,7 @@ function parseSave(str,rng=Math.random){
     if(typeof R.hullMax!=='number'||R.hullMax<R.hull) R.hullMax=Math.max(CFG.hull,R.hull);
     R.replay=!!R.replay; R.reconUsed=!!R.reconUsed; R.mode=R.mode==='turbo'?'turbo':'standard';   // a save with no mode is a Standard run
     { const pk=R.pack; if(pk&&(pk.kind==='chart'||pk.kind==='recruit')&&Array.isArray(pk.opts)){ pk.opts=pk.opts.filter(id=>PATRON_BY_ID[id]&&!!PATRON_BY_ID[id].disc===(pk.kind==='chart')); if(!pk.opts.length){ R.gold+=pk.price||0; R.pack=null; } else if(pk.kind==='chart'&&!(pk.dark>=0&&pk.dark<=3)) pk.dark=0; } }
+    if(R.sx&&!(Array.isArray(R.sx.o)&&Array.isArray(R.sx.b))) delete R.sx;
     if(typeof R.runId!=='string'||!R.runId) R.runId=newRunId();      // v0.10.21: older saves get one (the leaderboard dedupes on it)
     if(!R.attempts||typeof R.attempts!=='object'||Array.isArray(R.attempts)) R.attempts={};
     R.planets=planetLvs(R);
@@ -2670,11 +2699,54 @@ const deriveKey=async(pw,name)=>{
 function newRunId(){ return Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4); }
 const scoreKey=(runId,n,attempt)=>runId+':'+n+':'+(attempt||1);
 // the leaderboard item for a finished mission, or null (only scores above 0 are sent)
-function scoreItem(R,n,attempt,total){
+function scoreItem(R,n,attempt,total,build){
   if(!R||!R.runId||!(total>0)||!(n>=1&&n<=12)) return null;
-  return {key:scoreKey(R.runId,n,attempt),score:Math.floor(total),mission:n,season:SCORE_SEASON,version:VERSION};
+  const it={key:scoreKey(R.runId,n,attempt),score:Math.floor(total),mission:n,season:SCORE_SEASON,version:VERSION};
+  if(build&&typeof build==='object') it.build=build;
+  return it;
 }
-// queue: [{key,score,mission,season,version,g}] g=1 for a score made as a guest. Guests keep the last 60.
+/* ---------- v0.10.24: build record (what made a score). Taken from the game's own scoring result, never recomputed. ---------- */
+const BUILD_V=1;
+const r3=x=>Math.round((+x||0)*1000)/1000;
+function buildCard(c,ci){
+  const o={}; if(c.w) o.b=1; else o.n=(c.sh!=null?c.sh:c.v)|0;
+  if(c.c!==ci&&c.c>=0&&c.c<=3) o.c=c.c;
+  const u=upsOf(c).filter(x=>UP_BY_ID[x]); if(u.length) o.u=u;
+  if(c.cp) o.p=1;
+  return o;
+}
+// R: run, V: finished mission, res: scoreVoyage result. Capture before the state is reset.
+function buildRecord(R,V,res){
+  const rt=V.cols.map((col,ci)=>{
+    const r=(res.cols&&res.cols[ci])||{}, cards=liveCards(col);
+    return {k:cards.map(c=>buildCard(c,ci)),d:r3(r.base),w:r3(r.mult!=null?r.mult:1),s:Math.round(+r.score||0)};
+  });
+  let ls=0; if(V.mode==='turbo') V.cols.forEach(col=>liveCards(col).forEach(c=>{ if(c.ts>ls) ls=c.ts|0; }));
+  const rec={v:BUILD_V,gv:VERSION,m:V.n,a:V.attempt||1,hz:V.boss?V.boss.id:null,sc:Math.floor(res.total),tg:V.target,cl:res.total>=V.target?1:0,
+    crew:(R.patrons||[]).slice(),disc:(R.discoveries||[]).slice(),pl:(V.lv||[0,0,0,0]).slice(0,4),hu:typeof R.hull==='number'?R.hull:0,cr:R.gold|0,rt,sv:Math.round(+(res.salvage&&res.salvage.chips)||0)};
+  if(ls>=2) rec.ls=ls;
+  const sx=starportNote(R); if(sx) Object.assign(rec,sx);
+  return rec;
+}
+// the Starport since the last mission: crew offered (every roll), passed on and bought. null when there was none.
+function sxAdd(R,k,ids){ if(!R) return; if(!R.sx||!Array.isArray(R.sx.o)||!Array.isArray(R.sx.b)) R.sx={o:[],b:[]}; for(const id of ids) if(typeof id==='string'&&R.sx[k].length<60) R.sx[k].push(id); }
+function starportNote(R){
+  const sx=R&&R.sx; if(!sx||!Array.isArray(sx.o)||!Array.isArray(sx.b)||!(sx.o.length||sx.b.length)) return null;
+  const o=[...new Set(sx.o.filter(x=>typeof x==='string'))], b=[...new Set(sx.b.filter(x=>typeof x==='string'))];
+  return {so:o,sb:b,sp:o.filter(x=>!b.includes(x))};
+}
+// the best route and its share of the score (for the Details card)
+function topRoute(rec){
+  if(!rec||!Array.isArray(rec.rt)) return null; let bi=-1;
+  rec.rt.forEach((r,i)=>{ if(r&&(+r.s||0)>0&&(bi<0||r.s>rec.rt[bi].s)) bi=i; });
+  const tot=+rec.sc||0; if(bi<0||!(tot>0)) return null;
+  return {i:bi,score:rec.rt[bi].s|0,pct:Math.max(0,Math.min(100,Math.round(100*rec.rt[bi].s/tot)))};
+}
+// queue: [{key,score,mission,season,version,g,build?}] g=1 for a score made as a guest. Guests keep the last 60.
+const BUILD_Q_MAX=400000;      // chars of the whole queue before the oldest builds are dropped (scores are never dropped for size)
+function queueStrip(q,keep){ q=Array.isArray(q)?q:[]; let seen=0; const out=q.slice().reverse().map(x=>{ if(x&&x.build){ if(seen<keep){ seen++; return x; } const y=Object.assign({},x); delete y.build; return y; } return x; }); return out.reverse(); }
+function queueFit(q,max){ max=max||BUILD_Q_MAX; q=Array.isArray(q)?q:[]; let keep=q.filter(x=>x&&x.build).length;
+  while(keep>0&&JSON.stringify(q).length>max){ keep=Math.max(0,Math.floor(keep/2)); q=queueStrip(q,keep); } return q; }
 function queueAdd(q,item,guest){
   const out=(Array.isArray(q)?q:[]).filter(x=>x&&x.key!==item.key); out.push(Object.assign({},item,{g:guest?1:0}));
   const gs=out.filter(x=>x.g===1); if(gs.length>60){ const drop=new Set(gs.slice(0,gs.length-60)); return out.filter(x=>!drop.has(x)); }
@@ -2682,8 +2754,30 @@ function queueAdd(q,item,guest){
 }
 const queueDropGuests=q=>(Array.isArray(q)?q:[]).filter(x=>x&&x.g!==1);      // signing in to an existing account: those scores were never theirs
 const queueDropMine=q=>(Array.isArray(q)?q:[]).filter(x=>x&&x.g===1);        // signing out: unsent scores of the account are dropped
-const queueBatch=q=>(Array.isArray(q)?q:[]).slice(0,60).map(x=>({key:x.key,score:x.score,mission:x.mission,season:x.season,version:x.version}));
+const queueBatch=q=>{ const out=[]; let sz=0; for(const x of (Array.isArray(q)?q:[]).slice(0,60)){ const it={key:x.key,score:x.score,mission:x.mission,season:x.season,version:x.version};
+    if(x.build){ const n=JSON.stringify(x.build).length; if(n<=8000&&sz+n<=180000){ it.build=x.build; sz+=n; } } out.push(it); } return out; };
 const queueRemove=(q,keys)=>(Array.isArray(q)?q:[]).filter(x=>!keys.includes(x.key));
+/* ---------- v0.10.24: automatic run logs. Pending list (kept on the phone until the server has it): [{run,ver,st,log,builds,rep,f,rev,ts}] f=1 once an attempt failed ("stuck") ---------- */
+const RL_MAX_RUNS=5, RL_MAX_CHARS=800000, RL_LOG_MAX=400000;
+const rlClip=t=>{ t=String(t==null?'':t); return t.length>RL_LOG_MAX?t.slice(t.length-RL_LOG_MAX):t; };   // keep the newest part
+function rlTrim(list){ list=list.slice(); while(list.length>RL_MAX_RUNS) list.shift(); while(list.length>1&&JSON.stringify(list).length>RL_MAX_CHARS) list.shift(); return list; }
+// add or update the pending entry of a run (a newer log replaces the old one; builds are kept until sent)
+function rlPut(list,e){
+  list=(Array.isArray(list)?list:[]).filter(x=>x&&typeof x.run==='string'&&x.run);
+  const i=list.findIndex(x=>x.run===e.run), nb=e.builds||[];
+  if(i>=0){ const o=list[i], keep=(o.builds||[]).filter(b=>!nb.some(n=>n&&b&&n.m===b.m&&n.a===b.a)); list.splice(i,1); list.push(Object.assign({},o,e,{log:rlClip(e.log),builds:keep.concat(nb),rev:(o.rev||0)+1})); }
+  else list.push(Object.assign({},e,{log:rlClip(e.log),builds:nb,rev:1,f:0}));
+  return rlTrim(list);
+}
+const rlStuck=list=>(Array.isArray(list)?list:[]).filter(x=>x&&x.f===1);
+// after a successful upload of `sent` (an entry as it was when sent): drop it, or keep what changed meanwhile
+function rlDone(list,sent){
+  return (Array.isArray(list)?list:[]).flatMap(x=>{ if(!x||x.run!==sent.run) return [x];
+    if(x.rev===sent.rev) return [];
+    return [Object.assign({},x,{f:0,builds:(x.builds||[]).filter(b=>!(sent.builds||[]).some(n=>n.m===b.m&&n.a===b.a))})]; });
+}
+const rlFail=(list,run)=>(Array.isArray(list)?list:[]).map(x=>x&&x.run===run?Object.assign({},x,{f:1}):x);
+const rlDrop=(list,run)=>(Array.isArray(list)?list:[]).filter(x=>x&&x.run!==run);
 const isNewBest=(prev,score)=>prev>0&&score>prev;
 function sigOf(s){ if(s==null) return 'null'; let h=5381; for(let i=0;i<s.length;i++) h=((h*33)^s.charCodeAt(i))>>>0; return s.length+':'+h; }
 // what a saved run is, for the "played on another device" question. null when it cannot be opened.
@@ -2861,6 +2955,7 @@ const app=$('#app');
 const MUTE_KEY='expeditions.mute.v1', MUSIC_KEY='expeditions.music.v1';
 function lsGet(k){try{return localStorage.getItem(k||SAVE_KEY);}catch(e){return null;}}
 function lsSet(v,k){try{localStorage.setItem(k||SAVE_KEY,v);}catch(e){}}
+function lsSetOk(v,k){try{localStorage.setItem(k||SAVE_KEY,v);return true;}catch(e){return false;}}
 function lsDel(k){try{localStorage.removeItem(k||SAVE_KEY);}catch(e){}}
 function persist(where){
   if(where)G.where=where;
@@ -3988,6 +4083,7 @@ function howtoHTML(){
   <p><b>BETWEEN MISSIONS</b> Spend credits on crew, card upgrades and planets.</p>
   <p><b>ACCOUNTS</b> Sign in on the title screen to keep your run on any device and post your best mission to the leaderboard.</p>
   <p style="opacity:.7;font-size:13px">Tap a route's score to see what's in it.</p>
+  <p class="legalnote">Game logs are saved to help improve the game.</p>
   <p style="margin-top:14px"><button class="big sec" style="width:100%;min-height:44px" data-act="browse">BROWSE CREW, DISCOVERIES &amp; TECH</button></p>`;
 }
 function openHowto(){
@@ -4005,7 +4101,7 @@ function showStart(){
     notice=`<div class="replay" style="max-width:380px"><b>Welcome back, Commander!</b> Deepest Space v${VERSION} changed the run structure (12 missions in 4 sectors, hazard replays, a new Starport, planet levels), so the run you had in progress on v0.8 can't continue. Your sound settings are kept. Copy its log first if you want to keep it, then start a fresh run.</div>`;
     btns=`<button class="big sec" data-act="copyold">COPY OLD RUN LOG</button><button class="big" data-act="startfresh">START NEW RUN</button>`;
   }else btns=`<button class="big" data-act="mode">PLAY</button>`+how;
-  screen(`${heroHTML()}${notice}${btns}${acctLineHTML()}<div class="ver">v${VERSION}</div>`);
+  screen(`${heroHTML()}${notice}${btns}${acctLineHTML()}<button class="big sec sendlogbtn" data-act="sendlog" style="max-width:260px"${stuckCount()?'':' hidden'}>SEND LOG</button><div class="ver">v${VERSION}</div>`);
   $('#overlay').classList.add('ttl');startHero();titleTasks();
 }
 function celebrateSmall(){ if(!RM)setTimeout(()=>spaceBurst(innerWidth*.5,innerHeight*.35,{size:'small'}),40); }   // deferred: the showShop() that follows clears the effects layer first
@@ -4018,7 +4114,8 @@ function confirmDlg(text,okLabel,cb){
 
 /* ---------- help ---------- */
 function helpHTML(){
-  const runBtns=G.run?`<h3>RUN</h3><div style="display:flex;gap:8px"><button class="big" style="flex:1;padding:10px 6px;font-size:13px" data-act="copylog">COPY RUN LOG</button><button class="big" style="flex:1;padding:10px 6px;font-size:13px" data-act="copyfull">COPY FULL LOG</button></div><div style="margin-top:8px"><button class="big" style="width:100%;padding:10px 6px;font-size:13px" data-act="sendlog">SEND LOG</button></div>${G.active?'<div style="margin-top:8px"><button class="big sec" style="width:100%;padding:10px 6px;font-size:13px" data-act="abandon">ABANDON RUN</button></div>':''}`:'';
+  const sb=`<div style="margin-top:8px"><button class="big sec sendlogbtn" style="width:100%;padding:10px 6px;font-size:13px" data-act="sendlog"${stuckCount()?'':' hidden'}>SEND LOG</button></div>`;
+  const runBtns=G.run?`<h3>RUN</h3><div style="display:flex;gap:8px"><button class="big" style="flex:1;padding:10px 6px;font-size:13px" data-act="copyfull">COPY FULL LOG</button><button class="big" style="flex:1;padding:10px 6px;font-size:13px" data-act="report">REPORT A PROBLEM</button></div>${sb}${G.active?'<div style="margin-top:8px"><button class="big sec" style="width:100%;padding:10px 6px;font-size:13px" data-act="abandon">ABANDON RUN</button></div>':''}`:`<div style="margin-top:8px"><button class="big sec sendlogbtn" style="width:100%;padding:10px 6px;font-size:13px" data-act="sendlog"${stuckCount()?'':' hidden'}>SEND LOG</button></div>`;
   return runBtns+howtoHTML();
 }
 function openHelp(){$('#helpbody').innerHTML=helpHTML();$('#helpbody').scrollTop=0;$('#help').style.display='flex';}
@@ -4318,6 +4415,7 @@ async function doSendLog(){
   const content=head+(cm?'\n'+cm:'');
   let log=''; try{ log=logText(true); }catch(e){ log='(log unavailable: '+e.message+')'; }
   const cmFull=$('#sendcm').value.trim();
+  try{ runLogUpload(G.run,G.V,G.run.endSt||'active',null,{rep:{note:cm,fun:SEND.fun,dif:SEND.dif}}); }catch(e){}   // v0.10.24: the same report also marks this run's saved log
   log='DEEPEST SPACE PLAYTEST REPORT\nVersion: v'+VERSION+(mode?'\nRules: '+mode:'')+'\nSent: '+new Date().toString()+'\nFun: '+(SEND.fun||'-')+'/5\nDifficulty: '+(SEND.dif||'-')+'/5\nComments:\n'+(cmFull||'(none)')+'\n\n========== FULL LOG ==========\n\n'+log;
   SEND.busy=true; btn.disabled=true; btn.textContent='Sending…'; $('#sendhint').textContent='';
   try{
@@ -4374,13 +4472,17 @@ const fmtWhen=ms=>{ try{ return ms?new Date(ms).toLocaleString([],{month:'short'
 
 /* scores */
 const loadQ=()=>{ try{ const q=JSON.parse(lsGet(SCORES_KEY)); return Array.isArray(q)?q:[]; }catch(e){ return []; } };
-const saveQ=q=>lsSet(JSON.stringify(q),SCORES_KEY);
+function saveQ(q){            // the queue is only a cache of unsent scores: if storage is full, builds go first, never scores
+  q=queueFit(q); if(lsSetOk(JSON.stringify(q),SCORES_KEY)) return;
+  q=queueStrip(q,3); if(lsSetOk(JSON.stringify(q),SCORES_KEY)) return;
+  lsSetOk(JSON.stringify(queueStrip(q,0)),SCORES_KEY);
+}
 function queueScore(item){ if(!item)return; saveQ(queueAdd(loadQ(),item,!CL.acct)); flushScores(); }
 let FLUSHING=false;
 async function flushScores(){
   if(FLUSHING||!CL.acct)return; FLUSHING=true;
   try{ for(let i=0;i<5;i++){ const batch=queueBatch(loadQ()); if(!batch.length)break;
-    const r=await api('POST','/api/scores',{items:batch}); if(r.ok||r.status===400) saveQ(queueRemove(loadQ(),batch.map(x=>x.key))); else break; } }catch(e){}
+    const r=await api('POST','/api/scores',{items:batch}); if(r.ok||r.status===400) saveQ(queueRemove(loadQ(),batch.map(x=>x.key))); else if(r.status===413&&batch.some(x=>x.build)) saveQ(queueStrip(loadQ(),0)); else break; } }catch(e){}
   FLUSHING=false;
 }
 
@@ -4501,6 +4603,7 @@ function renderAcct(){
      <button class="big" id="apgo" data-ac="go">${ex?'CREATE ACCOUNT':'SIGN IN'}</button>${off?offlineHTML():''}`;
     const i=$('#appw'); i.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); apSubmit(); } }); i.addEventListener('input',()=>{ AP.pw=i.value; });
   }
+  b.insertAdjacentHTML('beforeend','<p class="legalnote">Game logs are saved to help improve the game.</p>');
 }
 function initWheels(){
   const b=$('#acctb'), ih=()=>b.querySelector('.wi').offsetHeight||40;
@@ -4593,7 +4696,7 @@ async function loadBoard(){
   if(my!==LB.seq)return;
   if(!r.ok||!Array.isArray(r.data.rows)){ body.innerHTML=r.net?offlineHTML():'<div class="lbmsg">Something went wrong. Try again in a bit.</div>'; me.innerHTML=CL.acct?'':'<button data-lb="signin">Sign in to get on the board</button>'; return; }
   const mine=CL.acct&&CL.acct.name; $('#lbsub').textContent=r.data.all?'All high scores':'Best single mission';
-  body.innerHTML=r.data.rows.length?r.data.rows.map(x=>`<button class="lbr${x.name===mine?' me':''}" data-n="${escH(x.name)}"><span class="rk">${escH(x.rank)}</span><span class="nm">${escH(x.name)}<small>Mission ${escH(x.mission)}</small></span><b>${escH(x.score)}</b></button>`).join(''):'<div class="lbmsg">No scores yet. Finish a mission to get on the board.</div>';
+  body.innerHTML=r.data.rows.length?r.data.rows.map(x=>`<div class="lbr${x.name===mine?' me':''}"><button class="lbrow" data-n="${escH(x.name)}"><span class="rk">${escH(x.rank)}</span><span class="nm">${escH(x.name)}<small>Mission ${escH(x.mission)}</small></span><b>${escH(x.score)}</b></button>${x.hb&&x.id>0?`<button class="lbd" data-did="${escH(x.id)}">DETAILS</button>`:''}</div>`).join(''):'<div class="lbmsg">No scores yet. Finish a mission to get on the board.</div>';
   if(!CL.acct) me.innerHTML='<button data-lb="signin">Sign in to get on the board</button>';
   else me.textContent=r.data.me?`You: #${r.data.me.rank} · ${r.data.me.score}`:'No score yet';
 }
@@ -4609,16 +4712,168 @@ async function showTop5(title,sub,path){
   const r=await api('GET',path);
   if(my!==LB.t5)return;
   const rows=r.ok&&Array.isArray(r.data.top)?r.data.top:null;
-  put(rows?(rows.length?rows.map((x,i)=>`<div class="t"><span>#${i+1} &nbsp;<b>${escH(x.score)}</b></span><span>Mission ${escH(x.mission)} <small>v${escH(x.version)} · ${escH(fmtWhen(x.created))}</small></span></div>`).join(''):'<div class="lbmsg">No scores yet.</div>'):(r.net?offlineHTML():'<div class="lbmsg">Could not load.</div>'));
+  put(rows?(rows.length?rows.map((x,i)=>`<div class="t"><span>#${i+1} &nbsp;<b>${escH(x.score)}</b></span><span>Mission ${escH(x.mission)} <small>v${escH(x.version)} · ${escH(fmtWhen(x.created))}</small></span>${x.hb&&x.id>0?`<button class="lbd" data-did="${escH(x.id)}">DETAILS</button>`:''}</div>`).join(''):'<div class="lbmsg">No scores yet.</div>'):(r.net?offlineHTML():'<div class="lbmsg">Could not load.</div>'));
 }
 function closeTop5(){ LB.t5++; $('#lbt5').style.display='none'; }
 $('#lbtop5').addEventListener('click',()=>showTop5('YOUR TOP 5','','/api/me'));
-$('#lbbody').addEventListener('click',e=>{ const b=e.target.closest('.lbr'); if(!b)return;
+$('#lbt5').addEventListener('click',e=>{ const d=e.target.closest('.lbd'); if(d) openDetails(d.dataset.did); });
+$('#lbbody').addEventListener('click',e=>{ const d=e.target.closest('.lbd'); if(d){ openDetails(d.dataset.did); return; } const b=e.target.closest('.lbrow'); if(!b)return;
   showTop5(b.dataset.n+' · TOP 5',{day:'Today',week:'This week',all:'All-time'}[LB.p]+(LB.patch?', latest patch only':''),'/api/player?name='+encodeURIComponent(b.dataset.n)+'&'+boardQuery()); });
+
+/* ---------- v0.10.24: automatic run logs. Fire-and-forget: nothing here ever blocks or slows play, and every failure is swallowed ---------- */
+const DEV_KEY='expeditions.device.v1', RL_KEY='expeditions.runlogs.v1';
+let DEV_MEM=null, RL_MEM=[];
+function randId(n){ let a=''; try{ const u=new Uint8Array(n); crypto.getRandomValues(u); a=[...u].map(b=>b.toString(16).padStart(2,'0')).join(''); }catch(e){ for(let i=0;i<n;i++) a+=Math.floor(Math.random()*256).toString(16).padStart(2,'0'); } return a; }
+function deviceId(){ const d=lsGet(DEV_KEY); if(/^[A-Za-z0-9_-]{8,64}$/.test(d||'')) return d; DEV_MEM=DEV_MEM||randId(16); lsSet(DEV_MEM,DEV_KEY); return DEV_MEM; }
+function loadRL(){ const raw=lsGet(RL_KEY); if(raw==null) return RL_MEM.slice(); try{ const q=JSON.parse(raw); return Array.isArray(q)?q.filter(x=>x&&typeof x.run==='string'):[]; }catch(e){ return []; } }
+function saveRL(list){
+  list=rlTrim(list); RL_MEM=list;
+  for(;;){
+    if(!list.length){ lsDel(RL_KEY); break; }
+    if(lsSetOk(JSON.stringify(list),RL_KEY)) break;
+    if(list.length>1) list=list.slice(1);                                   // quota: drop the oldest run first
+    else if(list[0].log.length>20000) list=[Object.assign({},list[0],{log:list[0].log.slice(list[0].log.length>>1)})];
+    else list=[];
+    RL_MEM=list;
+  }
+  updateStuckUI();
+}
+const stuckCount=()=>rlStuck(loadRL()).length;
+function updateStuckUI(){
+  try{ const n=stuckCount(); document.querySelectorAll('.sendlogbtn').forEach(b=>{ b.hidden=!n; }); if($('#stuckp').style.display==='flex') renderStuck(); }catch(e){}
+}
+function fullLogOf(R,V){ const d=new Date().toISOString().slice(0,16).replace('T',' ')+' UTC'; try{ return buildFullLogText(R,V,d); }catch(e){ return '(log unavailable: '+e.message+')'; } }
+// queue this run's log (and the new build record) for upload, then try to send what is waiting
+function runLogUpload(R,V,status,rec,opt){
+  if(!R||typeof R.runId!=='string'||!R.runId) return;
+  opt=opt||{}; const builds=rec?[rec]:[];
+  if(opt.final){ const sx=starportNote(R); if(sx&&!builds.length) builds.push(Object.assign({v:BUILD_V,gv:VERSION,m:Math.max(1,Math.min(12,nextMissionNo(R))),a:0,fin:1},sx)); }
+  const e={run:R.runId,ver:VERSION,st:status,log:fullLogOf(R,V),builds,ts:Date.now()}; if(opt.rep) e.rep=opt.rep;
+  saveRL(rlPut(loadRL(),e)); rlFlush();
+}
+// a run that is being replaced by a new one: send the old run's log first (it stays on the phone if that fails)
+function archiveSaved(){ try{ const sv=readSave(); if(sv&&sv.run) runLogUpload(sv.run,sv.V,'replaced',null,{final:sv.where==='shop'}); }catch(e){} }
+let RLF={busy:false,again:false};
+async function rlFlush(){
+  if(RLF.busy){ RLF.again=true; return; }
+  RLF.busy=true;
+  try{
+    do{ RLF.again=false;
+      for(const e of loadRL()){
+        const r=await api('POST','/api/runlog',{device:deviceId(),run:e.run,version:e.ver,ended:e.st,log:e.log,builds:e.builds||[],report:e.rep||null},{timeout:15000});
+        if(r.ok) saveRL(rlDone(loadRL(),e));
+        else if(r.status===400||r.status===413||r.status===403) saveRL(rlDrop(loadRL(),e.run));    // refused for good: do not keep retrying
+        else{ saveRL(loadRL().map(x=>Object.assign({},x,{f:1}))); break; }                          // offline, timeout, 5xx, 429: stuck, retry later
+      } }while(RLF.again);
+  }catch(e){}
+  finally{ RLF.busy=false; updateStuckUI(); }
+}
+window.addEventListener('online',()=>{ try{ if(loadRL().length) rlFlush(); }catch(e){} });
+setTimeout(()=>{ try{ if(loadRL().length) rlFlush(); }catch(e){} },2500);
+/* stuck logs: the SEND LOG panel */
+const ST_LBL={active:'in progress',won:'won',lost:'lost',abandoned:'abandoned',replaced:'replaced by a new run'};
+function renderStuck(){
+  const l=rlStuck(loadRL()).slice().reverse();
+  $('#stuckbody').innerHTML=l.length?`<p class="hint">These game logs could not be sent. The game keeps trying on its own. You can copy one or save it as a file and send it to the developer.</p>`+l.map(e=>`<div class="stk"><div class="stt"><b>Run ${escH(e.run.slice(0,6))}</b><small>v${escH(e.ver)} · ${escH(ST_LBL[e.st]||e.st)} · ${escH(fmtWhen(e.ts))}</small></div><div class="stb"><button class="big sm" data-sl="copy" data-r="${escH(e.run)}">COPY</button><button class="big sm sec" data-sl="save" data-r="${escH(e.run)}">SAVE AS FILE</button></div></div>`).join(''):'<div class="lbmsg">No logs are waiting.</div>';
+}
+function openStuck(){ renderStuck(); $('#stuckp').style.display='flex'; }
+function saveLogFile(e){
+  const fn='deepest-space-v'+e.ver+'-'+e.run.slice(0,8)+'.txt';
+  try{
+    if(framed()||typeof Blob!=='function'||!window.URL||!URL.createObjectURL) throw new Error('no download');
+    const u=URL.createObjectURL(new Blob([e.log],{type:'text/plain'})), a=document.createElement('a');
+    a.href=u; a.download=fn; a.style.display='none'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>{ try{URL.revokeObjectURL(u);}catch(_){} },4000);
+    toastTop('Saved');
+  }catch(x){ copyText(null,e.log); }
+}
+$('#stuckx').addEventListener('click',()=>{ $('#stuckp').style.display='none'; });
+$('#stuckbody').addEventListener('click',ev=>{
+  const b=ev.target.closest('[data-sl]'); if(!b)return; const e=loadRL().find(x=>x.run===b.dataset.r); if(!e)return;
+  if(b.dataset.sl==='copy') copyText(b,e.log); else saveLogFile(e);
+});
+
+/* ---------- v0.10.24: hold for details (add-Tech screen, build details). Same ~450 ms hold as the hand; a hold never taps ---------- */
+function bindHold(root,sel,fn){
+  const st={t:null,x:0,y:0,el:null,at:0};
+  root.addEventListener('pointerdown',e=>{
+    const el=e.target.closest(sel); if(!el||(e.pointerType==='mouse'&&e.button!==0))return;
+    st.el=el; st.x=e.clientX; st.y=e.clientY; clearTimeout(st.t);
+    st.t=setTimeout(()=>{ if(st.el===el&&fn(el)){ st.at=performance.now(); try{if(navigator.vibrate)navigator.vibrate(12);}catch(_){} } },HAND_HOLD_MS);
+  });
+  root.addEventListener('pointermove',e=>{ if(st.el&&Math.hypot(e.clientX-st.x,e.clientY-st.y)>10){ clearTimeout(st.t); st.el=null; } });
+  const end=()=>{ clearTimeout(st.t); st.el=null; };
+  root.addEventListener('pointerup',end); root.addEventListener('pointercancel',end);
+  root.addEventListener('contextmenu',e=>{ if(e.target.closest(sel)) e.preventDefault(); });
+  root.addEventListener('click',e=>{ if(st.at&&performance.now()-st.at<700&&e.target.closest(sel)){ st.at=0; e.stopImmediatePropagation(); e.preventDefault(); } },true);
+}
+const techRows=ids=>ids.map(x=>UP_BY_ID[x]).filter(Boolean).map(u=>`<div class="tl1"><b style="color:#ffd35a">${u.icon} ${u.name}</b> <span class="rar ${u.rarity}" style="display:inline">${RARITY[u.rarity].label}</span><br>${u.desc}</div>`).join('');
+function showTechHold(card){
+  const us=upsOf(card).filter(x=>UP_BY_ID[x]); if(!us.length) return false;
+  const k=COLORS[card.c];
+  $('#cardinfo .ci').innerHTML=`<div class="cardbig">${cardHTML(card,'dl').replace('data-cid=','data-x=').replace('data-act="packcard"','')}</div>
+   <div class="cn">${k.glyph} ${card.w?'BOOSTER':'NUMBER '+card.v}</div>
+   <div class="cb"><h5>${us.length>1?'TECH ('+us.length+')':'TECH'}</h5>${techRows(us)}</div>
+   <small>tap anywhere to close</small>`;
+  G.infoTs=performance.now(); const L=$('#cardinfo'); L.style.display='block'; L.scrollTop=0; sfx.select(); return true;
+}
+// the add-Tech screen: hold a card that already has Tech to read it; a normal tap still picks the card
+bindHold($('#overlay'),'.decklist.pk .card',el=>{ const R=G.run, c=R&&R.deck.find(x=>x.id===+el.dataset.cid); return !!c&&showTechHold(c); });
+
+/* ---------- v0.10.24: leaderboard "Details" (a build record drawn from the client's own tables; every value is looked up or coerced, then escaped) ---------- */
+const numOf=(x,d)=>{ x=+x; return Number.isFinite(x)?x:(d||0); };
+const fmtN=x=>{ x=numOf(x); return String(Math.round(x*100)/100); };
+const idOf=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,40}$/.test(x)?x:'';
+const phIcon='<span class="dph" aria-hidden="true">?</span>';
+function iconTile(kind,id){
+  const t=kind==='t'?UP_BY_ID[idOf(id)]:PATRON_BY_ID[idOf(id)];
+  return t?`<span class="dic2" data-hold="${kind}:${escH(idOf(id))}" title="${escH(t.name)}">${t.icon}<small>${escH(t.name)}</small></span>`:`<span class="dic2">${phIcon}<small>Unknown</small></span>`;
+}
+function routeCardHTML(c,ci,i){
+  c=c&&typeof c==='object'?c:{};
+  const ups=(Array.isArray(c.u)?c.u:[]).map(idOf).filter(x=>UP_BY_ID[x]), own=c.c>=0&&c.c<=3&&Number.isInteger(c.c)?c.c:ci;
+  const card={id:100000+i,c:own,w:c.b===1,v:c.b===1?0:Math.max(0,Math.min(99,numOf(c.n)|0)),ups};
+  const ti=ups.length?`<span class="dti">${ups.map(x=>UP_BY_ID[x].icon).join('')}</span>`:'';
+  return `<span class="dcw${c.p===1?' cpy':''}"${ups.length?` data-hold="u:${escH(ups.join(','))}"`:''}>${cardHTML(card,'dl').replace('data-cid=','data-x=')}${ti}${c.p===1?'<span class="cptag">copy</span>':''}</span>`;
+}
+function detailsHTML(d){
+  const b=d&&d.build&&typeof d.build==='object'?d.build:{}, rt=Array.isArray(b.rt)?b.rt.slice(0,4):[];
+  const hz=BOSS_DEFS[idOf(b.hz)], top=topRoute({sc:numOf(b.sc),rt:rt.map(r=>({s:numOf(r&&r.s)}))});
+  const crew=(Array.isArray(b.crew)?b.crew:[]).slice(0,12), disc=(Array.isArray(b.disc)?b.disc:[]).slice(0,30), pl=Array.isArray(b.pl)?b.pl:[];
+  const ls=numOf(b.ls)>=2?`<br>Longest streak: ${escH(Math.min(99,numOf(b.ls)|0))}`:'';
+  let h=`<div class="dsum"><div class="dnm">${escH(d.name)}</div><div class="dsc2"><b>${escH(fmtN(d.score))}</b> <span>/ ${escH(fmtN(b.tg))}</span> ${numOf(b.cl)?'<em class="ok">CLEARED</em>':'<em class="no">MISSED</em>'}</div>
+    <div class="dmeta">Mission ${escH(numOf(d.mission)|0)} · ${hz?hz.icon+' '+hz.name:(b.hz?phIcon+' Unknown hazard':'No hazard')}${b.a>1?' · try '+escH(numOf(b.a)|0):''}<br>v${escH(String(d.version||b.gv||'').slice(0,16))} · Hull ${escH(numOf(b.hu)|0)} · ${escH(numOf(b.cr)|0)} ◈</div>
+    ${top?`<div class="dtop">Top route: ${COLORS[top.i].glyph} ${COLORS[top.i].name}, ${top.pct}% of the score${ls}</div>`:(ls?`<div class="dtop">${ls.slice(4)}</div>`:'')}</div>`;
+  h+=`<h4>CREW</h4><div class="dic3">${crew.length?crew.map(id=>iconTile('c',id)).join(''):'<span class="dnone">None</span>'}</div>`;
+  h+=`<h4>DISCOVERIES</h4><div class="dic3">${disc.length?disc.map(id=>iconTile('c',id)).join(''):'<span class="dnone">None</span>'}</div>`;
+  h+=`<h4>PLANETS</h4><div class="dpl">${[0,1,2,3].map(i=>`<span style="color:${COLORS[i].light}">${COLORS[i].glyph} ${COLORS[i].name} <b>Lv ${Math.max(0,Math.min(9,numOf(pl[i])|0))}</b></span>`).join('')}</div>`;
+  h+=`<h4>ROUTES</h4>`+[0,1,2,3].map(i=>{ const r=rt[i]&&typeof rt[i]==='object'?rt[i]:{}, ks=(Array.isArray(r.k)?r.k:[]).slice(0,60);
+    return `<div class="dbr" style="border-color:${COLORS[i].light}"><div class="dbh"><span style="color:${COLORS[i].light}">${COLORS[i].glyph} ${COLORS[i].name}</span><b>${escH(fmtN(r.d))} × ${escH(fmtN(r.w))} = ${escH(fmtN(r.s))}</b></div>${ks.length?`<div class="dcs">${ks.map((c,j)=>routeCardHTML(c,i,i*100+j)).join('')}</div>`:'<div class="dnone">Not started</div>'}</div>`; }).join('');
+  if(numOf(b.sv)) h+=`<div class="dnone">Salvage +${escH(numOf(b.sv)|0)}</div>`;
+  return h;
+}
+function showDescHold(el){
+  const [kind,ids]=String(el.dataset.hold||'').split(':'); let html='';
+  if(kind==='u'){ const us=(ids||'').split(',').map(idOf).filter(x=>UP_BY_ID[x]); if(!us.length) return false; html=`<div class="cb"><h5>${us.length>1?'TECH ('+us.length+')':'TECH'}</h5>${techRows(us)}</div>`; }
+  else{
+    const id=idOf(ids), p=kind==='t'?UP_BY_ID[id]:PATRON_BY_ID[id]; if(!p) return false;
+    html=`<div class="cn">${p.icon} ${p.name}</div><div class="cb"><h5>${p.disc?'DISCOVERY':RARITY[p.rarity].label.toUpperCase()}</h5>${p.desc}</div>`;
+  }
+  $('#cardinfo .ci').innerHTML=html+'<small>tap anywhere to close</small>'; G.infoTs=performance.now(); const L=$('#cardinfo'); L.style.display='block'; L.scrollTop=0; sfx.select(); return true;
+}
+bindHold($('#detbody'),'[data-hold]',showDescHold);
+let DET=0;
+async function openDetails(id){
+  const my=++DET, body=$('#detbody'); $('#detp').style.display='flex'; body.innerHTML='<div class="lbmsg">Loading…</div>'; body.scrollTop=0;
+  const r=await api('GET','/api/build?id='+encodeURIComponent(id),undefined,{noauth:true});
+  if(my!==DET)return;
+  if(!r.ok||!r.data||!r.data.build){ body.innerHTML=r.net?offlineHTML():'<div class="lbmsg">No details for this score.</div>'; return; }
+  try{ body.innerHTML=detailsHTML(r.data); }catch(e){ body.innerHTML='<div class="lbmsg">Could not show this build.</div>'; }
+}
+$('#detx').addEventListener('click',()=>{ DET++; $('#detp').style.display='none'; });
 
 /* ---------- flow ---------- */
 function showModePick(){
-  if(!CFG.standardEnabled){ lsDel(); startRun('turbo'); return; }   // v0.10.19: one mode only (the old picker below can never show)
+  if(!CFG.standardEnabled){ archiveSaved(); lsDel(); startRun('turbo'); return; }   // v0.10.19: one mode only (the old picker below can never show)
   screen(`<h1>CHOOSE A MODE</h1>
    <button class="big modeopt" data-act="mode" data-mode="standard">STANDARD<small>Play one card, then draw.</small></button>
    <button class="big modeopt sec" data-act="mode" data-mode="turbo">TURBO<small>Chain plays before you draw. Streaks score bonus Distance.</small></button>
@@ -5047,8 +5302,10 @@ async function finishVoyage(res){
   G.phase='result';
   app.classList.add('res'); renderColumns();   // result layout: drop the empty piles + bar so the board keeps its height
   { const prevBest=+lsGet(BEST_KEY)||0; if(isNewBest(prevBest,r0.total)) r0.newBest=true; if(r0.total>prevBest) lsSet(String(Math.floor(r0.total)),BEST_KEY); }
+  let rec=null; try{ rec=buildRecord(R,V,res); R.sx=null; }catch(e){}     // v0.10.24: what made this score, taken before anything is reset
   persist('result');
-  try{ queueScore(scoreItem(R,V.n,V.attempt||1,r0.total)); }catch(e){}
+  try{ queueScore(scoreItem(R,V.n,V.attempt||1,r0.total,rec)); }catch(e){}
+  try{ runLogUpload(R,V,r0.over?'lost':'active',rec); }catch(e){}
   cloudSync();
   $('#speedhint').style.display='none';
   if(!win){sfx.lose();if(!RM)shake(10);renderHull();}
@@ -5359,29 +5616,29 @@ function endTile(e,cancel){
 }
 $('#overlay').addEventListener('pointerup',e=>endTile(e,false));
 $('#overlay').addEventListener('pointercancel',e=>endTile(e,true));
-function finishRunUI(){ // the run is over: erase the save, stop saving
+function finishRunUI(st){ // the run is over: erase the save, stop saving
+  try{ if(G.run){ G.run.endSt=st; runLogUpload(G.run,G.V,st,null,{final:true}); } }catch(e){}
   lsDel(); G.dead=true; G.active=false; G.busy=false; hideTip();
   $('#banner').style.display='none'; cloudSync();
 }
 function showGameOver(abandoned){
-  const R=G.run,V=G.V; finishRunUI();
-  if(abandoned===true){R.log.abandoned=true;}
+  const R=G.run,V=G.V; if(abandoned===true){R.log.abandoned=true;} finishRunUI(abandoned===true?'abandoned':'lost');
   const pats=R.patrons.concat(R.discoveries||[]);
   const names=pats.length?pats.map(id=>PATRON_BY_ID[id].name).join(', '):'none';
   screen(`<h1 style="color:#ff8f7a;font-size:34px">${R.log.abandoned?'RUN ABANDONED':'HULL DESTROYED'}</h1>
    <div class="stat" style="font-size:16px">${R.log.abandoned?`Abandoned during ${missionLabel(Math.max(1,R.voyage))}`:`Reached ${missionLabel(V.n)}${V.boss?' &middot; '+V.boss.name:''}<br>Final score <b>${R.lastTotal}</b> / ${V.target}<br>${hullHTML(R.hull,true,hullMax(R))}`}<br>Best route <b>${R.bestCol}</b><br>Planets: ${planetsText(planetLvs(R))}<br>Crew &amp; discoveries: ${names}<br>Deck: ${R.deck.length} cards</div>
-   <button class="big sec" data-act="copylog">COPY RUN LOG</button>
    <button class="big sec" data-act="copyfull">COPY FULL LOG</button>
-   <button class="big" data-act="sendlog">SEND LOG</button>
+   <button class="big sec" data-act="report">REPORT A PROBLEM</button>
+   <button class="big sec sendlogbtn" data-act="sendlog"${stuckCount()?'':' hidden'}>SEND LOG</button>
    <button class="big" data-act="${R.log.abandoned?'menu':'start'}">${R.log.abandoned?'MAIN MENU':'TRY AGAIN'}</button>`);
 }
 function showVictory(){
-  const R=G.run; finishRunUI();
+  const R=G.run; finishRunUI('won');
   const pats=R.patrons.concat(R.discoveries||[]);
   screen(`<h1>VICTORY!</h1><div class="stat" style="font-size:16px">All ${CFG.voyages} missions complete, all ${sectorCount()} sectors cleared.<br>Best route <b>${R.bestCol}</b><br>Planets: ${planetsText(planetLvs(R))}<br>Crew &amp; discoveries: ${pats.length?pats.map(id=>PATRON_BY_ID[id].name).join(', '):'none'}<br>Deck: ${R.deck.length} cards &middot; Credits ${R.gold} ◈</div>
-   <button class="big sec" data-act="copylog">COPY RUN LOG</button>
    <button class="big sec" data-act="copyfull">COPY FULL LOG</button>
-   <button class="big" data-act="sendlog">SEND LOG</button>
+   <button class="big sec" data-act="report">REPORT A PROBLEM</button>
+   <button class="big sec sendlogbtn" data-act="sendlog"${stuckCount()?'':' hidden'}>SEND LOG</button>
    <button class="big" data-act="start">PLAY AGAIN</button>`);
   celebrate(); fxLater(500,()=>spaceBurst(innerWidth*.5,innerHeight*.5,{size:'med'}));   // after screen(), which clears the effects layer
 }
@@ -5700,7 +5957,7 @@ function onAct(e){
   const a=t.dataset.act,R=G.run;
   if(packLocked()&&!['packreturn','planettip','bosssheet','hulltip'].includes(a)){ sfx.err(); return; }
   if(a==='start'){
-    if(readSave())confirmDlg('Start a new run? Your saved run will be erased.','ERASE & START',()=>{lsDel();showModePick();});
+    if(readSave())confirmDlg('Start a new run? Your saved run will be erased.','ERASE & START',()=>{archiveSaved();lsDel();showModePick();});
     else showModePick();
   }
   else if(a==='howto'){openHowto();}
@@ -5708,15 +5965,15 @@ function onAct(e){
   else if(a==='signin'){openAcct();}
   else if(a==='signout'){doSignOut();}
   else if(a==='menu'){showStart();}
-  else if(a==='modenew'){confirmDlg('Start a new run? Your saved run will be erased.','ERASE & START',()=>{lsDel();startRun('turbo');});}
-  else if(a==='mode'){ lsDel(); startRun('turbo'); }
+  else if(a==='modenew'){confirmDlg('Start a new run? Your saved run will be erased.','ERASE & START',()=>{archiveSaved();lsDel();startRun('turbo');});}
+  else if(a==='mode'){ archiveSaved(); lsDel(); startRun('turbo'); }
   else if(a==='browse'){ openDeck('crew'); }
   else if(a==='loadsave'){ (async()=>{ if(CL.acct){ const r=await cloudCheck(15000); if(r==='asked')return; } const sv=readSave(); if(sv)continueSave(sv); else showStart(); })(); }
   else if(a==='shop'){if((R.discoveryOffers||[]).length)showBossReward();else enterShop();}
   else if(a==='takedisc'){const r=pickDiscovery(R,t.dataset.id);if(r.ok){sfx.win();persist('result');enterShop();setTimeout(celebrate,40);}else sfx.err();}
-  else if(a==='copylog')copyLog(t,false);
   else if(a==='copyfull')copyLog(t,true);
-  else if(a==='sendlog')openSendLog();
+  else if(a==='sendlog')openStuck();
+  else if(a==='report')openSendLog();
   else if(a==='abandon')confirmDlg('Abandon this run? Your saved run is deleted and the run ends. You can still copy the run log afterwards.','ABANDON',()=>{closeHelp();showGameOver(true);});
   else if(a==='victory')showVictory();
   else if(a==='gameover'){showGameOver();}

@@ -11,5 +11,6 @@
   "d1_databases": [
     { "binding": "DB", "database_name": "deepest-space", "database_id": "93728756-1666-4815-b9dc-b80376d516c8" }
   ],
+  "triggers": { "crons": ["23 9 * * *"] },
   "observability": { "enabled": true }
 }

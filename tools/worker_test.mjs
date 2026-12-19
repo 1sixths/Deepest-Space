@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import worker from '../worker/index.js';
 import { NAME_A, NAME_B, NAME_SKIP } from '../worker/names.js';
 import { SEASON } from '../worker/season.js';
-import { denverDayStart, denverWeekStart } from '../worker/time.js';
+import { denverDayStart, denverWeekStart, denverDayKey } from '../worker/time.js';
 import { makeDB } from './d1shim.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url));
 let pass = 0, failed = 0;
@@ -190,7 +190,7 @@ t('player: top 5 with the board filters; hidden and unknown are 404', async () =
   fresh(); const p = await newPlayer(); setNow(base - 40 * 86400000); await post(p.token, [it('old', 999)]); setNow(base); await post(p.token, [1, 2, 3, 4, 5, 6].map(i => it('k' + i, i * 100)));
   env.DB.raw.prepare("UPDATE scores SET season = ? WHERE key = 'k6'").run(SEASON - 1);
   const pl = (qs, n = p.name) => call('GET', '/api/player?name=' + encodeURIComponent(n) + '&' + qs);
-  let r = await pl('period=all&patch=0'); assert.equal(r.body.name, p.name); assert.deepEqual(r.body.top.map(x => x.score), [999, 600, 500, 400, 300]); assert.deepEqual(Object.keys(r.body.top[0]).sort(), ['created', 'mission', 'score', 'version']);
+  let r = await pl('period=all&patch=0'); assert.equal(r.body.name, p.name); assert.deepEqual(r.body.top.map(x => x.score), [999, 600, 500, 400, 300]); assert.deepEqual(Object.keys(r.body.top[0]).sort(), ['created', 'hb', 'id', 'mission', 'score', 'version']);
   r = await pl('period=day&patch=0'); assert.deepEqual(r.body.top.map(x => x.score), [600, 500, 400, 300, 200]);
   r = await pl('period=day&patch=1'); assert.deepEqual(r.body.top.map(x => x.score), [500, 400, 300, 200, 100]);
   assert.equal((await pl('period=all', 'Nobody Here 11')).status, 404); env.DB.raw.prepare('UPDATE players SET hidden = 1').run(); assert.equal((await pl('period=all')).status, 404);
@@ -226,6 +226,96 @@ t('log: 503 without secret; forwards with forced allowed_mentions, cut content, 
     r = await worker.fetch(new Request('https://x/api/log', { method: 'POST', body: logForm('again') }), env); assert.equal(r.status, 502);
     r = await worker.fetch(new Request('https://x/api/log', { method: 'POST', body: 'plain', headers: { 'Content-Type': 'text/plain' } }), env); assert.equal(r.status, 400);
   } finally { globalThis.fetch = realFetch; }
+});
+
+/* ---------- v0.10.24: builds, run logs ---------- */
+const card = (n, o = {}) => ({ n, ...o });
+const mkBuild = (o = {}) => ({ v: 1, gv: '0.10.24', m: 3, a: 1, hz: null, sc: 500, tg: 400, cl: 1, crew: ['rookie', 'pilot'], disc: ['recon'], pl: [1, 0, 2, 0], hu: 3, cr: 12, sv: 0,
+  rt: [{ k: [card(3), { b: 1 }, card(5, { u: ['gilded'], p: 1 }), card(9, { c: 2 })], d: 40, w: 2.5, s: 100 }, { k: [], d: 0, w: 1, s: 0 }, { k: [card(1)], d: 10, w: 1, s: 10 }, { k: [], d: 0, w: 1, s: 0 }], ...o });
+const rlBody = (o = {}) => ({ device: 'dev-aaaaaaaa', run: 'run1abcd', version: '0.10.24', ended: 'active', log: 'LOG TEXT', builds: [], ...o });
+const rl = (body, token) => call('POST', '/api/runlog', body, { token });
+t('build: stored with the score, shown on board/player/me, GET /api/build', async () => {
+  fresh(); const p = await newPlayer();
+  let r = await post(p.token, [it('b:1:1', 500, { build: mkBuild() }), it('b:2:1', 300, { build: mkBuild({ sc: 999 }) }), it('b:3:1', 200)]);
+  assert.equal(r.body.added, 3, 'a mismatching build never costs the score');
+  assert.equal(env.DB.raw.prepare('SELECT COUNT(*) AS c FROM score_builds').get().c, 1);
+  r = await call('GET', '/api/board?period=all&patch=0'); const row = r.body.rows.find(x => x.score === 500); assert.equal(row.hb, true); assert(row.id > 0);
+  assert.equal(r.body.rows.find(x => x.score === 300).hb, false);
+  r = await call('GET', '/api/build?id=' + row.id); assert.equal(r.status, 200); assert.equal(r.body.name, p.name); assert.equal(r.body.score, 500); assert.deepEqual(r.body.build.crew, ['rookie', 'pilot']); assert.equal(r.body.build.rt[0].k[2].p, 1);
+  r = await call('GET', '/api/me', undefined, { token: p.token }); assert.equal(r.body.top[0].hb, true); assert.equal(r.body.top[0].id, row.id);
+  r = await call('GET', '/api/player?name=' + encodeURIComponent(p.name) + '&period=all&patch=0'); assert.equal(r.body.top[0].hb, true);
+  assert.equal((await call('GET', '/api/build?id=99999')).status, 404); assert.equal((await call('GET', '/api/build?id=abc')).status, 404);
+  env.DB.raw.prepare('UPDATE players SET hidden = 1').run(); assert.equal((await call('GET', '/api/build?id=' + row.id)).status, 404, 'hidden players have no builds');
+});
+t('build: validation, re-serialised known fields only, script injection', async () => {
+  fresh(); const p = await newPlayer();
+  const evil = mkBuild({ crew: ['<script>alert(1)</script>'] }); assert.equal(env.DB.raw.prepare('SELECT 1').get() && 1, 1);
+  const bad = [evil, mkBuild({ hz: '"><img src=x onerror=alert(1)>' }), mkBuild({ gv: '<b>' }), mkBuild({ v: 2 }), mkBuild({ pl: [1, 2, 3] }), mkBuild({ rt: [] }), mkBuild({ sc: 1.5 }),
+    mkBuild({ rt: [{ k: [{ n: 'x' }], d: 1, w: 1, s: 1 }, { k: [], d: 0, w: 1, s: 0 }, { k: [], d: 0, w: 1, s: 0 }, { k: [], d: 0, w: 1, s: 0 }] }),
+    mkBuild({ rt: [{ k: [{ n: 1, u: ['a b'] }], d: 1, w: 1, s: 1 }, { k: [], d: 0, w: 1, s: 0 }, { k: [], d: 0, w: 1, s: 0 }, { k: [], d: 0, w: 1, s: 0 }] }),
+    mkBuild({ crew: Array.from({ length: 13 }, (_, i) => 'c' + i) }), 'string', [], null];
+  for (let i = 0; i < bad.length; i++) { const r = await post(p.token, [it('v:' + i + ':1', 500, { build: bad[i] })]); assert.equal(r.body.added, 1, 'score kept #' + i); }
+  assert.equal(env.DB.raw.prepare('SELECT COUNT(*) AS c FROM score_builds').get().c, 0, 'no bad build stored');
+  const sneaky = { ...mkBuild(), extra: '<script>', evil: { x: 1 } }; sneaky.rt[0].zzz = 'y'; sneaky.rt[0].k[0].onclick = 'z';
+  await post(p.token, [it('ok:3:1', 500, { build: sneaky })]);
+  const stored = JSON.parse(env.DB.raw.prepare("SELECT data FROM score_builds WHERE key = 'ok:3:1'").get().data);
+  assert(!('extra' in stored) && !('evil' in stored) && !('zzz' in stored.rt[0]) && !('onclick' in stored.rt[0].k[0]), 'unknown fields dropped');
+  assert(!/script/.test(JSON.stringify(stored)));
+  const big = mkBuild(); big.rt[0].k = Array.from({ length: 61 }, () => card(1)); assert.equal((await post(p.token, [it('big:3:1', 500, { build: big })])).body.added, 1);
+  assert.equal(env.DB.raw.prepare("SELECT COUNT(*) AS c FROM score_builds WHERE key = 'big:3:1'").get().c, 0);
+});
+t('build: a batch of 60 scores with builds fits the body cap', async () => {
+  fresh(); const p = await newPlayer();
+  const items = Array.from({ length: 60 }, (_, i) => { const b = mkBuild({ sc: 100 + i }); b.rt[0].k = Array.from({ length: 40 }, () => card(7, { u: ['gilded', 'echo', 'twin'] })); return it('big' + i, 100 + i, { build: b }); });
+  assert(JSON.stringify({ items }).length > 100000);
+  const r = await post(p.token, items); assert.equal(r.status, 200); assert.equal(r.body.added, 60);
+  assert.equal(env.DB.raw.prepare('SELECT COUNT(*) AS c FROM score_builds').get().c, 60);
+});
+t('runlog: upsert, builds, ownership, auth optional, never readable', async () => {
+  fresh();
+  let r = await rl(rlBody({ builds: [mkBuild({ so: ['a', 'b'], sb: ['a'], sp: ['b'] }), { bad: 1 }] })); assert.equal(r.status, 200); assert.equal(r.body.builds, 1); assert.equal(r.body.rejected, 1);
+  r = await rl(rlBody({ log: 'LOG TEXT 2', ended: 'won', builds: [mkBuild(), mkBuild({ m: 4, a: 1 })] })); assert.equal(r.status, 200);
+  assert.equal(env.DB.raw.prepare('SELECT COUNT(*) AS c FROM run_logs').get().c, 1); const row = env.DB.raw.prepare('SELECT * FROM run_logs').get();
+  assert.equal(row.log, 'LOG TEXT 2'); assert.equal(row.status, 'won'); assert.equal(row.player_id, null); assert.equal(row.reported, 0);
+  assert.equal(env.DB.raw.prepare('SELECT COUNT(*) AS c FROM mission_builds').get().c, 2, 'the same mission is not stored twice');
+  assert.deepEqual(JSON.parse(env.DB.raw.prepare('SELECT data FROM mission_builds WHERE mission = 3').get().data).so, ['a', 'b']);
+  r = await rl(rlBody({ log: 'late', ended: 'active' })); assert.equal(env.DB.raw.prepare('SELECT status FROM run_logs').get().status, 'won', 'a final status is not reverted');
+  r = await rl(rlBody({ device: 'dev-bbbbbbbb' })); assert.equal(r.status, 403, 'another device cannot touch the run');
+  const p = await newPlayer(); r = await rl(rlBody({ run: 'run2abcd' }), p.token); assert.equal(r.status, 200);
+  assert.equal(env.DB.raw.prepare("SELECT player_id FROM run_logs WHERE run = 'run2abcd'").get().player_id > 0, true);
+  r = await rl(rlBody({ run: 'run2abcd', device: 'dev-cccccccc', log: 'moved' }), p.token); assert.equal(r.status, 200, 'the same signed-in player may continue on another device');
+  r = await rl(rlBody({ run: 'run2abcd', device: 'dev-dddddddd' })); assert.equal(r.status, 403);
+  const q = await newPlayer(); r = await rl(rlBody({ run: 'run2abcd', device: 'dev-eeeeeeee' }), q.token); assert.equal(r.status, 403, 'another player cannot');
+  r = await rl(rlBody({ run: 'run3abcd' }), 'f'.repeat(64)); assert.equal(r.status, 200, 'a bad token only means no player');
+  for (const u of ['/api/runlog', '/api/run_logs', '/api/logs', '/api/board', '/api/me', '/api/player?name=x']) { const g = await call('GET', u, undefined, { token: p.token }); assert(!JSON.stringify(g.body || {}).includes('LOG TEXT'), u); }
+});
+t('runlog: validation, injection, caps, report', async () => {
+  fresh();
+  for (const o of [{ device: 'x' }, { device: '<script>alert(1)</script>' }, { run: 'a b' }, { run: 'x'.repeat(41) }, { version: '<x>' }, { ended: 'nope' }, { log: 5 }, { builds: 'x' }, { builds: Array.from({ length: 41 }, () => mkBuild()) }, { report: { note: 5 } }, { report: { fun: 9 } }])
+    assert.equal((await rl(rlBody(o))).status, 400, JSON.stringify(o).slice(0, 40));
+  assert.equal((await rl(rlBody({ builds: [mkBuild({ so: ['<script>'] })] }))).body.rejected, 1);
+  assert.equal(env.DB.raw.prepare('SELECT COUNT(*) AS c FROM mission_builds').get().c, 0);
+  const huge = 'a'.repeat(300000) + 'b'.repeat(300000); await rl(rlBody({ run: 'bigrun1', log: huge }));
+  const l = env.DB.raw.prepare("SELECT log FROM run_logs WHERE run = 'bigrun1'").get().log; assert.equal(l.length, 400000); assert(l.endsWith('b') && l.startsWith('a'), 'keeps the newest part');
+  assert.equal((await call('POST', '/api/runlog', undefined, { raw: 'x'.repeat(1600 * 1024), headers: { 'Content-Type': 'application/json' } })).status, 413);
+  let r = await rl(rlBody({ run: 'rep1abcd', report: { note: 'It froze <b>x</b>', fun: 2, dif: 4 } })); assert.equal(r.status, 200);
+  let row = env.DB.raw.prepare("SELECT reported, note FROM run_logs WHERE run = 'rep1abcd'").get(); assert.equal(row.reported, 1); assert(row.note.includes('It froze') && row.note.length < 700);
+  await rl(rlBody({ run: 'rep1abcd', log: 'newer' })); row = env.DB.raw.prepare("SELECT reported, note FROM run_logs WHERE run = 'rep1abcd'").get(); assert.equal(row.reported, 1, 'stays reported'); assert(row.note);
+  await rl(rlBody({ run: 'rep2abcd', report: { note: 'x'.repeat(5000) } })); assert(env.DB.raw.prepare("SELECT note FROM run_logs WHERE run = 'rep2abcd'").get().note.length <= 600);
+  fresh(); for (let i = 0; i < 120; i++) assert.equal((await rl(rlBody({ run: 'cap' + String(i).padStart(4, '0') }))).status, 200);
+  assert.equal((await rl(rlBody({ run: 'capzzzz1' }))).status, 429, 'per-device daily cap'); assert.equal((await rl(rlBody({ run: 'capzzzz2', device: 'dev-other999' }))).status, 200, 'other devices are fine');
+  setNow(base + 86400000); assert.equal((await rl(rlBody({ run: 'capzzzz3' }))).status, 200, 'the cap resets the next day');
+  fresh(); env.DB.raw.prepare("INSERT INTO counters(key,n) VALUES(?,?)").run('rl:' + denverDayKey(base), 20000); assert.equal((await rl(rlBody())).status, 429, 'global daily cap');
+});
+t('runlog: retention (60 days) keeps mission_builds; the scheduled handler runs it', async () => {
+  fresh(); await rl(rlBody({ run: 'old1abcd', builds: [mkBuild()] })); setNow(base + 30 * 86400000); await rl(rlBody({ run: 'new1abcd', builds: [mkBuild({ m: 5 })] }));
+  setNow(base + 61 * 86400000); let waited; await worker.scheduled({}, env, { waitUntil: p => { waited = p; } }); await waited;
+  assert.deepEqual(env.DB.raw.prepare('SELECT run FROM run_logs').all().map(x => x.run), ['new1abcd'], 'only the log older than 60 days goes');
+  assert.equal(env.DB.raw.prepare('SELECT COUNT(*) AS c FROM mission_builds').get().c, 2);
+  assert.equal(env.DB.raw.prepare("SELECT COUNT(*) AS c FROM counters WHERE key LIKE 'rld:%' AND key NOT LIKE '%:' || ?").get(denverDayKey(base + 61 * 86400000)).c, 0, 'old device counters are cleaned');
+  const cfg = fs.readFileSync(path.join(here, '..', 'wrangler.jsonc'), 'utf8'); assert(/"crons"\s*:\s*\[\s*"[^"]+"\s*\]/.test(cfg), 'daily cron trigger');
+  const sql = fs.readFileSync(path.join(here, '..', 'worker', 'schema.sql'), 'utf8'); for (const l of sql.split('\n').filter(x => /^CREATE/.test(x))) assert(/IF NOT EXISTS/.test(l), 'additive: ' + l.slice(0, 50));
+  env.DB.raw.exec(sql);   // running the whole schema again is harmless
 });
 t('names and season match index.html', async () => {
   const html = fs.readFileSync(path.join(here, '..', 'index.html'), 'utf8');

@@ -7,6 +7,8 @@ import { denverDayStart, denverWeekStart, denverDayKey } from './time.js';
 const ORIGINS = ['https://deepest-space.sixths.workers.dev', 'https://1sixths.github.io'];
 const SET_A = new Set(NAME_A), SET_B = new Set(NAME_B), SKIP = new Set(NAME_SKIP);
 const CAP_RUN = 400 * 1024, CAP_LOG = 2 * 1024 * 1024, CAP_OTHER = 4 * 1024;
+const CAP_SCORES = 512 * 1024, CAP_RUNLOG = 1536 * 1024, LOG_MAX = 400000, BUILD_MAX = 8192, RETAIN_DAYS = 60;
+const DAILY_RUNLOGS = 20000, DEVICE_RUNLOGS = 120;
 const DAILY_ACCOUNTS = 500, DAILY_LOGS = 300, MAX_SESSIONS = 10, LOCK_MS = 10 * 60 * 1000, MAX_FAILS = 5;
 const HEX64 = /^[0-9a-f]{64}$/;
 
@@ -87,6 +89,52 @@ async function newSession(db, playerId, now) {
   return token;
 }
 
+
+/* ---------- build records (v0.10.24). Clients write them and everybody reads them: every field is checked and the object is rebuilt from known fields only ---------- */
+const ID_RE = /^[A-Za-z0-9_-]{1,40}$/, DEV_RE = /^[A-Za-z0-9_-]{8,64}$/, RUN_RE = /^[A-Za-z0-9_-]{4,40}$/, VER_RE = /^[0-9A-Za-z._-]{1,16}$/;
+const isObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
+const isInt = (x, lo, hi) => Number.isInteger(x) && x >= lo && x <= hi;
+const isNum = (x, lo, hi) => typeof x === 'number' && Number.isFinite(x) && x >= lo && x <= hi;
+const r3 = x => Math.round(x * 1000) / 1000;
+function idList(a, max) { if (!Array.isArray(a) || a.length > max) return null; for (const x of a) if (typeof x !== 'string' || !ID_RE.test(x)) return null; return a.slice(); }
+function cleanCard(c) {
+  if (!isObj(c)) return null;
+  const o = {};
+  if (c.b === 1) o.b = 1; else if (c.b !== undefined) return null;
+  if (c.n !== undefined) { if (!isInt(c.n, 0, 99)) return null; o.n = c.n; } else if (!o.b) return null;
+  if (c.c !== undefined) { if (!isInt(c.c, 0, 3)) return null; o.c = c.c; }
+  if (c.u !== undefined) { const u = idList(c.u, 12); if (!u) return null; if (u.length) o.u = u; }
+  if (c.p === 1) o.p = 1; else if (c.p !== undefined) return null;
+  return o;
+}
+// -> a clean build object, or null. opt.sx: the Starport fields are allowed (run logs).
+export function cleanBuild(b, opt = {}) {
+  if (!isObj(b) || b.v !== 1) return null;
+  if (typeof b.gv !== 'string' || !VER_RE.test(b.gv) || !isInt(b.m, 1, 12)) return null;
+  const out = { v: 1, gv: b.gv, m: b.m };
+  if (opt.sx) { for (const k of ['so', 'sb', 'sp']) if (b[k] !== undefined) { const l = idList(b[k], 60); if (!l) return null; out[k] = l; } }
+  if (b.fin === 1) {                         // the last Starport of an abandoned run: no mission was played
+    if (!opt.sx || b.a !== 0) return null;
+    out.a = 0; out.fin = 1; return out;
+  }
+  if (!isInt(b.a, 1, 50) || !(b.hz === null || (typeof b.hz === 'string' && ID_RE.test(b.hz)))) return null;
+  if (!isInt(b.sc, 0, 10000000) || !isInt(b.tg, 0, 10000000) || (b.cl !== 0 && b.cl !== 1)) return null;
+  const crew = idList(b.crew, 12), disc = idList(b.disc, 30);
+  if (!crew || !disc || !Array.isArray(b.pl) || b.pl.length !== 4 || !b.pl.every(x => isInt(x, 0, 9))) return null;
+  if (!isInt(b.hu, 0, 20) || !isInt(b.cr, -1000000, 1000000) || !isInt(b.sv, -10000000, 10000000)) return null;
+  if (!Array.isArray(b.rt) || b.rt.length !== 4) return null;
+  const rt = [];
+  for (const r of b.rt) {
+    if (!isObj(r) || !Array.isArray(r.k) || r.k.length > 60 || !isNum(r.d, -1e9, 1e9) || !isNum(r.w, -1e6, 1e6) || !isInt(r.s, -1e9, 1e9)) return null;
+    const k = []; for (const c of r.k) { const cc = cleanCard(c); if (!cc) return null; k.push(cc); }
+    rt.push({ k, d: r3(r.d), w: r3(r.w), s: r.s });
+  }
+  Object.assign(out, { a: b.a, hz: b.hz, sc: b.sc, tg: b.tg, cl: b.cl, crew, disc, pl: b.pl.slice(), hu: b.hu, cr: b.cr, rt, sv: b.sv });
+  if (b.ls !== undefined) { if (!isInt(b.ls, 0, 99)) return null; if (b.ls >= 2) out.ls = b.ls; }
+  return out;
+}
+const buildJson = (b, opt) => { const c = cleanBuild(b, opt); if (!c) return null; const j = JSON.stringify(c); return j.length <= BUILD_MAX ? j : null; };
+
 /* ---------- routes ---------- */
 async function register(request, env) {
   const b = await readJson(request), now = Date.now();
@@ -153,20 +201,26 @@ async function putRun(request, env) {
 }
 async function postScores(request, env) {
   const u = await auth(request, env), now = Date.now();
-  const b = await readJson(request, 16 * 1024);
+  const b = await readJson(request, CAP_SCORES);
   if (!Array.isArray(b.items) || b.items.length > 60) fail(400, 'baditems', 'Send up to 60 scores at a time');
-  const stmts = []; let rejected = 0;
+  const stmts = [], isScore = []; let rejected = 0;
   for (const it of b.items) {
     const ok = it && typeof it.key === 'string' && it.key.length >= 1 && it.key.length <= 64 && typeof it.version === 'string' && it.version.length >= 1 && it.version.length <= 16
       && Number.isInteger(it.score) && it.score >= 1 && it.score <= 10000000 && Number.isInteger(it.mission) && it.mission >= 1 && it.mission <= 12 && Number.isInteger(it.season);
     if (!ok) { rejected++; continue; }
     const season = Math.min(SEASON, Math.max(1, it.season));
-    stmts.push(env.DB.prepare('INSERT OR IGNORE INTO scores(player_id,key,score,mission,season,version,created) VALUES(?,?,?,?,?,?,?)').bind(u.id, it.key, it.score, it.mission, season, it.version, now));
+    stmts.push(env.DB.prepare('INSERT OR IGNORE INTO scores(player_id,key,score,mission,season,version,created) VALUES(?,?,?,?,?,?,?)').bind(u.id, it.key, it.score, it.mission, season, it.version, now)); isScore.push(true);
+    // a bad or mismatching build never costs the score: it is just not stored
+    if (it.build !== undefined) {
+      const c = cleanBuild(it.build);
+      if (c && c.sc === it.score && c.m === it.mission) { const j = JSON.stringify(c); if (j.length <= BUILD_MAX) { stmts.push(env.DB.prepare('INSERT OR IGNORE INTO score_builds(player_id,key,data,created) VALUES(?,?,?,?)').bind(u.id, it.key, j, now)); isScore.push(false); } }
+    }
   }
   let added = 0;
-  if (stmts.length) for (const r of await env.DB.batch(stmts)) added += (r.meta && r.meta.changes) || 0;
+  if (stmts.length) (await env.DB.batch(stmts)).forEach((r, i) => { if (isScore[i]) added += (r.meta && r.meta.changes) || 0; });
   return { ok: true, added, rejected };
 }
+const HAS_BUILD = '(EXISTS(SELECT 1 FROM score_builds b WHERE b.player_id = s.player_id AND b.key = s.key))';
 // Fewer players than this on a board: it lists every score. From this many on: one row (the best) per player.
 const ALL_SCORES_UNDER = 10;
 // period + patch filters, shared by the board and the player view
@@ -182,10 +236,10 @@ async function getBoard(request, env, url) {
   const me = await auth(request, env, true), { filt, fb } = boardFilter(url, Date.now());
   const pc = await env.DB.prepare('SELECT COUNT(DISTINCT s.player_id) AS c FROM scores s JOIN players p ON p.id = s.player_id WHERE p.hidden = 0 AND' + filt).bind(...fb).first();
   const all = (pc ? pc.c : 0) < ALL_SCORES_UNDER;
-  const best = 'SELECT p.id AS pid, p.name AS name, s.score AS score, s.mission AS mission, s.created AS created, ROW_NUMBER() OVER (PARTITION BY s.player_id ORDER BY s.score DESC, s.created ASC, s.id ASC) AS rn FROM scores s JOIN players p ON p.id = s.player_id WHERE p.hidden = 0 AND' + filt;
-  const top = await env.DB.prepare('SELECT name, score, mission FROM (' + best + ')' + (all ? '' : ' WHERE rn = 1') + ' ORDER BY score DESC, created ASC, pid ASC, rn ASC LIMIT 50').bind(...fb).all();
+  const best = 'SELECT p.id AS pid, p.name AS name, s.score AS score, s.mission AS mission, s.created AS created, s.id AS sid, ' + HAS_BUILD + ' AS hb, ROW_NUMBER() OVER (PARTITION BY s.player_id ORDER BY s.score DESC, s.created ASC, s.id ASC) AS rn FROM scores s JOIN players p ON p.id = s.player_id WHERE p.hidden = 0 AND' + filt;
+  const top = await env.DB.prepare('SELECT name, score, mission, sid, hb FROM (' + best + ')' + (all ? '' : ' WHERE rn = 1') + ' ORDER BY score DESC, created ASC, pid ASC, rn ASC LIMIT 50').bind(...fb).all();
   const rows = []; let prev = null, prevRank = 0;
-  (top.results || []).forEach((r, i) => { const rank = prev !== null && r.score === prev ? prevRank : i + 1; prev = r.score; prevRank = rank; rows.push({ rank, name: r.name, score: r.score, mission: r.mission }); });
+  (top.results || []).forEach((r, i) => { const rank = prev !== null && r.score === prev ? prevRank : i + 1; prev = r.score; prevRank = rank; rows.push({ rank, name: r.name, score: r.score, mission: r.mission, id: r.sid, hb: !!r.hb }); });
   let mine = null;
   if (me) {
     const m = await env.DB.prepare('SELECT s.score AS score, s.mission AS mission FROM scores s WHERE s.player_id = ? AND' + filt + 'ORDER BY s.score DESC, s.created ASC, s.id ASC LIMIT 1').bind(me.id, ...fb).first();
@@ -203,13 +257,64 @@ async function getPlayer(env, url) {
   const name = String(url.searchParams.get('name') || '').slice(0, 64), { filt, fb } = boardFilter(url, Date.now());
   const p = await env.DB.prepare('SELECT id, name FROM players WHERE name = ? AND hidden = 0').bind(name).first();
   if (!p) fail(404, 'noplayer', 'No such player');
-  const t = await env.DB.prepare('SELECT s.score AS score, s.mission AS mission, s.version AS version, s.created AS created FROM scores s WHERE s.player_id = ? AND' + filt + 'ORDER BY s.score DESC, s.created ASC, s.id ASC LIMIT 5').bind(p.id, ...fb).all();
-  return { name: p.name, top: t.results || [] };
+  const t = await env.DB.prepare('SELECT s.id AS id, s.score AS score, s.mission AS mission, s.version AS version, s.created AS created, ' + HAS_BUILD + ' AS hb FROM scores s WHERE s.player_id = ? AND' + filt + 'ORDER BY s.score DESC, s.created ASC, s.id ASC LIMIT 5').bind(p.id, ...fb).all();
+  return { name: p.name, top: topRows(t.results) };
 }
+const topRows = rs => (rs || []).map(r => ({ id: r.id, score: r.score, mission: r.mission, version: r.version, created: r.created, hb: !!r.hb }));
 async function getMe(request, env) {
   const u = await auth(request, env);
-  const t = await env.DB.prepare('SELECT score, mission, version, created FROM scores WHERE player_id = ? ORDER BY score DESC, created ASC, id ASC LIMIT 5').bind(u.id).all();
-  return { name: u.name, top: t.results || [] };
+  const t = await env.DB.prepare('SELECT s.id AS id, s.score AS score, s.mission AS mission, s.version AS version, s.created AS created, ' + HAS_BUILD + ' AS hb FROM scores s WHERE s.player_id = ? ORDER BY score DESC, created ASC, id ASC LIMIT 5').bind(u.id).all();
+  return { name: u.name, top: topRows(t.results) };
+}
+async function getBuild(env, url) {
+  const id = String(url.searchParams.get('id') || '');
+  if (!/^\d{1,12}$/.test(id)) fail(404, 'nobuild', 'No such build');
+  const r = await env.DB.prepare('SELECT s.id AS id, s.score AS score, s.mission AS mission, s.version AS version, s.created AS created, p.name AS name, b.data AS data FROM scores s JOIN players p ON p.id = s.player_id JOIN score_builds b ON b.player_id = s.player_id AND b.key = s.key WHERE s.id = ? AND p.hidden = 0').bind(+id).first();
+  if (!r) fail(404, 'nobuild', 'No such build');
+  let build = null; try { build = JSON.parse(r.data); } catch (e) {}
+  if (!build) fail(404, 'nobuild', 'No such build');
+  return { id: r.id, name: r.name, score: r.score, mission: r.mission, version: r.version, created: r.created, build };
+}
+/* Automatic run logs (v0.10.24). Never readable through any public endpoint. A run can only be updated by the device that created it, or by the same signed-in player. */
+const ENDED = ['active', 'won', 'lost', 'abandoned', 'replaced'];
+async function postRunlog(request, env) {
+  const me = await auth(request, env, true), now = Date.now();
+  const b = await readJson(request, CAP_RUNLOG);
+  if (typeof b.device !== 'string' || !DEV_RE.test(b.device) || typeof b.run !== 'string' || !RUN_RE.test(b.run) || typeof b.version !== 'string' || !VER_RE.test(b.version)
+    || !ENDED.includes(b.ended) || typeof b.log !== 'string') fail(400, 'badrun', 'Bad run log');
+  if (b.builds !== undefined && (!Array.isArray(b.builds) || b.builds.length > 40)) fail(400, 'badrun', 'Bad run log');
+  let rep = null;
+  if (b.report !== undefined && b.report !== null) {
+    const r = b.report;
+    if (!isObj(r) || (r.note !== undefined && typeof r.note !== 'string') || (r.fun !== undefined && !isInt(r.fun, 0, 5)) || (r.dif !== undefined && !isInt(r.dif, 0, 5))) fail(400, 'badrun', 'Bad run log');
+    rep = { note: String(r.note || '').slice(0, 500), fun: r.fun | 0, dif: r.dif | 0 };
+  }
+  const old = await env.DB.prepare('SELECT device, player_id FROM run_logs WHERE run = ?').bind(b.run).first();
+  if (old && !(old.device === b.device || (me && old.player_id != null && old.player_id === me.id))) fail(403, 'notyours', 'Not your run');
+  const day = denverDayKey(now);
+  if (!(await bump(env.DB, 'rl:' + day, DAILY_RUNLOGS))) fail(429, 'busy', 'Too many logs today');
+  if (!(await bump(env.DB, 'rld:' + b.device + ':' + day, DEVICE_RUNLOGS))) fail(429, 'busy', 'Too many logs from this device today');
+  const log = b.log.length > LOG_MAX ? b.log.slice(b.log.length - LOG_MAX) : b.log;   // keep the newest part
+  const note = rep ? ('Fun ' + (rep.fun || '-') + '/5, difficulty ' + (rep.dif || '-') + '/5: ' + rep.note).slice(0, 600) : null;
+  await env.DB.prepare('INSERT INTO run_logs(run,device,player_id,version,status,log,reported,note,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(run) DO UPDATE SET version = excluded.version, '
+    + "status = CASE WHEN run_logs.status != 'active' AND excluded.status = 'active' THEN run_logs.status ELSE excluded.status END, log = excluded.log, updated = excluded.updated, "
+    + 'player_id = COALESCE(run_logs.player_id, excluded.player_id), reported = MAX(run_logs.reported, excluded.reported), note = COALESCE(excluded.note, run_logs.note)')
+    .bind(b.run, b.device, me ? me.id : null, b.version, b.ended, log, rep ? 1 : 0, note, now, now).run();
+  const stmts = []; let rejected = 0;
+  for (const x of (b.builds || [])) {
+    const c = cleanBuild(x, { sx: true }); const j = c && JSON.stringify(c);
+    if (!c || j.length > BUILD_MAX) { rejected++; continue; }
+    stmts.push(env.DB.prepare('INSERT OR IGNORE INTO mission_builds(run,mission,attempt,player_id,device,version,score,target,cleared,data,created) VALUES(?,?,?,?,?,?,?,?,?,?,?)')
+      .bind(b.run, c.m, c.a, me ? me.id : null, b.device, c.gv, c.sc || 0, c.tg || 0, c.cl || 0, j, now));
+  }
+  if (stmts.length) await env.DB.batch(stmts);
+  return { ok: true, builds: stmts.length, rejected };
+}
+// Daily clean-up: run logs not updated for 60 days go (mission_builds stay), and old per-device counters
+export async function purge(env, now = Date.now()) {
+  const r = await env.DB.prepare('DELETE FROM run_logs WHERE updated < ?').bind(now - RETAIN_DAYS * 86400000).run();
+  await env.DB.prepare("DELETE FROM counters WHERE key LIKE 'rld:%' AND key NOT LIKE ?").bind('%:' + denverDayKey(now)).run();
+  return (r.meta && r.meta.changes) || 0;
 }
 async function postLog(request, env) {
   if (!env.DISCORD_WEBHOOK) fail(503, 'nolog', 'Log sending is not set up');
@@ -232,6 +337,7 @@ async function postLog(request, env) {
 }
 
 export default {
+  async scheduled(event, env, ctx) { ctx.waitUntil(purge(env)); },
   async fetch(request, env) {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders(request) });
     try {
@@ -247,6 +353,8 @@ export default {
       else if (path === '/api/board' && m === 'GET') out = await getBoard(request, env, url);
       else if (path === '/api/player' && m === 'GET') out = await getPlayer(env, url);
       else if (path === '/api/me' && m === 'GET') out = await getMe(request, env);
+      else if (path === '/api/build' && m === 'GET') out = await getBuild(env, url);
+      else if (path === '/api/runlog' && m === 'POST') out = await postRunlog(request, env);
       else if (path === '/api/log' && m === 'POST') out = await postLog(request, env);
       else return reply(request, 404, { error: 'notfound', msg: 'Not found' });
       if (Array.isArray(out)) return reply(request, out[0], out[1]);

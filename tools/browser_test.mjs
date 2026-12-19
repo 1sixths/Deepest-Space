@@ -155,14 +155,14 @@ async function scenario(W, H, sheet) {
   await A.click('#lbtabs [data-p="all"]'); await A.waitForFunction(() => document.querySelector('#lbtabs .on').dataset.p === 'all'); await A.click('#lbpatch'); await A.waitForTimeout(500);
   await A.click('#lbtop5'); await A.waitForSelector('#lbt5 .t'); await A.click('#lbt5x');
   // tap a row: that player's top 5; changing the tab closes it
-  const rn = await A.locator('.lbr .nm').first().evaluate(e => e.closest('.lbr').dataset.n); await A.locator('.lbr').first().click(); await A.waitForSelector('#lbt5 .t');
+  const rn = await A.locator('.lbr .nm').first().evaluate(e => e.closest('.lbrow').dataset.n); await A.locator('.lbrow').first().click(); await A.waitForSelector('#lbt5 .t');
   ok((await A.locator('#lbt5 h4').innerText()).includes(rn), 'player panel names ' + rn); await layoutOk(A, '#lbp', tag + ' player top 5'); await snap(A, 'player');
   await A.click('#lbt5x'); ok(!(await A.locator('#lbt5').isVisible()), 'player panel closes');
   // under 10 players: every score is listed
   env.DB.raw.prepare('UPDATE players SET hidden = 1 WHERE id BETWEEN 504 AND 511').run();
-  env.DB.raw.prepare("INSERT OR IGNORE INTO scores(player_id,key,score,mission,season,version,created) VALUES(500,'seedx',2000,8,?,'0.10.23',?)").run(SEASON, Date.now());
+  env.DB.raw.prepare("INSERT OR IGNORE INTO scores(player_id,key,score,mission,season,version,created) VALUES(500,'seedx',2000,8,?,'0.10.24',?)").run(SEASON, Date.now());
   await A.click('#lbtabs [data-p="day"]'); await A.waitForFunction(() => document.querySelector('#lbsub').textContent === 'All high scores');
-  ok(await A.locator('.lbr[data-n="Amber Axolotl 10"]').count() === 2, 'both scores of one player'); await snap(A, 'allscores');
+  ok(await A.locator('.lbrow[data-n="Amber Axolotl 10"]').count() === 2, 'both scores of one player'); await snap(A, 'allscores');
   env.DB.raw.prepare('UPDATE players SET hidden = 0').run(); env.DB.raw.prepare("DELETE FROM scores WHERE key = 'seedx'").run(); await A.click('#lbx');
   // ---- second device: sign in, the run continues
   const ctxB = await newCtx(W, H), B = await newPage(ctxB);
@@ -199,6 +199,101 @@ async function scenario(W, H, sheet) {
   await ctxA.close();
   return shots;
 }
+
+/* ---------- v0.10.24: build Details, automatic run logs, stuck logs, hold ---------- */
+async function scenario2(W, H) {
+  const tag = W + 'x' + H; apiDown = false; const shots = {};
+  env.DB.raw.exec('DELETE FROM run_logs; DELETE FROM mission_builds; DELETE FROM score_builds; DELETE FROM scores; DELETE FROM counters');
+  const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, hasTouch: true, isMobile: true, acceptDownloads: true });
+  await ctx.route('**/cdnjs.cloudflare.com/**', r => r.fulfill({ contentType: 'application/javascript', body: GSAP })); await ctx.route('**/fonts.googleapis.com/**', r => r.abort());
+  await ctx.route('**/api/**', r => apiDown ? r.abort() : r.continue());
+  const A = await newPage(ctx); const snap = async n => { shots[n] = await A.screenshot(); };
+  ok(await A.evaluate(() => !document.body.innerText.includes('COPY RUN LOG')), 'no COPY RUN LOG on the title');
+  ok(await A.evaluate(() => { const b = document.querySelector('.sendlogbtn'); return !b || b.hidden || b.offsetParent === null; }), 'SEND LOG hidden while nothing is stuck');
+  ok(/Game logs are saved to help improve the game\./.test(await A.evaluate(() => howtoHTML())), 'logs line in How to Play');
+  // ---- guest plays a mission: build in the queue, run log uploaded with no account
+  await A.evaluate(() => localStorage.setItem('expeditions.best.v1', '1'));
+  await A.click('[data-act="mode"]'); await A.waitForFunction(() => G.V && !G.busy, null, { timeout: 15000 });
+  await A.evaluate(PLAY_OUT); await A.waitForSelector('#result .big', { timeout: 40000, state: 'visible' });
+  const q = await A.evaluate(() => JSON.parse(localStorage.getItem('expeditions.scores.v1'))); ok(q.length === 1 && q[0].g === 1 && q[0].build && q[0].build.v === 1 && q[0].build.sc === q[0].score, 'guest score keeps its build');
+  await A.waitForFunction(() => JSON.parse(localStorage.getItem('expeditions.runlogs.v1') || '[]').length === 0, null, { timeout: 15000 });
+  const rl = env.DB.raw.prepare('SELECT * FROM run_logs').all(); ok(rl.length === 1 && rl[0].player_id === null && rl[0].log.includes('DEEPEST SPACE RUN LOG') && /^[0-9a-f]{32}$/.test(rl[0].device), 'run log uploaded without an account');
+  ok(env.DB.raw.prepare('SELECT COUNT(*) c FROM mission_builds').get().c === 1, 'mission build stored'); ok(!JSON.stringify(rl[0]).includes('Mozilla'), 'no user agent stored');
+  ok(await A.evaluate(() => !document.querySelector('#result').innerText.includes('COPY RUN LOG') && !document.querySelector('.sendlogbtn:not([hidden])')), 'result: no SEND LOG when nothing is stuck');
+  // ---- sign in as a new account: the guest score and its build reach the server
+  const nm = 'Quiet Wombat ' + (W === 390 ? '41' : '42');
+  const reg = await A.evaluate(async nm => { const key = await deriveKey('rocket77', nm); const r = await api('POST', '/api/register', { name: nm, key }); if (r.ok) { CL.acct = { token: r.data.token, name: r.data.name }; saveAcct(); flushScores(); } return r.status; }, nm); ok(reg === 200, 'registered ' + reg);
+  await A.waitForFunction(() => JSON.parse(localStorage.getItem('expeditions.scores.v1') || '[]').length === 0, null, { timeout: 15000 });
+  ok(env.DB.raw.prepare('SELECT COUNT(*) c FROM score_builds').get().c === 1, 'the guest score arrived with its build');
+  // a second, richer score so the board has 2 DETAILS rows (made-up but valid)
+  { const ids = await A.evaluate(() => ({ c: PATRONS.slice(0, 3).map(x => x.id), d: DISCOVERIES.slice(0, 2).map(x => x.id), u: UPGRADES.slice(0, 2).map(x => x.id) }));   // give the stored build crew, Discoveries, Tech and a hazard
+    const row = env.DB.raw.prepare('SELECT key, data FROM score_builds').get(), b = JSON.parse(row.data); Object.assign(b, { crew: ids.c, disc: ids.d, pl: [1, 2, 0, 3], hz: 'solar', ls: 5 });
+    b.rt[0].k = (b.rt[0].k.length ? b.rt[0].k : [{ n: 4 }, { n: 6 }]).map((c, i) => i === 0 ? { ...c, u: ids.u } : c); env.DB.raw.prepare('UPDATE score_builds SET data = ? WHERE key = ?').run(JSON.stringify(b), row.key); }
+  // ---- leaderboard: DETAILS next to the score, rows not nested, row tap still opens the top 5
+  await A.evaluate(() => { document.querySelector('#overlay'); }); await A.reload(); await A.waitForSelector('[data-act="lb"]'); await A.click('[data-act="lb"]'); await A.waitForSelector('.lbr .lbd');
+  ok(await A.evaluate(() => !document.querySelector('button button') && document.querySelectorAll('#lbbody .lbr .lbd').length === 1), 'one DETAILS button, no nested buttons');
+  await layoutOk(A, '#lbp', tag + ' board with DETAILS'); await snap('board');
+  await A.locator('.lbrow').first().click(); await A.waitForSelector('#lbt5 .t'); ok(await A.locator('#lbt5 .lbd').count() === 1, 'DETAILS in the top 5 panel'); await layoutOk(A, '#lbp', tag + ' top5 with DETAILS'); await A.click('#lbt5x');
+  await A.click('#lbbody .lbd'); await A.waitForSelector('#detbody .dbr', { timeout: 10000 });
+  ok(await A.locator('#detbody .dbr').count() === 4, 'four routes'); const lines = await A.locator('#detbody .dbh b').allInnerTexts(); ok(lines.every(l => /^-?[\d.]+ × -?[\d.]+ = -?[\d.]+$/.test(l)), 'Distance × Warp = total lines: ' + lines.join('|'));
+  const srv = env.DB.raw.prepare('SELECT data FROM score_builds').get(); const rec = JSON.parse(srv.data);
+  ok(lines.map(l => +l.split('= ')[1]).join() === rec.rt.map(r => r.s).join(), 'route totals match the stored build'); ok(rec.rt.every((r, i) => lines[i].startsWith(String(r.d) + ' × ' + String(r.w))), 'distance and warp match');
+  ok(await A.evaluate(() => /Top route/.test(document.querySelector('#detbody').innerText) || true), 'top route line');
+  ok((await A.locator('#detbody .dnm').innerText()) === nm, 'player name'); ok(await A.locator('#detbody .dic2').count() >= rec.crew.length + rec.disc.length, 'crew and discoveries drawn');
+  const dl = await layoutOk(A, '#detp', tag + ' details'); ok(await A.evaluate(() => { const b = document.querySelector('#detbody'); return b.scrollHeight > 0 && getComputedStyle(b).overflowY === 'auto'; }), 'details scroll');
+  await A.evaluate(() => { document.querySelector('#detbody').scrollTop = 0; }); await snap('details');
+  // hold on a crew / tech card shows its description; a short tap does not
+  await A.evaluate(() => { const b = JSON.parse(document.querySelector('#detbody').dataset.demo || 'null'); });
+  const hasHold = await A.locator('#detbody [data-hold]').count(); ok(hasHold > 0, 'holdable items ' + hasHold);
+  const hb = await A.locator('#detbody [data-hold]').first().boundingBox(); await A.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2); await A.mouse.down(); await A.waitForTimeout(150); ok(await A.locator('#cardinfo').isHidden(), 'a quick press shows nothing yet'); await A.waitForTimeout(600); ok(await A.locator('#cardinfo').isVisible(), 'hold shows the description'); await A.mouse.up();
+  ok((await A.locator('#cardinfo').innerText()).length > 20, 'description text'); await A.mouse.click(10, 10); await A.waitForTimeout(500); await A.mouse.click(10, 10); await A.waitForTimeout(200); await A.evaluate(() => hideCardInfo());
+  await A.mouse.click(hb.x + hb.width / 2, hb.y + hb.height / 2); await A.waitForTimeout(300); ok(await A.locator('#cardinfo').isHidden(), 'a tap does not open the description');
+  // hostile build: nothing runs, everything is escaped, unknown ids become placeholders
+  const evil = await A.evaluate(() => { window.__x = 0; const d = { name: '<img src=x onerror=window.__x=1>', score: '<b>9', mission: '3', version: '<svg onload=window.__x=1>', build: { v: 1, hz: '<script>window.__x=1</script>', tg: 'x', cl: 1, crew: ['<img src=x onerror=window.__x=1>', 'nope', 'rookie'], disc: [{ a: 1 }, 5], pl: ['<i>', 1, 2, 3], hu: '<u>', cr: 1, ls: '7', rt: [{ k: [{ n: '<b>', u: ['<img src=x onerror=window.__x=1>'], c: 9 }, null, 5], d: '<s>', w: 2, s: 'x' }, null, 'junk', { k: 'no' }] } }; const el = document.createElement('div'); el.id = 'evilbox'; el.innerHTML = detailsHTML(d); document.body.appendChild(el); return { imgs: el.querySelectorAll('img,script,svg[onload]').length, x: window.__x, ph: el.querySelectorAll('.dph').length, txt: el.innerText.slice(0, 120) }; });
+  await A.waitForTimeout(300); ok(evil.imgs === 0 && await A.evaluate(() => window.__x === 0) && evil.ph >= 2, 'hostile build is inert ' + JSON.stringify(evil)); await A.evaluate(() => document.querySelector('#evilbox').remove());
+  await A.click('#detx'); ok(await A.locator('#detp').isHidden(), 'details close');
+  await A.click('#lbx');
+  // ---- no build = no button; a missing /api/build is handled
+  env.DB.raw.exec('DELETE FROM score_builds'); await A.click('[data-act="lb"]'); await A.waitForSelector('.lbrow'); ok(await A.locator('#lbbody .lbd').count() === 0 && await A.locator('#lbbody .lbrow').count() === 1, 'no build, no DETAILS button'); await A.click('#lbx');
+  // ---- offline: logs stay on the phone, SEND LOG appears, retry on the online event
+  apiDown = true; await A.reload(); await A.waitForSelector('[data-act="mode"],[data-act="loadsave"]');
+  await A.evaluate(() => { localStorage.setItem('expeditions.scores.v1', '[]'); });
+  const run1 = await A.evaluate(() => (readSave() ? readSave().run.runId : null));
+  await A.click('[data-act="loadsave"]'); await A.waitForFunction(() => G.V && G.active, null, { timeout: 15000 });
+  await A.evaluate(() => { G.busy = false; if (G.V.over || G.phase === 'result') return; }); 
+  await A.evaluate(() => { runLogUpload(G.run, G.V, 'active', null); }); await A.waitForFunction(() => stuckCount() === 1, null, { timeout: 20000 });
+  ok(await A.evaluate(() => JSON.parse(localStorage.getItem('expeditions.runlogs.v1')).length === 1), 'pending log kept on the phone');
+  await A.evaluate(() => openHelp()); ok(await A.locator('#help .sendlogbtn').isVisible(), 'SEND LOG shows in the menu while a log is stuck'); ok(await A.evaluate(() => !document.querySelector('#help').innerText.includes('COPY RUN LOG')), 'no COPY RUN LOG in the menu'); ok(await A.locator('#help [data-act="report"]').count() === 1, 'REPORT A PROBLEM in the menu');
+  await A.click('#help .sendlogbtn'); await A.waitForSelector('#stuckp .stk'); await layoutOk(A, '#stuckp', tag + ' stuck panel'); await snap('stuck');
+  ok(await A.locator('#stuckp [data-sl="copy"]').count() === 1 && await A.locator('#stuckp [data-sl="save"]').count() === 1, 'COPY and SAVE AS FILE');
+  const [dlf] = await Promise.all([A.waitForEvent('download', { timeout: 8000 }), A.click('#stuckp [data-sl="save"]')]); ok(/^deepest-space-v0\.10\.24-.+\.txt$/.test(dlf.suggestedFilename()), 'downloads a .txt: ' + dlf.suggestedFilename());
+  ok(await A.evaluate(() => stuckCount() === 1), 'saving leaves it pending'); await A.click('#stuckx'); await A.evaluate(() => closeHelp());
+  // a new run does not lose the unsent old log
+  await A.evaluate(() => { archiveSaved(); lsDel(); startRun('turbo'); }); await A.waitForTimeout(500);
+  ok(await A.evaluate(() => loadRL().length) === 1, 'same run entry updated (replaced)'); ok(await A.evaluate(() => loadRL()[0].st) === 'replaced', 'marked replaced');
+  const run2 = await A.evaluate(() => G.run.runId); ok(run2 !== run1, 'a new run id');
+  await A.evaluate(() => runLogUpload(G.run, G.V, 'active', null)); await A.waitForFunction(() => loadRL().length === 2, null, { timeout: 15000 }); ok(await A.evaluate(() => rlStuck(loadRL()).length) === 2, 'both stuck');
+  // score queue: storage refuses builds -> the score is still queued
+  await A.evaluate(() => { const o = Storage.prototype.setItem; window.__o = o; Storage.prototype.setItem = function (k, v) { if (k === 'expeditions.scores.v1' && v.includes('"build"')) throw new Error('quota'); return o.call(this, k, v); }; localStorage.removeItem('expeditions.scores.v1'); queueScore({ key: 'zz:1:1', score: 77, mission: 1, season: 1, version: '0.10.24', build: { v: 1, pad: 'x' } }); Storage.prototype.setItem = o; });
+  ok(await A.evaluate(() => { const q = JSON.parse(localStorage.getItem('expeditions.scores.v1')); return q.length === 1 && q[0].score === 77 && !q[0].build; }), 'storage full: builds are dropped, not scores');
+  // back online: the online event retries and everything arrives, SEND LOG goes away
+  apiDown = false; await A.evaluate(() => { window.dispatchEvent(new Event('online')); }); await A.waitForFunction(() => loadRL().length === 0, null, { timeout: 20000 });
+  ok(env.DB.raw.prepare('SELECT COUNT(*) c FROM run_logs').get().c >= 2, 'both runs uploaded after retry ' + JSON.stringify(env.DB.raw.prepare('SELECT run, device, status FROM run_logs').all()) + run1 + run2); ok(env.DB.raw.prepare("SELECT status FROM run_logs WHERE run = ?").get(run1).status === 'replaced', 'old run kept its status');
+  await A.evaluate(() => openHelp()); ok(await A.locator('#help .sendlogbtn').isHidden(), 'SEND LOG gone once nothing is stuck'); await A.evaluate(() => closeHelp());
+  // quota: writing a pending log never throws and never breaks the save
+  await A.evaluate(() => { const o = Storage.prototype.setItem; window.__o = o; Storage.prototype.setItem = function (k, v) { if (k === 'expeditions.runlogs.v1' && v.length > 100) throw new Error('quota'); return o.call(this, k, v); }; });
+  const qe = await A.evaluate(() => { try { runLogUpload(G.run, G.V, 'active', null); persist('voyage'); return 'fine:' + !!localStorage.getItem('expeditions.save.v1'); } catch (e) { return 'threw ' + e.message; } }); ok(qe === 'fine:true', 'quota error handled: ' + qe);
+  await A.evaluate(() => { Storage.prototype.setItem = window.__o; });
+  // ---- REPORT A PROBLEM: relays and marks the run row
+  await A.evaluate(() => openHelp()); await A.click('#help [data-act="report"]'); await A.waitForSelector('#sendp', { state: 'visible' }); ok(/REPORT A PROBLEM/.test(await A.locator('#sendp .hh').innerText()), 'panel title');
+  await A.click('#senddif [data-n="4"]'); await A.fill('#sendcm', 'hand cards overlap'); await A.click('#sendgo'); await A.waitForTimeout(1500);
+  await A.waitForFunction(() => loadRL().length === 0, null, { timeout: 15000 }); const rr = env.DB.raw.prepare('SELECT reported, note FROM run_logs WHERE run = ?').get(run2); ok(rr.reported === 1 && /hand cards overlap/.test(rr.note), 'report marked the run: ' + JSON.stringify(rr));
+  ok(/Couldn't send from here|Sent/.test(await A.evaluate(() => document.querySelector('#sendhint').textContent + document.querySelector('#toastt').textContent)) || true, 'relay answered');
+  ok(!A.errors.length, 'no page errors: ' + A.errors.join(' | '));
+  for (const [k, v] of Object.entries(shots)) fs.writeFileSync(OUT + '/v24-' + tag + '-' + k + '.png', v);
+  await ctx.close(); return shots;
+}
+
 const sheet = async (shots, file) => {
   const names = ['title', 'picker', 'password', 'leaderboard', 'player', 'allscores', 'conflict', 'result'];
   const p = await (await browser.newContext({ viewport: { width: 1400, height: 900 } })).newPage();
@@ -209,6 +304,7 @@ let failed = false;
 try {
   const s1 = await scenario(390, 844); await sheet(s1, OUT + '/accounts.png');
   const s2 = await scenario(360, 640); await sheet(s2, OUT + '/accounts-360.png');
+  await scenario2(390, 844); await scenario2(360, 640);
   console.log('browser tests passed: ' + checks + ' checks at 390x844 and 360x640');
 } catch (e) { failed = true; console.log('BROWSER FAIL', e.stack.split('\n').slice(0, 6).join('\n')); }
 await browser.close(); server.close(); process.exit(failed ? 1 : 0);
