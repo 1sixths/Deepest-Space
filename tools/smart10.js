@@ -11,7 +11,7 @@
 // SHOP: each offer is valued on the last missions' final boards re-scored with the offer applied (+ growth), picked with a softmax and ~10% random buys.
 const S=require('./sim10.js'); const L=S.L, CFG=L.CFG, CN=CFG.cn;
 const PARAM=Object.assign({q:0.75,reserve:0.1,runLen:4,W:3,sig:0.15,sigAdd:8,kS:0.4,gDisc:0.5,bias:1.0,pRand:0.1,tau:0.35,minGain:0.0005,boards:2,
-  bPlay:0.3,bRefill:0.2,bFree:0.1,presence:0.45},process.env.SMART?JSON.parse(process.env.SMART):{});
+  bPlay:0.3,bRefill:0.2,bFree:0.1,presence:0.45,n8mid:7.0,n8w:0.8,gN8:1,lLin:0.3,lCap:8,lKeep:100},process.env.SMART?JSON.parse(process.env.SMART):{});
 const mulberry=S.mulberry, hasUp=L.hasUp, ev=L.ev;
 const clamp=(x,a,b)=>x<a?a:x>b?b:x;
 const TARGETS=()=>L.targetsFor('turbo');
@@ -35,10 +35,10 @@ const GROW={
 function discardCost(M,st){ if(!M.own.reservetank||!M.left) return 0; const r=M.V.cs.reserve!=null?M.V.cs.reserve:CN.reserve; return Math.min(r,CN.reserveLoss)*M.Mp*M.left; }
 function refillCost(M){ if(!M.own.rationer||!M.left) return 0; const r=M.V.cs.rationer!=null?M.V.cs.rationer:CN.ration; return Math.min(r,CN.rationLoss)*M.S/M.Mp; }
 
-function growth(M,res,pileB,p,cs,cs0,Sx){
+function growth(M,res,pileB,p,cs,cs0,Sx,soft){
   if(!Sx.left) return 0;
   let sb=0,sp=0,neg=0,n8=0,n6=0,started=0;
-  for(const c of res.cols){ if(c.count<=0) continue; started++; if(c.base>0) sb+=c.base; if(c.score>0) sp+=c.score; if(c.score<0) neg++; if(c.count>=8) n8++; if(c.count>=6&&c.score>0) n6+=c.score; }
+  for(const c of res.cols){ if(c.count<=0) continue; started++; if(c.base>0) sb+=c.base; if(c.score>0) sp+=c.score; if(c.score<0) neg++; if(soft){ n8+=PARAM.gN8/(1+Math.exp(-(c.count-PARAM.n8mid)/PARAM.n8w)); } else if(c.count>=8) n8++; if(c.count>=6&&c.score>0) n6+=c.score; }
   const Mp=sb>0?clamp(sp/sb,1,8):1.5;
   const c={S:Sx.S,left:Sx.left,wv:Sx.S/Mp,chipV:Mp*Sx.left,pileB,negN:neg,n8,f6:sp>0?n6/sp:0,hits:res.hits,started,p,cs,cs0};
   let g=0; for(const id in Sx.own) if(GROW[id]) g+=GROW[id](c);
@@ -85,12 +85,19 @@ function buildFuture(M,cols,st,plan,dumpCi){
     all.forEach((x,i)=>{ if(i===mid) for(let k=0;k<B;k++) f.push({id:sid--,c:ci,w:true,v:0,ups:[],syn:1}); f.push(x.c); });
     if(!all.length) for(let k=0;k<B;k++) f.push({id:sid--,c:ci,w:true,v:0,ups:[],syn:1});
   }
+  // Open Boosters (Discovery): a hand Booster whose colour is not in the plan goes onto the best planned route for 2 days (a long-route owner uses the longest route, else the highest planet)
+  let offN=0;
+  if(L.hasOpenInv(M.P)&&plan.length){
+    let tg=-1,tb=-1; for(const ci of plan){ const own=M.own.trophycase||M.own.longhaul; const sc=own?cols[ci].length+fut[ci].length:V.lv[ci]*10+cols[ci].length; if(sc>tb){ tb=sc; tg=ci; } }
+    for(const c of st.hand){ if(!c.w||c.hid||plan.includes(c.c)) continue; const k=Object.assign({},c,{offc:1,pc:tg}); fut[tg].unshift(k); offN++; }
+  }
   // days: only so many plays are left; drop the cheapest cards first (late synthetic numbers of the weakest route)
-  let tot=0; for(const f of fut) tot+=f.length; const cap=Math.max(0,st.days-Math.ceil(PARAM.reserve*st.days));
+  let tot=offN; for(const f of fut) tot+=f.length; const cap=Math.max(0,st.days-Math.ceil(PARAM.reserve*st.days));
+  let lr=-1; if((M.own.trophycase||M.own.longhaul)&&M.left){ let lb=-1; for(const ci of plan){ const n=cols[ci].length+fut[ci].length; if(n>lb){ lb=n; lr=ci; } } }   // long-route owners keep the longest route's cards when days run short
   while(tot>cap){ let bi=-1,bw=1e9,bj=-1;
-    for(const ci of plan){ const f=fut[ci]; for(let j=f.length-1;j>=0;j--){ if(!f[j].w){ const w=(10+3*V.lv[ci])*(1+0.2*V.lv[ci])+(f[j].syn?0:5); if(w<bw){ bw=w; bi=ci; bj=j; } break; } } }
+    for(const ci of plan){ const f=fut[ci]; for(let j=f.length-1;j>=0;j--){ if(!f[j].w){ const w=(10+3*V.lv[ci])*(1+0.2*V.lv[ci])+(f[j].syn?0:5)+(ci===lr?PARAM.lKeep:0); if(w<bw){ bw=w; bi=ci; bj=j; } break; } } }
     if(bi<0){ for(const ci of plan){ if(fut[ci].length){ bi=ci; bj=fut[ci].length-1; break; } } if(bi<0) break; }
-    fut[bi].splice(bj,1); tot--; }
+    tot-=(fut[bi][bj].offc?2:1); fut[bi].splice(bj,1); }
   return fut;
 }
 // streak numbers for the future plays (hand cards continue the running streak; draws start a new one after a refill), then the real scoring
@@ -109,8 +116,10 @@ function projectScore(M,cols,st,fut,extraStarted){
 }
 function valueJ(M,res,pileB){
   const T=M.V.target, total=res.total*PARAM.bias, sig=PARAM.sig*T+PARAM.sigAdd, p=1/(1+Math.exp(-(total-T)/sig));
-  const g=growth(M,res,pileB,p,M.V.cs,M.cs0,M);
-  return PARAM.W*T*p+PARAM.kS*total+g;
+  const g=growth(M,res,pileB,p,M.V.cs,M.cs0,M,true);
+  let lb=0;   // long-route owners: a pull towards one long route (smooth, from the first card), so it commits to it and keeps low numbers in order
+  if((M.own.trophycase||M.own.longhaul)&&M.left){ let mx=0; for(const c of res.cols) if(c.count>mx) mx=c.count; lb=PARAM.lLin*T*Math.min(mx,PARAM.lCap); }
+  return PARAM.W*T*p+PARAM.kS*total+g+lb;
 }
 function evalPlan(M,cols,st,plan,dumpCi){
   const fut=buildFuture(M,cols,st,plan,dumpCi); if(!fut) return -1e9;
