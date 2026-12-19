@@ -11,7 +11,7 @@ const SHIPPED={lvChips:L.CFG.lvChips,targets:L.CFG.targets.slice(),creditClear:L
 const SHIPPED_CN=Object.assign({},L.CFG.cn);
 // v0.10.1 retuned many numbers (sim10 balance pass). The older tests pin the v0.10.0 numbers below; one test ('v0.10.1 shipped numbers') checks the real shipped values.
 const V0100_CFG={salvageChips:3,longVoyageBonus:3,darkCharges:3,unbrokenMult:0.4,overcharged:15,beacon:1,supernova:1.5,lvChips:5,targets:[45,70,75,175,245,275,520,690,780,1380,1800,1850]};
-const V0100_CN={caravan:0.3,fleetUp:10,late:1.5,sprintDist:4,survey:3,surveyFrom:5,common:0.5,invest:0.1,fleetCmd:0.3,wolf:3,wolfLoss:0.75,reserve:60,reserveLoss:5,stand:1,longhaul:1.25,lhGrow:0.25,portfolio:1.12,dare:1.25,dareGrow:0.5,low:1.5,stash:5,escort:5,capstone:10,oak:15,oakLoss:5,path:0.3,trophyStep:10,techLover:0.3,contractor:1,tight:4,formation:8,sabo:0.15,sabo2:0.3,burn:2,heavy:5};
+const V0100_CN={caravan:0.3,fleetUp:10,late:1.5,sprintDist:4,survey:3,surveyFrom:5,common:0.5,invest:0.1,investGrow:0.1,fleetCmd:0.3,wolf:3,wolfLoss:0.75,reserve:60,reserveLoss:5,stand:1,longhaul:1.25,lhGrow:0.25,portfolio:1.12,dare:1.25,dareGrow:0.5,low:1.5,stash:5,escort:5,capstone:10,oak:15,oakLoss:5,path:0.3,trophyStep:10,techLover:0.3,contractor:1,tight:4,formation:8,sabo:0.15,sabo2:0.3,burn:2,heavy:5};
 const V0100_TW={techWeights:{common:60,uncommon:30,rare:10},supplyPrice:{tech:6,planet:5,recruit:8}};
 const SHIPPED_TW={techWeights:Object.assign({},L.CFG.techWeights),supplyPrice:Object.assign({},L.CFG.supplyPrice)};
 const SHIPPED_PRICE={financier:L.PATRON_BY_ID.financier.price,compound:L.PATRON_BY_ID.compound.price};
@@ -111,7 +111,7 @@ t('boss relinked on load',()=>{ const R=L.newRun(),V=L.newVoyage(R.deck,3); cons
 const rng=(seed=1)=>()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646;};
 const fresh=(n=1,pids=[])=>{const V=L.newVoyage(L.makeDeck(),n,rng(5),pids);V.free=0;V.hand=[];V.draw=[];for(let i=0;i<8;i++)V.draw.push(mk(0,2));return V;};
 
-t('version 0.10.21',()=>{ assert.strictEqual(L.VERSION,'0.10.21'); assert.strictEqual(L.SAVE_GV,'0.9'); });
+t('version 0.10.22',()=>{ assert.strictEqual(L.VERSION,'0.10.22'); assert.strictEqual(L.SAVE_GV,'0.9'); });
 t('last day: play ends voyage immediately, no draw',()=>{
   const V=fresh(); V.days=1; const c=mk(0,5); V.hand=[c,mk(1,3)]; V.draw=[mk(2,4),mk(2,5)];
   const r=L.playCard(V,[],c.id); assert(r.ok); assert.strictEqual(V.days,0); assert(V.over); assert.strictEqual(V.draw.length,2);
@@ -311,7 +311,7 @@ t('log: voyage record + text (finished)',()=>{
   assert(rec.cols[3].line==='Aurum: (not started)');
   L.postLog(R,'Removed Cinder 2 (-3 ◈)');
   const txt=L.buildLogText(R,V,'2026-12-10 12:00');
-  for(const k of ['DEEPEST SPACE RUN LOG v0.10.21','2026-12-10 12:00','old rules','Crew: Steady Hand | Disc: Reverse Course','Deck ','Legend:','M1 T60','C: B 9 8g 5w 3e |','Plays 6 · disc 17 · draws 20 · takes 3','Removed ']) assert(txt.includes(k),'missing '+k+'\n'+txt);
+  for(const k of ['DEEPEST SPACE RUN LOG v0.10.22','2026-12-10 12:00','old rules','Crew: Steady Hand | Disc: Reverse Course','Deck ','Legend:','M1 T60','C: B 9 8g 5w 3e |','Plays 6 · disc 17 · draws 20 · takes 3','Removed ']) assert(txt.includes(k),'missing '+k+'\n'+txt);
   assert(!txt.includes('CURRENT MISSION'),'finished mission must not be duplicated as current');
 });
 t('log: mid-voyage section, abandoned marker, legacy',()=>{
@@ -2355,4 +2355,32 @@ T2('v0.10.21 reconcile: every case of local run vs cloud run',()=>{
 T2('v0.10.21 saves written with the new fields survive the fuzz-style round trip',()=>{
   const R=L.newRun(rng(3),'turbo'); R.savedAt=123; const V=L.startMission(R,rng(4)); R.res={win:true,total:50,newBest:true,n:1};
   const p=L.parseSave(L.serializeSave(R,V,'voyage',false,true)); assert(p&&p.run.res.newBest===true&&p.run.savedAt===123);
+});
+
+/* ===================== v0.10.22 ===================== */
+T2('v0.10.22 Investor: +0.2 Warp to start, grows +0.1 per Booster in the discard pile',()=>{
+  assert.strictEqual(L.CFG.cn.invest,0.2); assert.strictEqual(L.CFG.cn.investGrow,0.1);
+  const d=L.PATRON_BY_ID.investor.desc; assert(d.startsWith('Mission end: +0.2 Warp')&&d.includes('increased by 0.1 permanently'),d);
+  const R=L.newRun(); R.patrons=['investor']; const V=L.startMission(R,rng(1)); V.pile=[0,1,3].map((c,i)=>({id:9000+i,c,w:true,v:0,ups:[]})); V.over=true; L.settleVoyage(R,V,L.scoreVoyage(V,['investor']));
+  assert.strictEqual(R.cs.investor,0.3);
+});
+T2('v0.10.22 Open Boosters: off-color costs 2 days (hand, pile, undo), own color 1; blocked with 1 day left',()=>{
+  const P=['openinv'], bo=(id,c)=>({id,c,w:true,v:0,ups:[]}), mkV=()=>L.newVoyage(L.makeDeck(),1,rng(3),P,{mode:'turbo'});
+  let V=mkV(), d=V.days; V.hand=[bo(9001,1),bo(9002,1),bo(9003,1),bo(9004,2)]; V.pile=[bo(9005,3)];
+  assert(L.playCard(V,P,9001,1).ok); assert.strictEqual(V.days,d-1);
+  const r=L.playCard(V,P,9002,0); assert(r.ok); assert.strictEqual(r.days,2); assert.strictEqual(V.days,d-3); assert.strictEqual(V.tb.streak,2);
+  assert(L.undoLast(V)); assert.strictEqual(V.days,d-1); d=V.days;
+  assert(L.playFromPile(V,P,9005,2).ok); assert.strictEqual(V.days,d-2);
+  V.days=1; assert.deepStrictEqual(L.legalCols(V,P,V.hand.find(c=>c.id===9003)),[1]); assert(!L.playCard(V,P,9003,0).ok); assert.strictEqual(V.days,1);
+  V.days=2; assert(L.playCard(V,P,9004,0).ok); assert(V.over&&V.days===0);
+  V=mkV(); V.hand=[bo(9001,1)]; assert.deepStrictEqual(L.legalCols(V,[],V.hand[0]),[1]);
+});
+T2('v0.10.22 The Bosun joins with full slots: Starport, Recruit Call, undo of a sale; other crew still need room',()=>{
+  const five=['investor','odometer','saboteur','sprinter','financier'].filter(id=>L.PATRON_BY_ID[id]); assert.strictEqual(five.length,5);
+  const mk=()=>{ const R=L.newRun(); R.patrons=five.slice(); R.gold=50; L.enterTradingPost(R,rng(2)); R.pack=null; return R; };
+  let R=mk(); R.sp.crew[0]={k:'crew',id:'bosun',price:10,base:10}; R.sp.crew[1]={k:'crew',id:'longhaul',price:10,base:10}; R.sp.crew[2]={k:'crew',id:'portfolio',price:10,base:10};
+  assert(!L.canBuyTile(R,'crew',1).ok); assert(L.buyTile(R,'crew',0).ok); assert.strictEqual(R.patrons.length,6); assert.strictEqual(L.crewSlots(R),7);
+  assert(L.buyTile(R,'crew',1).ok); assert(!L.canBuyTile(R,'crew',2).ok); assert(!L.sellPatron(R,'bosun').ok);
+  R=mk(); R.pack={kind:'recruit',opts:['bosun','longhaul','portfolio'],paid:8}; assert.strictEqual(L.packPick(R,'longhaul').need,'replace'); assert(L.packPick(R,'bosun').ok); assert.strictEqual(R.patrons.length,6);
+  R=mk(); R.patrons=['bosun'].concat(five.slice(0,4)); assert(L.sellPatron(R,'bosun').ok); assert(L.undoSell(R,'bosun',0).ok);
 });

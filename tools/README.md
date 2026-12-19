@@ -11,6 +11,9 @@ The scripts read `../index.html` (the game at the repo root) by default. To use 
 ## fuzz_saves.js
 `node fuzz_saves.js [runs=60]`: plays bot runs (odd ones with forced new crew and Discoveries) and saves + parses after every action; exits 1 if any state is unloadable.
 
+## ui_test.mjs
+`node ui_test.mjs`: in-browser checks of game screens (steady music, Open Boosters, deck view tabs, The Bosun). Needs playwright-core and gsap in /tmp/pw.
+
 ## sim10.js: the bot simulator
 
 Plays full 12-mission runs with a bot and prints the win rate, clear rates and other stats.

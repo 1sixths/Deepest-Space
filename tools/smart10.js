@@ -22,7 +22,7 @@ const futS=n=>{ const t=TARGETS(); let s=0; for(let m=n+1;m<=CFG.voyages;m++) s+
         pileB: Boosters in the discard pile at mission end (not destroyed), negN: routes scoring negative, n8: routes of 8+ cards, f6: share of score on 6+ card routes,
         hits: scored 2s/10s, started: routes started, p: chance to clear, cs: counters}                                                                                                     */
 const GROW={
-  investor:  c=>CN.invest*c.pileB*c.wv,                                   // Boosters in the discard pile at mission end (not destroyed ones)
+  investor:  c=>CN.investGrow*c.pileB*c.wv,                                   // Boosters in the discard pile at mission end (not destroyed ones)
   saboteur:  c=>CN.sabo*c.negN*c.wv,                                      // routes that score negative
   trophycase:c=>CN.trophyGrow*c.n8*c.chipV,                               // routes of 8+ cards
   longhaul:  c=>CN.lhGrow*c.n8*c.f6/(CN.longhaul+(c.cs.longhaul||0))*c.S, // routes of 8+ cards (it multiplies the 6+ card routes' score)
@@ -169,7 +169,7 @@ function decide(M){
       const ds=hasUp(card,'shifter')&&!card.w?L.shiftOptions(V,pids,card,ci).filter(s=>s.ok).map(s=>s.d):[null];
       for(const d of ds){
         const cols2=hypoPlay(M,cols,card,ci,d,st0);
-        const st1=Object.assign({},st0,{hand:st0.hand.filter(c=>c!==card),days:st0.days-1,streak:st0.streak+1,hsz:fromPile?st0.hsz:st0.hsz-1});
+        const st1=Object.assign({},st0,{hand:st0.hand.filter(c=>c!==card),days:st0.days-L.playDays(card,ci,M.P),streak:st0.streak+1,hsz:fromPile?st0.hsz:st0.hsz-1});
         if(fromPile&&L.isBoost(card)&&!card.tmp&&!st0.destroyed) st1.pileB--;
         let j=-1e18; const pl=bp.plan.includes(ci)?[bp.plan]:[bp.plan,bp.plan.concat([ci]).sort()];
         for(const p of pl){ j=Math.max(j,evalPlan(M,cols2,st1,p)); }
@@ -312,7 +312,7 @@ function resolvePack(C,rng,stat,kind){
   else if(kind==='recruit'){ stat.recruitPacks++; const full=R.patrons.length>=L.crewSlots(R); const w=full?worstOwned(C):null;
     for(const id of pk.opts) item(stat,'crew:'+id).off++;
     let bi=null,bv=-1e18; for(const id of pk.opts){ const v=C.crewVal(id); if(v>bv){ bv=v; bi=id; } }
-    if(full){ if(w&&bv-w.v>PARAM.minGain*C.Sx.S&&L.packPick(R,bi,rng,w.id).ok){ stat.crewBought++; item(stat,'crew:'+bi).buy++; } else L.packSkip(R); }
+    if(full&&!L.crewFits(R,bi)){ if(w&&bv-w.v>PARAM.minGain*C.Sx.S&&L.packPick(R,bi,rng,w.id).ok){ stat.crewBought++; item(stat,'crew:'+bi).buy++; } else L.packSkip(R); }
     else if(L.packPick(R,bi,rng).ok){ stat.crewBought++; item(stat,'crew:'+bi).buy++; } else L.packSkip(R); }
   else { stat.chartPacks++; const id=S.pickBy(pk.opts,S.DISC_PRI,rng); L.packPick(R,id,rng); smartFreePlanet(C); }
 }

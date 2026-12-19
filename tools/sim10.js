@@ -53,6 +53,7 @@ function playValue(V,pids,P,card,ci,ctx,shiftV){
   else if(rt==='wide'){ if(!started) val+=7; }
   else if(rt==='balanced'){ const n=V.cols.map(c=>c.filter(x=>!x.w).length), m=n.reduce((a,b)=>a+b,0)/4; val-=1.5*(n[ci]-m); }
   if(!started&&V.boss&&V.boss.noNewAfter&&L.dayNo(V)>V.boss.noNewAfter) val-=999;
+  if(L.playDays&&!ctx.inAdv){ const d=L.playDays(card,ci,P); if(d>1) val-=(d-1)*Math.max(0,ctx.adv()); }   // an off-color Booster (Open Boosters) costs an extra day: what a fresh card is worth
   return val;
 }
 function bestPlacement(V,pids,P,card,ctx){
@@ -93,7 +94,7 @@ function playMission(R,V,rng,stats){
   const pids=L.allPids(R), P=L.patObjs(pids); let guard=0;
   const rate=pids.includes('highroller')?0.28:L.CFG.invMult;
   while(!V.over&&guard++<200){
-    const ctx={unseen:unseenCounts(V),rate,open:V.cols.filter(L.isStarted).length,capK:BOT.capK,pDraw:BOT.pDraw}; let advC=null; ctx.adv=()=>advC==null?(advC=avgDrawValue(V,pids,P,ctx)):advC;
+    const ctx={unseen:unseenCounts(V),rate,open:V.cols.filter(L.isStarted).length,capK:BOT.capK,pDraw:BOT.pDraw}; let advC=null; ctx.adv=()=>{ if(advC==null){ ctx.inAdv=true; advC=avgDrawValue(V,pids,P,ctx); ctx.inAdv=false; } return advC; };
     if(V.phase==='play'){
       const a=botTurnPlay(V,R,pids,P,ctx);
       let r;
@@ -153,7 +154,7 @@ function playMissionTurbo(R,V,rng,stats){
   const pids=L.allPids(R), P=L.patObjs(pids); let guard=0;
   const rate=pids.includes('highroller')?0.28:L.CFG.invMult;
   while(!V.over&&guard++<600){
-    const ctx={unseen:unseenCounts(V),rate,open:V.cols.filter(L.isStarted).length,capK:BOT.capK,pDraw:BOT.pDraw}; let advC=null; ctx.adv=()=>advC==null?(advC=avgDrawValue(V,pids,P,ctx)):advC;
+    const ctx={unseen:unseenCounts(V),rate,open:V.cols.filter(L.isStarted).length,capK:BOT.capK,pDraw:BOT.pDraw}; let advC=null; ctx.adv=()=>{ if(advC==null){ ctx.inAdv=true; advC=avgDrawValue(V,pids,P,ctx); ctx.inAdv=false; } return advC; };
     ctx.avgLvWarp=(V.lv||[0,0,0,0]).reduce((a,b)=>a+b,0)/4*L.CFG.lvWarp;
     ctx.total=0; for(let ci=0;ci<4;ci++){ const col=V.cols[ci]; if(L.isStarted(col)) ctx.total+=Math.max(0,routeEst(V,pids,ci,col,L.colTop(col),null,ctx)); }
     const a=botTurboAction(V,R,pids,P,ctx); let r={ok:true};
