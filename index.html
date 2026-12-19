@@ -785,7 +785,7 @@ html,body{background:#02040c}
 .lbopt small{font-size:11px;opacity:.6;flex:1}
 .lbopt button{min-height:40px;padding:0 10px;border-radius:10px;border:1.5px solid rgba(255,211,90,.7);background:none;color:#ffd35a;font-weight:900;font-size:12px;letter-spacing:.06em;cursor:pointer}
 .lbbody{flex:1;overflow-y:auto;padding:0 12px;min-height:0;-webkit-overflow-scrolling:touch}
-.lbr{display:flex;align-items:center;gap:8px;min-height:44px;padding:3px 8px;border-bottom:1px solid rgba(255,255,255,.08);border-radius:6px}
+.lbr{display:flex;align-items:center;gap:8px;min-height:44px;padding:3px 8px;border:0;border-bottom:1px solid rgba(255,255,255,.08);border-radius:6px;width:100%;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .lbr .rk{flex:0 0 34px;font-family:var(--disp);font-weight:800;color:#ffd35a;font-size:14px;text-align:right}
 .lbr .nm{flex:1;min-width:0;font-weight:800;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lbr .nm small{display:block;font-size:11px;font-weight:600;opacity:.6}
@@ -795,7 +795,7 @@ html,body{background:#02040c}
 .lbme{padding:8px 14px calc(10px + env(safe-area-inset-bottom));border-top:2px solid rgba(94,231,255,.4);background:#0a1238;text-align:center;font-weight:900;font-size:16px;min-height:52px;display:flex;align-items:center;justify-content:center}
 .lbme button{min-height:40px;font-weight:900;font-size:15px;color:var(--cy);background:none;border:none;text-decoration:underline;cursor:pointer}
 #lbt5{position:absolute;left:12px;right:12px;top:150px;background:#12254a;border:2px solid var(--cy);border-radius:14px;padding:12px;z-index:5;display:none;box-shadow:0 10px 30px rgba(0,0,0,.7)}
-#lbt5 h4{margin:0 0 6px;letter-spacing:.1em;font-size:13px;color:var(--cy)}#lbt5 div.t{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.1);font-size:13.5px}#lbt5 div.t small{opacity:.6}
+#lbt5 h4{margin:0 0 6px;letter-spacing:.1em;font-size:13px;color:var(--cy)}#lbt5 h4 small{display:block;margin-top:2px;font-size:11px;letter-spacing:.04em;color:#eaf0ff;opacity:.65}#lbt5 div.t{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.1);font-size:13.5px}#lbt5 div.t small{opacity:.6}
 #lbt5 .big{margin-top:10px;width:100%;min-height:44px;padding:8px;font-size:14px}
 #cfp{display:none;top:0;bottom:0;align-items:center;justify-content:center;padding:20px;background:rgba(3,6,13,.9)}
 #cfp .box{width:100%;max-width:340px;background:#0a1238;border:2px solid var(--cy);border-radius:16px;padding:16px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.7)}
@@ -859,7 +859,7 @@ html,body{background:#02040c}
 <div class="layer" id="dv"><div class="hh"><b id="dvtitle">DECK</b><button class="xbtn" id="dvclose">CLOSE</button></div><div class="hb" id="dvbody"></div></div>
 <div class="layer" id="sendp"><div class="hh"><b>SEND LOG</b></div><div class="lb"><div class="rl">FUN (1-5)</div><div class="rr" id="sendfun"></div><div class="rl">DIFFICULTY (1-5)</div><div class="rr" id="senddif"></div><div class="rl">COMMENTS (OPTIONAL)</div><textarea id="sendcm" maxlength="1500" placeholder="Comments (bugs, suggestions)"></textarea><div class="hint" id="sendhint"></div><button class="big" id="sendgo">SEND</button><button class="big sec" id="sendno">CANCEL</button></div></div>
 <div class="layer" id="acctp"><div class="hh"><b id="acctt">ACCOUNT</b><button class="xbtn" id="acctx">CLOSE</button></div><div class="lb" id="acctb"></div></div>
-<div class="layer" id="lbp"><div class="hh"><b>LEADERBOARD</b><button class="xbtn" id="lbx">CLOSE</button></div><div class="lbsub">Best single mission</div>
+<div class="layer" id="lbp"><div class="hh"><b>LEADERBOARD</b><button class="xbtn" id="lbx">CLOSE</button></div><div class="lbsub" id="lbsub">Best single mission</div>
  <div class="lbtabs" id="lbtabs"><button data-p="day" class="on">DAILY</button><button data-p="week">WEEKLY</button><button data-p="all">ALL-TIME</button></div>
  <div class="lbopt"><label class="lbchk"><input type="checkbox" id="lbpatch" checked><span>Latest patch only</span></label><small id="lbsince"></small><button id="lbtop5" style="display:none">MY TOP 5</button></div>
  <div class="lbbody" id="lbbody"></div><div class="lbme" id="lbme"></div><div id="lbt5"></div></div>
@@ -873,7 +873,7 @@ html,body{background:#02040c}
 <!-- ===================== PURE GAME LOGIC (no DOM) ===================== -->
 <script id="logic">
 'use strict';
-const VERSION='0.10.22';
+const VERSION='0.10.23';
 const SAVE_GV='0.9';
 const COLORS = [
   {id:'ember', name:'Cinder', hex:'#e4572e', glyph:'▲'},   // red giant
@@ -4578,21 +4578,22 @@ $('#acctb').addEventListener('click',e=>{
 });
 
 /* leaderboard */
-const LB={p:'day',patch:true,seq:0};
+const LB={p:'day',patch:true,seq:0,t5:0};
+const boardQuery=()=>'period='+LB.p+'&patch='+(LB.patch?1:0);
 function openBoard(){
-  $('#lbp').style.display='flex'; $('#lbsince').textContent='since v'+SCORE_SEASON_FROM; $('#lbpatch').checked=LB.patch; $('#lbt5').style.display='none';
+  $('#lbp').style.display='flex'; $('#lbsince').textContent='since v'+SCORE_SEASON_FROM; $('#lbpatch').checked=LB.patch;
   $('#lbtop5').style.display=CL.acct?'':'none';
   document.querySelectorAll('#lbtabs button').forEach(b=>b.classList.toggle('on',b.dataset.p===LB.p));
   loadBoard();
 }
 async function loadBoard(){
-  const my=++LB.seq, body=$('#lbbody'), me=$('#lbme');
+  const my=++LB.seq, body=$('#lbbody'), me=$('#lbme'); closeTop5();
   body.innerHTML='<div class="lbmsg">Loading…</div>'; me.innerHTML=CL.acct?'…':'<button data-lb="signin">Sign in to get on the board</button>';
-  const r=await api('GET','/api/board?period='+LB.p+'&patch='+(LB.patch?1:0));
+  const r=await api('GET','/api/board?'+boardQuery());
   if(my!==LB.seq)return;
   if(!r.ok||!Array.isArray(r.data.rows)){ body.innerHTML=r.net?offlineHTML():'<div class="lbmsg">Something went wrong. Try again in a bit.</div>'; me.innerHTML=CL.acct?'':'<button data-lb="signin">Sign in to get on the board</button>'; return; }
-  const mine=CL.acct&&CL.acct.name;
-  body.innerHTML=r.data.rows.length?r.data.rows.map(x=>`<div class="lbr${x.name===mine?' me':''}"><span class="rk">${escH(x.rank)}</span><span class="nm">${escH(x.name)}<small>Mission ${escH(x.mission)}</small></span><b>${escH(x.score)}</b></div>`).join(''):'<div class="lbmsg">No scores yet. Finish a mission to get on the board.</div>';
+  const mine=CL.acct&&CL.acct.name; $('#lbsub').textContent=r.data.all?'All high scores':'Best single mission';
+  body.innerHTML=r.data.rows.length?r.data.rows.map(x=>`<button class="lbr${x.name===mine?' me':''}" data-n="${escH(x.name)}"><span class="rk">${escH(x.rank)}</span><span class="nm">${escH(x.name)}<small>Mission ${escH(x.mission)}</small></span><b>${escH(x.score)}</b></button>`).join(''):'<div class="lbmsg">No scores yet. Finish a mission to get on the board.</div>';
   if(!CL.acct) me.innerHTML='<button data-lb="signin">Sign in to get on the board</button>';
   else me.textContent=r.data.me?`You: #${r.data.me.rank} · ${r.data.me.score}`:'No score yet';
 }
@@ -4600,13 +4601,20 @@ $('#lbx').addEventListener('click',()=>{ $('#lbp').style.display='none'; LB.seq+
 $('#lbtabs').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b)return; LB.p=b.dataset.p; document.querySelectorAll('#lbtabs button').forEach(x=>x.classList.toggle('on',x===b)); loadBoard(); });
 $('#lbpatch').addEventListener('change',e=>{ LB.patch=e.target.checked; loadBoard(); });
 $('#lbme').addEventListener('click',e=>{ if(e.target.closest('[data-lb="signin"]')){ $('#lbp').style.display='none'; openAcct(); } });
-$('#lbtop5').addEventListener('click',async()=>{
-  const box=$('#lbt5'); box.style.display='block'; box.innerHTML='<h4>YOUR TOP 5</h4><div class="lbmsg">Loading…</div>';
-  const r=await api('GET','/api/me');
+// top-5 panel: yours (all time, from /api/me) or any player's (same filters as the board, v0.10.23)
+async function showTop5(title,sub,path){
+  const my=++LB.t5, box=$('#lbt5'), head=`<h4>${escH(title)}${sub?`<small>${escH(sub)}</small>`:''}</h4>`, foot='<button class="big sec" id="lbt5x">CLOSE</button>';
+  const put=h=>{ box.innerHTML=head+h+foot; $('#lbt5x').onclick=closeTop5; };
+  box.style.display='block'; put('<div class="lbmsg">Loading…</div>');
+  const r=await api('GET',path);
+  if(my!==LB.t5)return;
   const rows=r.ok&&Array.isArray(r.data.top)?r.data.top:null;
-  box.innerHTML='<h4>YOUR TOP 5</h4>'+(rows?(rows.length?rows.map((x,i)=>`<div class="t"><span>#${i+1} &nbsp;<b>${escH(x.score)}</b></span><span>Mission ${escH(x.mission)} <small>v${escH(x.version)} · ${escH(fmtWhen(x.created))}</small></span></div>`).join(''):'<div class="lbmsg">No scores yet.</div>'):(r.net?offlineHTML():'<div class="lbmsg">Could not load.</div>'))+'<button class="big sec" id="lbt5x">CLOSE</button>';
-  $('#lbt5x').onclick=()=>{ box.style.display='none'; };
-});
+  put(rows?(rows.length?rows.map((x,i)=>`<div class="t"><span>#${i+1} &nbsp;<b>${escH(x.score)}</b></span><span>Mission ${escH(x.mission)} <small>v${escH(x.version)} · ${escH(fmtWhen(x.created))}</small></span></div>`).join(''):'<div class="lbmsg">No scores yet.</div>'):(r.net?offlineHTML():'<div class="lbmsg">Could not load.</div>'));
+}
+function closeTop5(){ LB.t5++; $('#lbt5').style.display='none'; }
+$('#lbtop5').addEventListener('click',()=>showTop5('YOUR TOP 5','','/api/me'));
+$('#lbbody').addEventListener('click',e=>{ const b=e.target.closest('.lbr'); if(!b)return;
+  showTop5(b.dataset.n+' · TOP 5',{day:'Today',week:'This week',all:'All-time'}[LB.p]+(LB.patch?', latest patch only':''),'/api/player?name='+encodeURIComponent(b.dataset.n)+'&'+boardQuery()); });
 
 /* ---------- flow ---------- */
 function showModePick(){

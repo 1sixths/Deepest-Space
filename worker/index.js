@@ -167,26 +167,44 @@ async function postScores(request, env) {
   if (stmts.length) for (const r of await env.DB.batch(stmts)) added += (r.meta && r.meta.changes) || 0;
   return { ok: true, added, rejected };
 }
-async function getBoard(request, env, url) {
-  const me = await auth(request, env, true), now = Date.now();
+// Fewer players than this on a board: it lists every score. From this many on: one row (the best) per player.
+const ALL_SCORES_UNDER = 10;
+// period + patch filters, shared by the board and the player view
+function boardFilter(url, now) {
   const period = ['day', 'week', 'all'].includes(url.searchParams.get('period')) ? url.searchParams.get('period') : 'day';
   const patch = url.searchParams.get('patch') !== '0';
   const since = period === 'day' ? denverDayStart(now) : period === 'week' ? denverWeekStart(now) : 0;
   const filt = ' s.created >= ? AND (? = 0 OR s.season = ?) ';
   const fb = [since, patch ? 1 : 0, SEASON];
+  return { filt, fb };
+}
+async function getBoard(request, env, url) {
+  const me = await auth(request, env, true), { filt, fb } = boardFilter(url, Date.now());
+  const pc = await env.DB.prepare('SELECT COUNT(DISTINCT s.player_id) AS c FROM scores s JOIN players p ON p.id = s.player_id WHERE p.hidden = 0 AND' + filt).bind(...fb).first();
+  const all = (pc ? pc.c : 0) < ALL_SCORES_UNDER;
   const best = 'SELECT p.id AS pid, p.name AS name, s.score AS score, s.mission AS mission, s.created AS created, ROW_NUMBER() OVER (PARTITION BY s.player_id ORDER BY s.score DESC, s.created ASC, s.id ASC) AS rn FROM scores s JOIN players p ON p.id = s.player_id WHERE p.hidden = 0 AND' + filt;
-  const top = await env.DB.prepare('SELECT name, score, mission FROM (' + best + ') WHERE rn = 1 ORDER BY score DESC, created ASC, pid ASC LIMIT 50').bind(...fb).all();
+  const top = await env.DB.prepare('SELECT name, score, mission FROM (' + best + ')' + (all ? '' : ' WHERE rn = 1') + ' ORDER BY score DESC, created ASC, pid ASC, rn ASC LIMIT 50').bind(...fb).all();
   const rows = []; let prev = null, prevRank = 0;
   (top.results || []).forEach((r, i) => { const rank = prev !== null && r.score === prev ? prevRank : i + 1; prev = r.score; prevRank = rank; rows.push({ rank, name: r.name, score: r.score, mission: r.mission }); });
   let mine = null;
   if (me) {
     const m = await env.DB.prepare('SELECT s.score AS score, s.mission AS mission FROM scores s WHERE s.player_id = ? AND' + filt + 'ORDER BY s.score DESC, s.created ASC, s.id ASC LIMIT 1').bind(me.id, ...fb).first();
     if (m) {
-      const c = await env.DB.prepare('SELECT COUNT(*) AS c FROM (SELECT s.player_id AS pid, MAX(s.score) AS mx FROM scores s JOIN players p ON p.id = s.player_id WHERE p.hidden = 0 AND' + filt + 'GROUP BY s.player_id) WHERE mx > ?').bind(...fb, m.score).first();
+      // the rank counts rows above mine: every better score while all are listed, else every player with a better best
+      const c = await env.DB.prepare(all ? 'SELECT COUNT(*) AS c FROM scores s JOIN players p ON p.id = s.player_id WHERE p.hidden = 0 AND' + filt + 'AND s.score > ?'
+        : 'SELECT COUNT(*) AS c FROM (SELECT s.player_id AS pid, MAX(s.score) AS mx FROM scores s JOIN players p ON p.id = s.player_id WHERE p.hidden = 0 AND' + filt + 'GROUP BY s.player_id) WHERE mx > ?').bind(...fb, m.score).first();
       mine = { rank: (c ? c.c : 0) + 1, score: m.score, mission: m.mission };
     }
   }
-  return { rows, me: mine, season: SEASON };
+  return { rows, me: mine, season: SEASON, all };
+}
+// a player's top 5 under the same filters as the board (hidden players answer like unknown ones)
+async function getPlayer(env, url) {
+  const name = String(url.searchParams.get('name') || '').slice(0, 64), { filt, fb } = boardFilter(url, Date.now());
+  const p = await env.DB.prepare('SELECT id, name FROM players WHERE name = ? AND hidden = 0').bind(name).first();
+  if (!p) fail(404, 'noplayer', 'No such player');
+  const t = await env.DB.prepare('SELECT s.score AS score, s.mission AS mission, s.version AS version, s.created AS created FROM scores s WHERE s.player_id = ? AND' + filt + 'ORDER BY s.score DESC, s.created ASC, s.id ASC LIMIT 5').bind(p.id, ...fb).all();
+  return { name: p.name, top: t.results || [] };
 }
 async function getMe(request, env) {
   const u = await auth(request, env);
@@ -227,6 +245,7 @@ export default {
       else if (path === '/api/run' && m === 'PUT') out = await putRun(request, env);
       else if (path === '/api/scores' && m === 'POST') out = await postScores(request, env);
       else if (path === '/api/board' && m === 'GET') out = await getBoard(request, env, url);
+      else if (path === '/api/player' && m === 'GET') out = await getPlayer(env, url);
       else if (path === '/api/me' && m === 'GET') out = await getMe(request, env);
       else if (path === '/api/log' && m === 'POST') out = await postLog(request, env);
       else return reply(request, 404, { error: 'notfound', msg: 'Not found' });

@@ -113,13 +113,14 @@ t('scores: dedupe, limits, clamp, server time', async () => {
   const q = await newPlayer(); r = await post(q.token, [it('r:1:1', 321)]); assert.equal(r.body.added, 1, 'same key under another player is fine');
 });
 const board = (q, token) => call('GET', '/api/board?' + q, undefined, { token });
+const addPlayers = (n, score = 10) => { for (let i = 0; i < n; i++) { env.DB.raw.prepare('INSERT INTO players(id,name,salt,hash,created) VALUES(?,?,?,?,?)').run(700 + i, 'Extra ' + i, 's', 'h', base); env.DB.raw.prepare('INSERT INTO scores(player_id,key,score,mission,season,version,created) VALUES(?,?,?,?,?,?,?)').run(700 + i, 'x', score, 3, SEASON, 'v', base); } };
 t('board: best per player, order, ties share rank, earlier first', async () => {
   fresh(); const ps = []; for (let i = 0; i < 4; i++) ps.push(await newPlayer());
   await post(ps[0].token, [it('a', 300), it('b', 700, { mission: 9 })]);
   setNow(base + 1000); await post(ps[1].token, [it('a', 700, { mission: 4 })]);
   setNow(base + 2000); await post(ps[2].token, [it('a', 500)]); await post(ps[3].token, [it('a', 500)]);
-  const r = await board('period=all&patch=1'); assert.equal(r.status, 200);
-  assert.deepEqual(r.body.rows.map(x => [x.rank, x.name, x.score, x.mission]), [[1, ps[0].name, 700, 9], [1, ps[1].name, 700, 4], [3, ps[2].name, 500, 3], [3, ps[3].name, 500, 3]]);
+  addPlayers(10); const r = await board('period=all&patch=1'); assert.equal(r.body.rows.length, 14); assert.equal(r.status, 200);
+  assert.deepEqual(r.body.rows.slice(0, 4).map(x => [x.rank, x.name, x.score, x.mission]), [[1, ps[0].name, 700, 9], [1, ps[1].name, 700, 4], [3, ps[2].name, 500, 3], [3, ps[3].name, 500, 3]]);
   assert.equal(r.body.me, null); assert.equal(r.body.season, SEASON);
 });
 t('board: day / week / all across a Denver midnight, Monday and DST', async () => {
@@ -133,8 +134,8 @@ t('board: day / week / all across a Denver midnight, Monday and DST', async () =
   setNow(mon0); await post(q.token, [it('mon', 250)]);
   setNow(base);
   let r = await board('period=day&patch=0'); assert.deepEqual(r.body.rows.map(x => x.score), [100]);
-  r = await board('period=week&patch=0'); assert.deepEqual(r.body.rows.map(x => x.score), [400, 250]);   // p: 400 (Thu), q: 250 (Mon)
-  r = await board('period=all&patch=0'); assert.deepEqual(r.body.rows.map(x => x.score), [900, 250]);
+  r = await board('period=week&patch=0'); assert.deepEqual(r.body.rows.map(x => x.score), [400, 250, 100]);   // p: 400 (Thu), q: 250 (Mon), 100 (Fri)
+  r = await board('period=all&patch=0'); assert.deepEqual(r.body.rows.map(x => x.score), [900, 400, 250, 100]);
   // DST: spring forward 8 Mar 2026 (Sunday 02:00 MST -> MDT). Monday 9 Mar midnight is UTC-6.
   assert.equal(denverDayStart(Date.UTC(2026, 2, 9, 18)), Date.UTC(2026, 2, 9, 6));
   assert.equal(denverDayStart(Date.UTC(2026, 2, 8, 12)), Date.UTC(2026, 2, 8, 7), 'the DST day itself starts at MST midnight');
@@ -155,7 +156,7 @@ t('board: patch filter uses SEASON', async () => {
   env.DB.raw.prepare('INSERT INTO scores(player_id,key,score,mission,season,version,created) VALUES(?,?,?,?,?,?,?)').run(1, 'old0', 800, 5, SEASON - 1, 'x', base);
   await post(p.token, [it('cur', 100)]);
   let r = await board('period=all&patch=1'); assert.deepEqual(r.body.rows.map(x => x.score), [100], 'only SEASON');
-  r = await board('period=all&patch=0'); assert.deepEqual(r.body.rows.map(x => x.score), [999]);
+  r = await board('period=all&patch=0'); assert.deepEqual(r.body.rows.map(x => x.score), [999, 800, 100]);
   r = await board('period=bogus'); assert.equal(r.status, 200);
 });
 t('board: hidden players are excluded but still see their own me', async () => {
@@ -174,6 +175,25 @@ t('board: me rank beyond the top 50, and ties in me', async () => {
   assert.equal(r.body.rows.length, 50); assert.equal(r.body.rows[0].rank, 1); assert.equal(r.body.rows[1].rank, 1); assert.equal(r.body.rows[2].rank, 3);
   assert.equal(r.body.me.rank, 1 + db.prepare('SELECT COUNT(*) c FROM scores WHERE score > 1005 AND player_id != ?').get(1).c); assert(r.body.me.rank > 50);
   assert(!r.body.rows.some(x => x.name === me.name));
+});
+t('board: every score under 10 players, one per player from 10 on; hidden players do not count', async () => {
+  fresh(); const p = await newPlayer(), q = await newPlayer(); await post(p.token, [it('a', 900), it('b', 800), it('c', 100)]); await post(q.token, [it('a', 850), it('b', 700)]);
+  let r = await board('period=all&patch=1', q.token); assert.equal(r.body.all, true);
+  assert.deepEqual(r.body.rows.map(x => [x.rank, x.name, x.score]), [[1, p.name, 900], [2, q.name, 850], [3, p.name, 800], [4, q.name, 700], [5, p.name, 100]]); assert.equal(r.body.me.rank, 2);
+  addPlayers(7); r = await board('period=all&patch=1'); assert.equal(r.body.all, true, '9 players'); assert.equal(r.body.rows.length, 12);
+  env.DB.raw.prepare("INSERT INTO players(id,name,salt,hash,created,hidden) VALUES(800,'Ghost','s','h',0,1)").run(); env.DB.raw.prepare("INSERT INTO scores(player_id,key,score,mission,season,version,created) VALUES(800,'x',5000,3,?,'v',?)").run(SEASON, base);
+  r = await board('period=all&patch=1'); assert.equal(r.body.all, true, 'hidden player not counted'); assert(!r.body.rows.some(x => x.name === 'Ghost'));
+  env.DB.raw.prepare('UPDATE players SET hidden = 0 WHERE id = 800').run();
+  r = await board('period=all&patch=1', q.token); assert.equal(r.body.all, false, '10 players'); assert.equal(r.body.rows.length, 10); assert.equal(r.body.rows.filter(x => x.name === p.name).length, 1); assert.equal(r.body.me.rank, 3);
+});
+t('player: top 5 with the board filters; hidden and unknown are 404', async () => {
+  fresh(); const p = await newPlayer(); setNow(base - 40 * 86400000); await post(p.token, [it('old', 999)]); setNow(base); await post(p.token, [1, 2, 3, 4, 5, 6].map(i => it('k' + i, i * 100)));
+  env.DB.raw.prepare("UPDATE scores SET season = ? WHERE key = 'k6'").run(SEASON - 1);
+  const pl = (qs, n = p.name) => call('GET', '/api/player?name=' + encodeURIComponent(n) + '&' + qs);
+  let r = await pl('period=all&patch=0'); assert.equal(r.body.name, p.name); assert.deepEqual(r.body.top.map(x => x.score), [999, 600, 500, 400, 300]); assert.deepEqual(Object.keys(r.body.top[0]).sort(), ['created', 'mission', 'score', 'version']);
+  r = await pl('period=day&patch=0'); assert.deepEqual(r.body.top.map(x => x.score), [600, 500, 400, 300, 200]);
+  r = await pl('period=day&patch=1'); assert.deepEqual(r.body.top.map(x => x.score), [500, 400, 300, 200, 100]);
+  assert.equal((await pl('period=all', 'Nobody Here 11')).status, 404); env.DB.raw.prepare('UPDATE players SET hidden = 1').run(); assert.equal((await pl('period=all')).status, 404);
 });
 t('me: own top 5', async () => {
   fresh(); const p = await newPlayer(); await post(p.token, [1, 2, 3, 4, 5, 6, 7].map(i => it('k' + i, i * 100, { mission: i })));

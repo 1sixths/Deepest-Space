@@ -153,7 +153,17 @@ async function scenario(W, H, sheet) {
   ok(await A.evaluate(() => { const r = document.querySelector('#lbme').getBoundingClientRect(); return r.bottom <= innerHeight + 1 && r.top > 0; }), 'pinned row visible');
   await snap(A, 'leaderboard');
   await A.click('#lbtabs [data-p="all"]'); await A.waitForFunction(() => document.querySelector('#lbtabs .on').dataset.p === 'all'); await A.click('#lbpatch'); await A.waitForTimeout(500);
-  await A.click('#lbtop5'); await A.waitForSelector('#lbt5 .t'); await A.click('#lbt5x'); await A.click('#lbx');
+  await A.click('#lbtop5'); await A.waitForSelector('#lbt5 .t'); await A.click('#lbt5x');
+  // tap a row: that player's top 5; changing the tab closes it
+  const rn = await A.locator('.lbr .nm').first().evaluate(e => e.closest('.lbr').dataset.n); await A.locator('.lbr').first().click(); await A.waitForSelector('#lbt5 .t');
+  ok((await A.locator('#lbt5 h4').innerText()).includes(rn), 'player panel names ' + rn); await layoutOk(A, '#lbp', tag + ' player top 5'); await snap(A, 'player');
+  await A.click('#lbt5x'); ok(!(await A.locator('#lbt5').isVisible()), 'player panel closes');
+  // under 10 players: every score is listed
+  env.DB.raw.prepare('UPDATE players SET hidden = 1 WHERE id BETWEEN 504 AND 511').run();
+  env.DB.raw.prepare("INSERT OR IGNORE INTO scores(player_id,key,score,mission,season,version,created) VALUES(500,'seedx',2000,8,?,'0.10.23',?)").run(SEASON, Date.now());
+  await A.click('#lbtabs [data-p="day"]'); await A.waitForFunction(() => document.querySelector('#lbsub').textContent === 'All high scores');
+  ok(await A.locator('.lbr[data-n="Amber Axolotl 10"]').count() === 2, 'both scores of one player'); await snap(A, 'allscores');
+  env.DB.raw.prepare('UPDATE players SET hidden = 0').run(); env.DB.raw.prepare("DELETE FROM scores WHERE key = 'seedx'").run(); await A.click('#lbx');
   // ---- second device: sign in, the run continues
   const ctxB = await newCtx(W, H), B = await newPage(ctxB);
   await B.click('[data-act="signin"]'); await B.click('[data-ac="ret"]'); await B.waitForSelector('.wheel'); await B.evaluate(n => { setNameFrom(n); renderAcct(); }, name);
@@ -190,7 +200,7 @@ async function scenario(W, H, sheet) {
   return shots;
 }
 const sheet = async (shots, file) => {
-  const names = ['title', 'picker', 'password', 'leaderboard', 'conflict', 'result'];
+  const names = ['title', 'picker', 'password', 'leaderboard', 'player', 'allscores', 'conflict', 'result'];
   const p = await (await browser.newContext({ viewport: { width: 1400, height: 900 } })).newPage();
   await p.setContent('<body style="margin:0;background:#222;display:flex;flex-wrap:wrap;gap:10px;padding:10px;font:14px sans-serif;color:#fff">' + names.map(n => `<div><div>${n}</div><img src="data:image/png;base64,${shots[n].toString('base64')}" style="display:block;height:560px;border:1px solid #666"></div>`).join('') + '</body>');
   await p.waitForTimeout(300); await p.screenshot({ path: file, fullPage: true });
