@@ -9,7 +9,7 @@
 
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;touch-action:manipulation}
-html,body{margin:0;height:100%;background:#03060d;overflow:hidden;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#eaf0ff}
+html,body{margin:0;height:100%;background:#03060d;overflow:hidden;overscroll-behavior-x:none;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#eaf0ff}
 button{font:inherit;color:inherit}
 @property --ang{syntax:'<angle>';inherits:false;initial-value:0deg}
 #app{position:relative;max-width:480px;height:100vh;height:100dvh;margin:0 auto;display:flex;flex-direction:column;overflow:hidden;
@@ -664,29 +664,24 @@ html,body{background:#02040c}
 #dzone.on{display:flex}#dzone.hot{background:rgba(70,8,10,.94);border:1.5px solid #ff7a62;box-shadow:0 0 14px 3px rgba(255,90,70,.7);color:#fff}
 .shard{position:fixed;pointer-events:none;z-index:310;will-change:transform,opacity}
 .crack{position:fixed;pointer-events:none;z-index:311}
-/* Turbo streak glow (cards in hand), escalating to flames */
+/* Turbo streak counter */
 #skc{position:absolute;left:50%;top:29px;transform:translateX(-50%);z-index:6;font-family:var(--disp);font-size:13px;font-weight:800;letter-spacing:.1em;color:#ffd35a;opacity:0;pointer-events:none;transition:opacity .2s;white-space:nowrap;text-shadow:0 1px 2px #000;will-change:transform}
 #skc.on{opacity:1}
-#skc.s3{font-size:15px;text-shadow:0 0 7px rgba(255,225,110,.95),0 1px 2px #000}
-#skc.s4{font-size:17px;color:#ffe08a;text-shadow:0 0 8px #ffaa3c,0 0 16px rgba(255,140,40,.85),0 1px 2px #000}
-#skc.s5{font-size:19px;color:#fff1b0;animation:skfire .45s ease-in-out infinite alternate}
-#skc.s6{font-size:22px;color:#fff6cc;animation:skfire6 .32s ease-in-out infinite alternate}
-@keyframes skfire{from{transform:translateX(-50%) scale(1);text-shadow:0 0 6px #ffb02e,0 -3px 10px #ff7a1a,0 -6px 18px #ff3d0a,0 1px 2px #000}to{transform:translateX(-50%) scale(1.07);text-shadow:0 0 10px #ffd24a,0 -5px 14px #ff8a24,0 -10px 24px #ff2a00,0 1px 2px #000}}
-@keyframes skfire6{from{transform:translateX(-50%) scale(1.04) rotate(-1deg);text-shadow:0 0 8px #ffc23a,0 -4px 12px #ff6a14,0 -8px 22px #ff2a00,0 1px 2px #000}to{transform:translateX(-50%) scale(1.16) rotate(1deg);text-shadow:0 0 12px #ffe060,0 -7px 16px #ff7a1c,0 -13px 30px #ff1a00,0 1px 2px #000}}
-#skc.brk{opacity:1;color:#ff6a55;animation:skbrk .7s ease-out forwards}
+#skc.s2{color:#c8f6ff;text-shadow:0 0 6px rgba(110,225,255,.9),0 1px 2px #000}
+#skc.s3{font-size:15px;color:#dcfbff;text-shadow:0 0 8px rgba(120,230,255,.95),0 1px 2px #000}
+#skc.s4{font-size:17px;color:#f2feff;text-shadow:0 0 8px #5ee7ff,0 0 16px rgba(80,170,255,.85),0 1px 2px #000}
+#skc.s5{font-size:19px;color:#fff;animation:skfire .45s ease-in-out infinite alternate}
+#skc.s6{font-size:22px;color:#fff;animation:skfire6 .32s ease-in-out infinite alternate}
+@keyframes skfire{from{transform:translateX(-50%) scale(1);text-shadow:0 0 6px #5ee7ff,0 -3px 10px #3aa8ff,0 -6px 18px #2a6aff,0 1px 2px #000}to{transform:translateX(-50%) scale(1.07);text-shadow:0 0 10px #aef6ff,0 -5px 14px #4ab8ff,0 -10px 24px #3a7aff,0 1px 2px #000}}
+@keyframes skfire6{from{transform:translateX(-50%) scale(1.04) rotate(-1deg);text-shadow:0 0 8px #9ef2ff,0 -4px 12px #4aa0ff,0 -8px 22px #8a5aff,0 1px 2px #000}to{transform:translateX(-50%) scale(1.16) rotate(1deg);text-shadow:0 0 12px #d8fbff,0 -7px 16px #5ab8ff,0 -13px 30px #a070ff,0 1px 2px #000}}
+#skc.brk{opacity:1;color:#aebbd0;animation:skbrk .7s ease-out forwards}
 @keyframes skbrk{0%{transform:translateX(-50%) scale(1.3)}15%{transform:translateX(calc(-50% - 4px)) scale(1.3)}30%{transform:translateX(calc(-50% + 4px)) scale(1.2)}100%{transform:translateX(-50%) translateY(14px) scale(.8);opacity:0}}
-/* v0.10.5: hand cards burn harder as the streak grows (outer glow, pulsing at x5+, flame tongues along the top edge at x4+; the cards clip overflow, so the flames live inside the card) */
-#hand[class*="sk"] .card.hand:not(.sel):not(.drag){box-shadow:0 0 calc(var(--g)*1px) calc(var(--g)*.3px) rgba(var(--gc),.95),0 0 calc(var(--g)*2px) calc(var(--g)*.2px) rgba(var(--gc),.5)}
-#hand.sk2{--gc:120,225,255;--g:8;--fb:0}#hand.sk3{--gc:255,225,110;--g:12;--fb:0}#hand.sk4{--gc:255,170,60;--g:16;--fb:0}#hand.sk5{--gc:255,125,40;--g:20;--fb:.45}#hand.sk6{--gc:255,70,25;--g:26;--fb:.75}
-#hand.sk5 .card.hand:not(.sel):not(.drag):not(.up-wild),#hand.sk6 .card.hand:not(.sel):not(.drag):not(.up-wild){animation:skglow .5s ease-in-out infinite alternate}
-@keyframes skglow{from{box-shadow:0 0 calc(var(--g)*.7px) calc(var(--g)*.2px) rgba(var(--gc),.8),0 0 calc(var(--g)*1.6px) calc(var(--g)*.1px) rgba(var(--gc),.35)}to{box-shadow:0 0 calc(var(--g)*1.2px) calc(var(--g)*.4px) rgba(var(--gc),1),0 0 calc(var(--g)*2.4px) calc(var(--g)*.3px) rgba(var(--gc),.6)}}
-#hand.sk4 .card.hand:not(.up-gilded)::after,#hand.sk5 .card.hand:not(.up-gilded)::after,#hand.sk6 .card.hand:not(.up-gilded)::after{content:"";position:absolute;left:0;right:0;bottom:0;height:62%;border-radius:inherit;pointer-events:none;z-index:4;transform-origin:50% 100%;
- background:radial-gradient(ellipse 20% 60% at 12% 100%,rgba(255,240,150,.98),rgba(255,120,30,.85) 55%,transparent 80%),radial-gradient(ellipse 22% 80% at 38% 100%,rgba(255,240,150,.98),rgba(255,120,30,.85) 55%,transparent 80%),radial-gradient(ellipse 20% 64% at 64% 100%,rgba(255,240,150,.98),rgba(255,120,30,.85) 55%,transparent 80%),radial-gradient(ellipse 22% 84% at 90% 100%,rgba(255,240,150,.98),rgba(255,120,30,.85) 55%,transparent 80%),linear-gradient(0deg,rgba(255,90,20,var(--fb)),transparent 40%);
- animation:skflick .4s ease-in-out infinite alternate}
-#hand.sk5 .card.hand:nth-child(odd)::after,#hand.sk6 .card.hand:nth-child(odd)::after{animation-delay:-.2s}
-@keyframes skflick{from{transform:scaleY(.75);opacity:.75}to{transform:scaleY(1);opacity:1}}
-#hand.brk .card.hand{animation:brkfx .5s ease-out}
-@keyframes brkfx{0%{box-shadow:0 0 20px 5px rgba(255,90,60,.95);filter:brightness(1.7) saturate(.5)}60%{box-shadow:0 0 6px 1px rgba(160,160,170,.6);filter:brightness(1.1) grayscale(.6)}100%{box-shadow:none;filter:none}}
+/* v0.10.25: the streak effect is ONE canvas around the whole hand (behind the cards, never over a card face); the cards carry no streak styling of their own */
+#updnote{position:absolute;z-index:120;left:8px;top:env(safe-area-inset-top,0px);height:16px;padding:0 9px;border:1px solid #5ee7ff;border-top:none;border-radius:0 0 9px 9px;background:rgba(4,16,44,.96);color:#dff9ff;font:800 10.5px/15px system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;letter-spacing:.03em;cursor:pointer;box-shadow:0 0 10px rgba(94,231,255,.5);white-space:nowrap}
+#updnote::after{content:"";position:absolute;inset:-4px -8px -12px}
+#updnote.big{top:calc(env(safe-area-inset-top,0px) + 58px);left:50%;transform:translateX(-50%);height:40px;padding:0 20px;border:1px solid #5ee7ff;border-radius:20px;font-size:14px;line-height:38px}
+#updnote[hidden]{display:none}
+#skfx{position:absolute;left:0;top:0;width:0;height:0;display:none;pointer-events:none;z-index:-1}
 #deck.can.tbo{box-shadow:0 0 0 2px #ffd35a,0 0 16px 3px rgba(255,211,90,.5);border-radius:8px}
 .float.sp{font-weight:900;font-size:15px;text-shadow:0 1px 3px rgba(0,0,0,.95),0 0 6px rgba(0,0,0,.7);white-space:nowrap;will-change:transform,opacity}
 .badge.bpop{z-index:6}
@@ -743,6 +738,13 @@ html,body{background:#02040c}
 :root{--ih:46px}
 @media (max-height:700px){:root{--ih:46px}}
 .brow2{display:flex;gap:10px;width:100%;max-width:340px}.brow2 .big{flex:1;min-width:0;padding:12px 4px;font-size:13px;letter-spacing:.05em}
+/* v0.10.25: title buttons: one big main button (PLAY / CONTINUE), everything else smaller and secondary */
+.big.main{width:100%;max-width:340px;min-height:76px;padding:18px 20px;font-size:30px;letter-spacing:.16em;border-radius:18px;box-shadow:0 6px 0 #0b5a6c,0 0 28px rgba(94,231,255,.3)}
+.big.main:active{transform:translateY(3px);box-shadow:0 3px 0 #0b5a6c}
+.big.main small{font-size:13px;letter-spacing:.05em;margin-top:2px}
+.big.tsm,.brow2 .big.tsm{min-height:40px;padding:8px 6px;font-size:11.5px;letter-spacing:.06em;border-radius:11px;box-shadow:0 3px 0 #42558a}
+.big.tsm:active{transform:translateY(2px);box-shadow:0 1px 0 #42558a}
+.brow2.one .big{flex:none;width:50%}.brow2.one{justify-content:center}
 .acct{margin-top:8px;font-size:12px;letter-spacing:.04em;opacity:.9;text-align:center;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;min-height:40px}
 .acct b{color:#ffd35a;font-size:13px}
 .lnk{background:none;border:none;color:var(--cy);font:inherit;font-weight:800;letter-spacing:.08em;text-decoration:underline;text-underline-offset:3px;min-height:40px;padding:0 10px;cursor:pointer}
@@ -851,7 +853,7 @@ html,body{background:#02040c}
   <div id="board"></div>
   <div id="handwrap">
     <div id="hintrow"><div id="hint">&nbsp;</div><button id="undo" aria-label="Undo last play or discard">&#x21B6; UNDO</button></div>
-    <div id="hand"></div><div id="skc"></div>
+    <canvas id="skfx" aria-hidden="true"></canvas><div id="hand"></div><div id="skc"></div>
   </div>
   <div id="bottom"><div id="deck"></div><div id="pilezone"></div><div id="dzone">&#x2716; Destroy<br>(costs 1 day)</div></div>
   <div id="scorepanel">
@@ -865,6 +867,7 @@ html,body{background:#02040c}
   <div id="banner"><div class="in"></div></div>
   <div id="flash"></div>
   <div id="overlay"></div>
+  <button id="updnote" type="button" hidden>New version, tap to refresh</button>
   <div id="help"><div class="hh"><b>HOW TO PLAY</b><button class="x" id="helpclose">CLOSE</button></div><div class="hb" id="helpbody"></div></div>
   <div id="dlg"><div class="box"><p id="dlgtxt"></p><div class="row"><button class="big sec" id="dlgno">CANCEL</button><button class="big" id="dlgyes">OK</button></div></div></div>
 </div>
@@ -900,7 +903,7 @@ html,body{background:#02040c}
 <!-- ===================== PURE GAME LOGIC (no DOM) ===================== -->
 <script id="logic">
 'use strict';
-const VERSION='0.10.24';
+const VERSION='0.10.25';
 const SAVE_GV='0.9';
 const COLORS = [
   {id:'ember', name:'Cinder', hex:'#e4572e', glyph:'▲'},   // red giant
@@ -3809,17 +3812,143 @@ function renderHull(){const h=$('#hull');if(h&&G.run)h.innerHTML=hullHTML(typeof
 function updateStreakFx(){
   const V=G.V,h=$('#hand'),sk=$('#skc'); if(!V||!h||!sk) return;
   const s=isTurbo(V)&&!G.scoring&&G.phase!=='result'?(V.tb.streak||0):0;
-  if(G.skV!==V){ G.skV=V; G.sk=s; }
+  if(G.skV!==V){ G.skV=V; G.sk=s; SKFX.brk=null; }
   if(G.sk>=2&&s===0&&isTurbo(V)&&!G.scoring) streakBreakFx(G.sk);
   G.sk=s;
   const lv=s>=2?Math.min(6,s):0;
   h.className=h.className.replace(/\bsk\d\b/g,'').trim(); if(lv) h.classList.add('sk'+lv);
   if(!sk.classList.contains('brk')){ sk.textContent=s>=2?'STREAK ×'+s:''; sk.className=s>=2?'on s'+lv:''; }
+  skfxSet(s);
 }
 function streakBreakFx(n){
-  const h=$('#hand'),sk=$('#skc'); sfx.err&&0;
-  h.classList.remove('brk'); void h.offsetWidth; h.classList.add('brk'); setTimeout(()=>h.classList.remove('brk'),520);
+  const sk=$('#skc'); sfx.err&&0;
   sk.textContent='STREAK ×'+n+' ✖'; sk.classList.remove('on'); sk.classList.remove('brk'); void sk.offsetWidth; sk.classList.add('brk'); setTimeout(()=>{sk.className='';sk.textContent='';},750);
+  SKFX.brk={t:0,n:n}; SKFX.parts.length=0; skfxGo();
+}
+/* ---------- v0.10.25: streak effect. One small canvas around the outside of the whole hand, behind the cards (z-index -1 inside #handwrap), pointer-events none.
+   2-3: thin blue-cyan glow outline. 4-5: blue-white plasma flames licking outward. 6+: warp-speed streaks with a hint of violet. Streak break: grey-blue sputter.
+   Runs only while a streak (or the break) is on and the page is visible; reduced motion draws one static frame. ---------- */
+const SKFX={s:0,parts:[],acc:0,raf:0,last:0,brk:null,box:null,cw:0,ch:0,dpr:1,M:26,seed:1};
+function skfxBox(){
+  const h=$('#hand'),cv=$('#skfx'); if(!h||!cv) return null;
+  const cs=[...h.querySelectorAll('.card.hand')].filter(c=>!c.classList.contains('drag')&&!c.classList.contains('ghost'));
+  if(!cs.length||!h.offsetWidth) return null;
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+  for(const c of cs){ x0=Math.min(x0,c.offsetLeft); y0=Math.min(y0,c.offsetTop); x1=Math.max(x1,c.offsetLeft+c.offsetWidth); y1=Math.max(y1,c.offsetTop+c.offsetHeight); }
+  return {x:h.offsetLeft+x0,y:h.offsetTop+y0,w:x1-x0,h:y1-y0};
+}
+function skfxLayout(){
+  const cv=$('#skfx'); if(!cv) return false;
+  const b=skfxBox(), want=SKFX.s>=2||SKFX.brk;
+  if(!b||!want||document.hidden&&!SKFX.brk){ cv.style.display='none'; SKFX.box=null; return false; }
+  const M=SKFX.M=SKFX.s>=6?34:26, W=b.w+2*M, H=b.h+2*M, dpr=SKFX.dpr=Math.min(window.devicePixelRatio||1,1.5);
+  const hw=cv.parentNode.getBoundingClientRect();
+  // keep the layer inside the screen so it can never widen or scroll the page
+  let L=b.x-M, T=b.y-M, cw=W, ch=H;
+  const lo=-hw.left, hi=innerWidth-hw.left; if(L<lo){cw-=lo-L;L=lo;} if(L+cw>hi) cw=hi-L;
+  if(T+hw.top<0){ch+=T+hw.top;T=-hw.top;} if(T+hw.top+ch>innerHeight) ch=innerHeight-hw.top-T;
+  cw=Math.max(1,Math.round(cw)); ch=Math.max(1,Math.round(ch));
+  cv.style.display='block'; cv.style.left=L+'px'; cv.style.top=T+'px'; cv.style.width=cw+'px'; cv.style.height=ch+'px';
+  const pw=Math.round(cw*dpr), ph=Math.round(ch*dpr); if(cv.width!==pw||cv.height!==ph){ cv.width=pw; cv.height=ph; }
+  SKFX.box={x:b.x-L,y:b.y-T,w:b.w,h:b.h}; SKFX.cw=cw; SKFX.ch=ch;
+  return true;
+}
+function skfxSet(s){
+  SKFX.s=s;
+  if(s<2&&!SKFX.brk){ SKFX.parts.length=0; const cv=$('#skfx'); if(cv) cv.style.display='none'; return; }
+  if(!skfxLayout()){ return; }
+  if(RM) SKFX.parts.length=0;
+  skfxGo();
+}
+function skfxGo(){
+  if(RM){ skfxDraw(0,true); return; }
+  if(!SKFX.raf&&!document.hidden){ SKFX.last=performance.now(); SKFX.raf=requestAnimationFrame(skfxFrame); }
+}
+function skfxFrame(ts){
+  SKFX.raf=0;
+  if(document.hidden||!(SKFX.s>=2||SKFX.brk)) return;
+  const dt=Math.min(.06,(ts-SKFX.last)/1000);
+  if(dt<.028){ SKFX.raf=requestAnimationFrame(skfxFrame); return; }     // about 30 fps is plenty for a glow
+  SKFX.last=ts;
+  if(SKFX.brk){ SKFX.brk.t+=dt; if(SKFX.brk.t>.8){ SKFX.brk=null; SKFX.parts.length=0; if(SKFX.s<2){ const cv=$('#skfx'); if(cv) cv.style.display='none'; return; } } }
+  if(!skfxLayout()) return;
+  skfxDraw(dt,false);
+  SKFX.raf=requestAnimationFrame(skfxFrame);
+}
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&(SKFX.s>=2||SKFX.brk)){ skfxLayout(); skfxGo(); } });
+function skfxSpawn(kind,n){
+  const B=SKFX.box,P=SKFX.parts; if(!B) return;
+  const r=B.h>0?7:0, per=2*B.w+2*B.h; if(per<=0) return;
+  for(let i=0;i<n;i++){
+    // top edge counts double (thrusters), the sides once, the bottom a little
+    let u=Math.random()*(2*B.w+2*B.h+B.w*.6), x,y,nx,ny;
+    if(u<B.w*1.6){ x=B.x+r+Math.random()*(B.w-2*r); y=B.y; nx=0; ny=-1; }
+    else if(u<B.w*1.6+B.h){ x=B.x+B.w; y=B.y+r+Math.random()*(B.h-2*r); nx=1; ny=0; }
+    else if(u<B.w*1.6+2*B.h){ x=B.x; y=B.y+r+Math.random()*(B.h-2*r); nx=-1; ny=0; }
+    else { x=B.x+r+Math.random()*(B.w-2*r); y=B.y+B.h; nx=0; ny=1; }
+    const fl=kind==='f';
+    P.push({k:kind,x,y,nx,ny,t:0,life:fl?.38+Math.random()*.3:.34+Math.random()*.3,v:fl?40+Math.random()*50:160+Math.random()*220,len:fl?11+Math.random()*15:20+Math.random()*44,w:fl?1.6+Math.random()*1.6:.9+Math.random()*.9,ph:Math.random()*6.28,vi:Math.random()<.35});
+  }
+}
+function skfxDraw(dt,still){
+  const cv=$('#skfx'); if(!cv) return; if(!SKFX.box&&!skfxLayout()) return;
+  const B=SKFX.box, ctx=cv.getContext('2d'); if(!ctx||!B) return;
+  const s=SKFX.s, brk=SKFX.brk, lv=Math.min(6,s), hot=Math.max(0,Math.min(1,(s-1)/7));
+  ctx.setTransform(SKFX.dpr,0,0,SKFX.dpr,0,0); ctx.clearRect(0,0,SKFX.cw,SKFX.ch);
+  const now=performance.now()/1000, pulse=still?1:.88+.12*Math.sin(now*(lv>=4?9:4.5));
+  // emit
+  if(!still&&!brk){
+    const rf=lv===4?58:lv===5?95:lv>=6?50+hot*30:0, rs=lv>=6?80+hot*70:0;
+    SKFX.af=(SKFX.af||0)+rf*dt; SKFX.as=(SKFX.as||0)+rs*dt;
+    const nf=Math.floor(SKFX.af), ns=Math.floor(SKFX.as); SKFX.af-=nf; SKFX.as-=ns;
+    if(nf) skfxSpawn('f',Math.min(nf,6)); if(ns) skfxSpawn('s',Math.min(ns,8));
+  }
+  if(still&&lv>=4&&!SKFX.parts.length){            // reduced motion: one fixed, mid-life frame
+    skfxSpawn('f',lv>=6?14:36); if(lv>=6) skfxSpawn('s',30);
+    for(const p of SKFX.parts) p.t=p.life*(.15+Math.random()*.4);
+  }
+  // outline
+  const rr=(g,r)=>{ const x=B.x-g,y=B.y-g,w=B.w+2*g,h=B.h+2*g; ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); };
+  ctx.globalCompositeOperation='lighter'; ctx.lineJoin='round';
+  if(brk){
+    const a=Math.max(0,1-brk.t/.7), fl=(Math.sin(brk.t*60)>.2?1:.45);
+    for(const [w,al] of [[9,.1],[5,.2],[2.2,.55]]){ ctx.lineWidth=w; ctx.strokeStyle=`rgba(170,190,215,${al*a*fl})`; rr(2.5,9); ctx.stroke(); }
+    if(!still&&brk.t<.6&&Math.random()<.7) skfxSpawn('b',2);
+  }else if(lv>=2){
+    const base=lv>=6?1:lv>=4?.9:.7;
+    const hue=lv>=4?'150,235,255':'110,205,255';
+    if(lv>=6){ ctx.lineWidth=13; ctx.strokeStyle=`rgba(160,110,255,${.12*pulse})`; rr(3,10); ctx.stroke(); }
+    for(const [w,al] of [[11,.08],[6.5,.16],[3.4,.34]]){ ctx.lineWidth=w; ctx.strokeStyle=`rgba(${hue},${al*base*pulse})`; rr(3,9); ctx.stroke(); }
+    ctx.lineWidth=1.6; ctx.strokeStyle=`rgba(${lv>=4?'236,252,255':'200,245,255'},${(.55+.35*(lv-2)/4)*pulse})`; rr(2.5,9); ctx.stroke();
+  }
+  // particles
+  const P=SKFX.parts; ctx.lineCap='round';
+  for(let i=P.length-1;i>=0;i--){
+    const p=P[i]; if(!still) p.t+=dt; const k=p.t/p.life;
+    if(k>=1){ P.splice(i,1); continue; }
+    const e=1-k;
+    if(p.k==='b'){                                  // sputter: grey-blue sparks that fall away
+      const d=p.v*.4*p.t, gx=p.x+p.nx*d+Math.sin(p.ph)*6*p.t, gy=p.y+p.ny*d+90*p.t*p.t;
+      ctx.fillStyle=`rgba(190,205,225,${.8*e})`; ctx.fillRect(gx-1,gy-1,2,2); continue;
+    }
+    const tx=-p.ny, ty=p.nx;                         // tangent
+    if(p.k==='f'){                                   // plasma flame: a tapered tongue, blue outside, white-hot core
+      const d=p.v*p.t*.14, lat=Math.sin(p.ph+p.t*13)*2.4*(1-k), x0=p.x+p.nx*d+tx*lat, y0=p.y+p.ny*d+ty*lat;
+      const L=p.len*(.35+.65*Math.sin(Math.min(1,k*1.5+.1)*Math.PI*.85)), x1=x0+p.nx*L+tx*lat*.8, y1=y0+p.ny*L+ty*lat*.8, w=p.w*1.5;
+      const cx=x0+p.nx*L*.38, cy=y0+p.ny*L*.38;      // leaf shape: round belly near the edge, curling tip
+      const leaf=(ww,LL)=>{ const ex=x0+p.nx*LL+tx*lat*.8, ey=y0+p.ny*LL+ty*lat*.8, mx=x0+p.nx*LL*.38, my=y0+p.ny*LL*.38; ctx.beginPath(); ctx.moveTo(x0,y0); ctx.quadraticCurveTo(mx+tx*ww*2.1,my+ty*ww*2.1,ex,ey); ctx.quadraticCurveTo(mx-tx*ww*2.1,my-ty*ww*2.1,x0,y0); ctx.fill(); };
+      ctx.fillStyle=`rgba(60,140,255,${.3*e})`; leaf(w*1.7,L);
+      ctx.fillStyle=`rgba(120,210,255,${.5*e})`; leaf(w*1.1,L*.85);
+      ctx.fillStyle=`rgba(225,252,255,${.95*e})`; leaf(w*.6,L*.6);
+    }else{                                           // warp streak: a faint tail and a bright head shooting outward
+      const hd=p.v*p.t, tl=Math.max(0,hd-p.len), fade=Math.min(1,e*1.7)*Math.max(0,1-hd/(SKFX.M*2.4));
+      const hx=p.x+p.nx*hd, hy=p.y+p.ny*hd, tx0=p.x+p.nx*tl, ty0=p.y+p.ny*tl, mx=tx0+(hx-tx0)*.55, my=ty0+(hy-ty0)*.55, c=p.vi?'205,175,255':'200,250,255';
+      ctx.lineWidth=p.w*3.2; ctx.strokeStyle=`rgba(${p.vi?'140,90,255':'80,165,255'},${.2*fade})`; ctx.beginPath(); ctx.moveTo(tx0,ty0); ctx.lineTo(hx,hy); ctx.stroke();
+      ctx.lineWidth=p.w; ctx.strokeStyle=`rgba(${c},${.35*fade})`; ctx.beginPath(); ctx.moveTo(tx0,ty0); ctx.lineTo(mx,my); ctx.stroke();
+      ctx.strokeStyle=`rgba(${c},${.95*fade})`; ctx.beginPath(); ctx.moveTo(mx,my); ctx.lineTo(hx,hy); ctx.stroke();
+    }
+  }
+  ctx.globalCompositeOperation='source-over';
 }
 function render(){
   if(!G.V)return;
@@ -4058,7 +4187,7 @@ function startHero(){
   HERO_DRAW=th=>draw(th,null);   // test hook: one planet (A) at orbit angle th (radians)
   HERO_DRAW_T=u=>{ if(DUAL)draw(angAt(u),angAt(u+P2)); else draw(TH0+u*TWO/S.period); };   // test hook: both planets at time u seconds
   let spin=0;
-  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(tok===HERO_TOK){bb=null;RM?draw(443*rad,null):draw(DUAL?angAt(el0):th0,DUAL?angAt(el0+P2):null);}});
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(tok===HERO_TOK&&hero.isConnected){bb=null;RM?draw(443*rad,null):draw(DUAL?angAt(el0):th0,DUAL?angAt(el0+P2):null);}});
   let el0=.5,th0=TH0;   // elapsed seconds (dual) / single-planet angle
   if(RM){ draw(443*rad,null); return; }
   draw(DUAL?angAt(0):th0,DUAL?angAt(P2):null);
@@ -4092,15 +4221,15 @@ function openHowto(){
 function showStart(){
   const sv=readSave(), old=sv?null:readLegacy();
   let btns,notice='';
-  const how=`<div class="brow2"><button class="big sec" data-act="howto">HOW TO PLAY</button><button class="big sec" data-act="lb">LEADERBOARD</button></div>`;
+  const how=`<div class="brow2"><button class="big sec tsm" data-act="howto">HOW TO PLAY</button><button class="big sec tsm" data-act="lb">LEADERBOARD</button></div>`;
   if(sv){
     const n=sv.where==='shop'?nextMissionNo(sv.run):sv.run.voyage;
-    btns=`<button class="big" data-act="loadsave">CONTINUE<small>${missionLabel(Math.min(CFG.voyages,Math.max(1,n)))} · ${sv.run.gold} ◈${sv.where==='shop'?' · Starport':''}</small></button>
-          <button class="big sec" data-act="modenew">NEW RUN</button>${how}`;
+    btns=`<button class="big main" data-act="loadsave">CONTINUE<small>${missionLabel(Math.min(CFG.voyages,Math.max(1,n)))} · ${sv.run.gold} ◈${sv.where==='shop'?' · Starport':''}</small></button>
+          <div class="brow2 one"><button class="big sec tsm" data-act="modenew">NEW RUN</button></div>${how}`;
   }else if(old){
     notice=`<div class="replay" style="max-width:380px"><b>Welcome back, Commander!</b> Deepest Space v${VERSION} changed the run structure (12 missions in 4 sectors, hazard replays, a new Starport, planet levels), so the run you had in progress on v0.8 can't continue. Your sound settings are kept. Copy its log first if you want to keep it, then start a fresh run.</div>`;
     btns=`<button class="big sec" data-act="copyold">COPY OLD RUN LOG</button><button class="big" data-act="startfresh">START NEW RUN</button>`;
-  }else btns=`<button class="big" data-act="mode">PLAY</button>`+how;
+  }else btns=`<button class="big main" data-act="mode">PLAY</button>`+how;
   screen(`${heroHTML()}${notice}${btns}${acctLineHTML()}<button class="big sec sendlogbtn" data-act="sendlog" style="max-width:260px"${stuckCount()?'':' hidden'}>SEND LOG</button><div class="ver">v${VERSION}</div>`);
   $('#overlay').classList.add('ttl');startHero();titleTasks();
 }
@@ -4873,7 +5002,7 @@ $('#detx').addEventListener('click',()=>{ DET++; $('#detp').style.display='none'
 
 /* ---------- flow ---------- */
 function showModePick(){
-  if(!CFG.standardEnabled){ archiveSaved(); lsDel(); startRun('turbo'); return; }   // v0.10.19: one mode only (the old picker below can never show)
+  if(!CFG.standardEnabled){ beginNewRun(); return; }   // v0.10.19: one mode only (the old picker below can never show)
   screen(`<h1>CHOOSE A MODE</h1>
    <button class="big modeopt" data-act="mode" data-mode="standard">STANDARD<small>Play one card, then draw.</small></button>
    <button class="big modeopt sec" data-act="mode" data-mode="turbo">TURBO<small>Chain plays before you draw. Streaks score bonus Distance.</small></button>
@@ -5386,7 +5515,7 @@ function pminiHTML(ci,lv){
   return `<button class="pmini${lv>=CFG.milestoneLv?' mx':''}" data-act="planettip" data-planet="${ci}" style="${cstyle(ci)}"><span class="pl${lv>=CFG.milestoneLv?' ms':''}">${planetSVG(ci)}<span class="moons" data-n="${lv}">${moonsHTML(lv)}</span></span><small>Lv ${lv}</small></button>`;
 }
 function showShop(msg){
-  const R=G.run;
+  const R=G.run; updCheck(20000,2000);
   if(R.pack&&G.packMin!==R.pack){ showPack(msg); return; }
   const pkL=packLocked();
   if(!R.sp) { R.sp=rollStarport(R); }
@@ -5957,7 +6086,7 @@ function onAct(e){
   const a=t.dataset.act,R=G.run;
   if(packLocked()&&!['packreturn','planettip','bosssheet','hulltip'].includes(a)){ sfx.err(); return; }
   if(a==='start'){
-    if(readSave())confirmDlg('Start a new run? Your saved run will be erased.','ERASE & START',()=>{archiveSaved();lsDel();showModePick();});
+    if(readSave())confirmDlg('Start a new run? Your saved run will be erased.','ERASE & START',()=>{showModePick();});
     else showModePick();
   }
   else if(a==='howto'){openHowto();}
@@ -5965,8 +6094,8 @@ function onAct(e){
   else if(a==='signin'){openAcct();}
   else if(a==='signout'){doSignOut();}
   else if(a==='menu'){showStart();}
-  else if(a==='modenew'){confirmDlg('Start a new run? Your saved run will be erased.','ERASE & START',()=>{archiveSaved();lsDel();startRun('turbo');});}
-  else if(a==='mode'){ archiveSaved(); lsDel(); startRun('turbo'); }
+  else if(a==='modenew'){confirmDlg('Start a new run? Your saved run will be erased.','ERASE & START',()=>{beginNewRun();});}
+  else if(a==='mode'){ beginNewRun(); }
   else if(a==='browse'){ openDeck('crew'); }
   else if(a==='loadsave'){ (async()=>{ if(CL.acct){ const r=await cloudCheck(15000); if(r==='asked')return; } const sv=readSave(); if(sv)continueSave(sv); else showStart(); })(); }
   else if(a==='shop'){if((R.discoveryOffers||[]).length)showBossReward();else enterShop();}
@@ -5978,7 +6107,7 @@ function onAct(e){
   else if(a==='victory')showVictory();
   else if(a==='gameover'){showGameOver();}
   else if(a==='copyold'){const o=readLegacy();if(o)copyText(t,o.log);}
-  else if(a==='startfresh'){lsDel();showModePick();}
+  else if(a==='startfresh'){beginNewRun();}
   else if(a==='planettip')showPlanetTip(t,+t.dataset.planet);
   else if(a==='bosssheet')openBossSheet();
   else if(a==='hulltip')showHullTip(t);
@@ -6006,10 +6135,104 @@ $('#scorepanel').addEventListener('click',onAct);
 window.addEventListener('resize',()=>{if(G.V&&!G.scoring&&G.phase!=='result')render();});
 G.fan=lsGet(FAN_KEY)==='1';
 
+/* ---------- v0.10.25: live-version check (a tiny same-origin version.json), refresh notice, auto-refresh before a new run ---------- */
+const UPD={live:null,ts:0,ok:false,busy:null,newer:false,reloadedFor:null,starting:false};
+const verParts=v=>String(v).split('.').map(n=>parseInt(n,10)||0);
+function verNewer(a,b){ const x=verParts(a),y=verParts(b); for(let i=0;i<Math.max(x.length,y.length);i++){ const d=(x[i]||0)-(y[i]||0); if(d) return d>0; } return false; }
+const updHere=()=>{ try{ return /^https?:$/.test(location.protocol)&&typeof fetch==='function'&&location.origin!=='null'; }catch(e){ return false; } };
+// Fetches version.json from this same origin. Resolves to the live version string, or null (sandbox, offline, timeout, not found, odd content). Never throws.
+function updFetch(ms){
+  if(!updHere()) return Promise.resolve(null);
+  return new Promise(res=>{
+    let done=false; const fin=v=>{ if(!done){ done=true; clearTimeout(tm); res(v); } };
+    const ac=typeof AbortController==='function'?new AbortController():null, tm=setTimeout(()=>{ try{ac&&ac.abort();}catch(e){} fin(null); },ms||2000);
+    try{
+      fetch(new URL('version.json?t='+Date.now(),location.href).toString(),{cache:'no-store',credentials:'omit',signal:ac?ac.signal:undefined})
+        .then(r=>r.ok?r.json():null).then(j=>{ const v=j&&typeof j.version==='string'?j.version.trim():''; fin(/^\d+(\.\d+){1,3}$/.test(v)?v:null); }).catch(()=>fin(null));
+    }catch(e){ fin(null); }
+  });
+}
+// maxAge (ms): reuse a result that recent (a failed one too) instead of asking again
+function updCheck(maxAge,ms){
+  if(UPD.busy) return UPD.busy;
+  if(maxAge&&UPD.ts&&Date.now()-UPD.ts<maxAge) return Promise.resolve(UPD.ok?UPD.live:null);
+  UPD.busy=updFetch(ms).then(v=>{ UPD.ts=Date.now(); UPD.ok=!!v; if(v){ UPD.live=v; UPD.newer=verNewer(v,VERSION); } updNoteSync(); return v; }).catch(()=>null).then(v=>{ UPD.busy=null; return v; });
+  return UPD.busy;
+}
+function updNoteSync(){
+  const b=document.getElementById('updnote'), o=document.getElementById('overlay'); if(!b||!o) return;
+  const atTitle=o.style.display==='flex'&&o.classList.contains('ttl'), atPort=o.style.display==='flex'&&o.classList.contains('port');
+  b.hidden=!(UPD.newer&&(atTitle||atPort));
+  b.classList.toggle('big',atTitle);
+}
+// Save the run and flush what the game flushes when the page is hidden, then reload with a cache-busting ?v=
+async function updReload(live,mode){     // mode: 'new' = go straight into a new run after the reload, 'resume' = continue the saved run (Starport), '' = plain
+  try{ if(G.run&&G.active&&!G.dead) persist(); }catch(e){}
+  try{ if(CL.acct){ clearTimeout(CL.t); await Promise.race([Promise.all([cloudUpload(true),flushScores()]).catch(()=>{}),new Promise(r=>setTimeout(r,1200))]); } }catch(e){}
+  try{ if(mode) sessionStorage.setItem('ds.go',mode); }catch(e){}
+  try{ const u=new URL(location.href); u.searchParams.set('v',live); if(mode) u.searchParams.set('dsgo',mode); location.replace(u.toString()); }catch(e){ try{location.reload();}catch(e2){} }
+}
+async function updRefreshTap(){ if(UPD.starting||!UPD.newer||!UPD.live) return; UPD.starting=true; const o=$('#overlay'); await updReload(UPD.live,G.run&&G.active&&!G.dead&&o.classList.contains('port')?'resume':''); setTimeout(()=>{UPD.starting=false;},3000); }
+// Before a NEW run: reload first if the server has a newer version (once per live version, never in a loop); true = the page is reloading
+async function updBeforeNew(){
+  try{
+    const live=await updCheck(5*60000,2000);
+    if(!live||!verNewer(live,VERSION)||UPD.reloadedFor===live) return false;
+    await updReload(live,'new'); return true;
+  }catch(e){ return false; }
+}
+// Every new run goes through here (after any "erase your saved run?" confirmation has been answered)
+async function beginNewRun(){
+  if(UPD.starting) return; UPD.starting=true;
+  try{ if(await updBeforeNew()) return; }finally{ setTimeout(()=>{UPD.starting=false;},1500); }
+  archiveSaved(); lsDel(); startRun('turbo');
+}
+function updBoot(){
+  let go='', v=null;
+  try{
+    const u=new URL(location.href); v=u.searchParams.get('v'); const dg=u.searchParams.get('dsgo');
+    let tok=null; try{ tok=sessionStorage.getItem('ds.go'); sessionStorage.removeItem('ds.go'); }catch(e){ tok=dg; }
+    go=(tok&&dg&&tok===dg)?tok:'';
+    if(v||dg){ u.searchParams.delete('v'); u.searchParams.delete('dsgo'); history.replaceState(history.state,'',u.pathname+(u.search?u.search:'')+u.hash); }
+  }catch(e){}
+  if(v&&verNewer(v,VERSION)) UPD.reloadedFor=v;       // we already reloaded for this version and the server still served the old page: do not try again
+  if(go==='new'){ try{ archiveSaved(); lsDel(); startRun('turbo'); }catch(e){} return; }
+  if(go==='resume'){ try{ const sv=readSave(); if(sv){ continueSave(sv); return; } }catch(e){} }
+  setTimeout(()=>updCheck(0,2000),700);
+}
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) updCheck(60000,2000); });
+(function(){ const o=document.getElementById('overlay'); if(o&&window.MutationObserver) new MutationObserver(updNoteSync).observe(o,{attributes:true,attributeFilter:['class','style']}); const b=document.getElementById('updnote'); if(b) b.addEventListener('click',updRefreshTap); })();
+
+/* ---------- v0.10.25: the phone's Back gesture. One guard history entry, armed on a tap (Chrome ignores entries added without a gesture) and re-armed after each Back ---------- */
+const BK={armed:false};
+function backArm(){ if(BK.armed) return; try{ history.pushState({dsGuard:1},'',location.href); BK.armed=true; }catch(e){} }
+function backTop(){   // the topmost open layer: {el,close} | {forced:true} | null
+  const L=[['help',closeHelp],['dlg',()=>$('#dlgno').click()],['tipl',hideTip],['shiftp',()=>$('#shiftno').click()],['dv',closeDeck],['sendp',()=>$('#sendno').click()],['acctp',()=>$('#acctx').click()],['lbp',()=>$('#lbx').click()],
+    ['detp',()=>$('#detx').click()],['stuckp',()=>$('#stuckx').click()],['cfp',null],['logp',()=>$('#logclose').click()],['sheet',hideSheet],['cardinfo',hideCardInfo],['setp',closeSettings]];   // lowest first: equal z-index = later in this list wins
+  let best=null,bz=-1e9,bi=-1;
+  L.forEach(([id,fn],i)=>{ const el=document.getElementById(id); if(!el) return; const cs=getComputedStyle(el); if(cs.display==='none') return;
+    const z=parseInt(cs.zIndex,10)||0; if(z>bz||(z===bz&&i>bi)){ best={el,close:fn}; bz=z; bi=i; } });
+  return best?(best.close?best:{forced:true}):null;
+}
+// what Back should do now: 'closed' (a layer was closed), 'stay' (nothing happens), 'leave' (title screen, nothing open)
+function backAction(){
+  const t=backTop();
+  if(t){ if(t.forced) return 'stay'; try{ t.close(); }catch(e){} return 'closed'; }
+  const o=document.getElementById('overlay'); if(o&&o.style.display==='flex'&&o.classList.contains('ttl')) return 'leave';
+  return 'stay';
+}
+window.addEventListener('popstate',()=>{
+  if(!BK.armed) return; BK.armed=false;
+  let a='stay'; try{ a=backAction(); }catch(e){}
+  if(a==='leave'){ setTimeout(()=>{ try{ history.back(); }catch(e){} },0); return; }   // the title screen: Back goes on to the previous page
+});
+['pointerup','touchend','click','keydown'].forEach(ev=>document.addEventListener(ev,backArm,{capture:true,passive:true}));   // events that count as a user gesture
+
 loadSettings(); setMute(G.mute,false); setMusic(G.music,false);
 starsInit();
 buildBoard();
 showStart();
+updBoot();
 </script>
 </body>
 </html>

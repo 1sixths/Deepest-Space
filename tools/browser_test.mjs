@@ -266,7 +266,7 @@ async function scenario2(W, H) {
   await A.evaluate(() => openHelp()); ok(await A.locator('#help .sendlogbtn').isVisible(), 'SEND LOG shows in the menu while a log is stuck'); ok(await A.evaluate(() => !document.querySelector('#help').innerText.includes('COPY RUN LOG')), 'no COPY RUN LOG in the menu'); ok(await A.locator('#help [data-act="report"]').count() === 1, 'REPORT A PROBLEM in the menu');
   await A.click('#help .sendlogbtn'); await A.waitForSelector('#stuckp .stk'); await layoutOk(A, '#stuckp', tag + ' stuck panel'); await snap('stuck');
   ok(await A.locator('#stuckp [data-sl="copy"]').count() === 1 && await A.locator('#stuckp [data-sl="save"]').count() === 1, 'COPY and SAVE AS FILE');
-  const [dlf] = await Promise.all([A.waitForEvent('download', { timeout: 8000 }), A.click('#stuckp [data-sl="save"]')]); ok(/^deepest-space-v0\.10\.24-.+\.txt$/.test(dlf.suggestedFilename()), 'downloads a .txt: ' + dlf.suggestedFilename());
+  const [dlf] = await Promise.all([A.waitForEvent('download', { timeout: 8000 }), A.click('#stuckp [data-sl="save"]')]); ok(/^deepest-space-v0\.10\.25-.+\.txt$/.test(dlf.suggestedFilename()), 'downloads a .txt: ' + dlf.suggestedFilename());
   ok(await A.evaluate(() => stuckCount() === 1), 'saving leaves it pending'); await A.click('#stuckx'); await A.evaluate(() => closeHelp());
   // a new run does not lose the unsent old log
   await A.evaluate(() => { archiveSaved(); lsDel(); startRun('turbo'); }); await A.waitForTimeout(500);

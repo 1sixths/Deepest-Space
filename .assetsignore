@@ -1,4 +1,4 @@
-# Only index.html is served as a static asset. Everything else in the repo must stay private.
+# Only index.html and version.json are served as static assets. Everything else in the repo must stay private.
 .git
 .github
 .gitignore
@@ -13,3 +13,4 @@ wrangler.jsonc
 *.mjs
 *.sql
 *.json
+!version.json

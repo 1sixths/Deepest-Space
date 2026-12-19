@@ -1,6 +1,6 @@
-# Deepest Space: sim and test tools (updated for v0.10.24)
+# Deepest Space: sim and test tools (updated for v0.10.25)
 
-All four scripts run with Node.js 18 or newer and need no packages. They load the game's real rules from the `<script id="logic">` block inside the game's HTML file, so put them next to a copy of the game.
+These scripts run with Node.js 18 or newer and need no packages. They load the game's real rules from the `<script id="logic">` block inside the game's HTML file, so put them next to a copy of the game.
 
 ## Where the game file goes
 
@@ -13,6 +13,17 @@ The scripts read `../index.html` (the game at the repo root) by default. To use 
 
 ## ui_test.mjs
 `node ui_test.mjs`: in-browser checks of game screens (steady music, Open Boosters, deck view tabs, The Bosun, hold on the add-Tech screen). `browser_test.mjs` also covers builds/Details, run-log upload, stuck logs and Report a problem (screenshots go to SHOTS). Needs playwright-core and gsap in /tmp/pw.
+
+## ux_test.mjs
+`node ux_test.mjs`: v0.10.25 checks in Chrome (same setup as ui_test: playwright-core and gsap in /tmp/pw). The streak effect (one canvas `#skfx` behind the hand: layer at streak 2/4/6/8, nothing on the cards, break sputter, empty hand, reduced motion), the title buttons at 360x640 / 390x844 / 430x932 (fresh and with a run), the new-version notice (title and Starport, never mid-mission, tap keeps the run), a new run on an old page (reload then straight into the run, no loop, failed/slow/odd version.json just starts, confirm asked once) and the Back gesture (panel, layers, mid-run, forced choice, title). Its server serves an old copy of the game plus a `version.json` it can break.
+
+## log_summary.mjs: automatic run log summary
+No packages, no D1 login needed: it works on rows exported by any SQL connector.
+```
+node log_summary.mjs --sql [--since <epoch ms>] [--logs]   # prints the SELECT statements to run
+node log_summary.mjs data.json [--logs logs.json]          # prints the tables
+```
+`data.json` is `{"run_logs":[...rows...],"mission_builds":[...rows...]}` (the rows the two SELECTs return; the SELECTs leave out the run text and the route cards, so the output is small enough to paste). Tables, first for everyone except Sam and then for Sam (player_id 1, Crimson Platypus 00, plus rows with no player on any device id player 1 used): runs, win rate and version split; by mission (attempts, clear rate, Hull lost = failed attempts, median score and score/target); crew (offered, bought, pick rate, clear rate and median score/target with and without it; under 30 runs is marked "hint only"); abandoned runs by last mission; reported runs. The "refills after a single card" table needs the run text, which is large: it is only filled when you also pass `--logs logs.json` (`{"run_logs":[{"run":"..","log":".."}]}`, from `--sql --logs`; save that export to a file instead of pasting it into a chat). `node log_summary_test.mjs` is the fixture test.
 
 ## sim10.js: the bot simulator
 
