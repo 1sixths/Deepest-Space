@@ -926,7 +926,7 @@ html,body{background:#02040c}
 <!-- ===================== PURE GAME LOGIC (no DOM) ===================== -->
 <script id="logic">
 'use strict';
-const VERSION='0.11.3';
+const VERSION='0.11.4';
 const SAVE_GV='0.9';
 const COLORS = [
   {id:'ember', name:'Cinder', hex:'#e4572e', glyph:'▲'},   // red giant
@@ -4278,7 +4278,7 @@ function startHero(){
         g.setAttribute('cx',q.X.toFixed(1)); g.setAttribute('cy',q.Y.toFixed(1)); g.setAttribute('r',(R*2.6).toFixed(1)); const lvv=fr?Math.min(1,o*1.1*Math.pow(q.sn,.5)):0; lv=Math.max(lv,lvv); v.setAttribute('opacity',lvv.toFixed(3));
         if(o*q.sc>best){ best=o*q.sc; bi=i; } }
       HERO_ORB=orb;
-      { const ls=lv.toFixed(2); if(ls!==HERO_LV){ HERO_LV=ls; const ov=document.getElementById('overlay'); if(ov)ov.style.setProperty('--tgl',ls); } }   // v0.11.3: how much of the wordmark is lit drives the button glow
+      { const ls=Math.pow(lv,2.4).toFixed(2); if(ls!==HERO_LV){ HERO_LV=ls; const ov=document.getElementById('overlay'); if(ov)ov.style.setProperty('--tgl',ls); } }   // v0.11.4: button glow follows the wordmark light on a slow curve (lv^2.4) so it doesn't peak before the letters look fully lit
       if(bi>=0&&bi!==HERO_TG){ HERO_TG=bi; const ov=document.getElementById('overlay'); if(ov)ov.style.setProperty('--tg',HERO_RGB[bi].join(',')); }
       if(RM&&HOME.on)homeDraw(HOME.t);
       return;
