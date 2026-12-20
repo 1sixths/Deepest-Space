@@ -4411,23 +4411,24 @@ function homeOrbit(x,t){
   const O=HERO_ORB, S=HOME.lay&&HOME.lay.orb, hv=document.querySelector('#overlay .hti'), ap=document.getElementById('app'); if(!O||!O.length||!S||!hv)return;
   const r=hv.getBoundingClientRect(), a=ap.getBoundingClientRect(), k=Math.min(r.width/360,r.height/280), ox=r.left-a.left+(r.width-360*k)/2, oy=r.top-a.top+(r.height-280*k)/2, d=HOME.dpr;
   HOME.map={k,ox,oy}; HOME.orbLog=[];
-  O.slice().sort((p,q)=>(p.front-q.front)||(p.sc-q.sc)).forEach(p=>{
+  O.slice().sort((p,q)=>(p.front-q.front)||(p.sc-q.sc)||(p.o-q.o)).forEach(p=>{
     const cx=p.front&&HOME.fx?HOME.fx:x; cx.setTransform(d,0,0,d,0,0);   // far half: the back canvas (under the opaque letters); near half: the front canvas (over them)
     const s=S[p.i], R=22*p.sc*HERO_BIG*k, px=ox+p.X*k, py=oy+p.Y*k, h=s.tex.height, W=s.tex.period, off=((t*s.spd)%W+W)%W;
     let lx=HOME_LIGHT[0]-p.X, ly=HOME_LIGHT[1]-p.Y; const ll=Math.hypot(lx,ly)||1; lx/=ll; ly/=ll;
-    const al=Math.min(1,p.o/.72);   // one continuous alpha across the bg/fg handoff (a planet at the equator, where it changes canvas, is already fully opaque)
+    const al=Math.min(1,p.o/.72);   // brightness 0..1 (continuous across the bg/fg handoff). v0.11.2b: it darkens the colours toward the background; the disc and ring are ALWAYS drawn opaque (alpha 1)
     const tl=HERO_S.tilt*Math.PI/180, lrx=lx*Math.cos(tl)+ly*Math.sin(tl), lry=-lx*Math.sin(tl)+ly*Math.cos(tl);   // the spin axis is perpendicular to the orbit as drawn: the equator (bands, scroll) runs along the orbit's tilt
-    const ops=[]; const ring=half=>{ ops.push('ring-'+half); const ro=1.95*R, ri=1.45*R, kk=.3; cx.save(); cx.translate(px,py); cx.rotate(tl); cx.beginPath();
-      if(half==='back'){ cx.ellipse(0,0,ro,ro*kk,0,Math.PI,2*Math.PI); cx.ellipse(0,0,ri,ri*kk,0,2*Math.PI,Math.PI,true); } else { cx.ellipse(0,0,ro,ro*kk,0,0,Math.PI); cx.ellipse(0,0,ri,ri*kk,0,Math.PI,0,true); }
-      cx.closePath(); const rg=cx.createLinearGradient(lrx*ro,lry*ro,-lrx*ro,-lry*ro); rg.addColorStop(0,'rgba(245,222,165,.95)'); rg.addColorStop(.5,'rgba(215,180,110,.85)'); rg.addColorStop(1,'rgba(110,85,50,.7)'); cx.fillStyle=rg; cx.fill(); cx.restore(); };
-    cx.globalAlpha=al; if(p.i===3)ring('back'); cx.save(); cx.beginPath(); cx.arc(px,py,R,0,6.283); cx.clip();
-    ops.push('disc'); cx.save(); cx.translate(px,py); cx.rotate(tl); cx.drawImage(s.tex,off,0,h,h,-R-.5,-R-.5,2*R+1,2*R+1); cx.restore();
+    const ops=[]; let tlTex=null, tlRing=null; const ring=half=>{ ops.push('ring-'+half); tlRing=tl; const ro=1.95*R, ri=1.45*R, kk=.3; cx.save(); cx.translate(px,py); cx.rotate(tl); cx.beginPath();
+      const e=.04; if(half==='back'){ cx.ellipse(0,0,ro,ro*kk,0,Math.PI-e,2*Math.PI+e); cx.ellipse(0,0,ri,ri*kk,0,2*Math.PI+e,Math.PI-e,true); } else { cx.ellipse(0,0,ro,ro*kk,0,-e,Math.PI+e); cx.ellipse(0,0,ri,ri*kk,0,Math.PI+e,-e,true); }   // halves overlap a little: no hairline where they meet
+      cx.closePath(); const rg=cx.createLinearGradient(lrx*ro,lry*ro,-lrx*ro,-lry*ro); const dk=(r,g,b)=>`rgb(${Math.round(8+(r-8)*al)},${Math.round(12+(g-12)*al)},${Math.round(30+(b-30)*al)})`; rg.addColorStop(0,dk(245,222,165)); rg.addColorStop(.5,dk(205,170,105)); rg.addColorStop(1,dk(105,80,48)); cx.fillStyle=rg; cx.fill(); cx.restore(); };
+    cx.globalAlpha=1; if(p.i===3)ring('back'); cx.save(); cx.beginPath(); cx.arc(px,py,R,0,6.283); cx.clip();
+    ops.push('disc'); tlTex=tl; cx.save(); cx.translate(px,py); cx.rotate(tl); cx.drawImage(s.tex,off,0,h,h,-R-.5,-R-.5,2*R+1,2*R+1); cx.restore();
     const sg=cx.createRadialGradient(px+lx*R*.45,py+ly*R*.45,R*.15,px+lx*R*.45,py+ly*R*.45,R*1.5);
     sg.addColorStop(0,'rgba(0,0,12,0)'); sg.addColorStop(.5,'rgba(0,0,12,.15)'); sg.addColorStop(.75,'rgba(0,0,12,.72)'); sg.addColorStop(1,'rgba(0,0,12,.95)');
     cx.fillStyle=sg; cx.fillRect(px-R-1,py-R-1,2*R+2,2*R+2);
     const lg=cx.createRadialGradient(px,py,R*.8,px,py,R); lg.addColorStop(0,'rgba(0,0,0,0)'); lg.addColorStop(1,`rgba(${HOME_COL[p.i]},.28)`); cx.fillStyle=lg; cx.fillRect(px-R-1,py-R-1,2*R+2,2*R+2);
-    cx.restore(); if(p.i===3)ring('front'); const dd=s.atm.S*R/s.rt; cx.drawImage(s.atm.c,px-dd/2,py-dd/2,dd,dd); cx.globalAlpha=1; cx.setTransform(1,0,0,1,0,0);
-    HOME.orbLog.push({i:p.i,off,W,lx,ly,al,front:p.front,ops,px,py,R,tl});
+    if(al<1){ cx.fillStyle=`rgba(8,12,30,${(1-al).toFixed(3)})`; cx.fillRect(px-R-1,py-R-1,2*R+2,2*R+2); }   // dim toward the background colour, never by transparency
+    cx.restore(); if(p.i===3)ring('front'); const dd=s.atm.S*R/s.rt; cx.globalAlpha=al; cx.drawImage(s.atm.c,px-dd/2,py-dd/2,dd,dd); cx.globalAlpha=1; cx.setTransform(1,0,0,1,0,0);
+    HOME.orbLog.push({i:p.i,off,W,lx,ly,al,front:p.front,ops,px,py,R,tl,texTl:tlTex,ringTl:tlRing});
   });
 }
 function homeBuild(){

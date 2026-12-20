@@ -66,6 +66,23 @@ try {
   console.log('ring', JSON.stringify(RG));
   ok(RG.n > 20 && RG.order && RG.otherRing === 0, 'only Aurum has a ring, drawn back half, disc, front half'); ok(RG.frontTipOn > 5 && RG.frontTipOff === 0, 'the ring of a near-half Aurum is on the front canvas (over the letters)'); ok(RG.backTipOn === 0, 'the ring of a far-half Aurum is never on the front canvas');
   ok(await p.evaluate(() => [...document.querySelectorAll('.hti text, .hti g')].every(e => { const st = getComputedStyle(e).stroke; return st === 'none' || st === ''; })), 'wordmark has no stroke (a stroke draws the font\'s overlapping contours: stray line on the R)');
+  // v0.11.2b: bands, scroll and ring share one tilt; discs are opaque (no letter colour through them), including just after the bg/fg handoff
+  const TL = await p.evaluate(() => { let n = 0, bad = 0; const seen = new Set(); for (let u = 0; u < HERO_S.dperiod * 2; u += .1) { HERO_DRAW_T(u); homeDraw(u); for (const l of HOME.orbLog) { n++; seen.add(l.i); if (l.texTl !== l.tl || (l.i === 3 && l.ringTl !== l.tl) || (l.i !== 3 && l.ringTl !== null)) bad++; } } return { n, bad, planets: seen.size, tilt: HERO_S.tilt }; });
+  ok(TL.bad === 0 && TL.planets === 4, 'surface, scroll and ring use exactly the orbit tilt on all four planets (' + JSON.stringify(TL) + ')');
+  const { ctx: cq, p: q } = await mk(); await q.addInitScript('window.__skipTap=1'); await q.goto(URL0); await q.waitForSelector('#overlay.ttl'); await q.waitForTimeout(500); await q.evaluate(() => { window.requestAnimationFrame = () => 0; });
+  const cases = await q.evaluate(() => { const c = []; for (let u = 0; u < HERO_S.dperiod * 2; u += .02) { HERO_DRAW_T(u); const e = HERO_ORB.find(e => e.front && e.sn > 0 && e.sn < .12); if (e && (!c.length || u - c[c.length - 1].u > 1.2)) c.push({ u, i: e.i, kind: 'handoff' }); } for (let u = 0; u < HERO_S.dperiod * 2; u += .02) { HERO_DRAW_T(u); const e = HERO_ORB.find(e => e.front && e.sn > .6 && Math.abs(e.X - 180) < 60 && Math.abs(e.Y - 140) < 40); if (e && (!c.some(x => x.kind === 'mid') || (u - c.filter(x => x.kind === 'mid').pop().u > 2))) c.push({ u, i: e.i, kind: 'mid' }); } return c; });
+  ok(cases.length >= 3, 'composite cases found: ' + cases.map(c => c.kind + c.i).join());
+  let bleed = 0, checked = 0;
+  for (const c of cases.slice(0, 6)) {
+    const box = await q.evaluate(({ u, i }) => { HERO_DRAW_T(u); homeDraw(u); const e = HERO_ORB.find(e => e.i === i && e.front), m = HOME.map; return { x: m.ox + e.X * m.k, y: m.oy + e.Y * m.k, R: 22 * e.sc * HERO_BIG * m.k }; }, c);
+    const clip = { x: Math.max(0, box.x - box.R), y: Math.max(0, box.y - box.R), width: Math.min(2 * box.R, 389 - Math.max(0, box.x - box.R)), height: Math.min(2 * box.R, 843 - Math.max(0, box.y - box.R)) };
+    const a = (await q.screenshot({ clip })).toString('base64'); await q.evaluate(() => { document.querySelector('.hti').style.visibility = 'hidden'; }); const b = (await q.screenshot({ clip })).toString('base64'); await q.evaluate(() => { document.querySelector('.hti').style.visibility = ''; });
+    const r = await q.evaluate(async ({ a, b, bx, clip }) => { const ld = s => new Promise(r => { const im = new Image(); im.onload = () => r(im); im.src = 'data:image/png;base64,' + s; }); const [A, B] = await Promise.all([ld(a), ld(b)]); const mk = im => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0); return x.getImageData(0, 0, c.width, c.height); }; const da = mk(A), db = mk(B), k = da.width / clip.width; let n = 0, diff = 0;
+      for (let y = 0; y < da.height; y++) for (let x = 0; x < da.width; x++) { const dx = (x / k + clip.x) - bx.x, dy = (y / k + clip.y) - bx.y; if (dx * dx + dy * dy < (bx.R * .9) ** 2) { n++; const o = (y * da.width + x) * 4; if (Math.abs(da.data[o] - db.data[o]) + Math.abs(da.data[o + 1] - db.data[o + 1]) + Math.abs(da.data[o + 2] - db.data[o + 2]) > 6) diff++; } } return { n, diff }; }, { a, b, bx: box, clip });
+    checked += r.n; bleed += r.diff;
+  }
+  ok(checked > 2000 && bleed === 0, 'planet discs are opaque over the letters: ' + bleed + ' of ' + checked + ' disc pixels changed when the letters were hidden');
+  await cq.close();
   console.log('layers', JSON.stringify(L));
   ok(L.badLight === 0 && L.litNear > 5, 'letters are lit only while a planet is on the near half'); ok(L.farDark > 3, 'letters fully dark in the gap with both planets on the far half');
   ok(L.frontNotOnFg === 0 && L.frontSeeThrough === 0, 'near-half planets are drawn opaque on the canvas over the letters'); ok(L.backOnFg === 0, 'far-half planets are drawn under the letters (never on the front canvas)');
