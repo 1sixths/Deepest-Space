@@ -926,7 +926,7 @@ html,body{background:#02040c}
 <!-- ===================== PURE GAME LOGIC (no DOM) ===================== -->
 <script id="logic">
 'use strict';
-const VERSION='0.11.1';
+const VERSION='0.11.2';
 const SAVE_GV='0.9';
 const COLORS = [
   {id:'ember', name:'Cinder', hex:'#e4572e', glyph:'▲'},   // red giant
@@ -4203,7 +4203,7 @@ function heroHTML(){
    <linearGradient id="hlg" gradientUnits="userSpaceOnUse" x1="0" x2="360" y1="0" y2="0"><stop id="hs0" offset="0" stop-color="#fff" stop-opacity="0"/><stop id="hs1" offset="0" stop-color="#fff"/><stop id="hs2" offset="0" stop-color="#fff"/><stop id="hs3" offset="0" stop-color="#fff" stop-opacity="0"/></linearGradient>
    <mask id="hmk" maskUnits="userSpaceOnUse" x="-200" y="-200" width="760" height="680"><rect x="-200" y="-200" width="760" height="680" fill="url(#hlg)"/></mask>
    <filter id="hbl" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur id="hblr" stdDeviation="10"/></filter></defs>
-   <g class="htt" text-anchor="middle">${ext}<g id="htb" fill="${ORB?'#02040a':'#000'}" stroke="${ORB?'rgba(160,195,255,.3)':'none'}" stroke-width=".8">${T(182)}</g>${ORB?[0,1,2,3].map(i=>`<g id="hrv${i}" fill="url(#hrg${i})" stroke="url(#hrg${i})" stroke-width="1.2" opacity="0">${T(182)}</g>`).join(''):''}
+   <g class="htt" text-anchor="middle">${ext}${ORB?`<g id="hrim" fill="rgba(165,200,255,.34)" transform="translate(-.7 -.7)">${T(182)}</g>`:''}<g id="htb" fill="${ORB?'#02040a':'#000'}" stroke="none">${T(182)}</g>${ORB?[0,1,2,3].map(i=>`<g id="hrv${i}" fill="url(#hrg${i})" opacity="0">${T(182)}</g>`).join(''):''}
    ${ORB?[0,1,2,3].map(i=>{const c=HERO_RGB[i].join(',');return `<radialGradient id="hrg${i}" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="50"><stop offset="0" stop-color="rgb(${c})"/><stop offset=".45" stop-color="rgb(${c})" stop-opacity=".75"/><stop offset="1" stop-color="rgb(${c})" stop-opacity="0"/></radialGradient>`;}).join(''):''}
    <g id="hlit" mask="url(#hmk)" style="display:none"><g filter="url(#hbl)">${T(182)}</g><g transform="translate(1.4 1.4)" opacity=".35">${T(182)}</g>${T(182)}</g></g></svg>
   <svg class="hf" viewBox="0 0 360 280" preserveAspectRatio="xMidYMid meet"><g id="heroF"></g></svg></div>`;
@@ -4416,14 +4416,18 @@ function homeOrbit(x,t){
     const s=S[p.i], R=22*p.sc*HERO_BIG*k, px=ox+p.X*k, py=oy+p.Y*k, h=s.tex.height, W=s.tex.period, off=((t*s.spd)%W+W)%W;
     let lx=HOME_LIGHT[0]-p.X, ly=HOME_LIGHT[1]-p.Y; const ll=Math.hypot(lx,ly)||1; lx/=ll; ly/=ll;
     const al=Math.min(1,p.o/.72);   // one continuous alpha across the bg/fg handoff (a planet at the equator, where it changes canvas, is already fully opaque)
-    cx.globalAlpha=al; cx.save(); cx.beginPath(); cx.arc(px,py,R,0,6.283); cx.clip();
-    cx.drawImage(s.tex,off,0,h,h,px-R-.5,py-R-.5,2*R+1,2*R+1);
+    const tl=HERO_S.tilt*Math.PI/180, lrx=lx*Math.cos(tl)+ly*Math.sin(tl), lry=-lx*Math.sin(tl)+ly*Math.cos(tl);   // the spin axis is perpendicular to the orbit as drawn: the equator (bands, scroll) runs along the orbit's tilt
+    const ops=[]; const ring=half=>{ ops.push('ring-'+half); const ro=1.95*R, ri=1.45*R, kk=.3; cx.save(); cx.translate(px,py); cx.rotate(tl); cx.beginPath();
+      if(half==='back'){ cx.ellipse(0,0,ro,ro*kk,0,Math.PI,2*Math.PI); cx.ellipse(0,0,ri,ri*kk,0,2*Math.PI,Math.PI,true); } else { cx.ellipse(0,0,ro,ro*kk,0,0,Math.PI); cx.ellipse(0,0,ri,ri*kk,0,Math.PI,0,true); }
+      cx.closePath(); const rg=cx.createLinearGradient(lrx*ro,lry*ro,-lrx*ro,-lry*ro); rg.addColorStop(0,'rgba(245,222,165,.95)'); rg.addColorStop(.5,'rgba(215,180,110,.85)'); rg.addColorStop(1,'rgba(110,85,50,.7)'); cx.fillStyle=rg; cx.fill(); cx.restore(); };
+    cx.globalAlpha=al; if(p.i===3)ring('back'); cx.save(); cx.beginPath(); cx.arc(px,py,R,0,6.283); cx.clip();
+    ops.push('disc'); cx.save(); cx.translate(px,py); cx.rotate(tl); cx.drawImage(s.tex,off,0,h,h,-R-.5,-R-.5,2*R+1,2*R+1); cx.restore();
     const sg=cx.createRadialGradient(px+lx*R*.45,py+ly*R*.45,R*.15,px+lx*R*.45,py+ly*R*.45,R*1.5);
     sg.addColorStop(0,'rgba(0,0,12,0)'); sg.addColorStop(.5,'rgba(0,0,12,.15)'); sg.addColorStop(.75,'rgba(0,0,12,.72)'); sg.addColorStop(1,'rgba(0,0,12,.95)');
     cx.fillStyle=sg; cx.fillRect(px-R-1,py-R-1,2*R+2,2*R+2);
     const lg=cx.createRadialGradient(px,py,R*.8,px,py,R); lg.addColorStop(0,'rgba(0,0,0,0)'); lg.addColorStop(1,`rgba(${HOME_COL[p.i]},.28)`); cx.fillStyle=lg; cx.fillRect(px-R-1,py-R-1,2*R+2,2*R+2);
-    cx.restore(); const dd=s.atm.S*R/s.rt; cx.drawImage(s.atm.c,px-dd/2,py-dd/2,dd,dd); cx.globalAlpha=1; cx.setTransform(1,0,0,1,0,0);
-    HOME.orbLog.push({i:p.i,off,W,lx,ly,al,front:p.front});
+    cx.restore(); if(p.i===3)ring('front'); const dd=s.atm.S*R/s.rt; cx.drawImage(s.atm.c,px-dd/2,py-dd/2,dd,dd); cx.globalAlpha=1; cx.setTransform(1,0,0,1,0,0);
+    HOME.orbLog.push({i:p.i,off,W,lx,ly,al,front:p.front,ops,px,py,R,tl});
   });
 }
 function homeBuild(){

@@ -34,7 +34,7 @@ try {
     const fx = HOME.fx, hv = i => +document.getElementById('hrv' + i).getAttribute('opacity');
     for (let u = 0; u < HERO_S.dperiod; u += .05) {
       HERO_DRAW_T(u); homeDraw(HOME.t); const E = HERO_ORB; out.n++;
-      const fronts = E.filter(e => e.front), backs = E.filter(e => !e.front), R = e => 22 * e.sc * HERO_BIG, cov = (b) => fronts.some(f => Math.hypot(f.X - b.X, f.Y - b.Y) < R(f) * 1.9);
+      const fronts = E.filter(e => e.front), backs = E.filter(e => !e.front), R = e => 22 * e.sc * HERO_BIG, cov = (b) => fronts.some(f => Math.hypot(f.X - b.X, f.Y - b.Y) < R(f) * 2.1);
       for (let i = 0; i < 4; i++) if (hv(i) > 0) { if (E.some(e => e.i === i && e.front)) out.litNear++; else out.badLight++; }
       if (!fronts.length && [0, 1, 2, 3].every(i => hv(i) === 0)) out.farDark++;
       fronts.forEach(f => { for (const [gx, gy] of [[-.6, 0], [.6, 0], [0, -.6], [0, .6], [-.4, -.4], [.4, .4], [-.4, .4], [.4, -.4]]) if (px(fx, f.X + gx * R(f), f.Y + gy * R(f)) < 250) out.tears++; });
@@ -56,6 +56,16 @@ try {
   console.log('continuity', JSON.stringify(C));
   ok(C.frames > 500 && C.maxDAlpha < .2 && C.maxDLight < .1, 'shading and alpha change continuously between frames (a ' + C.maxDAlpha.toFixed(3) + ', light ' + C.maxDLight.toFixed(3) + ')'); ok(C.handoffs > 3, 'bg/fg handoffs were sampled');
   ok(Object.values(C.sp).length === 4 && Object.values(C.sp).every(([a, b]) => a > 0 && b - a < 1e-6), 'surface scrolls at a steady rate on both canvases'); ok(C.seam, 'texture strip wraps seamlessly');
+  const RG = await p.evaluate(() => { const out = { n: 0, order: true, frontTipOn: 0, frontTipOff: 0, backTipOn: 0, otherRing: 0 };
+    for (let u = 0; u < HERO_S.dperiod; u += .05) { HERO_DRAW_T(u); homeDraw(u); const E = HERO_ORB, fronts = E.filter(e => e.front);
+      for (const l of HOME.orbLog) { if (l.i !== 3) { if (l.ops.some(o => o.startsWith('ring'))) out.otherRing++; continue; } out.n++; if (l.ops.join() !== 'ring-back,disc,ring-front') out.order = false;
+        const tip = [l.px + Math.cos(l.tl) * 1.7 * l.R, l.py + Math.sin(l.tl) * 1.7 * l.R], d = HOME.dpr, a = HOME.fx.getImageData(Math.round(tip[0] * d), Math.round(tip[1] * d), 1, 1).data[3];
+        const covered = fronts.some(f => f !== l && Math.hypot(HOME.map.ox + f.X * HOME.map.k - tip[0], HOME.map.oy + f.Y * HOME.map.k - tip[1]) < 2.2 * 22 * f.sc * HERO_BIG * HOME.map.k);
+        if (l.front) { a > 0 ? out.frontTipOn++ : out.frontTipOff++; } else if (!covered && a > 0) out.backTipOn++; } }
+    return out; });
+  console.log('ring', JSON.stringify(RG));
+  ok(RG.n > 20 && RG.order && RG.otherRing === 0, 'only Aurum has a ring, drawn back half, disc, front half'); ok(RG.frontTipOn > 5 && RG.frontTipOff === 0, 'the ring of a near-half Aurum is on the front canvas (over the letters)'); ok(RG.backTipOn === 0, 'the ring of a far-half Aurum is never on the front canvas');
+  ok(await p.evaluate(() => [...document.querySelectorAll('.hti text, .hti g')].every(e => { const st = getComputedStyle(e).stroke; return st === 'none' || st === ''; })), 'wordmark has no stroke (a stroke draws the font\'s overlapping contours: stray line on the R)');
   console.log('layers', JSON.stringify(L));
   ok(L.badLight === 0 && L.litNear > 5, 'letters are lit only while a planet is on the near half'); ok(L.farDark > 3, 'letters fully dark in the gap with both planets on the far half');
   ok(L.frontNotOnFg === 0 && L.frontSeeThrough === 0, 'near-half planets are drawn opaque on the canvas over the letters'); ok(L.backOnFg === 0, 'far-half planets are drawn under the letters (never on the front canvas)');
