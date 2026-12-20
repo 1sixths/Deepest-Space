@@ -700,7 +700,7 @@ html,body{background:#02040c}
 @keyframes twk{0%,100%{opacity:.25}50%{opacity:1}}
 .hero .hti{z-index:3;pointer-events:none}
 .hero .htt{font-family:var(--disp);font-weight:900;font-size:40px;letter-spacing:4px}
-#overlay.ttl{background:none;--tg:94,231,255}
+#overlay.ttl{background:none;--tg:94,231,255;--tgl:1}
 #homefg{position:absolute;inset:0;width:100%;height:100%;z-index:52;display:none;pointer-events:none}
 #homebg{position:absolute;inset:0;width:100%;height:100%;z-index:49;display:none;pointer-events:none;background:#02040e}
 /* v0.11.0: tap screen (art + wordmark + pulsing prompt), then the menu fades in */
@@ -712,9 +712,9 @@ html,body{background:#02040c}
 @keyframes mnin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){#taptxt,#overlay.ttl:not(.tapmode) .sc>:not(.hero){animation:none}#taptxt{opacity:1}}
 /* v0.11.0: menu buttons = dark glass; the edge glow takes the colour of the planet lighting the title (--tg, set by the hero) */
-#overlay.ttl .big{background:rgba(6,12,30,.6);color:#eafcff;border:1px solid rgba(var(--tg),.9);box-shadow:0 0 14px rgba(var(--tg),.5),inset 0 0 14px rgba(var(--tg),.14);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);text-shadow:0 0 8px rgba(var(--tg),.6);transition:border-color .7s,box-shadow .7s}
-#overlay.ttl .big.main{box-shadow:0 0 24px rgba(var(--tg),.6),inset 0 0 18px rgba(var(--tg),.2)}
-#overlay.ttl .big:active{transform:translateY(2px);box-shadow:0 0 6px rgba(var(--tg),.4),inset 0 0 18px rgba(var(--tg),.3)}
+#overlay.ttl .big{background:rgba(6,12,30,.6);color:#eafcff;border:1px solid rgba(var(--tg),calc(.1 + .8*var(--tgl)));box-shadow:0 0 14px rgba(var(--tg),calc(.5*var(--tgl))),inset 0 0 14px rgba(var(--tg),calc(.14*var(--tgl)));-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);text-shadow:0 0 8px rgba(var(--tg),calc(.6*var(--tgl)))}   /* v0.11.3: glow = fraction of the wordmark lit (--tgl 0..1): black when the letters are dark, full planet colour at peak light */
+#overlay.ttl .big.main{box-shadow:0 0 24px rgba(var(--tg),calc(.6*var(--tgl))),inset 0 0 18px rgba(var(--tg),calc(.2*var(--tgl)))}
+#overlay.ttl .big:active{transform:translateY(2px);box-shadow:0 0 6px rgba(var(--tg),calc(.4*var(--tgl))),inset 0 0 18px rgba(var(--tg),calc(.3*var(--tgl)))}
 #overlay.ttl .big:disabled{opacity:.5}
 @media (prefers-reduced-motion:reduce){.hero .tw{animation:none}}
 .modes{display:flex;gap:10px;width:100%}
@@ -926,7 +926,7 @@ html,body{background:#02040c}
 <!-- ===================== PURE GAME LOGIC (no DOM) ===================== -->
 <script id="logic">
 'use strict';
-const VERSION='0.11.2';
+const VERSION='0.11.3';
 const SAVE_GV='0.9';
 const COLORS = [
   {id:'ember', name:'Cinder', hex:'#e4572e', glyph:'▲'},   // red giant
@@ -4184,7 +4184,7 @@ function titlePlanetParts(ci){
    <radialGradient id="${id}g"><stop offset=".7" stop-color="${c}" stop-opacity=".5"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>
    <clipPath id="${id}c"><circle r="${R}"/></clipPath>`};
 }
-let HERO_SEEK=null, HERO_TG=-1, HERO_P=null, HERO_TOK=0, HERO_DRAW=null, HERO_DRAW_T=null;
+let HERO_LV='', HERO_SEEK=null, HERO_TG=-1, HERO_P=null, HERO_TOK=0, HERO_DRAW=null, HERO_DRAW_T=null;
 const HERO_RGB=[[255,110,70],[90,170,255],[90,240,140],[255,215,80]];
 // tuned with tools/orbit-light-tool.html (angles: 0 = left end, 90 = front centre, 180 = right end, 270 = back centre)
 // v0.10.15 dual:true = two planets on the same ellipse, half a cycle apart in TIME (planet A swaps Cinder<->Glacia, B swaps Verdant<->Aurum).
@@ -4270,14 +4270,15 @@ function startHero(){
     const a=place(th,0,op,par,tr,pos), b=(DUAL&&thB!=null)?place(thB,1,op,par,tr,pos):null;
     if(HOME_ORB()){   // orbit style: the planets are drawn on the home canvas (behind the wordmark); here only the backlight on the letters and the button colour
       els.forEach(g=>{ if(g.parentNode)g.parentNode.removeChild(g); }); lit.style.display='none';
-      const orb=[]; let best=-1,bi=-1;
+      const orb=[]; let best=-1,bi=-1, lv=0;
       for(let i=0;i<4;i++){ const o=Math.min(1,op[i]||0), g=document.getElementById('hrg'+i), v=document.getElementById('hrv'+i); if(!g||!v)continue;
         if(o<=.003||!pos[i]){ v.setAttribute('opacity','0'); continue; }
         const q=pos[i], R=22*q.sc*HERO_BIG, fr=q.sn>0; orb.push({i,X:q.X,Y:q.Y,sc:q.sc,o,front:fr,sn:q.sn});
         // the planet lights the letter faces only on the NEAR half (strongest when closest); on the far half the letters stay near-black (the opaque letters hide it)
-        g.setAttribute('cx',q.X.toFixed(1)); g.setAttribute('cy',q.Y.toFixed(1)); g.setAttribute('r',(R*2.6).toFixed(1)); v.setAttribute('opacity',fr?Math.min(1,o*1.1*Math.pow(q.sn,.5)).toFixed(3):'0');
+        g.setAttribute('cx',q.X.toFixed(1)); g.setAttribute('cy',q.Y.toFixed(1)); g.setAttribute('r',(R*2.6).toFixed(1)); const lvv=fr?Math.min(1,o*1.1*Math.pow(q.sn,.5)):0; lv=Math.max(lv,lvv); v.setAttribute('opacity',lvv.toFixed(3));
         if(o*q.sc>best){ best=o*q.sc; bi=i; } }
       HERO_ORB=orb;
+      { const ls=lv.toFixed(2); if(ls!==HERO_LV){ HERO_LV=ls; const ov=document.getElementById('overlay'); if(ov)ov.style.setProperty('--tgl',ls); } }   // v0.11.3: how much of the wordmark is lit drives the button glow
       if(bi>=0&&bi!==HERO_TG){ HERO_TG=bi; const ov=document.getElementById('overlay'); if(ov)ov.style.setProperty('--tg',HERO_RGB[bi].join(',')); }
       if(RM&&HOME.on)homeDraw(HOME.t);
       return;
@@ -4354,25 +4355,33 @@ function homeTexture(ci,d,seed){
   const w=Math.ceil(d*2), c=homeCanvas(w,d), x=c.getContext('2d'), R=homeRng(seed), col=HOME_COL[ci], rgb=(k,a)=>`rgba(${Math.round(col[0]*k)},${Math.round(col[1]*k)},${Math.round(col[2]*k)},${a})`;
   const wrap=(fn)=>{ fn(0); fn(-w); fn(w); };
   x.fillStyle=rgb(.55,1); x.fillRect(0,0,w,d);
-  if(ci===0){   // Cinder: dark basalt, glowing cracks, craters
+  const sx=(k,n)=>(k+R())*w/n;   // v0.11.3: features are stratified around the whole strip, so the surface never has a plain stretch and the spin is visible from any angle
+  const spot=(cx,cy,rx,ry,fill)=>wrap(o=>{ x.fillStyle=fill; x.beginPath(); x.ellipse(cx+o,cy,rx,ry,0,0,6.283); x.fill(); });
+  if(ci===0){   // Cinder: dark basalt, glowing cracks, lava pools, craters
     x.fillStyle=rgb(.3,1); x.fillRect(0,0,w,d);
-    for(let i=0;i<14;i++){ const y0=R()*d, x0=R()*w; x.strokeStyle=rgb(1,.55); x.lineWidth=1+R()*2; const sd=(R()*1e9)|0; wrap(o=>{ const Q=homeRng(sd); x.beginPath(); x.moveTo(x0+o,y0); let px=x0,py=y0; for(let k=0;k<6;k++){ px+=(Q()-.3)*d*.18; py+=(Q()-.5)*d*.16; x.lineTo(px+o,py); } x.stroke(); }); }
-  }else if(ci===1){   // Glacia: pale ice with bands and long fractures
+    for(let i=0;i<18;i++){ const y0=R()*d, x0=sx(i,18); x.strokeStyle=rgb(1,.55); x.lineWidth=1+R()*2; const sd=(R()*1e9)|0; wrap(o=>{ const Q=homeRng(sd); x.beginPath(); x.moveTo(x0+o,y0); let px=x0,py=y0; for(let k=0;k<6;k++){ px+=(Q()-.3)*d*.18; py+=(Q()-.5)*d*.16; x.lineTo(px+o,py); } x.stroke(); }); }
+    for(let i=0;i<7;i++) spot(sx(i,7),d*(.2+R()*.6),d*(.03+R()*.05),d*(.02+R()*.03),rgb(1.1,.55));
+  }else if(ci===1){   // Glacia: pale ice, bands, patches, long fractures and dark spots all the way round
     const g=x.createLinearGradient(0,0,0,d); g.addColorStop(0,rgb(1.1,1)); g.addColorStop(.5,rgb(.7,1)); g.addColorStop(1,rgb(1.05,1)); x.fillStyle=g; x.fillRect(0,0,w,d);
     for(let i=0;i<9;i++){ x.fillStyle=`rgba(255,255,255,${.05+R()*.12})`; x.fillRect(0,R()*d,w,2+R()*d*.05); }
-    x.strokeStyle='rgba(255,255,255,.35)'; x.lineWidth=1; for(let i=0;i<7;i++){ const x0=R()*w,y0=R()*d; const dx=(R()-.5)*d*.6, dy=(R()-.5)*d*.4; wrap(o=>{ x.beginPath(); x.moveTo(x0+o,y0); x.lineTo(x0+o+dx,y0+dy); x.stroke(); }); }
-  }else if(ci===2){   // Verdant: ocean with green continents and cloud streaks
+    for(let i=0;i<16;i++) spot(sx(i,16),d*(.1+R()*.8),d*(.05+R()*.1),d*(.025+R()*.05),`rgba(255,255,255,${.22+R()*.25})`);
+    for(let i=0;i<9;i++) spot(sx(i,9),d*(.1+R()*.8),d*(.05+R()*.08),d*(.03+R()*.04),rgb(.35,.45));
+    for(let i=0;i<8;i++) spot(sx(i,8),d*(.15+R()*.7),d*(.015+R()*.03),d*(.015+R()*.03),'rgba(8,30,80,.55)');
+    x.strokeStyle='rgba(255,255,255,.45)'; x.lineWidth=1.2; for(let i=0;i<11;i++){ const x0=sx(i,11),y0=R()*d, dx=(R()-.5)*d*.7, dy=(R()-.5)*d*.45; wrap(o=>{ x.beginPath(); x.moveTo(x0+o,y0); x.lineTo(x0+o+dx*.5,y0+dy*.6); x.lineTo(x0+o+dx,y0+dy); x.stroke(); }); }
+  }else if(ci===2){   // Verdant: ocean with green continents and cloud streaks, spread all round
     x.fillStyle='rgb(18,70,110)'; x.fillRect(0,0,w,d);
-    for(let i=0;i<7;i++){ const cx=R()*w, cy=d*(.2+R()*.6), rr=d*(.1+R()*.2); const sd=(R()*1e9)|0; wrap(o=>{ const Q=homeRng(sd); x.fillStyle=rgb(.8,1); x.beginPath(); for(let k=0;k<12;k++){ const a=k/12*6.283, r2=rr*(.6+Q()*.7); const px=cx+o+Math.cos(a)*r2*1.5, py=cy+Math.sin(a)*r2; k?x.lineTo(px,py):x.moveTo(px,py); } x.closePath(); x.fill(); x.fillStyle=rgb(.45,.7); x.beginPath(); x.arc(cx+o,cy,rr*.5,0,6.283); x.fill(); }); }
-    for(let i=0;i<8;i++){ x.fillStyle=`rgba(255,255,255,${.1+R()*.15})`; const cx=R()*w,cy=R()*d,ew=d*(.1+R()*.2); wrap(o=>{ x.beginPath(); x.ellipse(cx+o,cy,ew,d*.025,0,0,6.283); x.fill(); }); }
+    for(let i=0;i<9;i++){ const cx=sx(i,9), cy=d*(.2+R()*.6), rr=d*(.09+R()*.14); const sd=(R()*1e9)|0; wrap(o=>{ const Q=homeRng(sd); x.fillStyle=rgb(.8,1); x.beginPath(); for(let k=0;k<12;k++){ const a=k/12*6.283, r2=rr*(.6+Q()*.7); const px=cx+o+Math.cos(a)*r2*1.5, py=cy+Math.sin(a)*r2; k?x.lineTo(px,py):x.moveTo(px,py); } x.closePath(); x.fill(); x.fillStyle=rgb(.45,.7); x.beginPath(); x.arc(cx+o,cy,rr*.5,0,6.283); x.fill(); }); }
+    for(let i=0;i<10;i++) spot(sx(i,10),R()*d,d*(.1+R()*.2),d*.025,`rgba(255,255,255,${.12+R()*.18})`);
   }else if(ci===4){   // the unnamed corner planet: soft mottled grey-blue, no hard bands
     x.fillStyle=rgb(.7,1); x.fillRect(0,0,w,d);
     for(let i=0;i<26;i++){ const cx=R()*w, cy=R()*d, rr=d*(.08+R()*.18), k=.45+R()*.5; wrap(o=>{ const g=x.createRadialGradient(cx+o,cy,0,cx+o,cy,rr); g.addColorStop(0,rgb(k,.5)); g.addColorStop(1,rgb(k,0)); x.fillStyle=g; x.fillRect(cx+o-rr,cy-rr,rr*2,rr*2); }); }
-  }else{   // Aurum: golden gas bands and a storm
-    for(let y=0;y<d;){ const hh=d*(.03+R()*.08); x.fillStyle=rgb(.55+R()*.6,1); x.fillRect(0,y,w,hh+1); y+=hh; }
-    const sx=R()*w, sy=d*(.55+R()*.15); wrap(o=>{ x.fillStyle=rgb(.4,.8); x.beginPath(); x.ellipse(sx+o,sy,d*.12,d*.06,0,0,6.283); x.fill(); x.strokeStyle=rgb(1.2,.6); x.lineWidth=1.5; x.beginPath(); x.ellipse(sx+o,sy,d*.07,d*.03,0,0,6.283); x.stroke(); });
+  }else{   // Aurum: golden gas bands of varied width and tone, 3-5+ storm spots of varied size and shade
+    for(let y=0;y<d;){ const hh=d*(.025+R()*.09); x.fillStyle=rgb(.4+R()*.85,1); x.fillRect(0,y,w,hh+1); y+=hh; }
+    for(let i=0;i<9;i++){ x.fillStyle=R()<.5?'rgba(255,240,190,.25)':'rgba(70,40,5,.3)'; x.fillRect(0,R()*d,w,1+R()*d*.02); }
+    for(let i=0;i<6;i++){ const cx=sx(i,6), cy=d*(.22+R()*.6), rx=d*(.04+R()*.1), ry=rx*(.45+R()*.25), dark=i%3!==2; spot(cx,cy,rx,ry,dark?rgb(.3+R()*.2,.85):'rgba(255,235,170,.7)'); x.strokeStyle=dark?rgb(1.25,.6):'rgba(120,70,10,.5)'; x.lineWidth=1.5; wrap(o=>{ x.beginPath(); x.ellipse(cx+o,cy,rx*.6,ry*.55,0,0,6.283); x.stroke(); }); }
+    for(let i=0;i<8;i++) spot(sx(i,8),d*(.1+R()*.8),d*(.012+R()*.02),d*(.01+R()*.015),'rgba(60,30,0,.55)');
   }
-  if(ci!==2&&ci!==3){ for(let i=0;i<10;i++){ const cx=R()*w, cy=R()*d, rr=d*(.02+R()*.05); wrap(o=>{ x.fillStyle='rgba(0,0,0,.28)'; x.beginPath(); x.arc(cx+o,cy,rr,0,6.283); x.fill(); x.strokeStyle='rgba(255,255,255,.18)'; x.lineWidth=1; x.beginPath(); x.arc(cx+o-rr*.12,cy-rr*.12,rr,3.4,5.2); x.stroke(); }); } }
+  if(ci!==2&&ci!==3){ for(let i=0;i<12;i++){ const cx=sx(i,12), cy=R()*d, rr=d*(.02+R()*.05); wrap(o=>{ x.fillStyle='rgba(0,0,0,.28)'; x.beginPath(); x.arc(cx+o,cy,rr,0,6.283); x.fill(); x.strokeStyle='rgba(255,255,255,.18)'; x.lineWidth=1; x.beginPath(); x.arc(cx+o-rr*.12,cy-rr*.12,rr,3.4,5.2); x.stroke(); }); } }
   return c;
 }
 // shading sprite: terminator shadow (away from the light, which comes from the title) + atmosphere glow ring; drawn over the surface
@@ -4413,7 +4422,7 @@ function homeOrbit(x,t){
   HOME.map={k,ox,oy}; HOME.orbLog=[];
   O.slice().sort((p,q)=>(p.front-q.front)||(p.sc-q.sc)||(p.o-q.o)).forEach(p=>{
     const cx=p.front&&HOME.fx?HOME.fx:x; cx.setTransform(d,0,0,d,0,0);   // far half: the back canvas (under the opaque letters); near half: the front canvas (over them)
-    const s=S[p.i], R=22*p.sc*HERO_BIG*k, px=ox+p.X*k, py=oy+p.Y*k, h=s.tex.height, W=s.tex.period, off=((t*s.spd)%W+W)%W;
+    const s=S[p.i], R=22*p.sc*HERO_BIG*k, px=ox+p.X*k, py=oy+p.Y*k, h=s.tex.height, W=s.tex.period, off=((-t*s.spd)%W+W)%W;   // features move toward +x (left to right) on the near side: prograde, the same sense as the orbit
     let lx=HOME_LIGHT[0]-p.X, ly=HOME_LIGHT[1]-p.Y; const ll=Math.hypot(lx,ly)||1; lx/=ll; ly/=ll;
     const al=Math.min(1,p.o/.72);   // brightness 0..1 (continuous across the bg/fg handoff). v0.11.2b: it darkens the colours toward the background; the disc and ring are ALWAYS drawn opaque (alpha 1)
     const tl=HERO_S.tilt*Math.PI/180, lrx=lx*Math.cos(tl)+ly*Math.sin(tl), lry=-lx*Math.sin(tl)+ly*Math.cos(tl);   // the spin axis is perpendicular to the orbit as drawn: the equator (bands, scroll) runs along the orbit's tilt
