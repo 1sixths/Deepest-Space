@@ -926,7 +926,7 @@ html,body{background:#02040c}
 <!-- ===================== PURE GAME LOGIC (no DOM) ===================== -->
 <script id="logic">
 'use strict';
-const VERSION='0.11.4';
+const VERSION='0.11.5';
 const SAVE_GV='0.9';
 const COLORS = [
   {id:'ember', name:'Cinder', hex:'#e4572e', glyph:'▲'},   // red giant
@@ -4184,6 +4184,17 @@ function titlePlanetParts(ci){
    <radialGradient id="${id}g"><stop offset=".7" stop-color="${c}" stop-opacity=".5"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>
    <clipPath id="${id}c"><circle r="${R}"/></clipPath>`};
 }
+let HERO_BGEN=0; addEventListener('resize',()=>{HERO_BGEN++;});
+function heroBtnSweep(ov,u,o){   // v0.11.5: per-button --tgl. d = button centre along the bottom-left -> top-right diagonal of all menu buttons (0..1); the sweep reaches d=0 first and d=1 last (lag W of the planet's near-half pass)
+  const bs=ov.querySelectorAll('.big'); if(!bs.length)return;
+  let need=false; for(const b of bs)if(b._hg!==HERO_BGEN){need=true;break;}
+  if(need){ const rs=[...bs].map(b=>b.getBoundingClientRect()); if(!rs.some(r=>r.width>0))return;
+    let L=1e9,R=-1e9,T=1e9,B=-1e9; rs.forEach(r=>{if(!r.width)return;L=Math.min(L,r.left);R=Math.max(R,r.right);T=Math.min(T,r.top);B=Math.max(B,r.bottom);});
+    const W=Math.max(1,R-L),H=Math.max(1,B-T); bs.forEach((b,i)=>{const r=rs[i]; b._hd=((r.left+r.width/2-L)/W+(B-(r.top+r.height/2))/H)/2; b._hg=HERO_BGEN;}); }
+  const LAG=.45;
+  bs.forEach(b=>{ let e=0; if(u>=0){ const p=(u-LAG*b._hd)/(1-LAG); if(p>0&&p<1)e=Math.min(1,o*1.1*Math.sqrt(Math.sin(Math.PI*p))); }
+    const v=Math.pow(e,2.4).toFixed(2); if(b._tl!==v){ b._tl=v; b.style.setProperty('--tgl',v); } });
+}
 let HERO_LV='', HERO_SEEK=null, HERO_TG=-1, HERO_P=null, HERO_TOK=0, HERO_DRAW=null, HERO_DRAW_T=null;
 const HERO_RGB=[[255,110,70],[90,170,255],[90,240,140],[255,215,80]];
 // tuned with tools/orbit-light-tool.html (angles: 0 = left end, 90 = front centre, 180 = right end, 270 = back centre)
@@ -4262,7 +4273,7 @@ function startHero(){
     const dS=((dg-S.swap)%360+540)%360-180; if(S.xf>0&&Math.abs(dS)<S.xf/2){t=(dS+S.xf/2)/S.xf; if(dS<0)Bi=nxt; else A=prv;}
     const p=sn>0?F:B, T=`translate(${X.toFixed(1)} ${Y.toFixed(1)}) scale(${sc.toFixed(3)})`;
     op[A]=(op[A]||0)+base*(1-t); if(Bi!==A)op[Bi]=(op[Bi]||0)+base*t;
-    par[A]=p; par[Bi]=p; tr[A]=T; tr[Bi]=T; pos[A]=pos[Bi]={X,Y,sc,sn};
+    par[A]=p; par[Bi]=p; tr[A]=T; tr[Bi]=T; pos[A]=pos[Bi]={X,Y,sc,sn,u:(((th%TWO)+TWO)%TWO)/Math.PI};
     return [litRange(dg),cur];
   };
   const draw=(th,thB)=>{   // th: unwrapped orbit angle in radians (planet A); thB: planet B in dual mode, or null/undefined to leave it out
@@ -4270,15 +4281,15 @@ function startHero(){
     const a=place(th,0,op,par,tr,pos), b=(DUAL&&thB!=null)?place(thB,1,op,par,tr,pos):null;
     if(HOME_ORB()){   // orbit style: the planets are drawn on the home canvas (behind the wordmark); here only the backlight on the letters and the button colour
       els.forEach(g=>{ if(g.parentNode)g.parentNode.removeChild(g); }); lit.style.display='none';
-      const orb=[]; let best=-1,bi=-1, lv=0;
+      const orb=[]; let best=-1,bi=-1, lv=0, lu=-1, lo=0;
       for(let i=0;i<4;i++){ const o=Math.min(1,op[i]||0), g=document.getElementById('hrg'+i), v=document.getElementById('hrv'+i); if(!g||!v)continue;
         if(o<=.003||!pos[i]){ v.setAttribute('opacity','0'); continue; }
         const q=pos[i], R=22*q.sc*HERO_BIG, fr=q.sn>0; orb.push({i,X:q.X,Y:q.Y,sc:q.sc,o,front:fr,sn:q.sn});
         // the planet lights the letter faces only on the NEAR half (strongest when closest); on the far half the letters stay near-black (the opaque letters hide it)
-        g.setAttribute('cx',q.X.toFixed(1)); g.setAttribute('cy',q.Y.toFixed(1)); g.setAttribute('r',(R*2.6).toFixed(1)); const lvv=fr?Math.min(1,o*1.1*Math.pow(q.sn,.5)):0; lv=Math.max(lv,lvv); v.setAttribute('opacity',lvv.toFixed(3));
+        g.setAttribute('cx',q.X.toFixed(1)); g.setAttribute('cy',q.Y.toFixed(1)); g.setAttribute('r',(R*2.6).toFixed(1)); const lvv=fr?Math.min(1,o*1.1*Math.pow(q.sn,.5)):0; if(lvv>lv){lu=q.u;lo=o;} lv=Math.max(lv,lvv); v.setAttribute('opacity',lvv.toFixed(3));
         if(o*q.sc>best){ best=o*q.sc; bi=i; } }
       HERO_ORB=orb;
-      { const ls=Math.pow(lv,2.4).toFixed(2); if(ls!==HERO_LV){ HERO_LV=ls; const ov=document.getElementById('overlay'); if(ov)ov.style.setProperty('--tgl',ls); } }   // v0.11.4: button glow follows the wordmark light on a slow curve (lv^2.4) so it doesn't peak before the letters look fully lit
+      { const ls=Math.pow(lv,2.4).toFixed(2); const ov=document.getElementById('overlay'); if(ls!==HERO_LV){ HERO_LV=ls; if(ov)ov.style.setProperty('--tgl',ls); } if(ov)heroBtnSweep(ov,lu,lo); }   // v0.11.5: each menu button's glow follows the same light sweep as the letters, bottom-left of the button area first, top-right last (heroBtnSweep); curve lv^2.4 as in v0.11.4
       if(bi>=0&&bi!==HERO_TG){ HERO_TG=bi; const ov=document.getElementById('overlay'); if(ov)ov.style.setProperty('--tg',HERO_RGB[bi].join(',')); }
       if(RM&&HOME.on)homeDraw(HOME.t);
       return;
