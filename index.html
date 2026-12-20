@@ -926,7 +926,7 @@ html,body{background:#02040c}
 <!-- ===================== PURE GAME LOGIC (no DOM) ===================== -->
 <script id="logic">
 'use strict';
-const VERSION='0.11.0';
+const VERSION='0.11.1';
 const SAVE_GV='0.9';
 const COLORS = [
   {id:'ember', name:'Cinder', hex:'#e4572e', glyph:'▲'},   // red giant
@@ -4395,16 +4395,35 @@ function homeGhost(W,H,dpr){
   return {c,x:W*.98,y:H*1.0,w:sz*(r*dpr)/rr};
 }
 // orbit style: the four game planets, placed from the hero's orbit maths (HERO_ORB), drawn behind the wordmark; the surface strip scrolls, the shading sprite stays put
+// orbit-style atmosphere: wide, low-alpha, smoothly fading ring (static sprite; the terminator shadow is drawn live so it follows the light continuously)
+function homeAtm(ci,r){
+  const m=Math.ceil(r*.75), S=Math.ceil(r*2+m*2), c=homeCanvas(S,S), x=c.getContext('2d'), cx=S/2, col=HOME_COL[ci], a=(k)=>`rgba(${col},${k})`;
+  const g=x.createRadialGradient(cx,cx,r*.98,cx,cx,r+m);
+  [[0,.3],[.1,.24],[.22,.16],[.4,.085],[.6,.04],[.8,.012],[1,0]].forEach(([o,al])=>g.addColorStop(o,a(al)));
+  x.globalCompositeOperation='lighter'; x.fillStyle=g; x.fillRect(0,0,S,S); return {c,S,m};
+}
+// a texture strip of period w plus its first d columns appended: a window of width d starting anywhere in [0,w) never wraps, so there is no seam
+function homeTexExt(c){ const d=c.height, e=homeCanvas(c.width+d,d), x=e.getContext('2d'); x.drawImage(c,0,0); x.drawImage(c,0,0,d,d,c.width,0,d,d); e.period=c.width; return e; }
+// orbit style: the four game planets, placed from the hero's orbit maths (HERO_ORB), drawn behind (far half) or over (near half) the wordmark.
+// The surface scrolls steadily with time; the terminator shadow is a live gradient whose direction follows the planet's place on the orbit (light from above the title), so nothing steps.
+const HOME_LIGHT=[180,10];
 function homeOrbit(x,t){
   const O=HERO_ORB, S=HOME.lay&&HOME.lay.orb, hv=document.querySelector('#overlay .hti'), ap=document.getElementById('app'); if(!O||!O.length||!S||!hv)return;
   const r=hv.getBoundingClientRect(), a=ap.getBoundingClientRect(), k=Math.min(r.width/360,r.height/280), ox=r.left-a.left+(r.width-360*k)/2, oy=r.top-a.top+(r.height-280*k)/2, d=HOME.dpr;
-  HOME.map={k,ox,oy};
+  HOME.map={k,ox,oy}; HOME.orbLog=[];
   O.slice().sort((p,q)=>(p.front-q.front)||(p.sc-q.sc)).forEach(p=>{
     const cx=p.front&&HOME.fx?HOME.fx:x; cx.setTransform(d,0,0,d,0,0);   // far half: the back canvas (under the opaque letters); near half: the front canvas (over them)
-    const s=S[p.i], R=22*p.sc*HERO_BIG*k, px=ox+p.X*k, py=oy+p.Y*k, W=s.tex.width, h=s.tex.height, off=((t*s.spd*d)%W+W)%W, sw=Math.min(h,W-off), k2=2*R/h;
-    cx.globalAlpha=p.front?1:p.o; cx.save(); cx.beginPath(); cx.arc(px,py,R,0,6.283); cx.clip();
-    cx.drawImage(s.tex,off,0,sw,h,px-R,py-R,sw*k2,2*R); if(sw<h)cx.drawImage(s.tex,0,0,h-sw,h,px-R+sw*k2,py-R,(h-sw)*k2,2*R);
-    cx.restore(); const dd=s.sh.S*R/s.rt; cx.drawImage(s.sh.c,px-dd/2,py-dd/2,dd,dd); cx.globalAlpha=1; cx.setTransform(1,0,0,1,0,0);
+    const s=S[p.i], R=22*p.sc*HERO_BIG*k, px=ox+p.X*k, py=oy+p.Y*k, h=s.tex.height, W=s.tex.period, off=((t*s.spd)%W+W)%W;
+    let lx=HOME_LIGHT[0]-p.X, ly=HOME_LIGHT[1]-p.Y; const ll=Math.hypot(lx,ly)||1; lx/=ll; ly/=ll;
+    const al=Math.min(1,p.o/.72);   // one continuous alpha across the bg/fg handoff (a planet at the equator, where it changes canvas, is already fully opaque)
+    cx.globalAlpha=al; cx.save(); cx.beginPath(); cx.arc(px,py,R,0,6.283); cx.clip();
+    cx.drawImage(s.tex,off,0,h,h,px-R-.5,py-R-.5,2*R+1,2*R+1);
+    const sg=cx.createRadialGradient(px+lx*R*.45,py+ly*R*.45,R*.15,px+lx*R*.45,py+ly*R*.45,R*1.5);
+    sg.addColorStop(0,'rgba(0,0,12,0)'); sg.addColorStop(.5,'rgba(0,0,12,.15)'); sg.addColorStop(.75,'rgba(0,0,12,.72)'); sg.addColorStop(1,'rgba(0,0,12,.95)');
+    cx.fillStyle=sg; cx.fillRect(px-R-1,py-R-1,2*R+2,2*R+2);
+    const lg=cx.createRadialGradient(px,py,R*.8,px,py,R); lg.addColorStop(0,'rgba(0,0,0,0)'); lg.addColorStop(1,`rgba(${HOME_COL[p.i]},.28)`); cx.fillStyle=lg; cx.fillRect(px-R-1,py-R-1,2*R+2,2*R+2);
+    cx.restore(); const dd=s.atm.S*R/s.rt; cx.drawImage(s.atm.c,px-dd/2,py-dd/2,dd,dd); cx.globalAlpha=1; cx.setTransform(1,0,0,1,0,0);
+    HOME.orbLog.push({i:p.i,off,W,lx,ly,al,front:p.front});
   });
 }
 function homeBuild(){
@@ -4419,7 +4438,7 @@ function homeBuild(){
   // planets (big, partly off-screen); the light comes from the title, near the top centre
   const tx=W*.5, ty=H*.2;
   const defs=[[0,.0,.9,.34,.0],[1,.98,.2,.15,.0],[2,1.04,.6,.2,.0],[3,.04,.37,.09,.0]];
-  if(HOME_ORB()){ L.pl=[]; L.ghost=homeGhost(W,H,dpr); L.orb=[0,1,2,3].map(ci=>{ const rt=Math.ceil(66*dpr), d=2*rt; return {tex:homeTexture(ci,d,21+ci*7),sh:homeShade(ci,rt,-.67,-.74),rt,spd:[5,3,4,6][ci]}; }); HERO_ORB=[]; }
+  if(HOME_ORB()){ L.pl=[]; L.ghost=homeGhost(W,H,dpr); L.orb=[0,1,2,3].map(ci=>{ const rt=Math.ceil(66*dpr), d=2*rt; const tex=homeTexExt(homeTexture(ci,d,21+ci*7)); return {tex,atm:homeAtm(ci,rt),rt,spd:tex.period/[22,28,25,19][ci]}; }); HERO_ORB=[]; }   // one turn of the strip in about 20-28 s
   else L.pl=defs.map(([ci,fx,fy,fr],i)=>{ const r=Math.max(40,fr*Math.max(W,H*.55)), cx=fx*W, cy=fy*H, dx=tx-cx, dy=ty-cy, dl=Math.hypot(dx,dy)||1, lx=dx/dl, ly=dy/dl, d=Math.ceil(r*2);
     return {ci,cx,cy,r,tex:homeTexture(ci,Math.ceil(d*dpr),11+i*5),sh:homeShade(ci,r*dpr,lx,ly),spd:[7,4,6,9][ci]*(i%2?1:-1)*.5,ph:i*1.7,fl:[5,3,4,3][i]}; });
   HOME.lay=L;

@@ -30,19 +30,32 @@ try {
   ok(await p.evaluate(() => { const e = document.getElementById('htb'); return getComputedStyle(e).fillOpacity === '1' && e.getAttribute('fill') === '#02040a'; }), 'letters are opaque');
   // layering rules, scanned over one full orbit (synchronous draws through the test hooks)
   const L = await p.evaluate(() => {
-    const out = { n: 0, badLight: 0, litNear: 0, farDark: 0, backOnFg: 0, frontNotOnFg: 0, frontSeeThrough: 0, swapUncovered: 0, swaps: 0, front: null, back: null }, M = () => HOME.map, px = (cx, X, Y) => { const m = M(), d = HOME.dpr; return cx.getImageData(Math.round((m.ox + X * m.k) * d), Math.round((m.oy + Y * m.k) * d), 1, 1).data[3]; };
+    const out = { n: 0, badLight: 0, litNear: 0, farDark: 0, backOnFg: 0, frontNotOnFg: 0, frontSeeThrough: 0, tears: 0, swapUncovered: 0, swaps: 0, front: null, back: null }, M = () => HOME.map, px = (cx, X, Y) => { const m = M(), d = HOME.dpr; return cx.getImageData(Math.round((m.ox + X * m.k) * d), Math.round((m.oy + Y * m.k) * d), 1, 1).data[3]; };
     const fx = HOME.fx, hv = i => +document.getElementById('hrv' + i).getAttribute('opacity');
     for (let u = 0; u < HERO_S.dperiod; u += .05) {
       HERO_DRAW_T(u); homeDraw(HOME.t); const E = HERO_ORB; out.n++;
-      const fronts = E.filter(e => e.front), backs = E.filter(e => !e.front), R = e => 22 * e.sc * HERO_BIG, cov = (b) => fronts.some(f => Math.hypot(f.X - b.X, f.Y - b.Y) < R(f) * 1.6);
+      const fronts = E.filter(e => e.front), backs = E.filter(e => !e.front), R = e => 22 * e.sc * HERO_BIG, cov = (b) => fronts.some(f => Math.hypot(f.X - b.X, f.Y - b.Y) < R(f) * 1.9);
       for (let i = 0; i < 4; i++) if (hv(i) > 0) { if (E.some(e => e.i === i && e.front)) out.litNear++; else out.badLight++; }
       if (!fronts.length && [0, 1, 2, 3].every(i => hv(i) === 0)) out.farDark++;
+      fronts.forEach(f => { for (const [gx, gy] of [[-.6, 0], [.6, 0], [0, -.6], [0, .6], [-.4, -.4], [.4, .4], [-.4, .4], [.4, -.4]]) if (px(fx, f.X + gx * R(f), f.Y + gy * R(f)) < 250) out.tears++; });
       fronts.forEach(f => { const a = px(fx, f.X, f.Y); if (a === 0) out.frontNotOnFg++; else if (a < 250) out.frontSeeThrough++; });
       backs.forEach(b => { if (!cov(b) && px(fx, b.X, b.Y) > 0) out.backOnFg++; });
       backs.forEach(b => { const twin = backs.find(c => c !== b && c.i !== b.i && Math.hypot(c.X - b.X, c.Y - b.Y) < .5); if (twin && b.i < twin.i) { out.swaps++; if (!cov(b)) { out.swapUncovered++; (out.dbg = out.dbg || []).push([u.toFixed(2), fronts.map(f => [f.i, f.X.toFixed(0), f.Y.toFixed(0), R(f).toFixed(0)].join()), b.X.toFixed(0), b.Y.toFixed(0), R(b).toFixed(0)].join('|')); } } });
       if (fronts.some(f => f.sn > .9 && Math.abs(f.X - 180) < 70 && Math.abs(f.Y - 140) < 40) && out.front === null) out.front = u;
       if (!fronts.length) backs.forEach(b => { const dd = Math.hypot(b.X - 180, b.Y - 140); if (out.bd === undefined || dd < out.bd) { out.bd = dd; out.back = u; } });
     } return out; });
+  ok(L.tears === 0, 'no holes or seams inside near-half planet discs: ' + L.tears);
+  // v0.11.1: continuous shading, steady spin, seamless texture, soft glow
+  const C = await p.evaluate(() => {
+    const out = { maxDAlpha: 0, maxDLight: 0, minSpin: 1e9, maxSpin: 0, spinOk: true, seam: true, frames: 0, handoffs: 0 }, prev = {};
+    HOME.lay.orb.forEach(o => { const d = o.tex.height, x = o.tex.getContext('2d'), a = x.getImageData(0, 0, d, d).data, b = x.getImageData(o.tex.period, 0, d, d).data; for (let i = 0; i < a.length; i += 97) if (a[i] !== b[i]) out.seam = false; if (o.tex.width < o.tex.period + d) out.seam = false; });
+    for (let k = 0; k < 360; k++) { const u = k / 30; HOME.t = u; HERO_DRAW_T(u); homeDraw(u);
+      for (const e of HOME.orbLog) { const q = prev[e.i]; if (q) { out.frames++; out.maxDAlpha = Math.max(out.maxDAlpha, Math.abs(e.al - q.al)); out.maxDLight = Math.max(out.maxDLight, Math.abs(Math.atan2(e.ly, e.lx) - Math.atan2(q.ly, q.lx))); let dv = ((e.off - q.off) % e.W + e.W) % e.W; const sp = (out.sp = out.sp || {})[e.i] = (out.sp[e.i] || [1e9, 0]); sp[0] = Math.min(sp[0], dv); sp[1] = Math.max(sp[1], dv); if (e.front !== q.front) out.handoffs++; } prev[e.i] = e; }
+      for (const i of [0, 1, 2, 3]) if (!HOME.orbLog.some(e => e.i === i)) delete prev[i]; }
+    return out; });
+  console.log('continuity', JSON.stringify(C));
+  ok(C.frames > 500 && C.maxDAlpha < .2 && C.maxDLight < .1, 'shading and alpha change continuously between frames (a ' + C.maxDAlpha.toFixed(3) + ', light ' + C.maxDLight.toFixed(3) + ')'); ok(C.handoffs > 3, 'bg/fg handoffs were sampled');
+  ok(Object.values(C.sp).length === 4 && Object.values(C.sp).every(([a, b]) => a > 0 && b - a < 1e-6), 'surface scrolls at a steady rate on both canvases'); ok(C.seam, 'texture strip wraps seamlessly');
   console.log('layers', JSON.stringify(L));
   ok(L.badLight === 0 && L.litNear > 5, 'letters are lit only while a planet is on the near half'); ok(L.farDark > 3, 'letters fully dark in the gap with both planets on the far half');
   ok(L.frontNotOnFg === 0 && L.frontSeeThrough === 0, 'near-half planets are drawn opaque on the canvas over the letters'); ok(L.backOnFg === 0, 'far-half planets are drawn under the letters (never on the front canvas)');
