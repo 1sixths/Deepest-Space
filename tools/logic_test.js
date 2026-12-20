@@ -111,7 +111,7 @@ t('boss relinked on load',()=>{ const R=L.newRun(),V=L.newVoyage(R.deck,3); cons
 const rng=(seed=1)=>()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646;};
 const fresh=(n=1,pids=[])=>{const V=L.newVoyage(L.makeDeck(),n,rng(5),pids);V.free=0;V.hand=[];V.draw=[];for(let i=0;i<8;i++)V.draw.push(mk(0,2));return V;};
 
-t('version 0.11.5',()=>{ assert.strictEqual(L.VERSION,'0.11.5'); assert.strictEqual(L.SAVE_GV,'0.9'); });
+t('version 0.11.6',()=>{ assert.strictEqual(L.VERSION,'0.11.6'); assert.strictEqual(L.SAVE_GV,'0.9'); });
 t('version.json (served for the new-version check) matches VERSION, and is the only json that is served',()=>{ const j=JSON.parse(fs.readFileSync(path.join(__dirname,'..','version.json'),'utf8')); assert.deepStrictEqual(Object.keys(j),['version']); assert.strictEqual(j.version,L.VERSION); const ig=fs.readFileSync(path.join(__dirname,'..','.assetsignore'),'utf8').split('\n').map(x=>x.trim()); assert(ig.includes('*.json')&&ig.includes('!version.json'),'.assetsignore must serve only version.json among json files'); for(const k of ['worker','tools','wrangler.jsonc','*.sql','*.md']) assert(ig.includes(k),k+' must stay private'); });
 t('last day: play ends voyage immediately, no draw',()=>{
   const V=fresh(); V.days=1; const c=mk(0,5); V.hand=[c,mk(1,3)]; V.draw=[mk(2,4),mk(2,5)];
@@ -312,7 +312,7 @@ t('log: voyage record + text (finished)',()=>{
   assert(rec.cols[3].line==='Aurum: (not started)');
   L.postLog(R,'Removed Cinder 2 (-3 ◈)');
   const txt=L.buildLogText(R,V,'2026-12-10 12:00');
-  for(const k of ['ZENO\'S REACH RUN LOG v0.11.5','2026-12-10 12:00','old rules','Crew: Steady Hand | Disc: Reverse Course','Deck ','Legend:','M1 T60','C: B 9 8g 5w 3e |','Plays 6 · disc 17 · draws 20 · takes 3','Removed ']) assert(txt.includes(k),'missing '+k+'\n'+txt);
+  for(const k of ['ZENO\'S REACH RUN LOG v0.11.6','2026-12-10 12:00','old rules','Crew: Steady Hand | Disc: Reverse Course','Deck ','Legend:','M1 T60','C: B 9 8g 5w 3e |','Plays 6 · disc 17 · draws 20 · takes 3','Removed ']) assert(txt.includes(k),'missing '+k+'\n'+txt);
   assert(!txt.includes('CURRENT MISSION'),'finished mission must not be duplicated as current');
 });
 t('log: mid-voyage section, abandoned marker, legacy',()=>{

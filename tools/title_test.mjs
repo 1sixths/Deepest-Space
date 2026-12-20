@@ -54,15 +54,18 @@ try {
       for (const i of [0, 1, 2, 3]) if (!HOME.orbLog.some(e => e.i === i)) delete prev[i]; }
     return out; });
   ok(C.badSpin === 0 && C.prograde > 100 && C.retro === 0, 'spin is prograde: the surface moves the same way the planet moves along its orbit on the near half (' + C.prograde + ' frames, ' + C.retro + ' opposite)');
-  // v0.11.5: each button's glow follows the letters' light sweep across the button area (bottom-left first, top-right last)
-  const GL = await p.evaluate(() => { const bs = [...document.querySelectorAll('#overlay.ttl .big')].filter(b => b.getBoundingClientRect().width > 0), rows = []; for (let u = 0; u < HERO_S.dperiod * 2; u += .05) { HERO_DRAW_T(u); const lit = Math.max(...[0, 1, 2, 3].map(i => +document.getElementById('hrv' + i).getAttribute('opacity'))); rows.push({ lit, b: bs.map(b => { const cs = getComputedStyle(b), m = cs.borderTopColor.match(/[\d.]+/g); return { l: +b.style.getPropertyValue('--tgl'), a: m.length > 3 ? +m[3] : 1, d: b._hd }; }) }); } return { n: bs.length, rows }; });
-  ok(GL.n >= 2, 'menu buttons found: ' + GL.n);
-  const peakAt = k => { let best = -1, at = -1; GL.rows.forEach((r, t) => { if (r.b[k].l > best) { best = r.b[k].l; at = t; } }); return { best, at, d: GL.rows[0].b[k].d }; };
-  const pk = GL.rows[0].b.map((_, k) => peakAt(k));
-  ok(pk.every(q => q.best > .8 && GL.rows[q.at].b[pk.indexOf(q)].a > .7), 'every button reaches full glow during the sweep: ' + pk.map(q => q.best.toFixed(2)).join(' '));
-  const lo = pk.reduce((a, q) => q.d < a.d ? q : a), hi = pk.reduce((a, q) => q.d > a.d ? q : a);
-  ok(lo.d < hi.d && lo.at < hi.at, 'the bottom-left button lights before the top-right one (frames ' + lo.at + ' vs ' + hi.at + ')');
-  ok(GL.rows.filter(r => r.lit === 0).length > 10 && GL.rows.some(r => r.lit === 0 && r.b.every(x => x.l === 0 && x.a <= .105)), 'buttons all go to ~0 glow in the dark gap');
+  // v0.11.6: one band of light crosses the whole button area bottom-left -> top-right (#hbsw canvas), so one button can be half lit
+  const GL = await p.evaluate(() => { const ov = document.getElementById('overlay'), cv = document.getElementById('hbsw'); if (!cv) return null; const x = cv.getContext('2d'), d = cv.width / parseFloat(cv.style.width), orr = ov.getBoundingClientRect();
+    const bs = [...ov.querySelectorAll('.big')].filter(b => b.offsetParent !== null), rows = [];
+    const A = (px, py) => { const X = Math.round(px * d), Y = Math.round(py * d); return x.getImageData(X, Y, 1, 1).data[3]; };
+    for (let u = 0; u < HERO_S.dperiod * 2; u += .05) { HERO_DRAW_T(u); const lit = Math.max(...[0, 1, 2, 3].map(i => +document.getElementById('hrv' + i).getAttribute('opacity'))), cs = cv.style.display !== 'none';
+      rows.push({ lit, b: bs.map(b => { const r = b.getBoundingClientRect(), y = r.top - orr.top + r.height / 2; return { L: cs ? A(r.left - orr.left + 1, y) : 0, R: cs ? A(r.right - orr.left - 1, y) : 0, w: r.width }; }) }); }
+    return { n: bs.length, rows }; });
+  ok(GL && GL.n >= 2, 'sweep canvas and menu buttons found');
+  ok(GL.rows[0].b.every((_, k) => GL.rows.some(r => Math.max(r.b[k].L, r.b[k].R) > 150)), 'every button edge gets fully lit during the sweep');
+  const wide = GL.rows[0].b.reduce((m, q, k) => q.w > GL.rows[0].b[m].w ? k : m, 0), g0 = GL.rows.findIndex(r => r.b.every(q => q.L === 0 && q.R === 0)), tL = GL.rows.findIndex((r, t) => t > g0 && r.b[wide].L > 100), tR = GL.rows.findIndex((r, t) => t > g0 && r.b[wide].R > 100);
+  ok(tL >= 0 && tR > tL && GL.rows.some(r => r.b[wide].L > 100 && r.b[wide].R < 30), 'the widest button lights from its left edge before its right (half-lit frames seen; frames ' + tL + ' vs ' + tR + ')');
+  ok(GL.rows.some(r => r.lit === 0 && r.b.every(q => q.L === 0 && q.R === 0)), 'no button light in the dark gap');
   console.log('continuity', JSON.stringify(C));
   ok(C.frames > 500 && C.maxDAlpha < .2 && C.maxDLight < .1, 'shading and alpha change continuously between frames (a ' + C.maxDAlpha.toFixed(3) + ', light ' + C.maxDLight.toFixed(3) + ')'); ok(C.handoffs > 3, 'bg/fg handoffs were sampled');
   ok(Object.values(C.sp).length === 4 && Object.values(C.sp).every(([a, b]) => a > 0 && b - a < 1e-6), 'surface scrolls at a steady rate on both canvases'); ok(C.seam, 'texture strip wraps seamlessly');

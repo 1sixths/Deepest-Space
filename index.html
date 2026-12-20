@@ -712,9 +712,10 @@ html,body{background:#02040c}
 @keyframes mnin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){#taptxt,#overlay.ttl:not(.tapmode) .sc>:not(.hero){animation:none}#taptxt{opacity:1}}
 /* v0.11.0: menu buttons = dark glass; the edge glow takes the colour of the planet lighting the title (--tg, set by the hero) */
-#overlay.ttl .big{background:rgba(6,12,30,.6);color:#eafcff;border:1px solid rgba(var(--tg),calc(.1 + .8*var(--tgl)));box-shadow:0 0 14px rgba(var(--tg),calc(.5*var(--tgl))),inset 0 0 14px rgba(var(--tg),calc(.14*var(--tgl)));-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);text-shadow:0 0 8px rgba(var(--tg),calc(.6*var(--tgl)))}   /* v0.11.3: glow = fraction of the wordmark lit (--tgl 0..1): black when the letters are dark, full planet colour at peak light */
-#overlay.ttl .big.main{box-shadow:0 0 24px rgba(var(--tg),calc(.6*var(--tgl))),inset 0 0 18px rgba(var(--tg),calc(.2*var(--tgl)))}
-#overlay.ttl .big:active{transform:translateY(2px);box-shadow:0 0 6px rgba(var(--tg),calc(.4*var(--tgl))),inset 0 0 18px rgba(var(--tg),calc(.3*var(--tgl)))}
+#overlay.ttl .big{background:rgba(6,12,30,.6);color:#eafcff;border:1px solid rgba(var(--tg),.1);box-shadow:none;-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);text-shadow:0 0 8px rgba(var(--tg),calc(.6*var(--tgl)))}   /* v0.11.6: border light + glow are drawn by the #hbsw canvas (heroBtnSweep): one band of light moving bottom-left -> top-right across the whole button area; --tgl here = band light at the button's centre, for the text glow only */
+#overlay.ttl .big.main{box-shadow:none}
+#overlay:not(.ttl)+#hbsw,#overlay.tapmode+#hbsw,#overlay[style*="display: none"]+#hbsw,#overlay[style*="display:none"]+#hbsw{display:none!important}
+#overlay.ttl .big:active{transform:translateY(2px);box-shadow:inset 0 0 18px rgba(var(--tg),.25)}
 #overlay.ttl .big:disabled{opacity:.5}
 @media (prefers-reduced-motion:reduce){.hero .tw{animation:none}}
 .modes{display:flex;gap:10px;width:100%}
@@ -926,7 +927,7 @@ html,body{background:#02040c}
 <!-- ===================== PURE GAME LOGIC (no DOM) ===================== -->
 <script id="logic">
 'use strict';
-const VERSION='0.11.5';
+const VERSION='0.11.6';
 const SAVE_GV='0.9';
 const COLORS = [
   {id:'ember', name:'Cinder', hex:'#e4572e', glyph:'▲'},   // red giant
@@ -4184,16 +4185,36 @@ function titlePlanetParts(ci){
    <radialGradient id="${id}g"><stop offset=".7" stop-color="${c}" stop-opacity=".5"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>
    <clipPath id="${id}c"><circle r="${R}"/></clipPath>`};
 }
-let HERO_BGEN=0; addEventListener('resize',()=>{HERO_BGEN++;});
-function heroBtnSweep(ov,u,o){   // v0.11.5: per-button --tgl. d = button centre along the bottom-left -> top-right diagonal of all menu buttons (0..1); the sweep reaches d=0 first and d=1 last (lag W of the planet's near-half pass)
-  const bs=ov.querySelectorAll('.big'); if(!bs.length)return;
-  let need=false; for(const b of bs)if(b._hg!==HERO_BGEN){need=true;break;}
-  if(need){ const rs=[...bs].map(b=>b.getBoundingClientRect()); if(!rs.some(r=>r.width>0))return;
-    let L=1e9,R=-1e9,T=1e9,B=-1e9; rs.forEach(r=>{if(!r.width)return;L=Math.min(L,r.left);R=Math.max(R,r.right);T=Math.min(T,r.top);B=Math.max(B,r.bottom);});
-    const W=Math.max(1,R-L),H=Math.max(1,B-T); bs.forEach((b,i)=>{const r=rs[i]; b._hd=((r.left+r.width/2-L)/W+(B-(r.top+r.height/2))/H)/2; b._hg=HERO_BGEN;}); }
-  const LAG=.45;
-  bs.forEach(b=>{ let e=0; if(u>=0){ const p=(u-LAG*b._hd)/(1-LAG); if(p>0&&p<1)e=Math.min(1,o*1.1*Math.sqrt(Math.sin(Math.PI*p))); }
-    const v=Math.pow(e,2.4).toFixed(2); if(b._tl!==v){ b._tl=v; b.style.setProperty('--tgl',v); } });
+const HBSW={a:25*Math.PI/180, band:.5};   // v0.11.6: sweep direction (degrees above horizontal, so the band's edge leans like Sam's sketch) and band half-width as a share of the button area's span
+function heroBtnSweep(ov,u,o){   // one band of planet light crossing every menu button: lit by position on screen, so a button can be half lit; layout is measured every frame (with or without CONTINUE, any size, during the slide-in)
+  let cv=document.getElementById('hbsw'); const host=ov.parentNode; if(!host)return;
+  const bs=ov.classList.contains('ttl')&&!ov.classList.contains('tapmode')&&getComputedStyle(ov).display!=='none'?[...ov.querySelectorAll('.big')].filter(b=>b.offsetParent!==null):[];
+  if(!bs.length){ if(cv)cv.style.display='none'; return; }
+  if(!cv){ cv=document.createElement('canvas'); cv.id='hbsw'; cv.style.cssText='position:absolute;left:0;top:0;pointer-events:none;z-index:50'; host.insertBefore(cv,ov.nextSibling); }
+  cv.style.display='';
+  const hr=host.getBoundingClientRect(), orr=ov.getBoundingClientRect(), dpr=Math.min(2,window.devicePixelRatio||1), P=34;
+  // clip to the overlay's visible box (it can scroll)
+  const cl=orr.left-hr.left, ct=orr.top-hr.top, cw=orr.width, ch=orr.height;
+  if(cv._w!==cw||cv._h!==ch||cv._d!==dpr){ cv._w=cw;cv._h=ch;cv._d=dpr; cv.width=Math.round(cw*dpr); cv.height=Math.round(ch*dpr); cv.style.width=cw+'px'; cv.style.height=ch+'px'; }
+  cv.style.left=cl+'px'; cv.style.top=ct+'px';
+  const x=cv.getContext('2d'); x.setTransform(dpr,0,0,dpr,0,0); x.clearRect(0,0,cw,ch);
+  const rs=bs.map(b=>{const r=b.getBoundingClientRect(); return {b,x:r.left-orr.left,y:r.top-orr.top,w:r.width,h:r.height,rad:parseFloat(getComputedStyle(b).borderTopLeftRadius)||10,main:b.classList.contains('main')};});
+  const ca=Math.cos(HBSW.a), sa=Math.sin(HBSW.a), S=(px,py)=>px*ca-py*sa;   // position along the sweep (grows toward the upper right)
+  let s0=1e9,s1=-1e9; rs.forEach(r=>{[[r.x,r.y],[r.x+r.w,r.y],[r.x,r.y+r.h],[r.x+r.w,r.y+r.h]].forEach(([px,py])=>{const v=S(px,py);s0=Math.min(s0,v);s1=Math.max(s1,v);});});
+  const span=Math.max(1,s1-s0), B=HBSW.band*span, A=u>=0?Math.min(1,o*1.1):0;
+  const F=s0-B+Math.max(0,Math.min(1,u))*(span+2*B);   // band centre: enters at the bottom-left as the planet comes round the front, leaves at the top-right as it goes behind
+  const lightAt=v=>{const t=(v-F)/B; return Math.abs(t)>=1?0:A*Math.pow(Math.cos(t*Math.PI/2),2);};
+  rs.forEach(r=>{ const v=lightAt(S(r.x+r.w/2,r.y+r.h/2)).toFixed(2); if(r.b._tl!==v){ r.b._tl=v; r.b.style.setProperty('--tgl',v); } });
+  if(A<=0.003)return;
+  const tg=getComputedStyle(ov).getPropertyValue('--tg').trim()||'94,231,255';
+  const g=x.createLinearGradient((F-B)*ca,-(F-B)*sa,(F+B)*ca,-(F+B)*sa);
+  for(let k=0;k<=8;k++){ const t=k/4-1; g.addColorStop(k/8,`rgba(${tg},${(A*Math.pow(Math.cos(t*Math.PI/2),2)).toFixed(3)})`); }
+  x.save(); x.beginPath(); x.rect(0,0,cw,ch); x.clip();
+  rs.forEach(r=>{ const path=()=>{x.beginPath(); x.roundRect(r.x+.5,r.y+.5,r.w-1,r.h-1,r.rad);};
+    x.strokeStyle=g; x.shadowColor=`rgb(${tg})`; x.lineWidth=2;
+    x.shadowBlur=r.main?26:16; path(); x.stroke(); x.stroke();   // glow both sides of the edge (outer glow + inner glass glow)
+    x.shadowBlur=0; x.lineWidth=1.2; path(); x.stroke(); });   // crisp lit border
+  x.restore();
 }
 let HERO_LV='', HERO_SEEK=null, HERO_TG=-1, HERO_P=null, HERO_TOK=0, HERO_DRAW=null, HERO_DRAW_T=null;
 const HERO_RGB=[[255,110,70],[90,170,255],[90,240,140],[255,215,80]];
@@ -4327,7 +4348,7 @@ function startHero(){
   let last=0;
   const loop=(t)=>{
     const ov=document.getElementById('overlay');
-    if(tok!==HERO_TOK||!hero.isConnected||ov.style.display==='none')return;
+    if(tok!==HERO_TOK||!hero.isConnected||ov.style.display==='none'){ const c=document.getElementById('hbsw'); if(c&&tok===HERO_TOK)c.style.display='none'; return; }
     if(!last)last=t; const dt=Math.min(.1,(t-last)/1000); last=t; spin+=dt*S.rot;
     if(DUAL){ el0+=dt; if(el0>S.dperiod*400)el0-=S.dperiod*400; draw(angAt(el0),angAt(el0+P2)); }
     else{ th0+=dt*TWO*Ws(th0)*M/S.period; if(th0>Math.PI*40)th0-=Math.PI*8; draw(th0,null); }
