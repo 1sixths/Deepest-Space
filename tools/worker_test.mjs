@@ -202,7 +202,7 @@ t('me: own top 5', async () => {
 t('CORS: only the two sites and localhost', async () => {
   fresh();
   const o = async (origin, method = 'GET', path = '/api/health') => (await worker.fetch(new Request('https://x.workers.dev' + path, { method, headers: { Origin: origin, 'Access-Control-Request-Method': 'PUT' } }), env));
-  for (const ok of ['https://deepest-space.sixths.workers.dev', 'https://1sixths.github.io', 'http://localhost:8080', 'http://localhost']) { const r = await o(ok); assert.equal(r.headers.get('Access-Control-Allow-Origin'), ok, ok); }
+  for (const ok of ['https://deepest-space.sixths.workers.dev', 'https://zenosreach.sixths.workers.dev', 'https://1sixths.github.io', 'http://localhost:8080', 'http://localhost']) { const r = await o(ok); assert.equal(r.headers.get('Access-Control-Allow-Origin'), ok, ok); }
   for (const no of ['https://evil.example', 'https://1sixths.github.io.evil.com', 'http://localhost.evil.com', 'http://127.0.0.1:3000', 'null']) assert.equal((await o(no)).headers.get('Access-Control-Allow-Origin'), null, no);
   const pre = await o('https://1sixths.github.io', 'OPTIONS', '/api/run'); assert.equal(pre.status, 204); assert(/Authorization/.test(pre.headers.get('Access-Control-Allow-Headers'))); assert(/PUT/.test(pre.headers.get('Access-Control-Allow-Methods')));
   const bad = await o('https://evil.example', 'OPTIONS', '/api/run'); assert.equal(bad.headers.get('Access-Control-Allow-Origin'), null);

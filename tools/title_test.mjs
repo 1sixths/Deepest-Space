@@ -1,0 +1,76 @@
+// node tools/title_test.mjs   v0.11.0: tap screen, menu music mode, home art, glass buttons, save hand-over import, screenshots (SHOTS, default /home/claude/shots)
+import fs from 'node:fs'; import path from 'node:path'; import http from 'node:http'; import assert from 'node:assert'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url';
+const here = path.dirname(fileURLToPath(import.meta.url)), PW = process.env.PW_DIR || '/tmp/pw', OUT = process.env.SHOTS || '/home/claude/shots';
+const { chromium } = createRequire(PW + '/')('playwright-core'); fs.mkdirSync(OUT, { recursive: true });
+const HTML = fs.readFileSync(process.env.EXPEDITIONS_HTML || path.join(here, '..', 'index.html'), 'utf8'), GSAP = fs.readFileSync(PW + '/node_modules/gsap/dist/gsap.min.js', 'utf8');
+const srv = http.createServer((q, r) => { if (q.url.startsWith('/api/')) { r.writeHead(503); r.end('{}'); } else { r.writeHead(200, { 'Content-Type': 'text/html' }); r.end(HTML); } }); await new Promise(r => srv.listen(0, r));
+const URL0 = 'http://localhost:' + srv.address().port + '/';
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
+let n = 0; const ok = (c, m) => { n++; assert(c, m); };
+const mk = async (extra = {}) => { const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, ...extra }); await ctx.route('**/cdnjs.cloudflare.com/**', r => r.fulfill({ contentType: 'application/javascript', body: GSAP })); await ctx.route('**/fonts.googleapis.com/**', r => r.abort()); const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); return { ctx, p }; };
+try {
+  const { ctx, p } = await mk(); await p.goto(URL0); await p.waitForSelector('#overlay.ttl.tapmode'); ok(await p.evaluate(() => [0, 1, 2, 3].every(i => +document.getElementById('hrv' + i).getAttribute('opacity') === 0)), 'the tap screen opens with the letters dark'); await p.waitForTimeout(150); await p.screenshot({ path: OUT + '/1-title.png' }); await p.waitForTimeout(750);
+  ok(await p.evaluate(() => document.title) === "Zeno's Reach", 'title');
+  ok((await p.evaluate(() => document.querySelector('.hti').getAttribute('aria-label'))) === "Zeno's Reach", 'wordmark label');
+  ok(await p.evaluate(() => /ZENO'S/.test(document.querySelector('#htb').textContent) && /REACH/.test(document.querySelector('#htb').textContent)), 'wordmark text');
+  ok(await p.locator('#taptxt').isVisible(), 'tap prompt shown'); ok(!(await p.locator('[data-act="mode"]').isVisible()), 'buttons hidden before the tap');
+  ok(await p.evaluate(() => !M && !G.gesture), 'no music before the tap'); ok(await p.evaluate(() => HOME.on && document.getElementById('homebg').style.display === 'block'), 'home art canvas on');
+  const px = await p.evaluate(() => { const c = document.getElementById('homebg'), x = c.getContext('2d'); const d = x.getImageData(0, 0, c.width, c.height).data; let lit = 0; for (let i = 0; i < d.length; i += 400) if (d[i] + d[i + 1] + d[i + 2] > 60) lit++; return lit; }); ok(px > 50, 'art drew something: ' + px);
+  const f0 = await p.evaluate(() => HOME.frames); await p.waitForTimeout(1000); const f1 = await p.evaluate(() => HOME.frames); ok(f1 - f0 >= 10 && f1 - f0 <= 34, 'about 30 fps cap: ' + (f1 - f0));
+  await p.touchscreen.tap(200, 400); await p.waitForTimeout(900);
+  ok(await p.locator('[data-act="mode"]').isVisible(), 'menu after the tap'); ok(!(await p.locator('#taptxt').count()), 'prompt gone');
+  const m = await p.evaluate(() => ({ gest: G.gesture, st: AC && AC.state, music: !!M, menu: M && M.menu, bass: M && M.bassG.gain.value, drum: M && M.drumG.gain.value }));
+  ok(m.gest && m.music && m.menu === true && m.bass === 0 && m.drum === 0, 'music started in menu mode: ' + JSON.stringify(m));
+  const col = await p.evaluate(() => { const e = document.querySelector('[data-act="mode"]'), cs = getComputedStyle(e); return [cs.borderTopColor, cs.boxShadow, cs.backdropFilter || cs.webkitBackdropFilter, e.getBoundingClientRect().height]; });
+  ok(/rgba?\(/.test(col[0]) && col[2] && /blur/.test(col[2]) && col[3] >= 48, 'glass button: ' + col.join(' | '));
+  const tg = await p.evaluate(() => document.getElementById('overlay').style.getPropertyValue('--tg')); ok(/^\d+,\d+,\d+$/.test(tg), '--tg set from the lit planet: ' + tg);
+  ok(await p.evaluate(() => HOME_CFG.style === 'orbit' && HOME.lay.orb.length === 4 && HOME.lay.pl.length === 0 && !!HOME.lay.ghost && HERO_ORB.length > 0), 'orbit style: four orbiting planets, no named background planets');
+  ok(await p.evaluate(() => document.querySelectorAll('#heroF > *, #heroB > *').length === 0), 'planets are canvas-drawn, nothing SVG over the wordmark');
+  ok(await p.evaluate(() => +getComputedStyle(document.getElementById('homefg')).zIndex > +getComputedStyle(document.getElementById('overlay')).zIndex && +getComputedStyle(document.getElementById('homebg')).zIndex < +getComputedStyle(document.getElementById('overlay')).zIndex), 'near-half canvas is above the letters, far-half canvas below');
+  ok(await p.evaluate(() => { const e = document.getElementById('htb'); return getComputedStyle(e).fillOpacity === '1' && e.getAttribute('fill') === '#02040a'; }), 'letters are opaque');
+  // layering rules, scanned over one full orbit (synchronous draws through the test hooks)
+  const L = await p.evaluate(() => {
+    const out = { n: 0, badLight: 0, litNear: 0, farDark: 0, backOnFg: 0, frontNotOnFg: 0, frontSeeThrough: 0, swapUncovered: 0, swaps: 0, front: null, back: null }, M = () => HOME.map, px = (cx, X, Y) => { const m = M(), d = HOME.dpr; return cx.getImageData(Math.round((m.ox + X * m.k) * d), Math.round((m.oy + Y * m.k) * d), 1, 1).data[3]; };
+    const fx = HOME.fx, hv = i => +document.getElementById('hrv' + i).getAttribute('opacity');
+    for (let u = 0; u < HERO_S.dperiod; u += .05) {
+      HERO_DRAW_T(u); homeDraw(HOME.t); const E = HERO_ORB; out.n++;
+      const fronts = E.filter(e => e.front), backs = E.filter(e => !e.front), R = e => 22 * e.sc * HERO_BIG, cov = (b) => fronts.some(f => Math.hypot(f.X - b.X, f.Y - b.Y) < R(f) * 1.6);
+      for (let i = 0; i < 4; i++) if (hv(i) > 0) { if (E.some(e => e.i === i && e.front)) out.litNear++; else out.badLight++; }
+      if (!fronts.length && [0, 1, 2, 3].every(i => hv(i) === 0)) out.farDark++;
+      fronts.forEach(f => { const a = px(fx, f.X, f.Y); if (a === 0) out.frontNotOnFg++; else if (a < 250) out.frontSeeThrough++; });
+      backs.forEach(b => { if (!cov(b) && px(fx, b.X, b.Y) > 0) out.backOnFg++; });
+      backs.forEach(b => { const twin = backs.find(c => c !== b && c.i !== b.i && Math.hypot(c.X - b.X, c.Y - b.Y) < .5); if (twin && b.i < twin.i) { out.swaps++; if (!cov(b)) { out.swapUncovered++; (out.dbg = out.dbg || []).push([u.toFixed(2), fronts.map(f => [f.i, f.X.toFixed(0), f.Y.toFixed(0), R(f).toFixed(0)].join()), b.X.toFixed(0), b.Y.toFixed(0), R(b).toFixed(0)].join('|')); } } });
+      if (fronts.some(f => f.sn > .9 && Math.abs(f.X - 180) < 70 && Math.abs(f.Y - 140) < 40) && out.front === null) out.front = u;
+      if (!fronts.length) backs.forEach(b => { const dd = Math.hypot(b.X - 180, b.Y - 140); if (out.bd === undefined || dd < out.bd) { out.bd = dd; out.back = u; } });
+    } return out; });
+  console.log('layers', JSON.stringify(L));
+  ok(L.badLight === 0 && L.litNear > 5, 'letters are lit only while a planet is on the near half'); ok(L.farDark > 3, 'letters fully dark in the gap with both planets on the far half');
+  ok(L.frontNotOnFg === 0 && L.frontSeeThrough === 0, 'near-half planets are drawn opaque on the canvas over the letters'); ok(L.backOnFg === 0, 'far-half planets are drawn under the letters (never on the front canvas)');
+  ok(L.swaps > 0 && L.swapUncovered === 0, 'the planet swaps while it is hidden behind the front planet (' + L.swaps + ' swaps seen)'); ok(L.front !== null && L.back !== null, 'a planet over the letters and one behind them both occur');
+  await p.evaluate(u => HERO_SEEK(u), L.front); await p.waitForTimeout(120); await p.screenshot({ path: OUT + '/2-menu.png' });
+  await p.evaluate(u => HERO_SEEK(u), L.back); await p.waitForTimeout(120); await p.screenshot({ path: OUT + '/2b-menu.png' });
+  ok(await p.evaluate(() => { HOME_CFG.style = 'scene'; homeBuild(); const r = HOME.lay.pl.length === 4 && !HOME.lay.orb; HOME_CFG.style = 'orbit'; homeBuild(); return r && !!HOME.lay.orb; }), 'scene style still selectable');
+  // run starts: the bass and drums fade in over a bar and stay; back at the menu they fade out; no restart
+  const t0 = await p.evaluate(() => { window.__M = M; return AC.currentTime; });
+  await p.click('[data-act="mode"]'); await p.waitForFunction(() => G.V && G.active && !G.busy, null, { timeout: 20000 });
+  await p.waitForTimeout(4200); let r = await p.evaluate(() => ({ same: M === window.__M, menu: M.menu, bass: M.bassG.gain.value, drum: M.drumG.gain.value, bpm: M.bpm }));
+  ok(r.same && r.menu === false && r.bass > .99 && r.drum > .99 && r.bpm === 112, 'bass and drums in during the run: ' + JSON.stringify(r));
+  await p.screenshot({ path: OUT + '/3-mission.png' });
+  await p.evaluate(() => { persist('voyage'); showStart(); }); await p.waitForTimeout(500);
+  ok(!(await p.locator('#overlay.tapmode').count()), 'no tap screen again in this session'); await p.waitForTimeout(4500);
+  r = await p.evaluate(() => ({ same: M === window.__M, menu: M.menu, bass: M.bassG.gain.value, drum: M.drumG.gain.value }));
+  ok(r.same && r.menu === true && r.bass < .01 && r.drum < .01, 'faded out at the menu: ' + JSON.stringify(r));
+  ok(await p.evaluate(() => { document.getElementById('homebg').style.display; return HOME.on; }), 'art on at the menu');
+  await p.click('[data-act="loadsave"]'); await p.waitForTimeout(600); ok(await p.evaluate(() => !HOME.on && !HOME.raf && document.getElementById('homebg').style.display === 'none'), 'art stopped when the menu is hidden');
+  ok(p.errs.length === 0, 'page errors: ' + p.errs.join('|')); await ctx.close();
+  // reduced motion: art drawn once, no loop
+  { const { ctx, p } = await mk({ reducedMotion: 'reduce' }); await p.goto(URL0); await p.waitForSelector('#overlay.tapmode'); await p.waitForTimeout(600); const f = await p.evaluate(() => [HOME.on, HOME.raf, HOME.frames]); ok(f[0] && !f[1] && f[2] === 0, 'reduced motion: static art ' + f); await ctx.close(); }
+  // save hand-over: adds missing keys, keeps existing, never imports the token, bad data ignored
+  { const enc = o => Buffer.from(JSON.stringify(o)).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    const { ctx, p } = await mk(); await p.addInitScript(() => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('expeditions.best.v1', 'LOCAL'); } });
+    await p.goto(URL0 + '#handover=' + enc({ 'expeditions.best.v1': 'OLD', 'expeditions.lastname.v1': 'Amber Badger 07', 'expeditions.acct.v1': '{"t":"x"}' })); await p.waitForSelector('#overlay.ttl');
+    const s = await p.evaluate(() => [localStorage.getItem('expeditions.best.v1'), localStorage.getItem('expeditions.lastname.v1'), localStorage.getItem('expeditions.acct.v1'), location.hash]);
+    ok(s[0] === 'LOCAL' && s[1] === 'Amber Badger 07' && s[2] === null && s[3] === '', 'hand-over applied: ' + JSON.stringify(s));
+    await p.goto('about:blank'); await p.goto(URL0 + '#handover=!!notbase64!!'); await p.waitForSelector('#overlay.ttl'); ok(await p.evaluate(() => location.hash === '' && !!document.querySelector('.hero')), 'bad hand-over ignored, hash removed'); await ctx.close(); }
+  console.log('title tests passed: ' + n);
+} catch (e) { console.error('FAIL', e.message); process.exitCode = 1; } finally { await b.close(); srv.close(); }

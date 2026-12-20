@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Deepest Space</title>
+<title>Zeno's Reach</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;800&display=swap" media="print" onload="this.media='all'">
-<meta name="claude:search" content="Deepest Space v0.10.7 is a solo space-themed roguelike card game prototype in the style of Balatro, built on Lost Cities rules. Play numbered cards in equal-or-rising order into four planet Routes (Cinder, Glacia, Verdant, Aurum), or discard them onto ONE shared discard pile. Each turn you play a hand card, play the discard pile's top card, or discard (the first 3 discards each mission are free); then you draw from the deck or take the discard pile's top card. Boosters add Warp for every number card placed after them; each route costs 25 Fuel and routes with 7+ cards earn a Deep Space bonus. A run is 12 missions in 4 sectors of 3 with 18 days each; every third mission is a hazard (Solar Storm, Nebula, Asteroid Field, Black Hole, Gravity Well, Meteor Shower, Ion Storm, and the final Tax Collector), shown in advance. You have 3 hull points: a missed mission costs one and continues, a missed hazard is replayed, and the run ends at zero. At the Starport spend Credits on Crew, Tech research packs (Gilded, Echo, Wild, Tractor card upgrades), Planet research packs (levels give Distance and Warp, with a milestone at level 3) and a Recruit pack or Discovery chart. Beating a hazard lets you choose a Discovery (rule-changing permanent perks such as Reverse Course, Second Wind, Wormhole, Dark Star, Escape Pod, Recon). Includes generated sound effects and ambient music, a deck and discard pile viewer, copyable run logs, an in-game help screen and automatic save and continue.">
+<meta name="claude:search" content="Zeno's Reach ('You'll never get there. Go anyway.') is a solo space-themed roguelike card game prototype in the style of Balatro, built on Lost Cities rules. Play numbered cards in equal-or-rising order into four planet Routes (Cinder, Glacia, Verdant, Aurum), or discard them onto ONE shared discard pile. Each turn you play a hand card, play the discard pile's top card, or discard (the first 3 discards each mission are free); then you draw from the deck or take the discard pile's top card. Boosters add Warp for every number card placed after them; each route costs 25 Fuel and routes with 7+ cards earn a Deep Space bonus. A run is 12 missions in 4 sectors of 3 with 18 days each; every third mission is a hazard (Solar Storm, Nebula, Asteroid Field, Black Hole, Gravity Well, Meteor Shower, Ion Storm, and the final Tax Collector), shown in advance. You have 3 hull points: a missed mission costs one and continues, a missed hazard is replayed, and the run ends at zero. At the Starport spend Credits on Crew, Tech research packs (Gilded, Echo, Wild, Tractor card upgrades), Planet research packs (levels give Distance and Warp, with a milestone at level 3) and a Recruit pack or Discovery chart. Beating a hazard lets you choose a Discovery (rule-changing permanent perks such as Reverse Course, Second Wind, Wormhole, Dark Star, Escape Pod, Recon). Includes generated sound effects and ambient music, a deck and discard pile viewer, copyable run logs, an in-game help screen and automatic save and continue.">
 
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;touch-action:manipulation}
@@ -700,7 +700,22 @@ html,body{background:#02040c}
 @keyframes twk{0%,100%{opacity:.25}50%{opacity:1}}
 .hero .hti{z-index:3;pointer-events:none}
 .hero .htt{font-family:var(--disp);font-weight:900;font-size:40px;letter-spacing:4px}
-#overlay.ttl{background:#000}
+#overlay.ttl{background:none;--tg:94,231,255}
+#homefg{position:absolute;inset:0;width:100%;height:100%;z-index:52;display:none;pointer-events:none}
+#homebg{position:absolute;inset:0;width:100%;height:100%;z-index:49;display:none;pointer-events:none;background:#02040e}
+/* v0.11.0: tap screen (art + wordmark + pulsing prompt), then the menu fades in */
+#overlay.tapmode{cursor:pointer}
+#overlay.tapmode .sc>:not(.hero):not(#taptxt){visibility:hidden!important}   /* keeps the menu layout, so the title does not move when the buttons appear */
+#taptxt{position:absolute;left:0;right:0;bottom:24%;text-align:center;font-family:var(--disp);font-weight:800;font-size:17px;letter-spacing:.3em;color:#eafcff;text-shadow:0 0 14px rgba(var(--tg),.9);animation:tapp 1.8s ease-in-out infinite}
+@keyframes tapp{0%,100%{opacity:.3}50%{opacity:1}}
+#overlay.ttl:not(.tapmode) .sc>:not(.hero){animation:mnin .5s ease-out both}
+@keyframes mnin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#taptxt,#overlay.ttl:not(.tapmode) .sc>:not(.hero){animation:none}#taptxt{opacity:1}}
+/* v0.11.0: menu buttons = dark glass; the edge glow takes the colour of the planet lighting the title (--tg, set by the hero) */
+#overlay.ttl .big{background:rgba(6,12,30,.6);color:#eafcff;border:1px solid rgba(var(--tg),.9);box-shadow:0 0 14px rgba(var(--tg),.5),inset 0 0 14px rgba(var(--tg),.14);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);text-shadow:0 0 8px rgba(var(--tg),.6);transition:border-color .7s,box-shadow .7s}
+#overlay.ttl .big.main{box-shadow:0 0 24px rgba(var(--tg),.6),inset 0 0 18px rgba(var(--tg),.2)}
+#overlay.ttl .big:active{transform:translateY(2px);box-shadow:0 0 6px rgba(var(--tg),.4),inset 0 0 18px rgba(var(--tg),.3)}
+#overlay.ttl .big:disabled{opacity:.5}
 @media (prefers-reduced-motion:reduce){.hero .tw{animation:none}}
 .modes{display:flex;gap:10px;width:100%}
 .modes .modeopt{margin:0;padding:12px 6px;font-size:16px;letter-spacing:.06em}
@@ -872,7 +887,9 @@ html,body{background:#02040c}
   </div>
   <div id="banner"><div class="in"></div></div>
   <div id="flash"></div>
+  <canvas id="homebg" aria-hidden="true"></canvas>
   <div id="overlay"></div>
+  <canvas id="homefg" aria-hidden="true"></canvas>
   <button id="updnote" type="button" hidden>New version, tap to refresh</button>
   <div id="help"><div class="hh"><b>HOW TO PLAY</b><button class="x" id="helpclose">CLOSE</button></div><div class="hb" id="helpbody"></div></div>
   <div id="dlg"><div class="box"><p id="dlgtxt"></p><div class="row"><button class="big sec" id="dlgno">CANCEL</button><button class="big" id="dlgyes">OK</button></div></div></div>
@@ -909,7 +926,7 @@ html,body{background:#02040c}
 <!-- ===================== PURE GAME LOGIC (no DOM) ===================== -->
 <script id="logic">
 'use strict';
-const VERSION='0.10.26';
+const VERSION='0.11.0';
 const SAVE_GV='0.9';
 const COLORS = [
   {id:'ember', name:'Cinder', hex:'#e4572e', glyph:'▲'},   // red giant
@@ -2490,7 +2507,7 @@ function buildLogText(R,V,dateStr,opt){
   const upS=Object.keys(upc).map(k=>upc[k]+' '+UP_BY_ID[k].name).join(', ')||'no upgrades';
   const won=new Set(log.voyages.filter(v=>v.win).map(v=>v.n)).size;
   const H=[], B=[];
-  H.push('DEEPEST SPACE RUN LOG v'+VERSION+' · '+(dateStr||new Date().toISOString().slice(0,16).replace('T',' '))+' · '+(R.mode==='turbo'?'':'old rules · ')+runStatus(R)+' '+won+'/'+TOT+' cleared'+(R.res&&R.res.total!=null?' (last '+R.res.total+')':''));
+  H.push('ZENO\'S REACH RUN LOG v'+VERSION+' · '+(dateStr||new Date().toISOString().slice(0,16).replace('T',' '))+' · '+(R.mode==='turbo'?'':'old rules · ')+runStatus(R)+' '+won+'/'+TOT+' cleared'+(R.res&&R.res.total!=null?' (last '+R.res.total+')':''));
   H.push('Crew: '+((R.patrons||[]).map(crewFx).join(', ')||'none')+' | Disc: '+(((R.discoveries||[]).map(crewFx).join(', '))||'none'));
   H.push('Planets '+planetsShort(lvs)+(legacy?'':' | Hazard plan: '+bossPlanText(R)+(R.reconUsed?' (Recon used)':'')));
   H.push('Deck '+R.deck.length+' ('+upS+') | ◈ '+R.gold+' | Hull '+(typeof R.hull==='number'?R.hull:CFG.hull)+'/'+hullMax(R)+' | Best route '+R.bestCol+(legacy?'':' | Next: M'+Math.min(CFG.voyages,R.voyage?nextMissionNo(R):1)+(R.replay?' (HAZARD REPLAY)':'')));
@@ -2680,10 +2697,29 @@ const NAME_SKIP=[69];
 // Raise SCORE_SEASON here AND in worker/season.js only when Sam says an update is big enough to reset the "Latest patch only" board.
 const SCORE_SEASON=1;
 const SCORE_SEASON_FROM='0.10.21';
-const API_PROD='https://deepest-space.sixths.workers.dev';
+const API_PROD='https://zenosreach.sixths.workers.dev';
 const NAME_NUMS=Array.from({length:100},(_,i)=>i).filter(n=>!NAME_SKIP.includes(n)).map(n=>String(n).padStart(2,'0'));
 const LETTERS='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 function apiBase(host){ return /(^|\.)workers\.dev$/.test(host||'')||host==='localhost'||host==='127.0.0.1'?'':API_PROD; }
+/* v0.11.0: save hand-over from the old address (the forwarder Worker sends #handover=<base64url JSON of localStorage>). Runs before anything reads a save:
+   a key is written only when it is not already set here; the hash is then removed. Never throws. */
+function handoverApply(hash,get,set){
+  const out={added:0,kept:0,bad:0};
+  try{
+    if(typeof hash!=='string'||hash.indexOf('#handover=')!==0)return out;
+    let b=hash.slice(10).replace(/-/g,'+').replace(/_/g,'/'); while(b.length%4)b+='=';
+    const bin=atob(b), u8=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+    const o=JSON.parse(new TextDecoder().decode(u8));
+    if(!o||typeof o!=='object'||Array.isArray(o)){out.bad++;return out;}
+    for(const k of Object.keys(o)){
+      if(typeof o[k]!=='string'||k.length>80||k==='expeditions.acct.v1'||k==='expeditions.runlogs.v1'){out.bad++;continue;}   // never import a sign-in token or pending logs
+      let cur=null; try{cur=get(k);}catch(e){}
+      if(cur!==null&&cur!==undefined){out.kept++;continue;}
+      try{set(k,o[k]);out.added++;}catch(e){out.bad++;}
+    }
+  }catch(e){out.bad++;}
+  return out;
+}
 function escH(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
 function fullName(a,b,n){ return a+' '+b+' '+n; }
 // 'Amber Badger 07' -> {a,b,n} (indexes into NAME_A, NAME_B, NAME_NUMS) or null
@@ -3007,6 +3043,9 @@ function lsGet(k){try{return localStorage.getItem(k||SAVE_KEY);}catch(e){return 
 function lsSet(v,k){try{localStorage.setItem(k||SAVE_KEY,v);}catch(e){}}
 function lsSetOk(v,k){try{localStorage.setItem(k||SAVE_KEY,v);return true;}catch(e){return false;}}
 function lsDel(k){try{localStorage.removeItem(k||SAVE_KEY);}catch(e){}}
+try{ if(typeof location!=='undefined'&&String(location.hash).indexOf('#handover=')===0){
+  handoverApply(location.hash,k=>localStorage.getItem(k),(k,v)=>localStorage.setItem(k,v));
+  history.replaceState(history.state,'',location.pathname+location.search); } }catch(e){}
 function persist(where){
   if(where)G.where=where;
   if(!G.run||!G.V||G.dead)return;
@@ -3245,11 +3284,15 @@ function ixHit(m,x,type,f0,f1,fd,vel,dec,lp,t){
   let f=null; if(lp){ f=a.createBiquadFilter(); f.type='lowpass'; f.frequency.value=lp; o.connect(f); f.connect(g); } else o.connect(g);
   g.connect(x.bus.drums); mRun(m,o,t,mEnv(g,t,vel,.004,0,dec),0,[f,g]);
 }
+// v0.11.0: menu mode = only the pad and the soft arpeggio play. True while the title/menu is showing; a run (mission or Starport) brings in the bass and drums.
+function musicMenuWanted(){ const o=document.getElementById('overlay'); return !!(o&&o.style.display==='flex'&&o.classList.contains('ttl')); }
 function musicStart(){
   if(M||!G.music)return; const a=ac(); if(!a)return; const C=MUSIC_CFG, t=a.currentTime;
   const m={a,cur:0,hold:0,bar:-1,step:0,bpm:C.bpm[0],next:t+.12,dead:false,ci:0,prog:-1,chord:C.prog[0][0],lead:null,hid:false,timer:0,pad:null,live:0,ix:null};
   m.fade=a.createGain(); m.fade.gain.setValueAtTime(0,t); m.fade.gain.linearRampToValueAtTime(1,t+C.fadeIn); m.fade.connect(musBus(a));
-  m.bus=a.createGain(); m.bus.gain.value=C.lvlGain[C.steady||0]; m.sw=a.createGain(); m.swP={g:m.sw,v1:1,t1:0}; m.bus.connect(m.sw); m.sw.connect(m.fade);
+  m.bus=a.createGain(); m.bus.gain.value=C.lvlGain[C.steady||0]; m.bassG=a.createGain(); m.drumG=a.createGain(); m.bassG.connect(m.bus); m.drumG.connect(m.bus);   // v0.11.0: bass and drums have their own gain nodes (the menu fades them in and out)
+  m.menu=musicMenuWanted(); m.menuT=0; m.bassP={g:m.bassG,v1:m.menu?0:1,t1:0}; m.drumP={g:m.drumG,v1:m.menu?0:1,t1:0}; m.bassG.gain.value=m.drumP.v1; m.drumG.gain.value=m.drumP.v1;
+  m.sw=a.createGain(); m.swP={g:m.sw,v1:1,t1:0}; m.bus.connect(m.sw); m.sw.connect(m.fade);
   m.rev=a.createConvolver(); m.rev.buffer=makeImpulse(a,C.revSec,C.revPow); const rg=a.createGain(); rg.gain.value=C.rev; m.rev.connect(rg); rg.connect(m.bus);
   m.dl=a.createDelay(1.2); m.dl.delayTime.value=.4; const fb=a.createGain(); fb.gain.value=C.delayFb; const dlp=a.createBiquadFilter(); dlp.type='lowpass'; dlp.frequency.value=2600;
   m.dl.connect(dlp); dlp.connect(fb); fb.connect(m.dl); dlp.connect(m.bus);
@@ -3290,6 +3333,7 @@ function mBar(m,t){
   const tgt=fixed?C.bpm[0]:C.bpm[0]+(C.bpm[1]-C.bpm[0])*m.cur/3;
   m.bpm+=(tgt-m.bpm)*(1-Math.pow(.5,1/C.bpmEaseBars)); if(Math.abs(tgt-m.bpm)<.3)m.bpm=tgt;
   const L=m.cur, ts=t, tc=.4;
+  { const mn=musicMenuWanted(); if(mn!==m.menu){ m.menu=mn; const d=4*60/m.bpm; mGlide(m.bassP,mn?0:1,t,d); mGlide(m.drumP,mn?0:1,t,d); m.menuT=t+d+.1; } }   // fade the bass and drums over one bar, starting at this bar line
   if(!fixed) ixCtl(m,t,L>=2);
   m.bus.gain.setTargetAtTime(C.lvlGain[L],ts,tc); m.padLP.frequency.setTargetAtTime(C.lp[L],ts,tc); m.arpLP.frequency.setTargetAtTime(C.lp[L],ts,tc);
   m.dl.delayTime.setTargetAtTime(60/m.bpm*.75,ts,.5);
@@ -3309,18 +3353,19 @@ function mBar(m,t){
 function mStep(m,step,t){
   const C=MUSIC_CFG, g=C.g, L=m.cur, s=step%16, beat=60/m.bpm, bus=[m.bus];
   if(s===0)mBar(m,t);
+  const dB=[m.drumG], bB=[m.bassG], hush=m.menu&&t>m.menuT;   // hush: the bass and drums are fully faded out, so skip their notes
   const L2=m.cur, ch=m.chord, st=beat/4;
   if(s%4===0){   // sidechain pump on every beat (a ghost kick at the quietest level); the previous swell has ended, so no jump
     const pg=m.padG.gain; pg.cancelScheduledValues(t); pg.setValueAtTime(g.pad,t); pg.linearRampToValueAtTime(g.pad*C.duck,t+.012); pg.linearRampToValueAtTime(g.pad,t+beat*.85);
-    if(L2>=1)mTone(m,t,{ty:'sine',f:150,f1:42,fd:.13,v:g.kick,at:.002,de:.3,to:bus});
+    if(L2>=1&&!hush)mTone(m,t,{ty:'sine',f:150,f1:42,fd:.13,v:g.kick,at:.002,de:.3,to:dB});
   }
-  if(s%2===0){   // pulsing 8th-note saw bass with a filter envelope
+  if(s%2===0&&!hush){   // pulsing 8th-note saw bass with a filter envelope
     const oct=[0,0,12,0,0,12,0,12][s/2], lp=C.lp[L2];
-    mTone(m,t,{ty:'sawtooth',f:mf(ch.r+oct),v:g.bass,at:.008,de:st*1.9,lp:lp*1.3,lq:3,lp1:Math.max(120,lp*.35),lpd:st*1.8,to:bus}); }
-  if(L2>=1){ const off=s%4===2; if(off||L2>=2)mNoise(m,t,'highpass',7500,.7,off?g.hat:g.hat*.4,off?.07:.03,bus); }
+    mTone(m,t,{ty:'sawtooth',f:mf(ch.r+oct),v:g.bass,at:.008,de:st*1.9,lp:lp*1.3,lq:3,lp1:Math.max(120,lp*.35),lpd:st*1.8,to:bB}); }
+  if(L2>=1&&!hush){ const off=s%4===2; if(off||L2>=2)mNoise(m,t,'highpass',7500,.7,off?g.hat:g.hat*.4,off?.07:.03,dB); }
   if(L2>=2&&(s===4||s===12)){   // gated-reverb snare
-    mNoise(m,t,'bandpass',1900,.8,g.snare,.16,bus); mNoise(m,t,'bandpass',2200,.8,g.snare*1.4,.2,[m.rev]);
-    mTone(m,t,{ty:'triangle',f:190,v:g.snare*.8,at:.005,de:.12,to:bus}); }
+    mNoise(m,t,'bandpass',1900,.8,g.snare,.16,dB); mNoise(m,t,'bandpass',2200,.8,g.snare*1.4,.2,[m.rev]);
+    mTone(m,t,{ty:'triangle',f:190,v:g.snare*.8,at:.005,de:.12,to:dB}); }
   const soft=L2===0||C.steady!=null; if(L2>=2||(soft&&s%2===0)){   // arpeggiator over chord tones (soft 8ths at the calm level)
     const iv=[0,ch.m?3:4,7], tn=[ch.r+24,ch.r+24+iv[1],ch.r+24+7,ch.r+36], ix=[0,2,1,2,3,2,1,2][s%8], sq=(m.bar%4<2);
     mTone(m,t,{ty:sq?'square':'sawtooth',f:mf(tn[ix]),v:g.arp*(soft?.55:1),at:.004,de:st*1.6,to:[m.arpLP]}); }
@@ -3837,7 +3882,7 @@ function updateGlow(){
 }
 function renderTop(pr){
   const V=G.V,R=G.run;
-  $('#vname').textContent=['Deepest Space',V.attempt>1?'TRY '+V.attempt:''].filter(Boolean).join(' · ');   // v0.10.7: mode tag moved here; mission/sector line and "Next hazard" line removed (the mission tile shows them)
+  $('#vname').textContent=["Zeno's Reach",V.attempt>1?'TRY '+V.attempt:''].filter(Boolean).join(' · ');   // v0.10.7: mode tag moved here; mission/sector line and "Next hazard" line removed (the mission tile shows them)
   const bs=$('#boss');
   if(V.boss){ bs.className='tap'; bs.innerHTML=`${V.boss.icon} HAZARD: ${V.boss.name.toUpperCase()}`+(V.attempt>1?' (replay)':''); }
   else{ const nb=nextBossInfo(R,V.n);
@@ -4139,7 +4184,7 @@ function titlePlanetParts(ci){
    <radialGradient id="${id}g"><stop offset=".7" stop-color="${c}" stop-opacity=".5"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>
    <clipPath id="${id}c"><circle r="${R}"/></clipPath>`};
 }
-let HERO_P=null, HERO_TOK=0, HERO_DRAW=null, HERO_DRAW_T=null;
+let HERO_SEEK=null, HERO_TG=-1, HERO_P=null, HERO_TOK=0, HERO_DRAW=null, HERO_DRAW_T=null;
 const HERO_RGB=[[255,110,70],[90,170,255],[90,240,140],[255,215,80]];
 // tuned with tools/orbit-light-tool.html (angles: 0 = left end, 90 = front centre, 180 = right end, 270 = back centre)
 // v0.10.15 dual:true = two planets on the same ellipse, half a cycle apart in TIME (planet A swaps Cinder<->Glacia, B swaps Verdant<->Aurum).
@@ -4147,17 +4192,19 @@ const HERO_RGB=[[255,110,70],[90,170,255],[90,240,140],[255,215,80]];
 // The front/back speed ratio is solved at start so that each lit pass lasts period/2 - dark seconds (7.5/2 - 1 = 2.75 s); S.ratio overrides it. dual:false = the v0.10.13 single cycling planet (uses S.back).
 const HERO_S={rx:143,ry:10,tilt:-38,sizeMin:.46,sizeMax:1.6,period:5,start:347,full:83,stop:196,soft:.45,sweep:-22,glow:1.35,ease:1,back:1.6,fade:.8,swap:270,xfs:.5,xf:15,rot:5,dual:true,dperiod:7.5,dark:.5,ratio:0};   // tuned in tools/orbit-light-tool.html (xf = crossfade degrees, derived there from xfs seconds)
 function heroHTML(){
+  const ORB=HOME_ORB();
   const P=[0,1,2,3].map(titlePlanetParts);HERO_P=P.map(p=>({b:p.back,m:p.body,f:p.front}));
   const defs=P.map(p=>p.defs).join('');
-  const T=(x)=>`<text x="${x}" y="133">DEEPEST</text><text x="${x}" y="175">SPACE</text>`;
+  const T=(x)=>`<text x="${x}" y="133">ZENO'S</text><text x="${x}" y="175">REACH</text>`;
   let ext='';for(let n=6;n>=1;n--)ext+=`<g transform="translate(${(n*.6).toFixed(1)} ${(n*.6).toFixed(1)})" fill="#000">${T(182)}</g>`;
   return `<div class="hero" id="hero">
   <svg class="hb" viewBox="0 0 360 280" preserveAspectRatio="xMidYMid meet"><defs>${defs}</defs><g id="heroB"></g></svg>
-  <svg class="hti" viewBox="0 0 360 280" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Deepest Space"><defs>
+  <svg class="hti" viewBox="0 0 360 280" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Zeno's Reach"><defs>
    <linearGradient id="hlg" gradientUnits="userSpaceOnUse" x1="0" x2="360" y1="0" y2="0"><stop id="hs0" offset="0" stop-color="#fff" stop-opacity="0"/><stop id="hs1" offset="0" stop-color="#fff"/><stop id="hs2" offset="0" stop-color="#fff"/><stop id="hs3" offset="0" stop-color="#fff" stop-opacity="0"/></linearGradient>
    <mask id="hmk" maskUnits="userSpaceOnUse" x="-200" y="-200" width="760" height="680"><rect x="-200" y="-200" width="760" height="680" fill="url(#hlg)"/></mask>
    <filter id="hbl" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur id="hblr" stdDeviation="10"/></filter></defs>
-   <g class="htt" text-anchor="middle">${ext}<g id="htb" fill="#000" stroke="none">${T(182)}</g>
+   <g class="htt" text-anchor="middle">${ext}<g id="htb" fill="${ORB?'#02040a':'#000'}" stroke="${ORB?'rgba(160,195,255,.3)':'none'}" stroke-width=".8">${T(182)}</g>${ORB?[0,1,2,3].map(i=>`<g id="hrv${i}" fill="url(#hrg${i})" stroke="url(#hrg${i})" stroke-width="1.2" opacity="0">${T(182)}</g>`).join(''):''}
+   ${ORB?[0,1,2,3].map(i=>{const c=HERO_RGB[i].join(',');return `<radialGradient id="hrg${i}" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="50"><stop offset="0" stop-color="rgb(${c})"/><stop offset=".45" stop-color="rgb(${c})" stop-opacity=".75"/><stop offset="1" stop-color="rgb(${c})" stop-opacity="0"/></radialGradient>`;}).join(''):''}
    <g id="hlit" mask="url(#hmk)" style="display:none"><g filter="url(#hbl)">${T(182)}</g><g transform="translate(1.4 1.4)" opacity=".35">${T(182)}</g>${T(182)}</g></g></svg>
   <svg class="hf" viewBox="0 0 360 280" preserveAspectRatio="xMidYMid meet"><g id="heroF"></g></svg></div>`;
 }
@@ -4205,7 +4252,7 @@ function startHero(){
     lg.setAttribute('x1',(cx+t0*ux).toFixed(1));lg.setAttribute('y1',(cy+t0*uy).toFixed(1));lg.setAttribute('x2',(cx+t1*ux).toFixed(1));lg.setAttribute('y2',(cy+t1*uy).toFixed(1));};
   $h('hblr').setAttribute('stdDeviation',(2+S.glow*6).toFixed(1));
   // place one planet at orbit angle th (radians, unwrapped); k = 0 or 1 picks its colour pair in dual mode. Fills op/par/tr for the shared element list; returns [litRange, planet index]
-  const place=(th,k,op,par,tr)=>{
+  const place=(th,k,op,par,tr,pos)=>{
     const dg=deg(th), n=Math.floor((th-S.swap*rad+TWO)/TWO);
     let cur,nxt,prv; if(DUAL){ const pr=[2*k,2*k+1], j=((n-1)%2+2)%2; cur=pr[j]; nxt=prv=pr[1-j]; } else { cur=(((n-1)%4)+4)%4; nxt=(cur+1)%4; prv=(cur+3)%4; }
     const sn=Math.sin(th), dd=(sn+1)/2, x=-S.rx*Math.cos(th), y=S.ry*sn, tl=S.tilt*rad;
@@ -4215,12 +4262,26 @@ function startHero(){
     const dS=((dg-S.swap)%360+540)%360-180; if(S.xf>0&&Math.abs(dS)<S.xf/2){t=(dS+S.xf/2)/S.xf; if(dS<0)Bi=nxt; else A=prv;}
     const p=sn>0?F:B, T=`translate(${X.toFixed(1)} ${Y.toFixed(1)}) scale(${sc.toFixed(3)})`;
     op[A]=(op[A]||0)+base*(1-t); if(Bi!==A)op[Bi]=(op[Bi]||0)+base*t;
-    par[A]=p; par[Bi]=p; tr[A]=T; tr[Bi]=T;
+    par[A]=p; par[Bi]=p; tr[A]=T; tr[Bi]=T; pos[A]=pos[Bi]={X,Y,sc,sn};
     return [litRange(dg),cur];
   };
   const draw=(th,thB)=>{   // th: unwrapped orbit angle in radians (planet A); thB: planet B in dual mode, or null/undefined to leave it out
-    const op=[],par=[],tr=[];
-    const a=place(th,0,op,par,tr), b=(DUAL&&thB!=null)?place(thB,1,op,par,tr):null;
+    const op=[],par=[],tr=[],pos=[];
+    const a=place(th,0,op,par,tr,pos), b=(DUAL&&thB!=null)?place(thB,1,op,par,tr,pos):null;
+    if(HOME_ORB()){   // orbit style: the planets are drawn on the home canvas (behind the wordmark); here only the backlight on the letters and the button colour
+      els.forEach(g=>{ if(g.parentNode)g.parentNode.removeChild(g); }); lit.style.display='none';
+      const orb=[]; let best=-1,bi=-1;
+      for(let i=0;i<4;i++){ const o=Math.min(1,op[i]||0), g=document.getElementById('hrg'+i), v=document.getElementById('hrv'+i); if(!g||!v)continue;
+        if(o<=.003||!pos[i]){ v.setAttribute('opacity','0'); continue; }
+        const q=pos[i], R=22*q.sc*HERO_BIG, fr=q.sn>0; orb.push({i,X:q.X,Y:q.Y,sc:q.sc,o,front:fr,sn:q.sn});
+        // the planet lights the letter faces only on the NEAR half (strongest when closest); on the far half the letters stay near-black (the opaque letters hide it)
+        g.setAttribute('cx',q.X.toFixed(1)); g.setAttribute('cy',q.Y.toFixed(1)); g.setAttribute('r',(R*2.6).toFixed(1)); v.setAttribute('opacity',fr?Math.min(1,o*1.1*Math.pow(q.sn,.5)).toFixed(3):'0');
+        if(o*q.sc>best){ best=o*q.sc; bi=i; } }
+      HERO_ORB=orb;
+      if(bi>=0&&bi!==HERO_TG){ HERO_TG=bi; const ov=document.getElementById('overlay'); if(ov)ov.style.setProperty('--tg',HERO_RGB[bi].join(',')); }
+      if(RM&&HOME.on)homeDraw(HOME.t);
+      return;
+    }
     els.forEach((g,i)=>{
       const o=op[i]||0;
       if(o<=.003){ if(g.parentNode)g.parentNode.removeChild(g); return; }
@@ -4233,7 +4294,7 @@ function startHero(){
     const hit=a[0]?a:(b&&b[0]?b:null);
     if(!hit){lit.style.display='none';return;}
     const lr=hit[0],c=HERO_RGB[hit[1]],E=S.soft,L=lr[0],Rr=lr[1];
-    lit.setAttribute('fill',`rgb(${c})`);
+    lit.setAttribute('fill',`rgb(${c})`); if(hit[1]!==HERO_TG){ HERO_TG=hit[1]; const ov=document.getElementById('overlay'); if(ov)ov.style.setProperty('--tg',c.join(',')); }
     const a0=Math.max(0,Math.min(1,L-E)),a1=Math.max(a0,Math.min(1,L)),a2=Math.max(a1,Math.min(1,Rr)),a3=Math.max(a2,Math.min(1,Rr+E));
     [a0,a1,a2,a3].forEach((v,i)=>$h('hs'+i).setAttribute('offset',v.toFixed(4)));
     $h('hs0').setAttribute('stop-opacity',L-E<0?(L<=0?1:Math.max(0,(E-L)/E)).toFixed(3):'0');
@@ -4244,9 +4305,13 @@ function startHero(){
   HERO_DRAW_T=u=>{ if(DUAL)draw(angAt(u),angAt(u+P2)); else draw(TH0+u*TWO/S.period); };   // test hook: both planets at time u seconds
   let spin=0;
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(tok===HERO_TOK&&hero.isConnected){bb=null;RM?draw(443*rad,null):draw(DUAL?angAt(el0):th0,DUAL?angAt(el0+P2):null);}});
-  let el0=.5,th0=TH0;   // elapsed seconds (dual) / single-planet angle
+  let el0=.5,th0=TH0;
+  if(DUAL&&HOME_ORB()){   // orbit style: open in the dark gap where neither planet is on the near half (the letters start unlit)
+    let best=0,bl=-1,run=0,st=0; for(let k=0;k<=S.dperiod*40;k++){ const u=k/40, dk=Math.sin(angAt(u))<=0&&Math.sin(angAt(u+P2))<=0; if(dk){ if(!run)st=u; run=u-st; if(run>bl){bl=run;best=st+run/2;} } else run=0; }
+    el0=best; }
+  HERO_SEEK=u=>{ el0=u; };   // test hook: jump to u seconds   // elapsed seconds (dual) / single-planet angle
   if(RM){ draw(443*rad,null); return; }
-  draw(DUAL?angAt(0):th0,DUAL?angAt(P2):null);
+  draw(DUAL?angAt(el0):th0,DUAL?angAt(el0+P2):null);
   let last=0;
   const loop=(t)=>{
     const ov=document.getElementById('overlay');
@@ -4274,6 +4339,129 @@ function howtoHTML(){
 function openHowto(){
   const b=$('#helpbody');b.innerHTML=howtoHTML().replace('<h3>HOW TO PLAY</h3>','');b.scrollTop=0;$('#help').style.display='flex';
 }
+/* ---------- v0.11.0: home screen art (title + menu share one canvas #homebg). Static layers are drawn once to offscreen canvases; each frame only moves them. ~30 fps, stops when hidden. ---------- */
+/* v0.11.0 home art switch: 'orbit' = stars + nebula + one huge dim corner planet; the four game planets orbit the title, BEHIND the wordmark, which is a dark silhouette lit by whichever planet passes behind it.
+   'scene' = the first v0.11.0 art (four big textured planets in the background, the small SVG planets orbiting in front). Change this one value to revert. */
+const HOME_CFG={style:'orbit'};
+const HERO_BIG=1.7, HOME_ORB=()=>HOME_CFG.style==='orbit';
+let HERO_ORB=[];
+const HOME={cv:null,cx:null,W:0,H:0,raf:0,last:0,on:false,lay:null,t:0,fps:0,frames:0};
+const HOME_COL=[[255,110,70],[90,170,255],[90,240,140],[255,215,80],[96,104,132]];   // the 5th = the unnamed corner planet (orbit style)   // Cinder, Glacia, Verdant, Aurum
+function homeRng(seed){ let a=seed>>>0; return ()=>{ a=(a+0x6D2B79F5)>>>0; let t=Math.imul(a^(a>>>15),1|a); t=(t+Math.imul(t^(t>>>7),61|t))^t; return ((t^(t>>>14))>>>0)/4294967296; }; }
+function homeCanvas(w,h){ const c=document.createElement('canvas'); c.width=Math.max(1,Math.ceil(w)); c.height=Math.max(1,Math.ceil(h)); return c; }
+// one planet's rotating surface strip (2 widths wide, tiles horizontally) in its own colours
+function homeTexture(ci,d,seed){
+  const w=Math.ceil(d*2), c=homeCanvas(w,d), x=c.getContext('2d'), R=homeRng(seed), col=HOME_COL[ci], rgb=(k,a)=>`rgba(${Math.round(col[0]*k)},${Math.round(col[1]*k)},${Math.round(col[2]*k)},${a})`;
+  const wrap=(fn)=>{ fn(0); fn(-w); fn(w); };
+  x.fillStyle=rgb(.55,1); x.fillRect(0,0,w,d);
+  if(ci===0){   // Cinder: dark basalt, glowing cracks, craters
+    x.fillStyle=rgb(.3,1); x.fillRect(0,0,w,d);
+    for(let i=0;i<14;i++){ const y0=R()*d, x0=R()*w; x.strokeStyle=rgb(1,.55); x.lineWidth=1+R()*2; const sd=(R()*1e9)|0; wrap(o=>{ const Q=homeRng(sd); x.beginPath(); x.moveTo(x0+o,y0); let px=x0,py=y0; for(let k=0;k<6;k++){ px+=(Q()-.3)*d*.18; py+=(Q()-.5)*d*.16; x.lineTo(px+o,py); } x.stroke(); }); }
+  }else if(ci===1){   // Glacia: pale ice with bands and long fractures
+    const g=x.createLinearGradient(0,0,0,d); g.addColorStop(0,rgb(1.1,1)); g.addColorStop(.5,rgb(.7,1)); g.addColorStop(1,rgb(1.05,1)); x.fillStyle=g; x.fillRect(0,0,w,d);
+    for(let i=0;i<9;i++){ x.fillStyle=`rgba(255,255,255,${.05+R()*.12})`; x.fillRect(0,R()*d,w,2+R()*d*.05); }
+    x.strokeStyle='rgba(255,255,255,.35)'; x.lineWidth=1; for(let i=0;i<7;i++){ const x0=R()*w,y0=R()*d; const dx=(R()-.5)*d*.6, dy=(R()-.5)*d*.4; wrap(o=>{ x.beginPath(); x.moveTo(x0+o,y0); x.lineTo(x0+o+dx,y0+dy); x.stroke(); }); }
+  }else if(ci===2){   // Verdant: ocean with green continents and cloud streaks
+    x.fillStyle='rgb(18,70,110)'; x.fillRect(0,0,w,d);
+    for(let i=0;i<7;i++){ const cx=R()*w, cy=d*(.2+R()*.6), rr=d*(.1+R()*.2); const sd=(R()*1e9)|0; wrap(o=>{ const Q=homeRng(sd); x.fillStyle=rgb(.8,1); x.beginPath(); for(let k=0;k<12;k++){ const a=k/12*6.283, r2=rr*(.6+Q()*.7); const px=cx+o+Math.cos(a)*r2*1.5, py=cy+Math.sin(a)*r2; k?x.lineTo(px,py):x.moveTo(px,py); } x.closePath(); x.fill(); x.fillStyle=rgb(.45,.7); x.beginPath(); x.arc(cx+o,cy,rr*.5,0,6.283); x.fill(); }); }
+    for(let i=0;i<8;i++){ x.fillStyle=`rgba(255,255,255,${.1+R()*.15})`; const cx=R()*w,cy=R()*d,ew=d*(.1+R()*.2); wrap(o=>{ x.beginPath(); x.ellipse(cx+o,cy,ew,d*.025,0,0,6.283); x.fill(); }); }
+  }else if(ci===4){   // the unnamed corner planet: soft mottled grey-blue, no hard bands
+    x.fillStyle=rgb(.7,1); x.fillRect(0,0,w,d);
+    for(let i=0;i<26;i++){ const cx=R()*w, cy=R()*d, rr=d*(.08+R()*.18), k=.45+R()*.5; wrap(o=>{ const g=x.createRadialGradient(cx+o,cy,0,cx+o,cy,rr); g.addColorStop(0,rgb(k,.5)); g.addColorStop(1,rgb(k,0)); x.fillStyle=g; x.fillRect(cx+o-rr,cy-rr,rr*2,rr*2); }); }
+  }else{   // Aurum: golden gas bands and a storm
+    for(let y=0;y<d;){ const hh=d*(.03+R()*.08); x.fillStyle=rgb(.55+R()*.6,1); x.fillRect(0,y,w,hh+1); y+=hh; }
+    const sx=R()*w, sy=d*(.55+R()*.15); wrap(o=>{ x.fillStyle=rgb(.4,.8); x.beginPath(); x.ellipse(sx+o,sy,d*.12,d*.06,0,0,6.283); x.fill(); x.strokeStyle=rgb(1.2,.6); x.lineWidth=1.5; x.beginPath(); x.ellipse(sx+o,sy,d*.07,d*.03,0,0,6.283); x.stroke(); });
+  }
+  if(ci!==2&&ci!==3){ for(let i=0;i<10;i++){ const cx=R()*w, cy=R()*d, rr=d*(.02+R()*.05); wrap(o=>{ x.fillStyle='rgba(0,0,0,.28)'; x.beginPath(); x.arc(cx+o,cy,rr,0,6.283); x.fill(); x.strokeStyle='rgba(255,255,255,.18)'; x.lineWidth=1; x.beginPath(); x.arc(cx+o-rr*.12,cy-rr*.12,rr,3.4,5.2); x.stroke(); }); } }
+  return c;
+}
+// shading sprite: terminator shadow (away from the light, which comes from the title) + atmosphere glow ring; drawn over the surface
+function homeShade(ci,r,lx,ly){
+  const m=Math.ceil(r*.35), S=Math.ceil(r*2+m*2), c=homeCanvas(S,S), x=c.getContext('2d'), cx=S/2, col=HOME_COL[ci];
+  const sh=x.createRadialGradient(cx+lx*r*.45,cx+ly*r*.45,r*.15,cx+lx*r*.45,cx+ly*r*.45,r*1.5);
+  sh.addColorStop(0,'rgba(0,0,12,0)'); sh.addColorStop(.5,'rgba(0,0,12,.15)'); sh.addColorStop(.75,'rgba(0,0,12,.72)'); sh.addColorStop(1,'rgba(0,0,12,.95)');
+  x.save(); x.beginPath(); x.arc(cx,cx,r,0,6.283); x.clip(); x.fillStyle=sh; x.fillRect(0,0,S,S);
+  const lim=x.createRadialGradient(cx,cx,r*.8,cx,cx,r); lim.addColorStop(0,'rgba(0,0,0,0)'); lim.addColorStop(1,`rgba(${col},.28)`); x.fillStyle=lim; x.fillRect(0,0,S,S); x.restore();
+  const at=x.createRadialGradient(cx,cx,r*.97,cx,cx,r+m); at.addColorStop(0,`rgba(${col},.55)`); at.addColorStop(.25,`rgba(${col},.2)`); at.addColorStop(1,`rgba(${col},0)`);
+  x.globalCompositeOperation='lighter'; x.fillStyle=at; x.beginPath(); x.arc(cx,cx,r+m,0,6.283); x.arc(cx,cx,r*.97,0,6.283,true); x.fill();
+  return {c,S,m};
+}
+// orbit style: one huge, desaturated planet in the bottom-right corner, mostly in shadow (static sprite, drawn once)
+function homeGhost(W,H,dpr){
+  const r=Math.max(W,H*.55)*.9, sz=Math.min(640,Math.ceil(r*2*dpr)), rr=sz/2/1.35, c=homeCanvas(sz,sz), x=c.getContext('2d');
+  const tex=homeTexture(4,Math.ceil(rr*2),5), sh=homeShade(4,rr,-.7,-.7);
+  x.save(); x.beginPath(); x.arc(sz/2,sz/2,rr,0,6.283); x.clip(); x.drawImage(tex,0,0,tex.height,tex.height,sz/2-rr,sz/2-rr,rr*2,rr*2); x.restore();
+  x.drawImage(sh.c,sz/2-sh.S/2,sz/2-sh.S/2);
+  return {c,x:W*.98,y:H*1.0,w:sz*(r*dpr)/rr};
+}
+// orbit style: the four game planets, placed from the hero's orbit maths (HERO_ORB), drawn behind the wordmark; the surface strip scrolls, the shading sprite stays put
+function homeOrbit(x,t){
+  const O=HERO_ORB, S=HOME.lay&&HOME.lay.orb, hv=document.querySelector('#overlay .hti'), ap=document.getElementById('app'); if(!O||!O.length||!S||!hv)return;
+  const r=hv.getBoundingClientRect(), a=ap.getBoundingClientRect(), k=Math.min(r.width/360,r.height/280), ox=r.left-a.left+(r.width-360*k)/2, oy=r.top-a.top+(r.height-280*k)/2, d=HOME.dpr;
+  HOME.map={k,ox,oy};
+  O.slice().sort((p,q)=>(p.front-q.front)||(p.sc-q.sc)).forEach(p=>{
+    const cx=p.front&&HOME.fx?HOME.fx:x; cx.setTransform(d,0,0,d,0,0);   // far half: the back canvas (under the opaque letters); near half: the front canvas (over them)
+    const s=S[p.i], R=22*p.sc*HERO_BIG*k, px=ox+p.X*k, py=oy+p.Y*k, W=s.tex.width, h=s.tex.height, off=((t*s.spd*d)%W+W)%W, sw=Math.min(h,W-off), k2=2*R/h;
+    cx.globalAlpha=p.front?1:p.o; cx.save(); cx.beginPath(); cx.arc(px,py,R,0,6.283); cx.clip();
+    cx.drawImage(s.tex,off,0,sw,h,px-R,py-R,sw*k2,2*R); if(sw<h)cx.drawImage(s.tex,0,0,h-sw,h,px-R+sw*k2,py-R,(h-sw)*k2,2*R);
+    cx.restore(); const dd=s.sh.S*R/s.rt; cx.drawImage(s.sh.c,px-dd/2,py-dd/2,dd,dd); cx.globalAlpha=1; cx.setTransform(1,0,0,1,0,0);
+  });
+}
+function homeBuild(){
+  const cv=HOME.cv; if(!cv)return; const o=document.getElementById('app'), W=o.clientWidth||innerWidth, H=o.clientHeight||innerHeight; if(W<10||H<10)return;
+  const dpr=Math.min(window.devicePixelRatio||1,1.5); HOME.W=W; HOME.H=H; cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); HOME.dpr=dpr; HOME.cx=cv.getContext('2d'); const fg=document.getElementById('homefg'); fg.width=cv.width; fg.height=cv.height; HOME.fx=fg.getContext('2d');
+  const R=homeRng(7), mk=(w,h)=>homeCanvas(w*dpr,h*dpr), L={};
+  // backdrop + faint nebula wash
+  L.bg=mk(W,H); { const x=L.bg.getContext('2d'); x.scale(dpr,dpr); const g=x.createLinearGradient(0,0,0,H); g.addColorStop(0,'#030614'); g.addColorStop(1,'#0a1230'); x.fillStyle=g; x.fillRect(0,0,W,H);
+    [[.2,.25,.7,'90,60,170',.16],[.85,.55,.6,'30,120,170',.13],[.4,.9,.6,'150,60,110',.09]].forEach(([fx,fy,fr,c,a])=>{ const rg=x.createRadialGradient(fx*W,fy*H,0,fx*W,fy*H,fr*Math.max(W,H)); rg.addColorStop(0,`rgba(${c},${a})`); rg.addColorStop(1,`rgba(${c},0)`); x.fillStyle=rg; x.fillRect(0,0,W,H); }); }
+  // three parallax star layers (each tiles horizontally)
+  L.st=[[90,.7,.55,6],[45,1.1,.75,14],[18,1.7,1,28]].map(([n,sz,al,sp])=>{ const c=mk(W,H), x=c.getContext('2d'); x.scale(dpr,dpr); for(let i=0;i<n;i++){ const px=R()*W, py=R()*H, tw=.5+R()*.5; x.fillStyle=`rgba(${R()<.2?'255,220,190':R()<.4?'190,215,255':'255,255,255'},${al*tw})`; x.beginPath(); x.arc(px,py,sz*(.6+R()*.6),0,6.283); x.fill(); } return {c,sp}; });
+  // planets (big, partly off-screen); the light comes from the title, near the top centre
+  const tx=W*.5, ty=H*.2;
+  const defs=[[0,.0,.9,.34,.0],[1,.98,.2,.15,.0],[2,1.04,.6,.2,.0],[3,.04,.37,.09,.0]];
+  if(HOME_ORB()){ L.pl=[]; L.ghost=homeGhost(W,H,dpr); L.orb=[0,1,2,3].map(ci=>{ const rt=Math.ceil(66*dpr), d=2*rt; return {tex:homeTexture(ci,d,21+ci*7),sh:homeShade(ci,rt,-.67,-.74),rt,spd:[5,3,4,6][ci]}; }); HERO_ORB=[]; }
+  else L.pl=defs.map(([ci,fx,fy,fr],i)=>{ const r=Math.max(40,fr*Math.max(W,H*.55)), cx=fx*W, cy=fy*H, dx=tx-cx, dy=ty-cy, dl=Math.hypot(dx,dy)||1, lx=dx/dl, ly=dy/dl, d=Math.ceil(r*2);
+    return {ci,cx,cy,r,tex:homeTexture(ci,Math.ceil(d*dpr),11+i*5),sh:homeShade(ci,r*dpr,lx,ly),spd:[7,4,6,9][ci]*(i%2?1:-1)*.5,ph:i*1.7,fl:[5,3,4,3][i]}; });
+  HOME.lay=L;
+}
+function homeDraw(t){
+  const L=HOME.lay,x=HOME.cx; if(!L||!x)return; const d=HOME.dpr, W=HOME.W, H=HOME.H;
+  x.setTransform(1,0,0,1,0,0); x.globalCompositeOperation='source-over'; x.drawImage(L.bg,0,0); if(HOME.fx){ HOME.fx.setTransform(1,0,0,1,0,0); HOME.fx.clearRect(0,0,HOME.fx.canvas.width,HOME.fx.canvas.height); }
+  L.st.forEach(s=>{ const off=((t*s.sp)%W)*d, w=Math.round(W*d); x.drawImage(s.c,-off,0); x.drawImage(s.c,w-off,0); });
+  if(L.ghost){ const g=L.ghost; x.globalAlpha=.3; x.drawImage(g.c,g.x*d-g.w/2,(g.y+Math.sin(t*.2)*3)*d-g.w/2,g.w,g.w); x.globalAlpha=1; }
+  L.pl.forEach(p=>{
+    const cy=p.cy+Math.sin(t*.25+p.ph)*p.fl, r=p.r*d, X=p.cx*d, Y=cy*d, tw=p.tex.width, off=((t*p.spd*d)%tw+tw)%tw;
+    x.save(); x.beginPath(); x.arc(X,Y,r,0,6.283); x.clip(); x.translate(X-r,Y-r);
+    x.drawImage(p.tex,-off,0); x.drawImage(p.tex,tw-off,0); x.drawImage(p.tex,-off-tw,0); x.restore();
+    x.drawImage(p.sh.c,X-p.sh.S/2,Y-p.sh.S/2);
+  });
+  if(L.orb)homeOrbit(x,t);
+}
+function homeLoop(ts){
+  HOME.raf=0; if(!HOME.on||document.hidden||RM)return;
+  HOME.raf=requestAnimationFrame(homeLoop);
+  if(ts-HOME.last<33)return; HOME.last=ts; HOME.frames++; HOME.t+=1/30; homeDraw(HOME.t);   // ~30 fps; time advances by frame, not by wall clock
+}
+function homeSync(){
+  const o=document.getElementById('overlay'), cv=HOME.cv||(HOME.cv=document.getElementById('homebg')); if(!cv)return;
+  const on=!!(o&&o.style.display==='flex'&&o.classList.contains('ttl'));
+  if(on===HOME.on){ if(on&&!HOME.raf&&!RM&&!document.hidden)HOME.raf=requestAnimationFrame(homeLoop); return; }
+  HOME.on=on; cv.style.display=on?'block':'none'; { const fg=document.getElementById('homefg'); if(fg)fg.style.display=on?'block':'none'; }
+  if(on){ if(!HOME.lay||HOME.W!==document.getElementById('app').clientWidth||HOME.H!==document.getElementById('app').clientHeight)homeBuild(); homeDraw(HOME.t); if(!RM&&!HOME.raf)HOME.raf=requestAnimationFrame(homeLoop); }
+  else if(HOME.raf){ cancelAnimationFrame(HOME.raf); HOME.raf=0; }
+}
+(function(){ const o=document.getElementById('overlay'); if(o&&window.MutationObserver) new MutationObserver(homeSync).observe(o,{attributes:true,attributeFilter:['class','style']});
+  document.addEventListener('visibilitychange',()=>{ if(document.hidden){ if(HOME.raf){cancelAnimationFrame(HOME.raf);HOME.raf=0;} } else homeSync(); });
+  window.addEventListener('resize',()=>{ if(HOME.on){ homeBuild(); homeDraw(HOME.t); } }); })();
+// the title tap screen: the first tap unlocks audio and starts the music in menu mode, then the menu fades in (once per page load)
+let TAPPED=!!window.__skipTap;   // test hook: tests set window.__skipTap before load to go straight to the menu
+function tapBegin(){
+  if(TAPPED)return; TAPPED=true;
+  G.gesture=true; try{ const a=ac(); if(a&&a.resume)a.resume(); }catch(e){} try{ if(G.music)musicStart(); }catch(e){}
+  const o=document.getElementById('overlay'); o.classList.remove('tapmode'); const tt=document.getElementById('taptxt'); if(tt)tt.remove();
+}
+(function(){ const o=document.getElementById('overlay'); o.addEventListener('click',e=>{ if(o.classList.contains('tapmode')){ e.stopPropagation(); tapBegin(); } },true);
+  document.addEventListener('keydown',e=>{ if(!TAPPED&&(e.key==='Enter'||e.key===' ')&&document.getElementById('overlay').classList.contains('tapmode')){ e.preventDefault(); tapBegin(); } }); })();
 function showStart(){
   const sv=readSave(), old=sv?null:readLegacy();
   let btns,notice='';
@@ -4283,11 +4471,11 @@ function showStart(){
     btns=`<button class="big main" data-act="loadsave">CONTINUE<small>${missionLabel(Math.min(CFG.voyages,Math.max(1,n)))} · ${sv.run.gold} ◈${sv.where==='shop'?' · Starport':''}</small></button>
           <div class="brow2 one"><button class="big sec tsm" data-act="modenew">NEW RUN</button></div>${how}`;
   }else if(old){
-    notice=`<div class="replay" style="max-width:380px"><b>Welcome back, Commander!</b> Deepest Space v${VERSION} changed the run structure (12 missions in 4 sectors, hazard replays, a new Starport, planet levels), so the run you had in progress on v0.8 can't continue. Your sound settings are kept. Copy its log first if you want to keep it, then start a fresh run.</div>`;
+    notice=`<div class="replay" style="max-width:380px"><b>Welcome back, Commander!</b> Zeno's Reach v${VERSION} changed the run structure (12 missions in 4 sectors, hazard replays, a new Starport, planet levels), so the run you had in progress on v0.8 can't continue. Your sound settings are kept. Copy its log first if you want to keep it, then start a fresh run.</div>`;
     btns=`<button class="big sec" data-act="copyold">COPY OLD RUN LOG</button><button class="big" data-act="startfresh">START NEW RUN</button>`;
   }else btns=`<button class="big main" data-act="mode">PLAY</button>`+how;
-  screen(`${heroHTML()}${notice}${btns}${acctLineHTML()}<button class="big sec sendlogbtn" data-act="sendlog" style="max-width:260px"${stuckCount()?'':' hidden'}>SEND LOG</button><div class="ver">v${VERSION}</div>`);
-  $('#overlay').classList.add('ttl');startHero();titleTasks();
+  screen(`${heroHTML()}${notice}${btns}${acctLineHTML()}<button class="big sec sendlogbtn" data-act="sendlog" style="max-width:260px"${stuckCount()?'':' hidden'}>SEND LOG</button><div class="ver">v${VERSION}</div>${TAPPED?'':'<div id="taptxt">TAP TO BEGIN</div>'}`);
+  $('#overlay').classList.add('ttl'); $('#overlay').classList.toggle('tapmode',!TAPPED); homeSync(); startHero();titleTasks();
 }
 function celebrateSmall(){ if(!RM)setTimeout(()=>spaceBurst(innerWidth*.5,innerHeight*.35,{size:'small'}),40); }   // deferred: the showShop() that follows clears the effects layer first
 function toast(t){floatText(t,innerWidth/2,innerHeight*.4,'#fff',20,40,1.1);}
@@ -4597,17 +4785,17 @@ async function doSendLog(){
   if(SEND.busy||!G.run)return;
   const btn=$('#sendgo'), cm=$('#sendcm').value.trim().slice(0,1500);
   const mode=((G.V&&G.V.mode)||(G.run&&G.run.mode)||'standard')==='turbo'?'':'old rules';
-  const head='**Deepest Space v'+VERSION+'** · '+(mode?mode+' · ':'')+'Fun '+(SEND.fun||'–')+'/5 · Difficulty '+(SEND.dif||'–')+'/5';
+  const head='**Zeno\'s Reach v'+VERSION+'** · '+(mode?mode+' · ':'')+'Fun '+(SEND.fun||'–')+'/5 · Difficulty '+(SEND.dif||'–')+'/5';
   const content=head+(cm?'\n'+cm:'');
   let log=''; try{ log=logText(true); }catch(e){ log='(log unavailable: '+e.message+')'; }
   const cmFull=$('#sendcm').value.trim();
   try{ runLogUpload(G.run,G.V,G.run.endSt||'active',null,{rep:{note:cm,fun:SEND.fun,dif:SEND.dif}}); }catch(e){}   // v0.10.24: the same report also marks this run's saved log
-  log='DEEPEST SPACE PLAYTEST REPORT\nVersion: v'+VERSION+(mode?'\nRules: '+mode:'')+'\nSent: '+new Date().toString()+'\nFun: '+(SEND.fun||'-')+'/5\nDifficulty: '+(SEND.dif||'-')+'/5\nComments:\n'+(cmFull||'(none)')+'\n\n========== FULL LOG ==========\n\n'+log;
+  log='ZENO\'S REACH PLAYTEST REPORT\nVersion: v'+VERSION+(mode?'\nRules: '+mode:'')+'\nSent: '+new Date().toString()+'\nFun: '+(SEND.fun||'-')+'/5\nDifficulty: '+(SEND.dif||'-')+'/5\nComments:\n'+(cmFull||'(none)')+'\n\n========== FULL LOG ==========\n\n'+log;
   SEND.busy=true; btn.disabled=true; btn.textContent='Sending…'; $('#sendhint').textContent='';
   try{
     const fd=new FormData();
     fd.append('payload_json',JSON.stringify({content}));
-    const fn='deepest-space-v'+VERSION+'-'+new Date().toISOString().replace(/[:.]/g,'-').slice(0,19)+'.txt';
+    const fn='zenos-reach-v'+VERSION+'-'+new Date().toISOString().replace(/[:.]/g,'-').slice(0,19)+'.txt';
     fd.append('files[0]',new Blob([log],{type:'text/plain'}),fn);
     const res=await api('POST','/api/log',fd,{noauth:true,timeout:10000});
     if(!res.ok) throw new Error('HTTP '+res.status);
@@ -4964,7 +5152,7 @@ function renderStuck(){
 }
 function openStuck(){ renderStuck(); $('#stuckp').style.display='flex'; }
 function saveLogFile(e){
-  const fn='deepest-space-v'+e.ver+'-'+e.run.slice(0,8)+'.txt';
+  const fn='zenos-reach-v'+e.ver+'-'+e.run.slice(0,8)+'.txt';
   try{
     if(framed()||typeof Blob!=='function'||!window.URL||!URL.createObjectURL) throw new Error('no download');
     const u=URL.createObjectURL(new Blob([e.log],{type:'text/plain'})), a=document.createElement('a');

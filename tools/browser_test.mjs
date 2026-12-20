@@ -34,7 +34,7 @@ const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome'
 let checks = 0;
 const ok = (c, m) => { checks++; assert(c, m); };
 async function newCtx(w, h) {
-  const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: true, isMobile: true }); await ctx.addInitScript('window.__skipTap=1');
   await ctx.route('**/cdnjs.cloudflare.com/**', r => r.fulfill({ contentType: 'application/javascript', body: GSAP }));
   await ctx.route('**/fonts.googleapis.com/**', r => r.abort());
   await ctx.route('**/api/**', r => apiDown ? r.abort() : r.continue());
@@ -204,7 +204,7 @@ async function scenario(W, H, sheet) {
 async function scenario2(W, H) {
   const tag = W + 'x' + H; apiDown = false; const shots = {};
   env.DB.raw.exec('DELETE FROM run_logs; DELETE FROM mission_builds; DELETE FROM score_builds; DELETE FROM scores; DELETE FROM counters');
-  const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, hasTouch: true, isMobile: true, acceptDownloads: true });
+  const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, hasTouch: true, isMobile: true, acceptDownloads: true }); await ctx.addInitScript('window.__skipTap=1');
   await ctx.route('**/cdnjs.cloudflare.com/**', r => r.fulfill({ contentType: 'application/javascript', body: GSAP })); await ctx.route('**/fonts.googleapis.com/**', r => r.abort());
   await ctx.route('**/api/**', r => apiDown ? r.abort() : r.continue());
   const A = await newPage(ctx); const snap = async n => { shots[n] = await A.screenshot(); };
@@ -217,7 +217,7 @@ async function scenario2(W, H) {
   await A.evaluate(PLAY_OUT); await A.waitForSelector('#result .big', { timeout: 40000, state: 'visible' });
   const q = await A.evaluate(() => JSON.parse(localStorage.getItem('expeditions.scores.v1'))); ok(q.length === 1 && q[0].g === 1 && q[0].build && q[0].build.v === 1 && q[0].build.sc === q[0].score, 'guest score keeps its build');
   await A.waitForFunction(() => JSON.parse(localStorage.getItem('expeditions.runlogs.v1') || '[]').length === 0, null, { timeout: 15000 });
-  const rl = env.DB.raw.prepare('SELECT * FROM run_logs').all(); ok(rl.length === 1 && rl[0].player_id === null && rl[0].log.includes('DEEPEST SPACE RUN LOG') && /^[0-9a-f]{32}$/.test(rl[0].device), 'run log uploaded without an account');
+  const rl = env.DB.raw.prepare('SELECT * FROM run_logs').all(); ok(rl.length === 1 && rl[0].player_id === null && rl[0].log.includes('ZENO\'S REACH RUN LOG') && /^[0-9a-f]{32}$/.test(rl[0].device), 'run log uploaded without an account');
   ok(env.DB.raw.prepare('SELECT COUNT(*) c FROM mission_builds').get().c === 1, 'mission build stored'); ok(!JSON.stringify(rl[0]).includes('Mozilla'), 'no user agent stored');
   ok(await A.evaluate(() => !document.querySelector('#result').innerText.includes('COPY RUN LOG') && !document.querySelector('.sendlogbtn:not([hidden])')), 'result: no SEND LOG when nothing is stuck');
   // ---- sign in as a new account: the guest score and its build reach the server
@@ -266,7 +266,7 @@ async function scenario2(W, H) {
   await A.evaluate(() => openHelp()); ok(await A.locator('#help .sendlogbtn').isVisible(), 'SEND LOG shows in the menu while a log is stuck'); ok(await A.evaluate(() => !document.querySelector('#help').innerText.includes('COPY RUN LOG')), 'no COPY RUN LOG in the menu'); ok(await A.locator('#help [data-act="report"]').count() === 1, 'REPORT A PROBLEM in the menu');
   await A.click('#help .sendlogbtn'); await A.waitForSelector('#stuckp .stk'); await layoutOk(A, '#stuckp', tag + ' stuck panel'); await snap('stuck');
   ok(await A.locator('#stuckp [data-sl="copy"]').count() === 1 && await A.locator('#stuckp [data-sl="save"]').count() === 1, 'COPY and SAVE AS FILE');
-  const [dlf] = await Promise.all([A.waitForEvent('download', { timeout: 8000 }), A.click('#stuckp [data-sl="save"]')]); ok(/^deepest-space-v0\.10\.26-.+\.txt$/.test(dlf.suggestedFilename()), 'downloads a .txt: ' + dlf.suggestedFilename());
+  const [dlf] = await Promise.all([A.waitForEvent('download', { timeout: 8000 }), A.click('#stuckp [data-sl="save"]')]); ok(/^zenos-reach-v0\.11\.0-.+\.txt$/.test(dlf.suggestedFilename()), 'downloads a .txt: ' + dlf.suggestedFilename());
   ok(await A.evaluate(() => stuckCount() === 1), 'saving leaves it pending'); await A.click('#stuckx'); await A.evaluate(() => closeHelp());
   // a new run does not lose the unsent old log
   await A.evaluate(() => { archiveSaved(); lsDel(); startRun('turbo'); }); await A.waitForTimeout(500);

@@ -4,7 +4,7 @@ import { NAME_A, NAME_B, NAME_SKIP } from './names.js';
 import { SEASON } from './season.js';
 import { denverDayStart, denverWeekStart, denverDayKey } from './time.js';
 
-const ORIGINS = ['https://deepest-space.sixths.workers.dev', 'https://1sixths.github.io'];
+const ORIGINS = ['https://zenosreach.sixths.workers.dev', 'https://deepest-space.sixths.workers.dev', 'https://1sixths.github.io'];
 const SET_A = new Set(NAME_A), SET_B = new Set(NAME_B), SKIP = new Set(NAME_SKIP);
 const CAP_RUN = 400 * 1024, CAP_LOG = 2 * 1024 * 1024, CAP_OTHER = 4 * 1024;
 const CAP_SCORES = 512 * 1024, CAP_RUNLOG = 1536 * 1024, LOG_MAX = 400000, BUILD_MAX = 12288, RETAIN_DAYS = 60;

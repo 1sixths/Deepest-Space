@@ -17,7 +17,7 @@ const srv = http.createServer((q, r) => {
 await new Promise(r => srv.listen(0, r)); const URL0 = 'http://localhost:' + srv.address().port + '/';
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
 let n = 0; const ok = (c, m) => { n++; assert(c, m); };
-const mk = async (w = 390, h = 844, extra = {}) => { const ctx = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, ...extra });
+const mk = async (w = 390, h = 844, extra = {}) => { const ctx = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, ...extra }); await ctx.addInitScript('window.__skipTap=1');
   await ctx.route('**/cdnjs.cloudflare.com/**', r => r.fulfill({ contentType: 'application/javascript', body: GSAP })); await ctx.route('**/fonts.googleapis.com/**', r => r.abort());
   const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message + ' @' + (e.stack || '').split('\n').slice(1, 3).join(';'))); return { ctx, p }; };
 const reset = () => Object.assign(S, { old: false, oldAlways: false, vj: 'ok', loads: 0, vhits: 0 });

@@ -111,7 +111,7 @@ t('boss relinked on load',()=>{ const R=L.newRun(),V=L.newVoyage(R.deck,3); cons
 const rng=(seed=1)=>()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646;};
 const fresh=(n=1,pids=[])=>{const V=L.newVoyage(L.makeDeck(),n,rng(5),pids);V.free=0;V.hand=[];V.draw=[];for(let i=0;i<8;i++)V.draw.push(mk(0,2));return V;};
 
-t('version 0.10.26',()=>{ assert.strictEqual(L.VERSION,'0.10.26'); assert.strictEqual(L.SAVE_GV,'0.9'); });
+t('version 0.11.0',()=>{ assert.strictEqual(L.VERSION,'0.11.0'); assert.strictEqual(L.SAVE_GV,'0.9'); });
 t('version.json (served for the new-version check) matches VERSION, and is the only json that is served',()=>{ const j=JSON.parse(fs.readFileSync(path.join(__dirname,'..','version.json'),'utf8')); assert.deepStrictEqual(Object.keys(j),['version']); assert.strictEqual(j.version,L.VERSION); const ig=fs.readFileSync(path.join(__dirname,'..','.assetsignore'),'utf8').split('\n').map(x=>x.trim()); assert(ig.includes('*.json')&&ig.includes('!version.json'),'.assetsignore must serve only version.json among json files'); for(const k of ['worker','tools','wrangler.jsonc','*.sql','*.md']) assert(ig.includes(k),k+' must stay private'); });
 t('last day: play ends voyage immediately, no draw',()=>{
   const V=fresh(); V.days=1; const c=mk(0,5); V.hand=[c,mk(1,3)]; V.draw=[mk(2,4),mk(2,5)];
@@ -312,7 +312,7 @@ t('log: voyage record + text (finished)',()=>{
   assert(rec.cols[3].line==='Aurum: (not started)');
   L.postLog(R,'Removed Cinder 2 (-3 ◈)');
   const txt=L.buildLogText(R,V,'2026-12-10 12:00');
-  for(const k of ['DEEPEST SPACE RUN LOG v0.10.26','2026-12-10 12:00','old rules','Crew: Steady Hand | Disc: Reverse Course','Deck ','Legend:','M1 T60','C: B 9 8g 5w 3e |','Plays 6 · disc 17 · draws 20 · takes 3','Removed ']) assert(txt.includes(k),'missing '+k+'\n'+txt);
+  for(const k of ['ZENO\'S REACH RUN LOG v0.11.0','2026-12-10 12:00','old rules','Crew: Steady Hand | Disc: Reverse Course','Deck ','Legend:','M1 T60','C: B 9 8g 5w 3e |','Plays 6 · disc 17 · draws 20 · takes 3','Removed ']) assert(txt.includes(k),'missing '+k+'\n'+txt);
   assert(!txt.includes('CURRENT MISSION'),'finished mission must not be duplicated as current');
 });
 t('log: mid-voyage section, abandoned marker, legacy',()=>{
@@ -1237,7 +1237,7 @@ t('saves: a v0.8.x save with a run in progress is NOT loaded: legacy notice data
   const V8=L.newVoyage(old.deck,4,rng(1),[]); V8.boss=null; delete V8.bossId; delete V8.lv; delete V8.attempt;
   const raw=JSON.stringify({ver:1,where:'voyage',mute:true,music:false,run:R8,V:V8});      // a v0.8.1 save: no gv stamp
   const p=L.parseSave(raw); assert(p&&p.legacy===true,'flagged legacy'); assert(!p.run&&!p.V,'its run is not loaded'); assert.strictEqual(p.mute,true); assert.strictEqual(p.music,false); assert.strictEqual(p.where,'voyage');
-  assert(p.log.includes('DEEPEST SPACE RUN LOG')&&p.log.includes('v0.8 or earlier')&&p.log.includes('M1 T60 → 42 ✗')&&p.log.includes('#### DETAIL'),p.log.slice(0,600));
+  assert(p.log.includes('ZENO\'S REACH RUN LOG')&&p.log.includes('v0.8 or earlier')&&p.log.includes('M1 T60 → 42 ✗')&&p.log.includes('#### DETAIL'),p.log.slice(0,600));
   assert(p.log.includes('0/6 cleared'),'the legacy log keeps the six-mission wording');
   for(const where of ['shop','result']){ const q=L.parseSave(JSON.stringify({ver:1,where,mute:false,run:R8,V:V8})); assert(q&&q.legacy,where); }
   assert.strictEqual(L.parseSave(JSON.stringify({ver:1,gv:'0.8',where:'voyage',run:R8,V:V8})).legacy,true);
@@ -2299,9 +2299,18 @@ T2('v0.10.21 letter strip: jumps to the first word with that letter, or the next
   const l=['Amber','Arctic','Brave','Cosmic','Zen']; assert.strictEqual(L.jumpIndex(l,'A'),0); assert.strictEqual(L.jumpIndex(l,'b'),2); assert.strictEqual(L.jumpIndex(l,'D'),4); assert.strictEqual(L.jumpIndex(l,'Z'),4); assert.strictEqual(L.jumpIndex(l,'?'),0);
   for(const c of L.LETTERS){ const i=L.jumpIndex(L.NAME_A,c); assert(i>=0&&i<L.NAME_A.length); if(L.NAME_A.some(w=>w[0]===c)) assert.strictEqual(L.NAME_A[i][0],c); }
 });
+T2('v0.11.0 handoverApply: adds missing keys, keeps existing ones, ignores bad data and tokens',()=>{
+  const enc=o=>'#handover='+Buffer.from(JSON.stringify(o),'utf8').toString('base64').replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  const st={'expeditions.save.v1':'MINE'}; const get=k=>(k in st?st[k]:null), set=(k,v)=>{st[k]=v;};
+  const r=L.handoverApply(enc({'expeditions.save.v1':'OLD','expeditions.best.v1':'{"a":1}','expeditions.acct.v1':'TOKEN','expeditions.runlogs.v1':'[]','x':5,'é ü':'ünï'}),get,set);
+  assert.strictEqual(st['expeditions.save.v1'],'MINE'); assert.strictEqual(st['expeditions.best.v1'],'{"a":1}'); assert.strictEqual(st['é ü'],'ünï');
+  assert(!('expeditions.acct.v1' in st)&&!('expeditions.runlogs.v1' in st)&&!('x' in st)); assert.strictEqual(r.added,2); assert.strictEqual(r.kept,1);
+  for(const bad of ['','#handover=','#handover=%%%','#handover=bm90anNvbg','#handover='+Buffer.from('[1,2]').toString('base64'),'#other=1',null,undefined,5]){ const s2={}; const r2=L.handoverApply(bad,k=>k in s2?s2[k]:null,(k,v)=>{s2[k]=v;}); assert.strictEqual(Object.keys(s2).length,0,String(bad)); assert.strictEqual(r2.added,0); }
+  const r3=L.handoverApply(enc({a:'1'}),()=>null,()=>{throw new Error('full');}); assert.strictEqual(r3.added,0);
+});
 T2('v0.10.21 escH escapes everything',()=>{ assert.strictEqual(L.escH('<img src=x onerror="a()">&\''),'&lt;img src=x onerror=&quot;a()&quot;&gt;&amp;&#39;'); assert.strictEqual(L.escH(null),''); });
 T2('v0.10.21 apiBase: same origin on workers.dev / localhost, else the Worker',()=>{
-  for(const h of ['deepest-space.sixths.workers.dev','localhost','127.0.0.1']) assert.strictEqual(L.apiBase(h),'',h);
+  for(const h of ['deepest-space.sixths.workers.dev','zenosreach.sixths.workers.dev','localhost','127.0.0.1']) assert.strictEqual(L.apiBase(h),'',h);
   for(const h of ['1sixths.github.io','','example.com','workers.dev.evil.com','claudemcpcontent.com']) assert.strictEqual(L.apiBase(h),L.API_PROD,h);
 });
 T2('v0.10.21 password rule',()=>{ assert(!L.pwOk('abc')&&L.pwOk('abcd')&&!L.pwOk(5)&&!L.pwOk('x'.repeat(65))); });

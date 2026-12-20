@@ -136,7 +136,7 @@ export function summarize(data, logsData) {
   const samRuns = new Set(runs.filter(isSam).map(r => r.run)); builds.filter(isSam).forEach(b => samRuns.add(b.run));
   const R1 = runs.filter(r => !samRuns.has(r.run)), B1 = builds.filter(b => !samRuns.has(b.run));
   const R2 = runs.filter(r => samRuns.has(r.run)), B2 = builds.filter(b => samRuns.has(b.run));
-  const head = `DEEPEST SPACE RUN LOG SUMMARY: ${runs.length} runs, ${builds.length} mission rows (${samRuns.size} runs are Sam's, ${R1.length} are everyone else's)\n`;
+  const head = `ZENO'S REACH RUN LOG SUMMARY: ${runs.length} runs, ${builds.length} mission rows (${samRuns.size} runs are Sam's, ${R1.length} are everyone else's)\n`;
   return head + '\n' + renderGroup(analyze(R1, B1), 'Everyone except Sam') + '\n' + renderGroup(analyze(R2, B2), `Sam (player ${SAM_ID}, ${SAM_NAME}, and his logged-out runs on the same devices)`);
 }
 
