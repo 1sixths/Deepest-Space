@@ -264,6 +264,33 @@ t('build: validation, re-serialised known fields only, script injection', async 
   const big = mkBuild(); big.rt[0].k = Array.from({ length: 61 }, () => card(1)); assert.equal((await post(p.token, [it('big:3:1', 500, { build: big })])).body.added, 1);
   assert.equal(env.DB.raw.prepare("SELECT COUNT(*) AS c FROM score_builds WHERE key = 'big:3:1'").get().c, 0);
 });
+// v0.10.26: optional crew values (cs) and per-route breakdowns (rt[i].bd): strict, and a bad one only loses itself
+const mkBd = (o = {}) => ({ dp: [[-5, 'Fuel'], [12, '3 (again, streak +2, Lv 3 +1.5)']], de: [[4, 'Safety Officer (2 cards)']], wp: [['a', 'Gilded +1', 1], ['m', 'Endurance Pilot \u00d71.2', 1.2]], we: [['a', 'Chief Engineer +2.4', 2.4]], ...o });
+t('build v0.10.26: cs and bd accepted, stored cleaned; old builds without them still accepted', async () => {
+  fresh(); const p = await newPlayer(); const b = mkBuild({ cs: { odometer: 2.4, longhaul: 1.75, demolition: [1, 0, 2, 0] } }); b.rt[0].bd = mkBd(); b.rt[2].bd = mkBd({ ng: 1, nw: 1 });
+  let r = await post(p.token, [it('n:3:1', 500, { build: b }), it('o:3:1', 500, { build: mkBuild() })]); assert.equal(r.body.added, 2);
+  const st = JSON.parse(env.DB.raw.prepare("SELECT data FROM score_builds WHERE key = 'n:3:1'").get().data);
+  assert.equal(st.v, 1); assert.deepEqual(st.cs, { odometer: 2.4, longhaul: 1.75, demolition: [1, 0, 2, 0] }); assert.deepEqual(st.rt[0].bd, mkBd()); assert.equal(st.rt[2].bd.ng, 1); assert.equal(st.rt[1].bd, undefined);
+  const old = JSON.parse(env.DB.raw.prepare("SELECT data FROM score_builds WHERE key = 'o:3:1'").get().data); assert.equal(old.cs, undefined); assert.equal(old.rt[0].bd, undefined); assert.equal(old.rt[0].d, 40);
+  const g = await call('GET', '/api/build?id=' + env.DB.raw.prepare("SELECT id FROM scores WHERE key = 'n:3:1'").get().id); assert.equal(g.status, 200); assert.equal(g.body.build.cs.odometer, 2.4);
+});
+t('build v0.10.26: a bad cs / bd is dropped, the build and the score are kept', async () => {
+  fresh(); const p = await newPlayer(); let n = 0;
+  const badCs = [{ nope: 1 }, { odometer: 'x' }, { odometer: Infinity }, { odometer: 1e9 }, { demolition: [1, 2] }, { demolition: 5 }, [1], 'x', { odometer: 1, __proto__x: 2 }];
+  const badBd = [mkBd({ dp: [[1, '<script>alert(1)</script>']] }), mkBd({ dp: [[1, 'a&b']] }), mkBd({ dp: [[1, 'say "hi"']] }), mkBd({ dp: [[1, 'x`y']] }), mkBd({ dp: [[1, 'x'.repeat(81)]] }), mkBd({ dp: Array.from({ length: 65 }, () => [1, 'x']) }),
+    mkBd({ wp: [['z', 'x', 1]] }), mkBd({ wp: [['a', 'x', NaN]] }), mkBd({ dp: [['1', 'x']] }), mkBd({ dp: [[1]] }), mkBd({ extra: 1 }), mkBd({ ng: 2 }), mkBd({ de: 'x' }), 'x', [1, 2], { dp: 1 }];
+  for (const cs of badCs) { const b = mkBuild({ cs }); const key = 'c:' + (n++) + ':1'; assert.equal((await post(p.token, [it(key, 500, { build: b })])).body.added, 1, 'score kept'); const row = env.DB.raw.prepare('SELECT data FROM score_builds WHERE key = ?').get(key); assert(row, 'build kept for ' + JSON.stringify(cs)); assert.equal(JSON.parse(row.data).cs, undefined); }
+  for (const bd of badBd) { const b = mkBuild(); b.rt[0].bd = bd; b.rt[2].bd = mkBd(); const key = 'd:' + (n++) + ':1'; assert.equal((await post(p.token, [it(key, 500, { build: b })])).body.added, 1); const row = env.DB.raw.prepare('SELECT data FROM score_builds WHERE key = ?').get(key); assert(row, 'build kept for ' + JSON.stringify(bd)); const st = JSON.parse(row.data); assert.equal(st.rt[0].bd, undefined, JSON.stringify(bd)); assert.deepEqual(st.rt[2].bd, mkBd(), 'the good route keeps its breakdown'); assert.equal(st.rt[0].d, 40); }
+  const b = mkBuild(); b.rt[0].bd = mkBd({ dp: [[1, '<img src=x onerror=1>']] }); await post(p.token, [it('html:3:1', 500, { build: b })]); assert(!/[<>]|onerror/.test(env.DB.raw.prepare("SELECT data FROM score_builds WHERE key = 'html:3:1'").get().data));
+});
+t('build v0.10.26: too big with the extras -> they are dropped (breakdowns first), the build stays; run-log builds use the same cleaner', async () => {
+  fresh(); const p = await newPlayer(); const b = mkBuild({ cs: { odometer: 1 } }); for (const i of [0, 2]) b.rt[i].bd = mkBd({ dp: Array.from({ length: 64 }, () => [1, 'x'.repeat(80)]) }); b.rt[0].k = Array.from({ length: 40 }, () => card(7, { u: ['gilded', 'echo'] }));
+  assert(JSON.stringify(b).length > 12288);
+  assert.equal((await post(p.token, [it('f:3:1', 500, { build: b })])).body.added, 1); const st = JSON.parse(env.DB.raw.prepare("SELECT data FROM score_builds WHERE key = 'f:3:1'").get().data);
+  assert.equal(st.rt[0].bd, undefined); assert.equal(st.rt[2].bd, undefined); assert.equal(st.rt[0].k.length, 40);
+  const b2 = mkBuild({ cs: { odometer: 1 } }); b2.rt[0].bd = mkBd({ dp: [[1, '<b>']] }); b2.rt[2].bd = mkBd();
+  const r = await rl(rlBody({ run: 'run9abcd', builds: [b2] })); assert.equal(r.body.builds, 1); const m = JSON.parse(env.DB.raw.prepare('SELECT data FROM mission_builds').get().data); assert.equal(m.rt[0].bd, undefined); assert.deepEqual(m.rt[2].bd, mkBd()); assert.equal(m.cs.odometer, 1);
+});
 t('build: a batch of 60 scores with builds fits the body cap', async () => {
   fresh(); const p = await newPlayer();
   const items = Array.from({ length: 60 }, (_, i) => { const b = mkBuild({ sc: 100 + i }); b.rt[0].k = Array.from({ length: 40 }, () => card(7, { u: ['gilded', 'echo', 'twin'] })); return it('big' + i, 100 + i, { build: b }); });

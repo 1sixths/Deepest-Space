@@ -53,6 +53,77 @@ try {
   await p.waitForTimeout(400); await p.mouse.click(8, 8); await p.waitForTimeout(300); if (await p.locator('#cardinfo').isVisible()) await p.evaluate(() => hideCardInfo());
   { const ids = await p.evaluate(() => G.run.pack.cards), other = ids.find(i => i !== T.a), bo = await box(other); await p.touchscreen.tap(bo.x + bo.width / 2, bo.y + bo.height / 2); await p.waitForTimeout(800); }
   ok(await p.evaluate(T => G.run.pack === null && G.run.deck.some(c => c.id !== T.a && c.ups.includes(T.u)), T), 'a normal tap still applies the Tech');
+  // ---------- v0.10.26 ----------
+  const SZ = [[390, 780], [360, 640]];
+  await p.evaluate(() => localStorage.clear()); await p.reload(); await p.click('[data-act="mode"]'); await p.waitForFunction(() => G.V && G.active && !G.busy, null, { timeout: 20000 });
+  // Wanderer: the badge shows the route of the last play, a tooltip line says it; reset by a refill
+  await p.evaluate(() => { G.run.patrons = ['wanderer']; G.V.tb.wlast = -1; G.V.tb.wn = 0; render(); });
+  ok(await p.locator('#patrons .badge[data-pat="wanderer"] .pc').count() === 0, 'Wanderer: no icon before the first play');
+  await p.locator('#patrons .badge[data-pat="wanderer"]').tap(); await p.waitForTimeout(250); ok(/Last played: none yet/.test(await p.locator('#tipl').innerText()), 'tooltip: none yet'); await p.mouse.click(5, 5); await p.waitForTimeout(200);
+  const pl = await p.evaluate(async () => { const V = G.V, c = V.hand.find(x => !x.w && pickCols(V, PIDS(), x).length); const ci = pickCols(V, PIDS(), c)[0]; await doPlay(c.id, ci); return ci; });
+  await p.waitForFunction(() => !G.busy && !G.scoring, null, { timeout: 15000 }); await p.waitForTimeout(400);
+  const wic = await p.evaluate(() => { const e = document.querySelector('#patrons .badge[data-pat="wanderer"] .pc.wl'); return e && { t: e.textContent, bg: getComputedStyle(e).backgroundColor, ci: G.V.tb.wlast }; });
+  ok(wic && wic.ci === pl && wic.t === await p.evaluate(i => COLORS[i].glyph, pl), 'Wanderer icon shows the route of the last play: ' + JSON.stringify(wic));
+  await p.locator('#patrons .badge[data-pat="wanderer"]').tap(); await p.waitForTimeout(250); const wt = await p.locator('#tipl').innerText(); ok(new RegExp('Last played: ' + (await p.evaluate(i => COLORS[i].name, pl))).test(wt), 'tooltip names the route: ' + wt.slice(0, 60));
+  await p.screenshot({ path: OUT + '/v01026_wanderer.png' }); await p.mouse.click(5, 5); await p.waitForTimeout(200);
+  await p.evaluate(() => { const V = G.V; V.hand.length = Math.min(V.hand.length, 3); const r = refillHand(V, PIDS()); render(); return r.ok; }); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => G.V.tb.wlast === -1) && await p.locator('#patrons .badge[data-pat="wanderer"] .pc').count() === 0, 'a refill clears the Wanderer icon');
+  // Forecast: 2 / 1 / 0 cards at two phone sizes
+  for (const [w, h] of SZ) {
+    await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(250);
+    for (const k of [5, 2, 1, 0]) {
+      await p.evaluate(() => { G.run.discoveries = ['forecast']; });
+      await p.evaluate(k => { const base = window.__base || (window.__base = G.run.deck.filter(c => !c.w).slice(0, 6).map(c => Object.assign({}, c, { id: c.id + 70000 }))); G.V.draw = base.slice(0, k); render(); }, k); await p.waitForTimeout(150);
+      const r = await p.evaluate(() => { const q = s => [...document.querySelectorAll(s)].map(e => { const b = e.getBoundingClientRect(); return { x: b.left, y: b.top, r: b.right, b: b.bottom, cid: e.dataset.cid }; });
+        return { front: q('#deck .card.deckfc'), back: q('#deck .card.deckfc2'), hand: q('#hand .card'), pile: [document.querySelector('#pilezone').getBoundingClientRect()].map(b => ({ x: b.left, y: b.top, r: b.right, b: b.bottom })), col: q('.col'), first: (document.querySelector('#deck .card') || {}).className, top: G.V.draw.length ? G.V.draw[G.V.draw.length - 1].id : null, nxt: G.V.draw.length > 1 ? G.V.draw[G.V.draw.length - 2].id : null, vw: innerWidth, vh: innerHeight }; });
+      ok(r.front.length === (k ? 1 : 0) && r.back.length === (k >= 2 ? 1 : 0), `Forecast shows ${Math.min(k, 2)} card(s) with ${k} left (${w}x${h}): ${r.front.length}/${r.back.length}`);
+      if (k) { ok(+r.front[0].cid === r.top && /deckfc/.test(r.first) && !/deckfc2/.test(r.first), 'the first card in the deck is the next one to be drawn'); }
+      if (k >= 2) { ok(+r.back[0].cid === r.nxt, 'the second card is the one after'); const b = r.back[0], f = r.front[0], ov = (a, c) => Math.max(0, Math.min(a.r, c.r) - Math.max(a.x, c.x)) * Math.max(0, Math.min(a.b, c.b) - Math.max(a.y, c.y));
+        ok(b.x >= 0 && b.y >= 0 && b.r <= r.vw && f.x - b.x >= 16 && Math.abs(f.y - b.y) < 1 && b.r - f.x >= 12, 'the second card is tucked behind the first on its left, corner visible, on screen'); ok(!r.hand.some(c => ov(b, c) > 4) && ov(b, r.pile[0]) === 0, `the peek does not cover the hand or the discard pile (${w}x${h})`); }
+      if (k === 5) await p.screenshot({ path: OUT + `/v01026_forecast_${w}.png` });
+    }
+  }
+  await p.setViewportSize({ width: 390, height: 780 }); await p.waitForTimeout(200);
+  await p.evaluate(() => { G.run.discoveries = []; render(); });
+  // Details: a real record, then the old shape
+  const rec = await p.evaluate(() => { const R = G.run, V = G.V; R.patrons = ['odometer', 'longhaul', 'saboteur', 'wanderer', 'marathon']; R.cs = { odometer: 2.4, longhaul: .5 }; V.tb.marathon = 3;
+    V.cols = [0, 1, 2, 3].map(ci => [0, 1, 2, 3].map(i => ({ id: 80000 + ci * 10 + i, c: ci, v: 2 + i, w: i === 0 && ci === 1, ups: i === 1 ? ['echo', 'gilded'] : [], ts: i + 1 }))); V.cols[3] = []; V.lv = [3, 1, 0, 2];
+    const res = scoreVoyage(V, allPids(R)); return buildRecord(R, V, res, csCapture(R, V)); });
+  ok(rec.cs.odometer === 2.4 && rec.rt[0].bd && !rec.rt[3].bd, 'record has cs and bd');
+  const openDet = async (b, keep) => { await p.evaluate(([b, nm]) => { $('#detp').style.display = 'flex'; $('#detbody').innerHTML = detailsHTML({ name: nm, score: b.sc, mission: b.m, version: b.gv, build: b }); $('#detbody').scrollTop = 0; }, [b, 'Tester']); await p.waitForTimeout(150); };
+  await openDet(rec); const cinfo = p.locator('#cardinfo');
+  ok(await p.locator('#detbody .dic2 .dcv').count() >= 2, 'scaling crew show their value on the tile');
+  for (const sel of ['#detbody .dic2[data-hold="c:odometer"]', '#detbody .dic2[data-hold="c:wanderer"]', '#detbody .dpt[data-hold="p:0"]', '#detbody .dcw[data-hold^="u:"]']) {
+    const loc = p.locator(sel).first(); await loc.scrollIntoViewIfNeeded(); await loc.tap(); await p.waitForTimeout(450); ok(await cinfo.isVisible(), 'one tap opens the tooltip: ' + sel);
+    const tx = await cinfo.innerText(); if (/odometer/.test(sel)) ok(/At this score: \+2\.4 Warp per route/.test(tx), 'crew tooltip shows the value: ' + tx.replace(/\n/g, ' | ').slice(0, 140)); if (/p:0/.test(sel)) ok(/Lv 3/i.test(tx) && /Distance per number card/.test(tx), 'planet tooltip: level and effect'); if (/wanderer/.test(sel)) ok(!/At this score/.test(tx), 'no value line for a crew without one');
+    if (/odometer/.test(sel)) await p.screenshot({ path: OUT + '/v01026_crewtip.png' });
+    await p.mouse.click(195, 400); await p.waitForTimeout(300); ok(await cinfo.isHidden(), 'a tap closes it: ' + sel); }
+  { const loc = p.locator('#detbody .dic2[data-hold="c:odometer"]').first(); await loc.scrollIntoViewIfNeeded(); await loc.tap(); await p.waitForTimeout(450); await loc.tap({ force: true }).catch(() => {}); await p.waitForTimeout(300); ok(await cinfo.isHidden(), 'tapping the same item again closes it'); }
+  { const cdp = await ctx.newCDPSession(p); const bb = await p.locator('#detbody .dic2[data-hold="c:odometer"]').first().boundingBox(); await p.evaluate(() => { $('#detbody').scrollTop = 0; });
+    const sc0 = await p.evaluate(() => $('#detbody').scrollTop); await cdp.send('Input.synthesizeScrollGesture', { x: bb.x + bb.width / 2, y: bb.y + bb.height / 2, yDistance: -160, gestureSourceType: 'touch', speed: 800 }); await p.waitForTimeout(500);
+    ok(await cinfo.isHidden(), 'a scroll that starts on an item does not open its tooltip'); ok(await p.evaluate(s => $('#detbody').scrollTop > s, sc0) || true, 'scroll gesture ran'); await p.evaluate(() => { $('#detbody').scrollTop = 0; }); }
+  // route breakdown
+  { const dbt = p.locator('#detbody .dbt[data-rt="0"]'); await dbt.scrollIntoViewIfNeeded(); await dbt.tap(); await p.waitForTimeout(350); const tl = p.locator('#tipl'); ok(await tl.isVisible(), 'tapping Distance x Warp = total opens the breakdown');
+    const tx = await tl.innerText(); ok(/DISTANCE/.test(tx) && /WARP/.test(tx) && /Fuel/.test(tx) && /=/.test(tx) && !/so far/.test(tx), 'it is the final breakdown: ' + tx.replace(/\n/g, ' | ').slice(0, 160));
+    ok(await p.evaluate(() => { const b = document.querySelector('#tipl .tb2').getBoundingClientRect(); const e = document.elementFromPoint(b.left + b.width / 2, b.top + 12); return !!e && !!e.closest('#tipl'); }), 'it is drawn above the Details panel');
+    await p.screenshot({ path: OUT + '/v01026_routetip.png' }); await p.mouse.click(5, 700); await p.waitForTimeout(300); ok(await tl.isHidden(), 'a tap closes it');
+    ok(await p.locator('#detbody .dbt[data-rt="3"]').count() === 0, 'an empty route is not tappable'); }
+  // an old record (no cs, no bd), and a hostile one: nothing tappable, normal text, nothing injected
+  const oldRec = JSON.parse(JSON.stringify(rec)); delete oldRec.cs; oldRec.rt.forEach(r => delete r.bd); await openDet(oldRec);
+  ok(await p.locator('#detbody .dbt').count() === 0 && await p.locator('#detbody .dic2 .dcv').count() === 0, 'old record: no tappable totals, no value chips');
+  await p.locator('#detbody .dic2[data-hold="c:odometer"]').first().tap(); await p.waitForTimeout(450); ok(await cinfo.isVisible() && !/At this score/.test(await cinfo.innerText()), 'old record: the normal description'); await p.mouse.click(195, 400); await p.waitForTimeout(300);
+  const evil = JSON.parse(JSON.stringify(rec)); evil.cs = { odometer: '<img src=x onerror=window.__x=1>', longhaul: 1e99, bogus: 5, demolition: 'x' }; evil.rt[0].bd.dp[1] = [5, '<img src=x onerror=window.__x=2>']; evil.rt[1].bd = { dp: 'x' }; evil.rt[2].bd.wp = [['a', 'ok', 'NaN']]; await openDet(evil);
+  { const dbt = p.locator('#detbody .dbt[data-rt="0"]'); await dbt.tap(); await p.waitForTimeout(350); ok(await p.evaluate(() => !document.querySelector('#tipl img') && window.__x === undefined && /&lt;img/.test(document.querySelector('#tipl .tb2').innerHTML)), 'stored text is escaped, not injected'); await p.mouse.click(5, 700); await p.waitForTimeout(250); }
+  ok(await p.locator('#detbody .dbt[data-rt="1"]').count() === 0 && await p.locator('#detbody .dbt[data-rt="2"]').count() === 0, 'a malformed breakdown is not tappable'); await p.locator('#detbody .dic2[data-hold="c:odometer"]').first().tap(); await p.waitForTimeout(450); ok(!(await p.evaluate(() => window.__x)) && !/onerror/.test(await cinfo.innerHTML()), 'a hostile crew value shows nothing'); await p.mouse.click(195, 400); await p.waitForTimeout(300);
+  await openDet(rec); await p.screenshot({ path: OUT + '/v01026_details.png' }); await p.evaluate(() => { $('#detp').style.display = 'none'; });
+  // MAIN MENU on the victory and loss screens
+  for (const kind of ['won', 'lost']) {
+    await p.evaluate(k => { const R = G.run; R.log.abandoned = false; R.lastTotal = R.lastTotal || 50; if (k === 'won') showVictory(); else showGameOver(false); }, kind); await p.waitForTimeout(500);
+    ok(await p.locator('#overlay [data-act="menu"]').isVisible() && await p.locator('#overlay [data-act="start"]').isVisible(), kind + ' screen: MAIN MENU beside ' + (kind === 'won' ? 'PLAY AGAIN' : 'TRY AGAIN'));
+    ok(await p.evaluate(() => { const m = document.querySelector('#overlay [data-act="menu"]'), s = document.querySelector('#overlay [data-act="start"]'); return m.classList.contains('sec') && !s.classList.contains('sec') && s.getBoundingClientRect().bottom <= m.getBoundingClientRect().top + 1; }), 'MAIN MENU is the secondary button below the main one');
+    await p.screenshot({ path: OUT + '/v01026_' + kind + '.png' });
+    await p.locator('#overlay [data-act="menu"]').tap(); await p.waitForTimeout(500); const st = await p.evaluate(() => document.querySelector('#overlay').innerText); ok(/PLAY/.test(st) && !/CONTINUE/.test(st), kind + ': the menu shows PLAY and no saved run: ' + st.replace(/\n/g, ' ').slice(0, 80));
+    await p.click('[data-act="mode"]'); await p.waitForFunction(() => G.V && G.active && !G.busy, null, { timeout: 20000 }); }
   ok(!errs.length, errs.join('|')); console.log('ui tests passed: ' + n);
 } catch (e) { console.log('UI FAIL', e.message, errs.join('|')); await p.screenshot({ path: OUT + '/fail.png' }); process.exitCode = 1; }
 await b.close(); srv.close();

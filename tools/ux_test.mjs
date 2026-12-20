@@ -1,4 +1,4 @@
-// node tools/ux_test.mjs   v0.10.25 checks in Chrome: streak effect layer, new-version notice + auto refresh, title buttons, Back gesture.
+// node tools/ux_test.mjs   v0.10.26 checks in Chrome: streak effect layer, new-version notice + auto refresh, title buttons, Back gesture.
 // Same setup as browser_test.mjs (playwright-core + gsap in /tmp/pw, /usr/bin/google-chrome). Screenshots go to SHOTS (default /home/claude/shots).
 import fs from 'node:fs'; import path from 'node:path'; import http from 'node:http'; import assert from 'node:assert'; import { createRequire } from 'node:module'; import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url)), PW = process.env.PW_DIR || '/tmp/pw', OUT = process.env.SHOTS || '/home/claude/shots';
@@ -38,6 +38,16 @@ try {
       ok(r.cv.l <= r.u.l + 1 && r.cv.r >= r.u.r - 1 && r.cv.t <= r.u.t - 8 && r.cv.b >= r.u.b + 8, `layer surrounds the whole hand ${JSON.stringify(r.cv)} vs ${JSON.stringify(r.u)}`);
       ok(r.perCard.every((c, i) => c.af === 'none' && c.an === 'none' && c.bs === base.perCard[i].bs), 'no per-card streak glow or flame (box-shadow identical to streak 0) ' + JSON.stringify(r.perCard[0])); ok(r.sw <= r.iw && r.st === 0 && r.hw === base.hw, 'no scroll, no layout shift');
       if (s === 6) await p.screenshot({ path: OUT + '/ux_streak6.png' }); }
+    // v0.10.26: the first stage is clearly visible, breathes about once a second (deeper at 3), flares when it starts, and is never clipped by the canvas margin
+    { const probeAt = (st, T, flare) => p.evaluate(([st, T, flare]) => { G.V.tb.streak = st; render(); SKFX.parts.length = 0; SKFX.brk = null; SKFX.flare = flare || 0; const real = performance.now; performance.now = () => T * 1000; try { skfxDraw(0, false); } finally { performance.now = real; }
+        const cv = document.querySelector('#skfx'), W = cv.width, H = cv.height, d = cv.getContext('2d').getImageData(0, 0, W, H).data; let sum = 0, edge = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const a = d[(y * W + x) * 4 + 3]; sum += a; if (y === 0 || y === H - 1) edge = Math.max(edge, a); }
+        return { sum, edge, M: SKFX.M, W, H }; }, [st, T, flare]);
+      const l2 = await probeAt(2, 0.75), h2 = await probeAt(2, 0.25), l3 = await probeAt(3, 0.75), h3 = await probeAt(3, 0.25), f2 = await probeAt(2, 0.25, 0.01), st4 = await probeAt(4, 0.25);
+      ok(h2.sum > l2.sum * 1.12 && h3.sum > l3.sum * 1.12, `the glow pulses (2: ${l2.sum}..${h2.sum}, 3: ${l3.sum}..${h3.sum})`); ok((h3.sum / l3.sum) > (h2.sum / l2.sum) + .02, `a deeper pulse at 3 than at 2 (${(h3.sum / l3.sum).toFixed(3)} vs ${(h2.sum / l2.sum).toFixed(3)})`);
+      ok(h3.sum > h2.sum, 'streak 3 is a little stronger than 2'); ok(f2.sum > h2.sum * 1.25, `a flare when the streak reaches 2 (${f2.sum} vs ${h2.sum})`); ok(l2.sum > 120000, 'the glow is clearly there even at the low point of the pulse: ' + l2.sum);
+      ok(l2.edge < 3 && h3.edge < 3 && f2.edge < 3, `not clipped by the canvas margin (top/bottom edge alpha ${f2.edge}/${h3.edge}, M ${f2.M})`); ok(st4.sum > 0, 'the 4-5 look still draws');
+      const spd = await p.evaluate(() => { G.V.tb.streak = 2; render(); const t0 = performance.now(); return new Promise(r => { let n = 0; const f = () => { n++; if (performance.now() - t0 > 1000) r(n); else requestAnimationFrame(f); }; f(); }); }); ok(spd > 20, 'page still animates (' + spd + ' frames/s)');
+      await p.evaluate(() => { SKFX.flare = 0; }); await set(2); await p.waitForTimeout(450); await p.screenshot({ path: OUT + '/ux_streak2.png' }); }
     // a card played from the hand shrinks the box
     const w8 = (await probe()).cv; await p.evaluate(() => { const V = G.V; V.hand = V.hand.slice(0, 3); G.V.tb.streak = 4; render(); }); await p.waitForTimeout(300); const w3 = await probe(); ok(w3.n === 3 && (w3.cv.r - w3.cv.l) < (w8.r - w8.l) - 40, 'layer follows the hand size');
     // selected / dragged / gilded / wild cards keep their own styling
@@ -55,6 +65,9 @@ try {
   { const { ctx, p } = await mk(390, 844, { reducedMotion: 'reduce' }); await p.goto(URL0); await p.click('[data-act="mode"]'); await inRun(p); await p.evaluate(() => { G.V.tb.streak = 6; render(); }); await p.waitForTimeout(500);
     const r = await p.evaluate(() => { const cv = document.querySelector('#skfx'), d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; let px = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 8) px++; return { px, raf: SKFX.raf, disp: getComputedStyle(cv).display }; });
     ok(r.disp === 'block' && r.px > 200 && r.raf === 0, 'reduced motion: static frame, no animation loop ' + JSON.stringify(r)); await ctx.close(); }
+
+  { const { ctx, p } = await mk(390, 844, { reducedMotion: 'reduce' }); await p.goto(URL0); await p.click('[data-act="mode"]'); await inRun(p); await p.evaluate(() => { G.V.tb.streak = 2; render(); }); await p.waitForTimeout(500);
+    const r = await p.evaluate(() => { const cv = document.querySelector('#skfx'), d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; let s = 0; for (let i = 3; i < d.length; i += 4) s += d[i]; return { s, raf: SKFX.raf }; }); ok(r.raf === 0 && r.s > 120000, 'reduced motion, streak 2: a still, clearly visible glow ' + JSON.stringify(r)); await ctx.close(); }
 
   /* ---------- 2. title buttons ---------- */
   for (const [w, h] of [[360, 640], [390, 844], [430, 932]]) for (const withRun of [false, true]) { reset(); const { ctx, p } = await mk(w, h); await p.goto(URL0);

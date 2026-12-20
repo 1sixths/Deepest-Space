@@ -1,7 +1,7 @@
 // Summary of the automatic run logs (tables run_logs and mission_builds, see worker/schema.sql). Node 18+, no packages.
 //   node tools/log_summary.mjs --sql [--since <epoch ms>] [--logs]   print the SELECT statements to run (the output is small: no run text, no route cards)
 //   node tools/log_summary.mjs data.json [--logs logs.json]          print the summary tables from the exported rows
-// data.json: {"run_logs":[...rows...],"mission_builds":[...rows...]}   (an array of rows under a "results" key, or a bare array per table, also works)
+// data.json: {"run_logs":[...rows...],"mission_builds":[...rows...]} ("runs" and "missions" work as the key names too)   (an array of rows under a "results" key, or a bare array per table, also works)
 // logs.json (optional, only for the "refill after a single card" table): {"run_logs":[{"run":"...","log":"..."}]}   (run_logs.log can also sit in data.json)
 import fs from 'node:fs';
 import { pathToFileURL } from 'node:url';
@@ -42,7 +42,7 @@ export function normalize(data, logsData) {
   }));
   const byRun = new Map(runs.map(r => [r.run, r]));
   for (const l of rowsOf(logsData && (logsData.run_logs || logsData.runs) ? (logsData.run_logs || logsData.runs) : logsData, 'run_logs')) { const r = byRun.get(str(l.run)); if (r && typeof l.log === 'string') r.log = l.log; }
-  const builds = rowsOf(data && data.mission_builds ? data.mission_builds : (Array.isArray(data) ? [] : null), 'mission_builds').filter(r => r.run != null).map(r => {
+  const builds = rowsOf(data && (data.mission_builds || data.missions) ? (data.mission_builds || data.missions) : (Array.isArray(data) ? [] : null), 'mission_builds').filter(r => r.run != null).map(r => {
     const d = jsonOf(r.data) || {};
     const pick = (k, alt) => (r[k] !== undefined ? r[k] : d[alt || k]);
     return { run: str(r.run), m: num(r.mission), a: num(r.attempt), pid: num(r.player_id), device: str(r.device), version: str(r.version) || '?', score: num(r.score), target: num(r.target), cleared: num(r.cleared) ? 1 : 0,

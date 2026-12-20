@@ -111,7 +111,7 @@ t('boss relinked on load',()=>{ const R=L.newRun(),V=L.newVoyage(R.deck,3); cons
 const rng=(seed=1)=>()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646;};
 const fresh=(n=1,pids=[])=>{const V=L.newVoyage(L.makeDeck(),n,rng(5),pids);V.free=0;V.hand=[];V.draw=[];for(let i=0;i<8;i++)V.draw.push(mk(0,2));return V;};
 
-t('version 0.10.25',()=>{ assert.strictEqual(L.VERSION,'0.10.25'); assert.strictEqual(L.SAVE_GV,'0.9'); });
+t('version 0.10.26',()=>{ assert.strictEqual(L.VERSION,'0.10.26'); assert.strictEqual(L.SAVE_GV,'0.9'); });
 t('version.json (served for the new-version check) matches VERSION, and is the only json that is served',()=>{ const j=JSON.parse(fs.readFileSync(path.join(__dirname,'..','version.json'),'utf8')); assert.deepStrictEqual(Object.keys(j),['version']); assert.strictEqual(j.version,L.VERSION); const ig=fs.readFileSync(path.join(__dirname,'..','.assetsignore'),'utf8').split('\n').map(x=>x.trim()); assert(ig.includes('*.json')&&ig.includes('!version.json'),'.assetsignore must serve only version.json among json files'); for(const k of ['worker','tools','wrangler.jsonc','*.sql','*.md']) assert(ig.includes(k),k+' must stay private'); });
 t('last day: play ends voyage immediately, no draw',()=>{
   const V=fresh(); V.days=1; const c=mk(0,5); V.hand=[c,mk(1,3)]; V.draw=[mk(2,4),mk(2,5)];
@@ -312,7 +312,7 @@ t('log: voyage record + text (finished)',()=>{
   assert(rec.cols[3].line==='Aurum: (not started)');
   L.postLog(R,'Removed Cinder 2 (-3 ◈)');
   const txt=L.buildLogText(R,V,'2026-12-10 12:00');
-  for(const k of ['DEEPEST SPACE RUN LOG v0.10.25','2026-12-10 12:00','old rules','Crew: Steady Hand | Disc: Reverse Course','Deck ','Legend:','M1 T60','C: B 9 8g 5w 3e |','Plays 6 · disc 17 · draws 20 · takes 3','Removed ']) assert(txt.includes(k),'missing '+k+'\n'+txt);
+  for(const k of ['DEEPEST SPACE RUN LOG v0.10.26','2026-12-10 12:00','old rules','Crew: Steady Hand | Disc: Reverse Course','Deck ','Legend:','M1 T60','C: B 9 8g 5w 3e |','Plays 6 · disc 17 · draws 20 · takes 3','Removed ']) assert(txt.includes(k),'missing '+k+'\n'+txt);
   assert(!txt.includes('CURRENT MISSION'),'finished mission must not be duplicated as current');
 });
 t('log: mid-voyage section, abandoned marker, legacy',()=>{
@@ -1274,7 +1274,7 @@ let pass2=0; const t2=(n,f)=>{ t(n,f); };
 t('v0.9.1 every crew / Tech description starts with its trigger word where it applies; no stale text',()=>{
   const trig=/^(On play|Mission end|Mission start)/, NOLABEL=['researcher','geologist','bosun','completionist','drummer'];   // v0.10.20: shop / slot crew and the Completionist have plain text
   for(const p of L.PATRONS) assert(trig.test(p.desc)||NOLABEL.includes(p.id),p.id+': '+p.desc);   // v0.10.19: every crew text starts with On play / Mission end
-  for(const u of L.UPGRADES) assert(trig.test(u.desc)||u.id==='tractor',u.id+': '+u.desc);
+  for(const u of L.UPGRADES) assert(trig.test(u.desc)||u.id==='tractor'||u.id==='echo',u.id+': '+u.desc);   // v0.10.26: Echo's text is the short "Scores twice and triggers effects twice."
   assert(!/own colo/i.test(L.UP_BY_ID.wild.desc));
   assert.strictEqual(L.PATRON_BY_ID.sprinter.desc.includes('+1 Warp'),false); assert(L.PATRON_BY_ID.sprinter.desc.includes('+'+SHIPPED_CN.sprintDist+' Distance'));
   assert.deepStrictEqual(L.UPGRADES.map(u=>u.id).sort(),['beacon','boostercore','echo','gilded','numberless','overcharged','shifter','supernova','tractor','twin','wild']);
@@ -1964,7 +1964,7 @@ t('v0.10.19 Saboteur grows for every route that scores negative points (a negati
 t('v0.10.19 crew: every non-Discovery crew has when play/end and its text starts with the matching label',()=>{
   for(const p of L.PATRONS){ assert(p.when==='play'||p.when==='end',p.id+' when'); if(['researcher','geologist','bosun','completionist','drummer'].includes(p.id)) continue; assert(p.desc.startsWith(p.when==='play'?'On play: ':'Mission end: '),p.id+': '+p.desc); }
   assert(L.PATRONS.filter(p=>p.when==='play').length>=14);
-  for(const u of L.UPGRADES) if(u.when) assert(u.desc.startsWith(u.when==='play'?'On play: ':'Mission end: '),u.id);
+  for(const u of L.UPGRADES) if(u.when&&u.id!=='echo') assert(u.desc.startsWith(u.when==='play'?'On play: ':'Mission end: '),u.id);
   assert.strictEqual(L.PATRON_BY_ID.deepsalvage.desc,'The top 2 cards of the discard pile are both playable.');
 });
 t('v0.10.19 no player-visible Turbo / Standard / Classic in crew, Tech, Discovery, hazard texts or a new run log',()=>{
@@ -2400,10 +2400,10 @@ T2('v0.10.24 build record: taken from the real scoring result, compact, v1, well
   b.rt.forEach((r,i)=>{ assert.strictEqual(r.s,res.cols[i].score); assert.strictEqual(r.d,L.r3(res.cols[i].base)); assert.strictEqual(r.w,L.r3(res.cols[i].mult)); });
   assert.strictEqual(b.rt.reduce((a,r)=>a+r.s,0)+b.sv,Math.round(res.total)); assert.deepStrictEqual(b.rt[0].k[1],{n:5,u:['gilded'],p:1});
   assert.deepStrictEqual(b.rt[1].k[0],{b:1}); assert.deepStrictEqual(b.rt[1].k[2],{n:6,c:2,u:['echo']},'a card whose color differs from the route keeps its color');
-  assert.deepStrictEqual(b.rt[2].k,[]); assert.strictEqual(b.ls,4); assert(JSON.stringify(b).length<2500,JSON.stringify(b).length);
+  assert.deepStrictEqual(b.rt[2].k,[]); assert.strictEqual(b.ls,4); assert(JSON.stringify(b).length<4500,JSON.stringify(b).length);   // v0.10.26: with the route breakdowns
   const tr=L.topRoute(b); assert(tr&&tr.pct>0&&tr.pct<=100&&b.rt[tr.i].s===tr.score); assert.strictEqual(L.topRoute({sc:0,rt:[]}),null);
   // a whole 60-card deck on the routes, each card with 4 Tech and a copy flag, still fits
-  const big=JSON.parse(JSON.stringify(b)); big.rt.forEach(r=>{ r.k=Array.from({length:15},()=>({n:9,u:['gilded','echo','twin','wild'],p:1})); }); assert(JSON.stringify(big).length<8192,JSON.stringify(big).length);
+  const big=JSON.parse(JSON.stringify(b)); big.rt.forEach(r=>{ r.k=Array.from({length:15},()=>({n:9,u:['gilded','echo','twin','wild'],p:1})); }); assert(JSON.stringify(big).length<12288,JSON.stringify(big).length);
 });
 T2('v0.10.24 build record: Starport crew offered / passed / bought, kept on the record and cleared by the caller',()=>{
   const R=L.newRun(rng(3),'turbo'); R.gold=60; L.enterTradingPost(R,rng(4)); const offered=R.sp.crew.map(t=>t.id);
@@ -2423,7 +2423,7 @@ T2('v0.10.24 score queue: builds travel with the score, are capped, dropped befo
   const {R,V,res}=finishedMission(6), b=L.buildRecord(R,V,res); const it=L.scoreItem(R,V.n,1,res.total,b); assert.deepStrictEqual(it.build,b); assert.strictEqual(L.scoreItem(R,V.n,1,res.total).build,undefined);
   let q=[]; for(let i=0;i<80;i++) q=L.queueAdd(q,Object.assign({},L.scoreItem(R,1+(i%12),i+1,100+i,b)),true);
   assert.strictEqual(q.length,60,'guest queue keeps the last 60'); const batch=L.queueBatch(q); assert(batch.length===60&&batch.every(x=>x.build)); assert(JSON.stringify({items:batch}).length<190000);
-  const huge=Object.assign({},b,{pad:'x'.repeat(9000)}); const qb=L.queueBatch([Object.assign({},it,{build:huge}),it]); assert(!qb[0].build&&qb[1].build&&qb[0].score===it.score,'an oversized build is left out, never the score');
+  const huge=Object.assign({},b,{pad:'x'.repeat(13000)}); const qb=L.queueBatch([Object.assign({},it,{build:huge}),it]); assert(!qb[0].build&&qb[1].build&&qb[0].score===it.score,'an oversized build is left out, never the score');
   const fat=Array.from({length:60},(_,i)=>Object.assign({},it,{key:'f'+i,build:Object.assign({},b,{pad:'y'.repeat(7000)})})); const fit=L.queueFit(fat,400000);
   assert.strictEqual(fit.length,60); assert(JSON.stringify(fit).length<=400000); assert(fit[59].build,'the newest builds are kept'); assert(!fit[0].build,'the oldest builds go first');
   assert.strictEqual(L.queueStrip(fat,0).filter(x=>x.build).length,0); assert.strictEqual(L.queueStrip(fat,3).filter(x=>x.build).length,3);
@@ -2443,4 +2443,63 @@ T2('v0.10.24 pending run logs: bounded, newest kept, dedup builds, stuck marks, 
 T2('v0.10.24 old saves load with a run id; the Starport and mission-end flow keeps working',()=>{
   const R=L.newRun(rng(2),'turbo'); delete R.runId; const V=L.startMission(R,rng(3)); const ps=L.parseSave(L.serializeSave(R,V,'voyage',false,true)); assert(ps&&typeof ps.run.runId==='string'&&ps.run.runId.length>=6);
   assert(/^[A-Za-z0-9_-]{4,40}$/.test(ps.run.runId));
+});
+
+/* ---------- v0.10.26: scaling crew values + route breakdowns on the build record, Echo / Forecast texts ---------- */
+const BD_OK=/^[A-Za-z0-9 (),+\u2212\u00d7.\u2019':\/%!?;=*#-]{0,80}$/;
+function scalingMission(seed){
+  const R=L.newRun(rng(seed),'turbo'); R.patrons=['odometer','longhaul','investor','marathon','luckynumber','saboteur','daredevil']; R.discoveries=[]; R.gold=7; R.cs={odometer:2.4,longhaul:0.5,investor:0.3};
+  const V=L.startMission(R,rng(seed+1)); V.target=1; V.tb.marathon=3;
+  V.cols=[[mk(0,3),mk(0,5,0,['gilded']),mk(0,9)],[mk(1,0,true),mk(1,4),mk(2,6,0,['echo'])],[],[mk(3,7)]]; V.cols[0][1].cp=true;
+  const res=L.scoreVoyage(V,L.allPids(R)); return {R,V,res};
+}
+T2('v0.10.26 build record: scaling crew values are captured BEFORE settleVoyage (the values the scoring used)',()=>{
+  const {R,V,res}=scalingMission(8), CN=L.CFG.cn, pre=L.csCapture(R,V);
+  assert.strictEqual(pre.odometer,2.4); assert.strictEqual(pre.longhaul,L.r3(CN.longhaul+0.5)); assert.strictEqual(pre.investor,L.r3(CN.invest+0.3)); assert.strictEqual(pre.marathon,3); assert.strictEqual(pre.luckynumber,V.lucky); assert.strictEqual(pre.saboteur,L.r3(CN.sabo)); assert.strictEqual(pre.daredevil,L.r3(CN.dare));
+  assert(!('trophycase' in pre)&&!('burnout' in pre),'only the crew you have');
+  L.settleVoyage(R,V,res,rng(11)); assert(R.cs.odometer>2.4,'settle grew the counter, so a late capture would be wrong');
+  const rec=L.buildRecord(R,V,res,pre); assert.deepStrictEqual(rec.cs,pre); assert.strictEqual(rec.cs.odometer,2.4);
+  assert.strictEqual(L.buildRecord(R,V,res).cs.odometer,R.cs.odometer,'without a captured value it reads the current (settled) counters');
+  assert(CS_KEYS_OK(Object.keys(pre))); for(const k of Object.keys(pre)) assert(typeof L.CS_TBL[k]==='function'&&L.CS_TBL[k](pre[k]).length>0,k);
+  assert.strictEqual(L.CS_TBL.longhaul(1.5),'\u00d71.5 on routes of 6+ cards'); assert.strictEqual(L.CS_TBL.odometer(2.4),'+2.4 Warp per route');
+  const R2=L.newRun(rng(2),'turbo'); R2.patrons=['sprinter']; const V2=L.startMission(R2,rng(3)); assert.deepStrictEqual(L.csCapture(R2,V2),{}); assert.strictEqual(L.buildRecord(R2,V2,L.scoreVoyage(V2,L.allPids(R2))).cs,undefined,'no scaling crew: no field');
+});
+function CS_KEYS_OK(ks){ return ks.every(k=>L.CS_KEYS.includes(k)); }
+T2('v0.10.26 build record: each started route carries its final breakdown (from routeBreakdown, nothing recomputed), compact and in a safe character set',()=>{
+  const {R,V,res}=scalingMission(9), pre=L.csCapture(R,V); L.settleVoyage(R,V,res,rng(12)); const rec=L.buildRecord(R,V,res,pre);
+  rec.rt.forEach((r,i)=>{
+    if(!V.cols[i].length){ assert.strictEqual(r.bd,undefined,'an empty route has no breakdown'); return; }
+    const bd=L.routeBreakdown(res.cols[i],V.cols[i],{fuel:V.supply});
+    assert.deepStrictEqual(r.bd.dp,bd.dist.play.map(x=>[L.r3(x.amt),x.txt])); assert.deepStrictEqual(r.bd.de,bd.dist.end.map(x=>[L.r3(x.amt),x.txt]));
+    assert.deepStrictEqual(r.bd.wp,bd.wl.play.map(x=>[x.k==='add'?'a':'m',x.txt,L.r3(x.v)])); assert.deepStrictEqual(r.bd.we,bd.wl.end.map(x=>[x.k==='add'?'a':'m',x.txt,L.r3(x.v)]));
+    const sum=r.bd.dp.concat(r.bd.de).reduce((a,x)=>a+x[0],0); assert(Math.abs(sum-r.d)<.01,'the Distance lines add up to the route Distance '+sum+' vs '+r.d);
+    for(const x of r.bd.dp.concat(r.bd.de)) assert(BD_OK.test(x[1]),x[1]); for(const x of r.bd.wp.concat(r.bd.we)) assert(BD_OK.test(x[1]),x[1]);
+  });
+  assert.strictEqual(rec.v,1); assert(JSON.stringify(rec).length<8000,JSON.stringify(rec).length);
+});
+T2('v0.10.26 build record: every text of every route breakdown (bot runs, all crew) fits the stored character set; worst-case size measured',()=>{
+  let max=0, bad=new Set();
+  for(let seed=1;seed<=60;seed++){
+    const R=L.newRun(rng(seed),'turbo'); const ids=L.PATRONS.filter(p=>!p.disc).map(p=>p.id); R.patrons=ids.slice((seed*3)%ids.length).concat(ids).slice(0,6); R.discoveries=L.PATRONS.filter(p=>p.disc).slice(0,6).map(p=>p.id);
+    const V=L.startMission(R,rng(seed+100)); let k=0;
+    for(const c of R.deck){ if(k>=40) break; const col=c.w?(k%4):c.c; const cc=Object.assign({},c,{ups:k%3===0?['echo','gilded','twin']:(k%5===0?['echo']:[])}); V.cols[col].push(cc); k++; }
+    const res=L.scoreVoyage(V,L.allPids(R)); const rec=L.buildRecord(R,V,res,L.csCapture(R,V)); max=Math.max(max,JSON.stringify(rec).length);
+    rec.rt.forEach(r=>{ if(!r.bd) return; for(const x of r.bd.dp.concat(r.bd.de,r.bd.wp.map(w=>[w[2],w[1]]),r.bd.we.map(w=>[w[2],w[1]]))) if(!BD_OK.test(x[1])) bad.add(x[1]); });
+  }
+  { // heavy case: 4 routes of 14 cards, each with 3-4 Tech (Echo scores every card twice), planets at Lv 9
+    const R=L.newRun(rng(3),'turbo'); R.patrons=['wanderer','marathon','chainreaction','pathfinder','highroller']; const V=L.startMission(R,rng(4)); let id=900000;
+    for(let ci=0;ci<4;ci++){ V.cols[ci]=[]; for(let i=0;i<14;i++){ const w=i%4===0; V.cols[ci].push({id:id++,c:ci,v:w?0:2+i%9,w,ups:w?['echo','gilded','twin']:['echo','gilded','twin','overcharged'],ts:i+1}); } } V.lv=[9,9,9,9];
+    const rec=L.buildRecord(R,V,L.scoreVoyage(V,L.allPids(R)),L.csCapture(R,V)); const n=JSON.stringify(rec).length; console.log('     heavy case (4 x 14 echoed cards): '+n+' chars'); assert(n<12000,n); max=Math.max(max,n); }
+  assert.strictEqual([...bad].join('|'),''); console.log('     worst-case build record seen: '+max+' chars'); assert(max<12000,max);
+});
+T2('v0.10.26 queue: too-big builds lose their breakdowns first, then the build; old builds without the fields pass through',()=>{
+  const {R,V,res}=scalingMission(10), b=L.buildRecord(R,V,res,L.csCapture(R,V)), it=L.scoreItem(R,V.n,1,res.total,b);
+  const fat=JSON.parse(JSON.stringify(b)); fat.rt.forEach(r=>{ if(r.bd) for(let i=0;i<60;i++) r.bd.dp.push([1,'x'.repeat(70)]); });
+  const qb=L.queueBatch([Object.assign({},it,{build:fat})]); assert(qb[0].build,'the build survives without its breakdowns'); assert(qb[0].build.rt.every(r=>r.bd===undefined),'breakdowns dropped'); assert.deepStrictEqual(qb[0].build.cs,b.cs,'crew values kept'); assert.strictEqual(qb[0].score,it.score);
+  const old=JSON.parse(JSON.stringify(b)); old.rt.forEach(r=>delete r.bd); delete old.cs; assert.deepStrictEqual(L.queueBatch([Object.assign({},it,{build:old})])[0].build,old);
+});
+T2('v0.10.26 Echo and Forecast texts',()=>{
+  assert.strictEqual(L.UP_BY_ID.echo.desc,'Scores twice and triggers effects twice.');
+  const f=L.PATRON_BY_ID.forecast; assert.strictEqual(f.short,'The next 2 cards of the deck are always face-up.'); assert.strictEqual(f.desc,'The next 2 cards of the deck are always shown face-up, so you know what you will draw next.');
+  assert(!/The top card of the deck is (shown|always)/.test(html),'no old Forecast wording left');
 });

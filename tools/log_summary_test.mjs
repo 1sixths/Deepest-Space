@@ -35,6 +35,8 @@ const rs = refillStats([log]); ok(rs.refills === 4 && rs.single === 2 && rs.runs
 const withLogs = summarize({ run_logs: runs, mission_builds: builds }, { run_logs: [{ run: 'samA', log }] }); ok(/Refills after a single card \(from run text\)/.test(withLogs) && /2 of 4 refills/.test(withLogs), 'refill section with logs');
 // odd input never throws
 for (const x of [null, {}, [], { run_logs: 'x', mission_builds: 5 }, { run_logs: [null, 3, { run: 'z' }], mission_builds: [{}] }]) { assert.doesNotThrow(() => summarize(x)); n++; }
+// v0.10.26: the key names "runs" and "missions" work as well
+{ const alt = normalize({ runs, missions: builds }); ok(alt.builds.length === builds.length && alt.runs.length === runs.length && alt.builds.length > 0, '"missions" key accepted'); }
 // sql
 const q = sqlStatements(1700000000000).map(x => x[1]).join('\n'); ok(/updated >= 1700000000000/.test(q) && /created >= 1700000000000/.test(q) && !/SELECT[^;]*\blog\b/.test(q) && !/SELECT run, mission, attempt, player_id, device, version, score, target, cleared, data/.test(q), 'sql: since, no log text, no route cards');
 ok(sqlStatements(0, true).length === 3 && /SELECT run, log FROM run_logs/.test(sqlStatements(0, true)[2][1]), 'optional logs query');

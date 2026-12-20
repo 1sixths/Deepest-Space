@@ -56,6 +56,7 @@ button{font:inherit;color:inherit}
 .rar{font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
 .rar.common{color:#9db8d9}.rar.uncommon{color:#52d17c}.rar.rare{color:#c98bff}.rar.disc{color:#4fe0d0}
 .badge .pc{position:absolute;right:-4px;bottom:-4px;min-width:15px;height:15px;border-radius:8px;background:#ffd35a;color:#2a1700;font-style:normal;font-size:10px;font-weight:900;line-height:15px;text-align:center;padding:0 2px;border:1px solid #fff}
+.badge .pc.wl{color:#fff;text-shadow:0 1px 2px #000,0 0 3px #000;border-color:#fff;font-size:9px}
 .badge .pc.carto{color:#fff;text-shadow:0 1px 2px #000,0 0 3px #000;border-color:#fff}
 .badge .pc.used{background:#55607f;color:#c9d2ee}
 .badge.empty{background:none;border:2px dashed rgba(255,255,255,.2);box-shadow:none}
@@ -64,7 +65,7 @@ button{font:inherit;color:inherit}
 .badge.up.wild{background:conic-gradient(#f33,#fc3,#3f6,#3cf,#93f,#f3c,#f33);border-color:#fff}
 /* top-level layers (children of body, above the whole app) */
 .layer{position:fixed;left:0;right:0;margin:0 auto;max-width:480px;z-index:500}
-#tipl{display:none;top:0;bottom:0}
+#tipl{display:none;top:0;bottom:0}#tipl.top{z-index:545}
 #tipl .bd{position:absolute;inset:0}
 #tipl .tb2{position:absolute;width:min(300px,calc(100% - 20px));background:#150f33;border:2px solid #cbb8ff;border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.35;box-shadow:0 8px 26px rgba(0,0,0,.85)}
 #tipl .tb2.dsc{background:#062b2e;border-color:#4fe0d0}
@@ -448,8 +449,12 @@ html,body{background:#02040c}
 /* Meteor Shower: the first number card of each route scores 0 Distance */
 .card.mini.meteor::before{content:"+0";position:absolute;left:50%;bottom:calc(var(--u)*.05);transform:translateX(-50%);font-size:max(8px,calc(var(--u)*.2));line-height:1.2;font-weight:900;padding:0 3px;border-radius:3px;background:rgba(0,0,0,.78);color:#ffb98a;z-index:6;font-family:system-ui,sans-serif}
 .card.mini.meteor .cv{opacity:.5}
-/* forecast: the face-up top card of the deck */
-#deck .card.deckfc{position:absolute;inset:0;--u:var(--cw);width:var(--cw);cursor:pointer}#deck .fclbl{position:absolute;left:0;right:0;top:-9px;text-align:center;font-size:8px;font-weight:900;letter-spacing:.12em;color:#9fe9ff;text-shadow:0 1px 2px #000;pointer-events:none}
+/* forecast: the next 2 cards of the deck (v0.10.26). With 2 cards the deck box is 40% wider: the next card in front on the right, the one after it tucked behind on the left (dimmer, its corner number visible). Full-size cards, nothing sticks out, the discard pile just has a little less room. */
+#deck.fc2{width:calc(var(--cw)*1.4)}
+#deck .card.deckfc,#deck .card.deckfc2{position:absolute;top:0;bottom:auto;--u:var(--cw);width:var(--cw);height:var(--ch);cursor:pointer}
+#deck .card.deckfc{left:0;right:auto;z-index:1}#deck.fc2 .card.deckfc{left:calc(var(--cw)*.4)}
+#deck .card.deckfc2{left:0;right:auto;z-index:0;filter:brightness(.7)}
+#deck .fclbl{position:absolute;left:0;right:0;top:-9px;text-align:center;font-size:8px;font-weight:900;letter-spacing:.12em;color:#9fe9ff;text-shadow:0 1px 2px #000;pointer-events:none}
 /* Starport (v0.9) */
 .secthd small{letter-spacing:.04em;font-weight:600;opacity:.85;text-transform:none;font-size:10.5px;margin-left:6px}
 .nbline{width:100%;background:rgba(42,18,8,.7);border:1.5px solid #ff8a5c;border-radius:12px;padding:7px 10px;font-size:12.5px;line-height:1.35;text-align:left}
@@ -824,7 +829,8 @@ html,body{background:#02040c}
 .dic3{display:flex;flex-wrap:wrap;gap:6px}.dic2{display:flex;flex-direction:column;align-items:center;width:62px;gap:2px;cursor:pointer}.dic2 .ins{width:40px;height:40px}.dic2 small{font-size:9.5px;line-height:1.1;text-align:center;opacity:.8;max-width:62px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dph{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;border:2px dashed rgba(255,255,255,.4);opacity:.7;font-weight:900}
 .dpl{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px}.dnone{font-size:12px;opacity:.6;padding:2px 0}
-.dbr{border-left:3px solid;background:rgba(255,255,255,.04);border-radius:8px;padding:6px 8px;margin:6px 0}.dbh{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-size:12.5px;font-weight:800}.dbh b{color:#fff;font-variant-numeric:tabular-nums}
+.dbr{border-left:3px solid;background:rgba(255,255,255,.04);border-radius:8px;padding:6px 8px;margin:6px 0}.dic2{position:relative}.dic2 .dcv{position:absolute;top:-3px;right:2px;min-width:14px;height:14px;padding:0 3px;border-radius:7px;background:#ffd35a;color:#2a1700;font-style:normal;font-size:9.5px;font-weight:900;line-height:14px;text-align:center}.dpt{cursor:pointer}.dbt{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+.dbh{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-size:12.5px;font-weight:800}.dbh b{color:#fff;font-variant-numeric:tabular-nums}
 .dcs{display:flex;flex-wrap:wrap;gap:5px 4px;margin-top:6px}.dcw{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;width:34px}
 .dcw .card.dl{--u:34px;width:34px}.dcw .dti{display:flex;flex-wrap:wrap;justify-content:center;gap:1px}.dcw .dti .ins{width:12px;height:12px}.dcw .cptag{position:absolute;top:-4px;right:-3px;font-size:7px;background:#3b2a78;border-radius:3px;padding:0 2px}
 .stk{display:flex;flex-direction:column;gap:6px;background:#12254a;border:1.5px solid rgba(94,231,255,.5);border-radius:12px;padding:10px;margin:8px 0}.stt small{display:block;opacity:.65;font-size:11.5px}.stb{display:flex;gap:8px}.stb .big{flex:1;min-height:44px;padding:8px 6px;font-size:13px}
@@ -903,7 +909,7 @@ html,body{background:#02040c}
 <!-- ===================== PURE GAME LOGIC (no DOM) ===================== -->
 <script id="logic">
 'use strict';
-const VERSION='0.10.25';
+const VERSION='0.10.26';
 const SAVE_GV='0.9';
 const COLORS = [
   {id:'ember', name:'Cinder', hex:'#e4572e', glyph:'▲'},   // red giant
@@ -1016,7 +1022,7 @@ const fmtF = m => String(Math.round(m*100)/100); // up to 2 decimals (notes, log
  A Tech with `needs` (optional function(card)->bool) limits which deck cards it can go on (default: any number card). */
 const UPGRADES = [
   {id:'gilded',    name:'Gilded',      icon:'', mark:'G',  tl:'g', when:'play', rarity:'common',   desc:'On play: +'+fmtMult(CFG.gildedMult)+' Warp to its route.'},
-  {id:'echo',      name:'Echo',        icon:'', mark:'E',  tl:'e', when:'play', rarity:'common',   desc:'On play: this card scores twice, so its Distance and bonuses count again. It is not an extra card.'},
+  {id:'echo',      name:'Echo',        icon:'', mark:'E',  tl:'e', when:'play', rarity:'common',   desc:'Scores twice and triggers effects twice.'},
   {id:'overcharged',name:'Overcharged',icon:'', mark:'O',  tl:'o', when:'play', rarity:'common',   desc:'On play: +'+CFG.overcharged+' Distance.'},
   {id:'beacon',    name:'Beacon',      icon:'', mark:'◈',  tl:'b', when:'end', rarity:'common',   desc:'Mission end: +'+CFG.beacon+' credits each time this card scores.'},
   {id:'wild',      name:'Wild',        icon:'', mark:'W',  tl:'w', when:'play', rarity:'uncommon', desc:'On play: can go into ANY route and counts as that route’s color while there.'},
@@ -1309,8 +1315,8 @@ const DISCOVERIES = [
    short:'+'+CFG.qmFree+' free discards each mission ('+(CFG.freeDiscards+CFG.qmFree)+' instead of '+CFG.freeDiscards+').',
    desc:'+'+CFG.qmFree+' free discards each mission ('+(CFG.freeDiscards+CFG.qmFree)+' instead of '+CFG.freeDiscards+'). A free discard doesn\'t use a day.'},
   {id:'forecast', name:'Forecast', icon:'', disc:true,
-   short:'The top card of the deck is always face-up.',
-   desc:'The top card of the deck is always shown face-up on the deck, so you know what the next draw will be.'},
+   short:'The next 2 cards of the deck are always face-up.',
+   desc:'The next 2 cards of the deck are always shown face-up, so you know what you will draw next.'},
   {id:'wormhole', name:'Wormhole', icon:'', disc:true, requires:'cartographer', restart:true,
    short:'Upgrades Cartographer: the out-of-order card restarts the route\'s climb.',
    desc:'Upgrades Cartographer. Its once-per-mission out-of-order play restarts the route\'s climb from that card: later numbers only need to match IT. Under Reverse Course, the next number card played on that route sets the new direction.'},
@@ -2718,16 +2724,54 @@ function buildCard(c,ci){
   if(c.cp) o.p=1;
   return o;
 }
-// R: run, V: finished mission, res: scoreVoyage result. Capture before the state is reset.
-function buildRecord(R,V,res){
+/* v0.10.26: the value each scaling crew had when the mission was scored (a number per crew id, from the same formulas as the badge text: look at each `stat`).
+   MUST be taken BEFORE settleVoyage, which grows the counters (updateCounters). The client writes the words from its own table (CS_TBL). */
+function csCapture(R,V){
+  const cs=(R&&R.cs)||{}, has=id=>(R.patrons||[]).includes(id), tb=(V&&V.tb)||null, CN=CFG.cn, o={};
+  if(has('odometer')) o.odometer=r3(cs.odometer!=null?cs.odometer:CN.odo);
+  if(has('saboteur')) o.saboteur=r3(CN.sabo+(cs.saboteur||0));
+  if(has('investor')) o.investor=r3(CN.invest+(cs.investor||0));
+  if(has('trophycase')) o.trophycase=r3(CN.trophy+(cs.trophyGrow||0));
+  if(has('reservetank')) o.reservetank=r3(cs.reserve!=null?cs.reserve:CN.reserve);
+  if(has('burnout')) o.burnout=r3(cs.burnout!=null?cs.burnout:CN.burn);
+  if(has('rationer')) o.rationer=r3(cs.rationer!=null?cs.rationer:CN.ration);
+  if(has('longhaul')) o.longhaul=r3(CN.longhaul+(cs.longhaul||0));
+  if(has('daredevil')) o.daredevil=r3(CN.dare+(cs.daredevil||0));
+  if(tb&&has('marathon')) o.marathon=tb.marathon|0;
+  if(tb&&has('grandtour')) o.grandtour=tb.grand|0;
+  if(has('luckynumber')&&V&&V.lucky) o.luckynumber=V.lucky|0;
+  if(tb&&has('demolition')&&Array.isArray(tb.demo)) o.demolition=tb.demo.slice(0,4).map(x=>x|0);
+  return o;
+}
+const CS_KEYS=['odometer','saboteur','investor','trophycase','reservetank','burnout','rationer','longhaul','daredevil','marathon','grandtour','luckynumber','demolition'];
+// the words for a stored value, from the client's own tables (nothing from the record is shown as text)
+const CS_TBL={
+  odometer:v=>'+'+nOf(v)+' Warp per route', saboteur:v=>'+'+nOf(v)+' Warp per route', investor:v=>'+'+nOf(v)+' Warp per route', burnout:v=>'+'+nOf(v)+' Warp per route', rationer:v=>'+'+nOf(v)+' Warp per route',
+  trophycase:v=>'+'+nOf(v)+' Distance to the longest route', reservetank:v=>'+'+nOf(v)+' Distance', longhaul:v=>'×'+nOf(v)+' on routes of 6+ cards', daredevil:v=>'×'+nOf(v)+' on every route',
+  marathon:v=>nOf(v)+' bonus'+(v===1?'':'es')+' this mission (+'+nOf(r6(v*CFG.cn.marathon))+' Warp per route)', grandtour:v=>nOf(v)+' tour'+(v===1?'':'s')+' done this mission', luckynumber:v=>'number '+nOf(v)+' this mission',
+  demolition:v=>Array.isArray(v)?'banked '+v.map((d,i)=>COLORS[i].name+' +'+nOf(d)).join(', '):''};
+const CS_CHIP={odometer:v=>'+'+nOf(v),saboteur:v=>'+'+nOf(v),investor:v=>'+'+nOf(v),burnout:v=>'+'+nOf(v),rationer:v=>'+'+nOf(v),trophycase:v=>'+'+nOf(v),reservetank:v=>'+'+nOf(v),longhaul:v=>'×'+nOf(v),daredevil:v=>'×'+nOf(v),marathon:v=>nOf(v),grandtour:v=>nOf(v),luckynumber:v=>nOf(v)};
+// one route's final breakdown, compact: dp/de = [[amount,text]] Distance On play / Mission end, wp/we = [[k,text,value]] Warp (k 'a' add, 'm' multiply), ng/nw = negative route flags
+const BD_MAX_LINES=64;
+const bdTxt=t=>String(t==null?'':t).replace(/[^A-Za-z0-9 (),+−×.’':\/%!?;=*#-]/g,'').slice(0,80);
+function bdCompact(bd,r){
+  const dl=a=>a.slice(0,BD_MAX_LINES).map(x=>[r3(x.amt),bdTxt(x.txt)]), wl=a=>a.slice(0,BD_MAX_LINES).map(x=>[x.k==='add'?'a':'m',bdTxt(x.txt),r3(x.v)]);
+  const o={dp:dl(bd.dist.play),de:dl(bd.dist.end),wp:wl(bd.wl.play),we:wl(bd.wl.end)};
+  if(bd.neg) o.ng=1; if(r&&r.negWarp) o.nw=1;
+  return o;
+}
+// R: run, V: finished mission, res: scoreVoyage result. Capture before the state is reset. cs: csCapture taken before settleVoyage (without it: taken now).
+function buildRecord(R,V,res,cs){
   const rt=V.cols.map((col,ci)=>{
-    const r=(res.cols&&res.cols[ci])||{}, cards=liveCards(col);
-    return {k:cards.map(c=>buildCard(c,ci)),d:r3(r.base),w:r3(r.mult!=null?r.mult:1),s:Math.round(+r.score||0)};
+    const r=(res.cols&&res.cols[ci])||{}, cards=liveCards(col), e={k:cards.map(c=>buildCard(c,ci)),d:r3(r.base),w:r3(r.mult!=null?r.mult:1),s:Math.round(+r.score||0)};
+    try{ if(r.steps&&cards.length) e.bd=bdCompact(routeBreakdown(r,col,{fuel:V.supply}),r); }catch(_){}
+    return e;
   });
   let ls=0; if(V.mode==='turbo') V.cols.forEach(col=>liveCards(col).forEach(c=>{ if(c.ts>ls) ls=c.ts|0; }));
   const rec={v:BUILD_V,gv:VERSION,m:V.n,a:V.attempt||1,hz:V.boss?V.boss.id:null,sc:Math.floor(res.total),tg:V.target,cl:res.total>=V.target?1:0,
     crew:(R.patrons||[]).slice(),disc:(R.discoveries||[]).slice(),pl:(V.lv||[0,0,0,0]).slice(0,4),hu:typeof R.hull==='number'?R.hull:0,cr:R.gold|0,rt,sv:Math.round(+(res.salvage&&res.salvage.chips)||0)};
   if(ls>=2) rec.ls=ls;
+  { const c=cs||csCapture(R,V); if(Object.keys(c).length) rec.cs=c; }
   const sx=starportNote(R); if(sx) Object.assign(rec,sx);
   return rec;
 }
@@ -2758,7 +2802,10 @@ function queueAdd(q,item,guest){
 const queueDropGuests=q=>(Array.isArray(q)?q:[]).filter(x=>x&&x.g!==1);      // signing in to an existing account: those scores were never theirs
 const queueDropMine=q=>(Array.isArray(q)?q:[]).filter(x=>x&&x.g===1);        // signing out: unsent scores of the account are dropped
 const queueBatch=q=>{ const out=[]; let sz=0; for(const x of (Array.isArray(q)?q:[]).slice(0,60)){ const it={key:x.key,score:x.score,mission:x.mission,season:x.season,version:x.version};
-    if(x.build){ const n=JSON.stringify(x.build).length; if(n<=8000&&sz+n<=180000){ it.build=x.build; sz+=n; } } out.push(it); } return out; };
+    if(x.build){ let b=x.build, n=JSON.stringify(b).length; if(n>BUILD_SEND_MAX){ b=buildLite(b); n=JSON.stringify(b).length; }   // v0.10.26: too big: the breakdowns go first
+      if(n<=BUILD_SEND_MAX&&sz+n<=180000){ it.build=b; sz+=n; } } out.push(it); } return out; };
+const BUILD_SEND_MAX=12000;   // v0.10.26: was 8000 before the route breakdowns
+const buildLite=b=>{ const c=Object.assign({},b); if(Array.isArray(c.rt)) c.rt=c.rt.map(r=>{ if(!r||!r.bd) return r; const y=Object.assign({},r); delete y.bd; return y; }); return c; };
 const queueRemove=(q,keys)=>(Array.isArray(q)?q:[]).filter(x=>!keys.includes(x.key));
 /* ---------- v0.10.24: automatic run logs. Pending list (kept on the phone until the server has it): [{run,ver,st,log,builds,rep,f,rev,ts}] f=1 once an attempt failed ("stuck") ---------- */
 const RL_MAX_RUNS=5, RL_MAX_CHARS=800000, RL_LOG_MAX=400000;
@@ -3734,8 +3781,8 @@ function renderPile(){
 function renderDeck(){
   const V=G.V,d=$('#deck');
   const fc=PIDS().includes('forecast')&&V.draw.length&&!G.scoring;
-  d.innerHTML=V.draw.length?(fc?cardHTML(V.draw[V.draw.length-1],'deckfc')+`<div class="cnt">${V.draw.length}</div><span class="fclbl">NEXT</span>`:backHTML()+`<div class="cnt">${V.draw.length}</div>`):`<div class="card" style="position:absolute;inset:0;background:none;border:2px dashed #667;box-shadow:none"></div><div class="cnt">0</div>`;
-  d.classList.toggle('can',isTurbo(V)?(!G.busy&&!G.scoring&&canRefill(V)):(G.phase==='draw'&&!G.busy&&canDrawDeck(V))); d.classList.toggle('tbo',isTurbo(V)); d.classList.toggle('fc',!!fc);
+  d.innerHTML=V.draw.length?(fc?cardHTML(V.draw[V.draw.length-1],'deckfc')+(V.draw.length>1?cardHTML(V.draw[V.draw.length-2],'deckfc2'):'')+`<div class="cnt">${V.draw.length}</div><span class="fclbl">${V.draw.length>1?'NEXT 2':'NEXT'}</span>`:backHTML()+`<div class="cnt">${V.draw.length}</div>`):`<div class="card" style="position:absolute;inset:0;background:none;border:2px dashed #667;box-shadow:none"></div><div class="cnt">0</div>`;
+  d.classList.toggle('can',isTurbo(V)?(!G.busy&&!G.scoring&&canRefill(V)):(G.phase==='draw'&&!G.busy&&canDrawDeck(V))); d.classList.toggle('tbo',isTurbo(V)); d.classList.toggle('fc',!!fc); d.classList.toggle('fc2',!!fc&&V.draw.length>1);
 }
 // small status chip on a badge: {t:'1'|'✓',used:bool} for limited-use abilities
 function badgeChip(id){
@@ -3748,6 +3795,7 @@ function badgeChip(id){
   else if(id==='secondwind') s={u:V.swUsed};
   else if(id==='darkstar'){ if(G.where!=='voyage') return ''; const n=darkLeft(V); return `<i class="pc dkc${n?'':' used'}">${n} left</i>`; }
   else if(id==='recon') s={u:R.reconUsed};
+  else if(id==='wanderer'&&G.where==='voyage'&&V.tb&&V.tb.wlast>=0&&COLORS[V.tb.wlast]){ const k=COLORS[V.tb.wlast]; return `<i class="pc wl" style="background:${k.hex}" title="Last played: ${k.name}">${k.glyph}</i>`; }   // v0.10.26: the route the last card went to
   else if(id==='luckynumber'&&V.lucky&&G.where==='voyage') return `<i class="pc lk">${V.lucky}</i>`;
   else if(id==='latestart'&&G.where==='voyage'){ const d0=V.days0||CFG.days, from=Math.floor(d0/2)+1, on=dayNo(V)>=from; return `<i class="pc ls${on?' on':''}" title="Night Shift Pilot: active from day ${from}">${on?'✓':'D'+from}</i>`; }
   return s?`<i class="pc${s.u?' used':''}">${s.u?'✓':'1'}</i>`:'';
@@ -3841,7 +3889,7 @@ function skfxLayout(){
   const cv=$('#skfx'); if(!cv) return false;
   const b=skfxBox(), want=SKFX.s>=2||SKFX.brk;
   if(!b||!want||document.hidden&&!SKFX.brk){ cv.style.display='none'; SKFX.box=null; return false; }
-  const M=SKFX.M=SKFX.s>=6?34:26, W=b.w+2*M, H=b.h+2*M, dpr=SKFX.dpr=Math.min(window.devicePixelRatio||1,1.5);
+  const M=SKFX.M=SKFX.s>=6?34:SKFX.s>=2&&SKFX.s<4?30:26, W=b.w+2*M, H=b.h+2*M, dpr=SKFX.dpr=Math.min(window.devicePixelRatio||1,1.5);
   const hw=cv.parentNode.getBoundingClientRect();
   // keep the layer inside the screen so it can never widen or scroll the page
   let L=b.x-M, T=b.y-M, cw=W, ch=H;
@@ -3854,6 +3902,7 @@ function skfxLayout(){
   return true;
 }
 function skfxSet(s){
+  if(s===2&&SKFX.s<2) SKFX.flare=.001;
   SKFX.s=s;
   if(s<2&&!SKFX.brk){ SKFX.parts.length=0; const cv=$('#skfx'); if(cv) cv.style.display='none'; return; }
   if(!skfxLayout()){ return; }
@@ -3870,6 +3919,7 @@ function skfxFrame(ts){
   const dt=Math.min(.06,(ts-SKFX.last)/1000);
   if(dt<.028){ SKFX.raf=requestAnimationFrame(skfxFrame); return; }     // about 30 fps is plenty for a glow
   SKFX.last=ts;
+  if(SKFX.flare>0){ SKFX.flare+=dt; if(SKFX.flare>.35) SKFX.flare=0; }
   if(SKFX.brk){ SKFX.brk.t+=dt; if(SKFX.brk.t>.8){ SKFX.brk=null; SKFX.parts.length=0; if(SKFX.s<2){ const cv=$('#skfx'); if(cv) cv.style.display='none'; return; } } }
   if(!skfxLayout()) return;
   skfxDraw(dt,false);
@@ -3914,6 +3964,12 @@ function skfxDraw(dt,still){
     const a=Math.max(0,1-brk.t/.7), fl=(Math.sin(brk.t*60)>.2?1:.45);
     for(const [w,al] of [[9,.1],[5,.2],[2.2,.55]]){ ctx.lineWidth=w; ctx.strokeStyle=`rgba(170,190,215,${al*a*fl})`; rr(2.5,9); ctx.stroke(); }
     if(!still&&brk.t<.6&&Math.random()<.7) skfxSpawn('b',2);
+  }else if(lv>=2&&lv<4){
+    // v0.10.26: first stage, calm but clearly visible: a wide blue glow breathing about once a second (a little deeper at 3), a quick flare when the streak reaches 2
+    const br=lv>=3?.3:.2, ph=still?1:Math.sin(now*6.283), pl=still?1:1+br*ph, fl=SKFX.flare>0&&!still?Math.max(0,1-SKFX.flare/.35):0, bo=lv>=3?1.12:1;
+    const k=bo*pl*(1+fl*.9);
+    for(const [w,al] of [[22,.07],[15,.12],[9,.22],[4.6,.42]]){ ctx.lineWidth=w+fl*8; ctx.strokeStyle=`rgba(90,190,255,${Math.min(1,al*k)})`; rr(3,10); ctx.stroke(); }
+    ctx.lineWidth=2; ctx.strokeStyle=`rgba(205,245,255,${Math.min(1,.8*Math.min(1.15,pl)*(1+fl*.5))})`; rr(2.5,9); ctx.stroke();
   }else if(lv>=2){
     const base=lv>=6?1:lv>=4?.9:.7;
     const hue=lv>=4?'150,235,255':'110,205,255';
@@ -3960,7 +4016,7 @@ function render(){
   layoutMetrics();
   renderHand();
   const pr=renderColumns();
-  renderPile();renderDeck();renderPatrons();renderTop(pr);applyLit();updateHints();updateStreakFx();
+  renderDeck();renderPile();renderPatrons();renderTop(pr);applyLit();updateHints();updateStreakFx();
 }
 
 /* ---------- selection + lit zones (v0.8): select a card -> its legal routes light up "Play", the pile lights up "Discard" (hand card)
@@ -4251,7 +4307,7 @@ function openHelp(){$('#helpbody').innerHTML=helpHTML();$('#helpbody').scrollTop
 function closeHelp(){$('#help').style.display='none';}
 
 /* ---------- top-level layers: patron tip, deck viewer, run log, toast ---------- */
-function hideTip(){$('#tipl').style.display='none';G.tipKey=null;}
+function hideTip(){$('#tipl').style.display='none';$('#tipl').classList.remove('top');G.tipKey=null;}
 function abilityNote(id){
   const V=G.V,R=G.run; if(R&&id==='darkstar'&&(!V||G.where!=='voyage'))return 'Locked route: '+darkRouteName(R.darkRoute)+'. Up to '+CFG.darkCharges+' off-color cards each mission.';
   if(!V||!R||G.where!=='voyage')return '';
@@ -4261,7 +4317,8 @@ function abilityNote(id){
   if(id==='darkstar')return 'Locked route: '+COLORS[V.dark].name+'. '+darkLeft(V)+' of '+CFG.darkCharges+' off-color charges left this mission.';
   if(id==='recon')return R.reconUsed?'The reroll is used. All hazards ahead are shown in the Starport.':'Reroll is ready in the Starport. All hazards ahead are shown there.';
   if(id==='quartermaster')return 'Free discards left this mission: '+V.free;
-  if(id==='forecast')return 'The top card of the deck is shown on the deck.';
+  if(id==='forecast')return 'The next 2 cards of the deck are shown on the deck.';
+  if(id==='wanderer'){ const w=V.tb?V.tb.wlast:-1, st=PATRON_BY_ID.wanderer.stat((G.run&&G.run.cs)||{},V); return 'Last played: '+(w>=0&&COLORS[w]?COLORS[w].name:'none yet')+(st?'<br>'+st:''); }
   return '';
 }
 function showTip(btn,pid){
@@ -4953,9 +5010,24 @@ const numOf=(x,d)=>{ x=+x; return Number.isFinite(x)?x:(d||0); };
 const fmtN=x=>{ x=numOf(x); return String(Math.round(x*100)/100); };
 const idOf=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,40}$/.test(x)?x:'';
 const phIcon='<span class="dph" aria-hidden="true">?</span>';
-function iconTile(kind,id){
-  const t=kind==='t'?UP_BY_ID[idOf(id)]:PATRON_BY_ID[idOf(id)];
-  return t?`<span class="dic2" data-hold="${kind}:${escH(idOf(id))}" title="${escH(t.name)}">${t.icon}<small>${escH(t.name)}</small></span>`:`<span class="dic2">${phIcon}<small>Unknown</small></span>`;
+let DETB=null;   // the build being shown (its planets and crew values feed the tooltips)
+// the stored value of a scaling crew at that score: a number (demolition: 4 numbers), else null
+function csOf(b,id){
+  const c=b&&b.cs&&typeof b.cs==='object'&&!Array.isArray(b.cs)?b.cs:null; id=idOf(id); if(!c||!CS_KEYS.includes(id)||!Object.prototype.hasOwnProperty.call(c,id)) return null;
+  const v=c[id]; if(id==='demolition') return Array.isArray(v)&&v.length===4&&v.every(x=>Number.isFinite(+x))?v.map(x=>+x):null;
+  return typeof v==='number'&&Number.isFinite(v)?v:null;
+}
+function iconTile(kind,id,b){
+  const t=kind==='t'?UP_BY_ID[idOf(id)]:PATRON_BY_ID[idOf(id)], cv=kind==='c'?csOf(b,id):null, chip=cv!=null&&CS_CHIP[idOf(id)]?`<i class="dcv">${escH(CS_CHIP[idOf(id)](cv))}</i>`:'';
+  return t?`<span class="dic2" data-hold="${kind}:${escH(idOf(id))}" title="${escH(t.name)}">${t.icon}${chip}<small>${escH(t.name)}</small></span>`:`<span class="dic2">${phIcon}<small>Unknown</small></span>`;
+}
+// a stored route breakdown -> what routeTipHTML draws (strict: anything off and the route is just not tappable)
+function bdOfRecord(r){
+  const q=r&&r.bd; if(!q||typeof q!=='object') return null;
+  const okL=(a,n)=>Array.isArray(a)&&a.length<=BD_MAX_LINES&&a.every(x=>Array.isArray(x)&&x.length===n&&Number.isFinite(+x[n-1===1?0:2])&&typeof x[1]==='string');
+  if(!okL(q.dp,2)||!okL(q.de,2)||!okL(q.wp,3)||!okL(q.we,3)) return null;
+  const dl=a=>a.map(x=>({amt:+x[0],txt:escH(String(x[1]).slice(0,80))})), wl=a=>a.map(x=>({k:x[0]==='a'?'add':'mul',txt:escH(String(x[1]).slice(0,80)),v:+x[2]}));   // text from other phones: always escaped
+  return {dist:{play:dl(q.dp),end:dl(q.de)},wl:{play:wl(q.wp),end:wl(q.we)},base:numOf(r.d),warp:numOf(r.w,1),neg:q.ng===1,negWarp:q.nw===1};
 }
 function routeCardHTML(c,ci,i){
   c=c&&typeof c==='object'?c:{};
@@ -4965,31 +5037,43 @@ function routeCardHTML(c,ci,i){
   return `<span class="dcw${c.p===1?' cpy':''}"${ups.length?` data-hold="u:${escH(ups.join(','))}"`:''}>${cardHTML(card,'dl').replace('data-cid=','data-x=')}${ti}${c.p===1?'<span class="cptag">copy</span>':''}</span>`;
 }
 function detailsHTML(d){
-  const b=d&&d.build&&typeof d.build==='object'?d.build:{}, rt=Array.isArray(b.rt)?b.rt.slice(0,4):[];
+  const b=d&&d.build&&typeof d.build==='object'?d.build:{}, rt=Array.isArray(b.rt)?b.rt.slice(0,4):[]; DETB=b;
   const hz=BOSS_DEFS[idOf(b.hz)], top=topRoute({sc:numOf(b.sc),rt:rt.map(r=>({s:numOf(r&&r.s)}))});
   const crew=(Array.isArray(b.crew)?b.crew:[]).slice(0,12), disc=(Array.isArray(b.disc)?b.disc:[]).slice(0,30), pl=Array.isArray(b.pl)?b.pl:[];
   const ls=numOf(b.ls)>=2?`<br>Longest streak: ${escH(Math.min(99,numOf(b.ls)|0))}`:'';
   let h=`<div class="dsum"><div class="dnm">${escH(d.name)}</div><div class="dsc2"><b>${escH(fmtN(d.score))}</b> <span>/ ${escH(fmtN(b.tg))}</span> ${numOf(b.cl)?'<em class="ok">CLEARED</em>':'<em class="no">MISSED</em>'}</div>
     <div class="dmeta">Mission ${escH(numOf(d.mission)|0)} · ${hz?hz.icon+' '+hz.name:(b.hz?phIcon+' Unknown hazard':'No hazard')}${b.a>1?' · try '+escH(numOf(b.a)|0):''}<br>v${escH(String(d.version||b.gv||'').slice(0,16))} · Hull ${escH(numOf(b.hu)|0)} · ${escH(numOf(b.cr)|0)} ◈</div>
     ${top?`<div class="dtop">Top route: ${COLORS[top.i].glyph} ${COLORS[top.i].name}, ${top.pct}% of the score${ls}</div>`:(ls?`<div class="dtop">${ls.slice(4)}</div>`:'')}</div>`;
-  h+=`<h4>CREW</h4><div class="dic3">${crew.length?crew.map(id=>iconTile('c',id)).join(''):'<span class="dnone">None</span>'}</div>`;
+  h+=`<h4>CREW</h4><div class="dic3">${crew.length?crew.map(id=>iconTile('c',id,b)).join(''):'<span class="dnone">None</span>'}</div>`;
   h+=`<h4>DISCOVERIES</h4><div class="dic3">${disc.length?disc.map(id=>iconTile('c',id)).join(''):'<span class="dnone">None</span>'}</div>`;
-  h+=`<h4>PLANETS</h4><div class="dpl">${[0,1,2,3].map(i=>`<span style="color:${COLORS[i].light}">${COLORS[i].glyph} ${COLORS[i].name} <b>Lv ${Math.max(0,Math.min(9,numOf(pl[i])|0))}</b></span>`).join('')}</div>`;
+  h+=`<h4>PLANETS</h4><div class="dpl">${[0,1,2,3].map(i=>`<span class="dpt" data-hold="p:${i}" style="color:${COLORS[i].light}">${COLORS[i].glyph} ${COLORS[i].name} <b>Lv ${Math.max(0,Math.min(9,numOf(pl[i])|0))}</b></span>`).join('')}</div>`;
   h+=`<h4>ROUTES</h4>`+[0,1,2,3].map(i=>{ const r=rt[i]&&typeof rt[i]==='object'?rt[i]:{}, ks=(Array.isArray(r.k)?r.k:[]).slice(0,60);
-    return `<div class="dbr" style="border-color:${COLORS[i].light}"><div class="dbh"><span style="color:${COLORS[i].light}">${COLORS[i].glyph} ${COLORS[i].name}</span><b>${escH(fmtN(r.d))} × ${escH(fmtN(r.w))} = ${escH(fmtN(r.s))}</b></div>${ks.length?`<div class="dcs">${ks.map((c,j)=>routeCardHTML(c,i,i*100+j)).join('')}</div>`:'<div class="dnone">Not started</div>'}</div>`; }).join('');
+    return `<div class="dbr" style="border-color:${COLORS[i].light}"><div class="dbh"><span style="color:${COLORS[i].light}">${COLORS[i].glyph} ${COLORS[i].name}</span>${bdOfRecord(r)?`<b class="dbt" data-rt="${i}">`:'<b>'}${escH(fmtN(r.d))} × ${escH(fmtN(r.w))} = ${escH(fmtN(r.s))}</b></div>${ks.length?`<div class="dcs">${ks.map((c,j)=>routeCardHTML(c,i,i*100+j)).join('')}</div>`:'<div class="dnone">Not started</div>'}</div>`; }).join('');
   if(numOf(b.sv)) h+=`<div class="dnone">Salvage +${escH(numOf(b.sv)|0)}</div>`;
   return h;
 }
 function showDescHold(el){
   const [kind,ids]=String(el.dataset.hold||'').split(':'); let html='';
-  if(kind==='u'){ const us=(ids||'').split(',').map(idOf).filter(x=>UP_BY_ID[x]); if(!us.length) return false; html=`<div class="cb"><h5>${us.length>1?'TECH ('+us.length+')':'TECH'}</h5>${techRows(us)}</div>`; }
+  if(kind==='p'){ const i=+ids; if(!(i>=0&&i<=3)||!Number.isInteger(i)) return false; const k=COLORS[i], lv=Math.max(0,Math.min(9,numOf(DETB&&DETB.pl&&DETB.pl[i])|0));
+    html=`<div class="cn" style="color:${k.light}">${k.glyph} ${k.name}</div><div class="cb"><h5>PLANET · LV ${lv}</h5>Each level: ${planetLvText}. At this score: +${lv*CFG.lvChips} Distance per number card, +${fmtF(lv*CFG.lvWarp)} Warp.<br>${lv>=CFG.milestoneLv?'<b>Milestone unlocked:</b> ':'<i>At Lv '+CFG.milestoneLv+':</i> '}${PLANETS[i].milestone}</div>`; }
+  else if(kind==='u'){ const us=(ids||'').split(',').map(idOf).filter(x=>UP_BY_ID[x]); if(!us.length) return false; html=`<div class="cb"><h5>${us.length>1?'TECH ('+us.length+')':'TECH'}</h5>${techRows(us)}</div>`; }
   else{
     const id=idOf(ids), p=kind==='t'?UP_BY_ID[id]:PATRON_BY_ID[id]; if(!p) return false;
-    html=`<div class="cn">${p.icon} ${p.name}</div><div class="cb"><h5>${p.disc?'DISCOVERY':RARITY[p.rarity].label.toUpperCase()}</h5>${p.desc}</div>`;
+    const cv=kind==='c'?csOf(DETB,id):null, ct=cv!=null&&CS_TBL[id]?CS_TBL[id](cv):'';   // v0.10.26: a scaling crew's value at that score
+    html=`<div class="cn">${p.icon} ${p.name}</div><div class="cb"><h5>${p.disc?'DISCOVERY':RARITY[p.rarity].label.toUpperCase()}</h5>${p.desc}${ct?`<br><i style="color:#ffd35a">At this score: ${escH(ct)}</i>`:''}</div>`;
   }
   $('#cardinfo .ci').innerHTML=html+'<small>tap anywhere to close</small>'; G.infoTs=performance.now(); const L=$('#cardinfo'); L.style.display='block'; L.scrollTop=0; sfx.select(); return true;
 }
 bindHold($('#detbody'),'[data-hold]',showDescHold);
+// v0.10.26: one tap opens a tooltip (a scroll or drag never fires a click); a tap on the open one or anywhere else closes it
+function showDetRouteTip(btn,i){
+  const r=DETB&&Array.isArray(DETB.rt)?DETB.rt[i]:null, bd=bdOfRecord(r); if(!bd) return;
+  $('#tipl').classList.add('top'); tipBox(btn,routeTipHTML(bd,{ci:i,final:true,score:numOf(r.s),negWarp:bd.negWarp})+'<small>tap anywhere to close</small>',' rtip','dbd:'+i);
+}
+$('#detbody').addEventListener('click',e=>{
+  const rt=e.target.closest('[data-rt]'); if(rt){ const i=+rt.dataset.rt; if(i>=0&&i<=3&&Number.isInteger(i)){ sfx.select(); showDetRouteTip(rt,i); } return; }
+  const el=e.target.closest('[data-hold]'); if(el) showDescHold(el);
+});
 let DET=0;
 async function openDetails(id){
   const my=++DET, body=$('#detbody'); $('#detp').style.display='flex'; body.innerHTML='<div class="lbmsg">Loading…</div>'; body.scrollTop=0;
@@ -5427,11 +5511,12 @@ async function startScoring(){
 async function finishVoyage(res){
   if(G.dead)return;
   const V=G.V,R=G.run;
+  let csPre=null; try{ csPre=csCapture(R,V); }catch(e){}     // v0.10.26: the scaling crew values the scoring used, BEFORE settleVoyage grows them
   const r0=settleVoyage(R,V,res), win=r0.win;     // pays credits / takes hull ONCE, logs, rolls the hazard reward on a win
   G.phase='result';
   app.classList.add('res'); renderColumns();   // result layout: drop the empty piles + bar so the board keeps its height
   { const prevBest=+lsGet(BEST_KEY)||0; if(isNewBest(prevBest,r0.total)) r0.newBest=true; if(r0.total>prevBest) lsSet(String(Math.floor(r0.total)),BEST_KEY); }
-  let rec=null; try{ rec=buildRecord(R,V,res); R.sx=null; }catch(e){}     // v0.10.24: what made this score, taken before anything is reset
+  let rec=null; try{ rec=buildRecord(R,V,res,csPre||{}); R.sx=null; }catch(e){}     // v0.10.24: what made this score, taken before anything is reset
   persist('result');
   try{ queueScore(scoreItem(R,V.n,V.attempt||1,r0.total,rec)); }catch(e){}
   try{ runLogUpload(R,V,r0.over?'lost':'active',rec); }catch(e){}
@@ -5759,7 +5844,7 @@ function showGameOver(abandoned){
    <button class="big sec" data-act="copyfull">COPY FULL LOG</button>
    <button class="big sec" data-act="report">REPORT A PROBLEM</button>
    <button class="big sec sendlogbtn" data-act="sendlog"${stuckCount()?'':' hidden'}>SEND LOG</button>
-   <button class="big" data-act="${R.log.abandoned?'menu':'start'}">${R.log.abandoned?'MAIN MENU':'TRY AGAIN'}</button>`);
+   <button class="big" data-act="${R.log.abandoned?'menu':'start'}">${R.log.abandoned?'MAIN MENU':'TRY AGAIN'}</button>${R.log.abandoned?'':'\n   <button class="big sec" data-act="menu">MAIN MENU</button>'}`);
 }
 function showVictory(){
   const R=G.run; finishRunUI('won');
@@ -5768,7 +5853,8 @@ function showVictory(){
    <button class="big sec" data-act="copyfull">COPY FULL LOG</button>
    <button class="big sec" data-act="report">REPORT A PROBLEM</button>
    <button class="big sec sendlogbtn" data-act="sendlog"${stuckCount()?'':' hidden'}>SEND LOG</button>
-   <button class="big" data-act="start">PLAY AGAIN</button>`);
+   <button class="big" data-act="start">PLAY AGAIN</button>
+   <button class="big sec" data-act="menu">MAIN MENU</button>`);
   celebrate(); fxLater(500,()=>spaceBurst(innerWidth*.5,innerHeight*.5,{size:'med'}));   // after screen(), which clears the effects layer
 }
 

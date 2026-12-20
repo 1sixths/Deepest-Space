@@ -7,7 +7,7 @@ import { denverDayStart, denverWeekStart, denverDayKey } from './time.js';
 const ORIGINS = ['https://deepest-space.sixths.workers.dev', 'https://1sixths.github.io'];
 const SET_A = new Set(NAME_A), SET_B = new Set(NAME_B), SKIP = new Set(NAME_SKIP);
 const CAP_RUN = 400 * 1024, CAP_LOG = 2 * 1024 * 1024, CAP_OTHER = 4 * 1024;
-const CAP_SCORES = 512 * 1024, CAP_RUNLOG = 1536 * 1024, LOG_MAX = 400000, BUILD_MAX = 8192, RETAIN_DAYS = 60;
+const CAP_SCORES = 512 * 1024, CAP_RUNLOG = 1536 * 1024, LOG_MAX = 400000, BUILD_MAX = 12288, RETAIN_DAYS = 60;
 const DAILY_RUNLOGS = 20000, DEVICE_RUNLOGS = 120;
 const DAILY_ACCOUNTS = 500, DAILY_LOGS = 300, MAX_SESSIONS = 10, LOCK_MS = 10 * 60 * 1000, MAX_FAILS = 5;
 const HEX64 = /^[0-9a-f]{64}$/;
@@ -127,13 +127,48 @@ export function cleanBuild(b, opt = {}) {
   for (const r of b.rt) {
     if (!isObj(r) || !Array.isArray(r.k) || r.k.length > 60 || !isNum(r.d, -1e9, 1e9) || !isNum(r.w, -1e6, 1e6) || !isInt(r.s, -1e9, 1e9)) return null;
     const k = []; for (const c of r.k) { const cc = cleanCard(c); if (!cc) return null; k.push(cc); }
-    rt.push({ k, d: r3(r.d), w: r3(r.w), s: r.s });
+    const e = { k, d: r3(r.d), w: r3(r.w), s: r.s };
+    const bd = cleanBd(r.bd); if (bd) e.bd = bd;   // v0.10.26: optional; a bad one is dropped, never the build
+    rt.push(e);
   }
   Object.assign(out, { a: b.a, hz: b.hz, sc: b.sc, tg: b.tg, cl: b.cl, crew, disc, pl: b.pl.slice(), hu: b.hu, cr: b.cr, rt, sv: b.sv });
   if (b.ls !== undefined) { if (!isInt(b.ls, 0, 99)) return null; if (b.ls >= 2) out.ls = b.ls; }
+  const cs = cleanCs(b.cs); if (cs) out.cs = cs;   // v0.10.26: optional, dropped when bad
   return out;
 }
-const buildJson = (b, opt) => { const c = cleanBuild(b, opt); if (!c) return null; const j = JSON.stringify(c); return j.length <= BUILD_MAX ? j : null; };
+// v0.10.26: the scaling crew values at that score: known crew ids -> a finite number (demolition: 4 numbers). Anything off drops the whole field.
+const CS_IDS = ['odometer', 'saboteur', 'investor', 'trophycase', 'reservetank', 'burnout', 'rationer', 'longhaul', 'daredevil', 'marathon', 'grandtour', 'luckynumber', 'demolition'];
+function cleanCs(c) {
+  if (!isObj(c)) return null;
+  const o = {}; let n = 0;
+  for (const k of Object.keys(c)) {
+    if (!CS_IDS.includes(k)) return null;
+    if (k === 'demolition') { if (!Array.isArray(c[k]) || c[k].length !== 4 || !c[k].every(x => isNum(x, -1e6, 1e6))) return null; o[k] = c[k].map(r3); }
+    else { if (!isNum(c[k], -1e6, 1e6)) return null; o[k] = r3(c[k]); }
+    n++;
+  }
+  return n ? o : null;
+}
+// v0.10.26: one route's final breakdown {dp,de:[[amount,text]], wp,we:[[k,text,value]], ng?, nw?}. Text: short, and only the characters the breakdown lines use (no < > & " or backtick).
+const BD_LINES = 64, BD_TXT = /^[A-Za-z0-9 (),+\u2212\u00d7.\u2019':\/%!?;=*#-]{0,80}$/;
+function cleanBd(q) {
+  if (!isObj(q)) return null;
+  const okKeys = ['dp', 'de', 'wp', 'we', 'ng', 'nw']; for (const k of Object.keys(q)) if (!okKeys.includes(k)) return null;
+  const dl = a => { if (!Array.isArray(a) || a.length > BD_LINES) return null; const o = []; for (const x of a) { if (!Array.isArray(x) || x.length !== 2 || !isNum(x[0], -1e9, 1e9) || typeof x[1] !== 'string' || !BD_TXT.test(x[1])) return null; o.push([r3(x[0]), x[1]]); } return o; };
+  const wl = a => { if (!Array.isArray(a) || a.length > BD_LINES) return null; const o = []; for (const x of a) { if (!Array.isArray(x) || x.length !== 3 || (x[0] !== 'a' && x[0] !== 'm') || typeof x[1] !== 'string' || !BD_TXT.test(x[1]) || !isNum(x[2], -1e6, 1e6)) return null; o.push([x[0], x[1], r3(x[2])]); } return o; };
+  const dp = dl(q.dp), de = dl(q.de), wp = wl(q.wp), we = wl(q.we); if (!dp || !de || !wp || !we) return null;
+  const o = { dp, de, wp, we };
+  if (q.ng === 1) o.ng = 1; else if (q.ng !== undefined) return null;
+  if (q.nw === 1) o.nw = 1; else if (q.nw !== undefined) return null;
+  return o;
+}
+// the build as stored: too big -> the optional extras go first (breakdowns, then crew values); the rest is kept
+function buildJson(b, opt) {
+  const c = cleanBuild(b, opt); if (!c) return null;
+  let j = JSON.stringify(c); if (j.length <= BUILD_MAX) return j;
+  if (Array.isArray(c.rt)) { c.rt = c.rt.map(r => { const y = Object.assign({}, r); delete y.bd; return y; }); j = JSON.stringify(c); if (j.length <= BUILD_MAX) return j; }
+  delete c.cs; j = JSON.stringify(c); return j.length <= BUILD_MAX ? j : null;
+}
 
 /* ---------- routes ---------- */
 async function register(request, env) {
@@ -212,8 +247,8 @@ async function postScores(request, env) {
     stmts.push(env.DB.prepare('INSERT OR IGNORE INTO scores(player_id,key,score,mission,season,version,created) VALUES(?,?,?,?,?,?,?)').bind(u.id, it.key, it.score, it.mission, season, it.version, now)); isScore.push(true);
     // a bad or mismatching build never costs the score: it is just not stored
     if (it.build !== undefined) {
-      const c = cleanBuild(it.build);
-      if (c && c.sc === it.score && c.m === it.mission) { const j = JSON.stringify(c); if (j.length <= BUILD_MAX) { stmts.push(env.DB.prepare('INSERT OR IGNORE INTO score_builds(player_id,key,data,created) VALUES(?,?,?,?)').bind(u.id, it.key, j, now)); isScore.push(false); } }
+      const j = buildJson(it.build), c = j && JSON.parse(j);
+      if (c && c.sc === it.score && c.m === it.mission) { stmts.push(env.DB.prepare('INSERT OR IGNORE INTO score_builds(player_id,key,data,created) VALUES(?,?,?,?)').bind(u.id, it.key, j, now)); isScore.push(false); }
     }
   }
   let added = 0;
@@ -302,8 +337,8 @@ async function postRunlog(request, env) {
     .bind(b.run, b.device, me ? me.id : null, b.version, b.ended, log, rep ? 1 : 0, note, now, now).run();
   const stmts = []; let rejected = 0;
   for (const x of (b.builds || [])) {
-    const c = cleanBuild(x, { sx: true }); const j = c && JSON.stringify(c);
-    if (!c || j.length > BUILD_MAX) { rejected++; continue; }
+    const j = buildJson(x, { sx: true }), c = j && JSON.parse(j);
+    if (!c) { rejected++; continue; }
     stmts.push(env.DB.prepare('INSERT OR IGNORE INTO mission_builds(run,mission,attempt,player_id,device,version,score,target,cleared,data,created) VALUES(?,?,?,?,?,?,?,?,?,?,?)')
       .bind(b.run, c.m, c.a, me ? me.id : null, b.device, c.gv, c.sc || 0, c.tg || 0, c.cl || 0, j, now));
   }
