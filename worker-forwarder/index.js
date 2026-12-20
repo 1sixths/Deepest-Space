@@ -25,13 +25,14 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewp
 </script><noscript><meta http-equiv="refresh" content="0;url=${NEW}/"></noscript></body></html>`;
 
 export default {
-  async fetch(request) {
+  async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname.startsWith('/api/') || url.pathname === '/version.json') {
       const target = new URL(NEW + url.pathname + url.search);
       const init = { method: request.method, headers: request.headers, redirect: 'manual' };
       if (request.method !== 'GET' && request.method !== 'HEAD') init.body = request.body;
-      const res = await fetch(new Request(target.toString(), init));
+      const req = new Request(target.toString(), init);
+      const res = await (env && env.APP ? env.APP.fetch(req) : fetch(req));   // service binding avoids same-account workers.dev fetch limits
       const h = new Headers(res.headers);   // CORS headers from the new Worker pass through; Origin was forwarded, so it answers for the caller's origin
       return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
     }

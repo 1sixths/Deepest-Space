@@ -2,5 +2,6 @@
   "name": "deepest-space",
   "main": "index.js",
   "compatibility_date": "2026-06-01",
-  "workers_dev": true
+  "workers_dev": true,
+  "services": [{ "binding": "APP", "service": "zenosreach" }]
 }
