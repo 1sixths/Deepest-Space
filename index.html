@@ -927,7 +927,7 @@ html,body{background:#02040c}
 <!-- ===================== PURE GAME LOGIC (no DOM) ===================== -->
 <script id="logic">
 'use strict';
-const VERSION='0.11.6';
+const VERSION='0.11.7';
 const SAVE_GV='0.9';
 const COLORS = [
   {id:'ember', name:'Cinder', hex:'#e4572e', glyph:'▲'},   // red giant
@@ -4484,7 +4484,7 @@ function homeBuild(){
   // planets (big, partly off-screen); the light comes from the title, near the top centre
   const tx=W*.5, ty=H*.2;
   const defs=[[0,.0,.9,.34,.0],[1,.98,.2,.15,.0],[2,1.04,.6,.2,.0],[3,.04,.37,.09,.0]];
-  if(HOME_ORB()){ L.pl=[]; L.ghost=homeGhost(W,H,dpr); L.orb=[0,1,2,3].map(ci=>{ const rt=Math.ceil(66*dpr), d=2*rt; const tex=homeTexExt(homeTexture(ci,d,21+ci*7)); return {tex,atm:homeAtm(ci,rt),rt,spd:tex.period/[22,28,25,19][ci]}; }); HERO_ORB=[]; }   // one turn of the strip in about 20-28 s
+  if(HOME_ORB()){ L.pl=[]; L.ghost=homeGhost(W,H,dpr); L.orb=[0,1,2,3].map(ci=>{ const rt=Math.ceil(66*dpr), d=2*rt; const tex=homeTexExt(homeTexture(ci,d,21+ci*7)); return {tex,atm:homeAtm(ci,rt),rt,spd:tex.period/[11,14,12.5,9.5][ci]}; }); HERO_ORB=[]; }   // one turn of the strip in about 20-28 s
   else L.pl=defs.map(([ci,fx,fy,fr],i)=>{ const r=Math.max(40,fr*Math.max(W,H*.55)), cx=fx*W, cy=fy*H, dx=tx-cx, dy=ty-cy, dl=Math.hypot(dx,dy)||1, lx=dx/dl, ly=dy/dl, d=Math.ceil(r*2);
     return {ci,cx,cy,r,tex:homeTexture(ci,Math.ceil(d*dpr),11+i*5),sh:homeShade(ci,r*dpr,lx,ly),spd:[7,4,6,9][ci]*(i%2?1:-1)*.5,ph:i*1.7,fl:[5,3,4,3][i]}; });
   HOME.lay=L;

@@ -54,7 +54,7 @@ try {
       for (const i of [0, 1, 2, 3]) if (!HOME.orbLog.some(e => e.i === i)) delete prev[i]; }
     return out; });
   ok(C.badSpin === 0 && C.prograde > 100 && C.retro === 0, 'spin is prograde: the surface moves the same way the planet moves along its orbit on the near half (' + C.prograde + ' frames, ' + C.retro + ' opposite)');
-  // v0.11.6: one band of light crosses the whole button area bottom-left -> top-right (#hbsw canvas), so one button can be half lit
+  // v0.11.7: one band of light crosses the whole button area bottom-left -> top-right (#hbsw canvas), so one button can be half lit
   const GL = await p.evaluate(() => { const ov = document.getElementById('overlay'), cv = document.getElementById('hbsw'); if (!cv) return null; const x = cv.getContext('2d'), d = cv.width / parseFloat(cv.style.width), orr = ov.getBoundingClientRect();
     const bs = [...ov.querySelectorAll('.big')].filter(b => b.offsetParent !== null), rows = [];
     const A = (px, py) => { const X = Math.round(px * d), Y = Math.round(py * d); return x.getImageData(X, Y, 1, 1).data[3]; };
