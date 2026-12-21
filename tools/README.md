@@ -14,6 +14,9 @@ The scripts read `../index.html` (the game at the repo root) by default. To use 
 ## ui_test.mjs
 `node ui_test.mjs`: in-browser checks of game screens (steady music, Open Boosters, deck view tabs, The Bosun, hold on the add-Tech screen). `browser_test.mjs` also covers builds/Details, run-log upload, stuck logs and Report a problem (screenshots go to SHOTS). Needs playwright-core and gsap in /tmp/pw.
 
+## tablet_test.mjs
+`node tablet_test.mjs`: v0.11.10 checks in Chrome (same setup as ux_test). Tablet layout (min-width 600 and min-height 700): column width, hand card size, no horizontal overflow, hand / deck / discard on screen at 744x1133, 810x1080, 1024x1366 and rotated, 390x844 unchanged; every Starport popup and mission tooltip fully on screen with the caret on the tapped tile; a hand-to-route drag at 810x1080; rotating mid-game; title, How to Play, card browser, pack opening and result fit.
+
 ## ux_test.mjs
 `node ux_test.mjs`: v0.10.25 checks in Chrome (same setup as ui_test: playwright-core and gsap in /tmp/pw). The streak effect (one canvas `#skfx` behind the hand: layer at streak 2/4/6/8, nothing on the cards, break sputter, empty hand, reduced motion), the title buttons at 360x640 / 390x844 / 430x932 (fresh and with a run), the new-version notice (title and Starport, never mid-mission, tap keeps the run), a new run on an old page (reload then straight into the run, no loop, failed/slow/odd version.json just starts, confirm asked once) and the Back gesture (panel, layers, mid-run, forced choice, title). Its server serves an old copy of the game plus a `version.json` it can break.
 

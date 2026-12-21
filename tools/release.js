@@ -44,7 +44,7 @@ let failed = 0;
 const hasPW = fs.existsSync(path.join(PW, 'node_modules', 'playwright-core')) && fs.existsSync(path.join(PW, 'node_modules', 'gsap'));
 const suites = [
   ['logic_test', 'logic_test.js'], ['worker_test', 'worker_test.mjs'], ['log_summary_test', 'log_summary_test.mjs'], ['fuzz_saves', 'fuzz_saves.js'],
-  ['ui_test', 'ui_test.mjs', 1], ['ux_test', 'ux_test.mjs', 1], ['browser_test', 'browser_test.mjs', 1], ['title_test', 'title_test.mjs', 1],
+  ['ui_test', 'ui_test.mjs', 1], ['ux_test', 'ux_test.mjs', 1], ['browser_test', 'browser_test.mjs', 1], ['title_test', 'title_test.mjs', 1], ['tablet_test', 'tablet_test.mjs', 1],
 ];
 for (const [name, file, needsPW] of suites) {
   if (needsPW && !hasPW) { console.log('SKIPPED ' + name + ' (no playwright-core + gsap in ' + PW + ')'); continue; }

@@ -858,6 +858,138 @@ html,body{background:#02040c}
 .dcw .card.dl{--u:34px;width:34px}.dcw .dti{display:flex;flex-wrap:wrap;justify-content:center;gap:1px}.dcw .dti .ins{width:12px;height:12px}.dcw .cptag{position:absolute;top:-4px;right:-3px;font-size:7px;background:#3b2a78;border-radius:3px;padding:0 2px}
 .stk{display:flex;flex-direction:column;gap:6px;background:#12254a;border:1.5px solid rgba(94,231,255,.5);border-radius:12px;padding:10px;margin:8px 0}.stt small{display:block;opacity:.65;font-size:11.5px}.stb{display:flex;gap:8px}.stb .big{flex:1;min-height:44px;padding:8px 6px;font-size:13px}
 #stuckp .hint{font-size:13px;opacity:.9;margin:4px 0}.legalnote{font-size:12px;opacity:.65;text-align:center;margin:10px 0 0}
+/* ===================== v0.11.10 TABLET ===================== */
+/* Screens at least 600 wide AND 700 tall get a wider column; --k (set by tabScale() in JS: 1 on phones, up to ~1.5) scales text, buttons and icons with it. Phones never match this block. */
+@media (min-width:600px) and (min-height:700px){
+#app,.layer{max-width:min(94vw,72vh,820px);max-width:min(94vw,72dvh,820px)}
+/* header */
+#top{padding-left:calc(8px*var(--k,1));padding-right:calc(8px*var(--k,1))}
+.row1{font-size:calc(11px*var(--k,1));min-height:calc(26px*var(--k,1));padding-right:calc(170px*var(--k,1))}
+#brow{font-size:calc(10.5px*var(--k,1));min-height:calc(17px*var(--k,1))}
+.tools{right:4px}.tb{width:calc(44px*var(--k,1));height:calc(44px*var(--k,1))}.tb span{width:calc(32px*var(--k,1));height:calc(32px*var(--k,1));font-size:calc(17px*var(--k,1))}.tb svg{width:calc(20px*var(--k,1));height:calc(20px*var(--k,1))}
+.gold{font-size:calc(16px*var(--k,1))}
+.stats{gap:calc(6px*var(--k,1))}.stats label{font-size:calc(9px*var(--k,1))}.stats b{font-size:calc(20px*var(--k,1))}#proj.info{font-size:calc(17px*var(--k,1))}#projsub{font-size:calc(9px*var(--k,1));min-height:calc(10px*var(--k,1))}
+#hull svg{width:calc(15px*var(--k,1));height:calc(17px*var(--k,1))}.hullrow svg{width:calc(20px*var(--k,1));height:calc(23px*var(--k,1))}
+#days{font-size:calc(17px*var(--k,1))}#daysleft{font-size:calc(9px*var(--k,1));line-height:calc(10px*var(--k,1));height:calc(10px*var(--k,1))}
+#patrons{height:calc(36px*var(--k,1));gap:calc(4px*var(--k,1))}
+.badge{width:calc(33px*var(--k,1));height:calc(33px*var(--k,1));font-size:calc(17px*var(--k,1))}
+.badge .pc{min-width:calc(15px*var(--k,1));height:calc(15px*var(--k,1));font-size:calc(10px*var(--k,1));line-height:calc(15px*var(--k,1));border-radius:calc(8px*var(--k,1))}
+.badge.disc{width:calc(26px*var(--k,1));height:calc(26px*var(--k,1))}
+.badge.disc:has(.ins){width:calc(33px*var(--k,1));height:calc(33px*var(--k,1))}
+#patrons.sm .badge:not(.disc){width:calc(28px*var(--k,1));height:calc(28px*var(--k,1))}#patrons.sm .badge.disc:has(.ins),#drow.sm .badge.disc:has(.ins){width:calc(28px*var(--k,1));height:calc(28px*var(--k,1))}
+#patrons.sm8 .badge:not(.disc){width:calc(25px*var(--k,1));height:calc(25px*var(--k,1))}
+#drow{min-height:calc(30px*var(--k,1))}#drow .drl{font-size:calc(8.5px*var(--k,1))}
+.gsep{height:calc(24px*var(--k,1))}
+#endm{height:calc(22px*var(--k,1));font-size:calc(8.5px*var(--k,1))}
+#skc{font-size:calc(13px*var(--k,1));top:calc(29px*var(--k,1))}#skc.s3{font-size:calc(15px*var(--k,1))}#skc.s4{font-size:calc(17px*var(--k,1))}#skc.s5{font-size:calc(19px*var(--k,1))}#skc.s6{font-size:calc(22px*var(--k,1))}
+/* board */
+#board{gap:calc(6px*var(--k,1));padding:2px calc(8px*var(--k,1))}
+.chead{height:calc(37px*var(--k,1));gap:calc(3px*var(--k,1))}
+.pl{width:calc(32px*var(--k,1));height:calc(32px*var(--k,1))}.pl svg,.pl img.plimg{width:calc(32px*var(--k,1));height:calc(32px*var(--k,1))}
+.halo,.corona{width:calc(60px*var(--k,1));height:calc(60px*var(--k,1));margin:calc(-30px*var(--k,1)) 0 0 calc(-30px*var(--k,1))}
+.nm{font-size:calc(10px*var(--k,1))}.cmk{font-size:calc(11px*var(--k,1));min-height:calc(13px*var(--k,1));line-height:calc(13px*var(--k,1))}.cmk .dm{font-size:calc(13px*var(--k,1))}
+.foot{height:calc(50px*var(--k,1))}.fs{font-size:calc(18px*var(--k,1));line-height:calc(20px*var(--k,1))}.fs.start{font-size:calc(13px*var(--k,1));line-height:calc(20px*var(--k,1))}
+.fm{font-size:calc(10px*var(--k,1));line-height:calc(13px*var(--k,1));height:calc(13px*var(--k,1))}
+.lc{font-size:calc(10px*var(--k,1));line-height:calc(13px*var(--k,1));height:calc(13px*var(--k,1))}.lc.lit{font-size:calc(9px*var(--k,1))}
+.lvl{font-size:calc(10px*var(--k,1))}
+.col.legal .zlbl{top:calc(46px*var(--k,1))}
+.zlbl{font-size:calc(10px*var(--k,1))}#hand.tz .zlbl{font-size:calc(11px*var(--k,1))}
+.swbtn{height:calc(32px*var(--k,1));font-size:calc(11px*var(--k,1));line-height:calc(11px*var(--k,1))}.swbtn small{font-size:calc(9px*var(--k,1))}
+/* hand, deck, pile */
+#bottom{gap:calc(8px*var(--k,1));padding:2px calc(8px*var(--k,1)) calc(8px + env(safe-area-inset-bottom))}
+#handwrap{padding:0 calc(8px*var(--k,1))}
+#hintrow{height:calc(30px*var(--k,1));gap:calc(6px*var(--k,1))}
+#hint{font-size:calc(12px*var(--k,1));line-height:calc(14px*var(--k,1));max-height:calc(28px*var(--k,1));min-height:calc(18px*var(--k,1))}
+#undo{height:calc(26px*var(--k,1));min-width:calc(64px*var(--k,1));font-size:calc(10px*var(--k,1));padding:0 calc(10px*var(--k,1));border-radius:calc(13px*var(--k,1))}
+.cnt{min-width:calc(20px*var(--k,1));height:calc(20px*var(--k,1));font-size:calc(11px*var(--k,1));line-height:calc(17px*var(--k,1));border-radius:calc(10px*var(--k,1))}
+.pz-empty{font-size:calc(9px*var(--k,1))}
+#deck .fclbl{font-size:calc(8px*var(--k,1))}
+.card.fan .ix b{font-size:calc(10.5px*var(--k,1))}.card.fan .ix i{font-size:calc(9px*var(--k,1))}
+#pilezone .qmb{font-size:calc(10px*var(--k,1))}
+.tkt{font-size:calc(10px*var(--k,1))}
+.float{font-size:calc(22px*var(--k,1))}.float.pop{font-size:calc(20px*var(--k,1))}.float.mt{font-size:calc(13px*var(--k,1))}.float.sp{font-size:calc(15px*var(--k,1))}
+#dzone{font-size:calc(10px*var(--k,1))}
+/* score panel + result */
+#scorepanel .lbl{font-size:calc(11px*var(--k,1))}
+#bigtotal{font-size:calc(46px*var(--k,1));line-height:calc(56px*var(--k,1))}
+#bar{height:calc(12px*var(--k,1))}
+#salv{font-size:calc(13px*var(--k,1))}
+#result h2{font-size:calc(22px*var(--k,1))}
+.big{font-size:calc(18px*var(--k,1));min-height:calc(48px*var(--k,1));padding:calc(13px*var(--k,1)) calc(28px*var(--k,1))}
+.big small{font-size:calc(12px*var(--k,1))}
+.big.sec,.big{border-radius:calc(14px*var(--k,1))}
+#dlg .big{font-size:calc(14px*var(--k,1))}
+.tally{max-width:calc(300px*var(--k,1));font-size:calc(13px*var(--k,1));line-height:calc(17px*var(--k,1))}.tally .tl.tot{font-size:calc(15px*var(--k,1))}
+/* tooltips + popups */
+.pl .moons i{width:calc(4.5px*var(--k,1));height:calc(4.5px*var(--k,1));left:calc(-2px*var(--k,1));top:calc(-2px*var(--k,1))}
+#tipl .tb2{width:min(calc(300px*var(--k,1)),calc(100% - 20px));font-size:calc(14px*var(--k,1));padding:calc(10px*var(--k,1)) calc(12px*var(--k,1))}
+#tipl .tb2 b{font-size:calc(15px*var(--k,1))}#tipl .tb2 small{font-size:calc(11px*var(--k,1))}
+#tipl .tb2.rtip{font-size:calc(13px*var(--k,1))}.rtip .rth{font-size:calc(14px*var(--k,1))}.rtip .rsec,.rtip .rsub,.rtip .rl b{font-size:calc(13px*var(--k,1))}.rtip .rfin{font-size:calc(15px*var(--k,1))}
+.rtip .rl b{min-width:calc(46px*var(--k,1))}
+#sheet .box{padding:calc(14px*var(--k,1))}
+.shic{width:calc(56px*var(--k,1));height:calc(56px*var(--k,1));font-size:calc(32px*var(--k,1))}
+.shn{font-size:calc(19px*var(--k,1))}.shs{font-size:calc(12px*var(--k,1))}.shm{font-size:calc(12.5px*var(--k,1))}.shd{font-size:calc(14px*var(--k,1))}
+.shb .big{font-size:calc(15px*var(--k,1));min-height:calc(46px*var(--k,1))}
+#cardinfo .ci{width:min(calc(340px*var(--k,1)),calc(100% - 24px))}
+#cardinfo .cb{font-size:calc(14px*var(--k,1))}#cardinfo .cn{font-size:calc(19px*var(--k,1))}
+#cardinfo .cardbig{width:calc(130px*var(--k,1))}#cardinfo .cardbig .card{--u:calc(130px*var(--k,1));width:calc(130px*var(--k,1))}
+#viap .box,#shiftp .box{left:50%;right:auto;width:min(calc(340px*var(--k,1)),calc(100% - 28px));transform:translateX(-50%)}
+#viap h3,#shiftp h3{font-size:calc(17px*var(--k,1))}#viap p,#shiftp p{font-size:calc(13px*var(--k,1))}#viap .row button{font-size:calc(15px*var(--k,1));min-height:calc(64px*var(--k,1))}#shiftp .row button{font-size:calc(22px*var(--k,1));min-height:calc(64px*var(--k,1))}
+#toastl span{font-size:calc(18px*var(--k,1))}
+#sold #soldtx{font-size:calc(14px*var(--k,1))}#sold button{font-size:calc(14px*var(--k,1));min-height:calc(42px*var(--k,1))}
+#sold{bottom:calc(calc(76px*var(--k,1)) + env(safe-area-inset-bottom))}
+/* screens */
+#overlay h1{font-size:calc(30px*var(--k,1))}#overlay h2{font-size:calc(20px*var(--k,1))}#overlay p{font-size:calc(15px*var(--k,1));max-width:calc(380px*var(--k,1))}
+.sc{max-width:calc(400px*var(--k,1));gap:calc(10px*var(--k,1))}
+.sc.port{max-width:none}
+.stat{font-size:calc(14px*var(--k,1))}.ver{font-size:calc(11px*var(--k,1))}.secthd{font-size:calc(11px*var(--k,1))}
+.offer .t{font-size:calc(12px*var(--k,1))}.offer .t b{font-size:calc(15px*var(--k,1))}.sbtn{min-width:calc(64px*var(--k,1));min-height:calc(44px*var(--k,1));font-size:calc(14px*var(--k,1))}
+.offer.pack .pic{width:calc(44px*var(--k,1));height:calc(44px*var(--k,1));font-size:calc(24px*var(--k,1))}
+.dcard .dt b{font-size:calc(16px*var(--k,1))}.dcard .dt span{font-size:calc(13px*var(--k,1))}
+.dcard .dic{width:calc(44px*var(--k,1));height:calc(44px*var(--k,1))}.dcard .dic span{font-size:calc(24px*var(--k,1))}
+.replay{max-width:calc(330px*var(--k,1));font-size:calc(13px*var(--k,1))}
+.note{font-size:calc(12px*var(--k,1))}
+.modes .modeopt{font-size:calc(16px*var(--k,1))}.modes .modeopt small{font-size:calc(11px*var(--k,1))}
+.brow2{max-width:calc(340px*var(--k,1))}.brow2 .big{font-size:calc(13px*var(--k,1))}
+.big.main{max-width:calc(340px*var(--k,1));min-height:calc(76px*var(--k,1));font-size:calc(30px*var(--k,1))}.big.main small{font-size:calc(13px*var(--k,1))}
+.big.tsm,.brow2 .big.tsm{min-height:calc(40px*var(--k,1));font-size:calc(11.5px*var(--k,1))}
+.acct{font-size:calc(12px*var(--k,1))}.acct b{font-size:calc(13px*var(--k,1))}
+.nrl{font-size:calc(11px*var(--k,1))}
+.hero{height:min(calc(300px*var(--k,1)),78vw);margin-top:calc(-70px*var(--k,1))}
+#taptxt{font-size:calc(17px*var(--k,1))}
+#setp .box{max-width:calc(340px*var(--k,1))}#setp .sh b{font-size:calc(19px*var(--k,1))}#setp label{font-size:calc(13px*var(--k,1))}#setp .ctl b{font-size:calc(14px*var(--k,1))}#setp .sw{font-size:calc(14px*var(--k,1))}
+#dlg .box{max-width:calc(340px*var(--k,1))}#dlg p{font-size:calc(15px*var(--k,1))}
+#cfp .box{max-width:calc(340px*var(--k,1))}
+#help .hh b{font-size:calc(20px*var(--k,1))}#help .hb{font-size:calc(14px*var(--k,1))}#help h3{font-size:calc(13px*var(--k,1))}#help .hi div{font-size:calc(13px*var(--k,1))}#help .ex{font-size:calc(13px*var(--k,1))}
+#help .hi .badge{width:calc(30px*var(--k,1));height:calc(30px*var(--k,1))}
+#dv .hh b,#logp .hh b,#acctp .hh b,#lbp .hh b,#sendp .hh b{font-size:calc(17px*var(--k,1))}
+#dv h4{font-size:calc(13px*var(--k,1))}#dv .cc{font-size:calc(12px*var(--k,1))}.dvtab{font-size:calc(12px*var(--k,1));min-height:calc(42px*var(--k,1))}
+.bi{font-size:calc(13px*var(--k,1))}.bi .bt b{font-size:calc(14px*var(--k,1))}
+.xbtn,#help .x{font-size:calc(16px*var(--k,1));min-height:calc(44px*var(--k,1))}
+#acctp p{font-size:calc(13.5px*var(--k,1))}#acctp .big{font-size:calc(16px*var(--k,1))}
+.pgrid{gap:calc(6px*var(--k,1))}.pcell b{font-size:calc(11px*var(--k,1))}.pcell small{font-size:calc(10px*var(--k,1))}
+.nbline{font-size:calc(12.5px*var(--k,1))}
+/* Starport */
+.sc.port{--th:clamp(84px,14vh,calc(124px*var(--k,1)));--sh:clamp(60px,9.4vh,calc(84px*var(--k,1)))}
+.ptitle{font-size:calc(16px*var(--k,1))}.pgold{font-size:calc(17px*var(--k,1))}.ph2{font-size:calc(11.5px*var(--k,1))}
+.ph1{min-height:calc(36px*var(--k,1));padding-right:calc(172px*var(--k,1))}
+.phull svg{width:calc(14px*var(--k,1));height:calc(16px*var(--k,1))}
+.pboss{font-size:calc(11.5px*var(--k,1));padding:calc(4px*var(--k,1)) calc(8px*var(--k,1))}.pboss .bi{width:calc(22px*var(--k,1));height:calc(22px*var(--k,1))}
+.phd{font-size:calc(10.5px*var(--k,1));min-height:calc(24px*var(--k,1))}.phd small{font-size:calc(10px*var(--k,1))}
+.rrb{font-size:calc(12px*var(--k,1));min-height:calc(30px*var(--k,1))}
+.tile .tn{font-size:clamp(12px,1.62vh,calc(14px*var(--k,1)))}
+.tile .tp{font-size:calc(13px*var(--k,1))}
+.tile .tfx{font-size:calc(9px*var(--k,1))}
+.tile .rib{font-size:calc(9.5px*var(--k,1))}
+.tile.slot .tn{font-size:clamp(9.5px,1.2vh,calc(10.5px*var(--k,1)))}
+.tile .ti{max-width:calc(64px*var(--k,1));max-height:calc(64px*var(--k,1))}.tile.slot .ti{max-width:calc(42px*var(--k,1));max-height:calc(42px*var(--k,1))}
+.tile .plusmk{font-size:calc(17px*var(--k,1))}
+.tile .sellov{font-size:calc(13px*var(--k,1))}
+.drow2{min-height:calc(32px*var(--k,1))}.drow2 .dl{font-size:calc(9px*var(--k,1))}
+.pmini{height:clamp(44px,6vh,calc(54px*var(--k,1)))}.pmini small{font-size:calc(13px*var(--k,1))}
+.big.launch{min-height:calc(52px*var(--k,1));font-size:calc(17px*var(--k,1))}
+.pkb .big{font-size:calc(15px*var(--k,1))}
+}
 </style>
 </head>
 <body>
@@ -935,7 +1067,7 @@ html,body{background:#02040c}
 <!-- ===================== PURE GAME LOGIC (no DOM) ===================== -->
 <script id="logic">
 'use strict';
-const VERSION='0.11.9';
+const VERSION='0.11.10';
 const SAVE_GV='0.9';
 const COLORS = [
   {id:'ember', name:'Cinder', hex:'#e4572e', glyph:'▲'},   // red giant
@@ -3802,10 +3934,18 @@ function setMeter(ci,score,opt={}){
 /* ---------- render ---------- */
 function setHint(t,bad){const h=$('#hint');h.textContent=t||' ';h.className=bad?'bad':'';}
 /* Card size: ONE metric for the hand, the deck and the pile (and the fan). Everything is 5:7. */
+// v0.11.10: tablets (min-width 600 and min-height 700) get a wider column; TABK (1 on phones) scales text, buttons and the card-layout constants with it. CSS reads --k.
+const TABMQ=window.matchMedia('(min-width:600px) and (min-height:700px)');
+function tabScale(){
+  const w=app.clientWidth, k=TABMQ.matches&&w>480?Math.round((1+(w-480)/480*.75)*100)/100:1;
+  window.TABK=k; document.documentElement.style.setProperty('--k',k);
+  return k;
+}
 function layoutMetrics(){
   const V=G.V; if(!V) return;
   const hw=$('#hand').clientWidth; if(!hw) return;
-  const n=Math.max(7,V.hs||7), cw=Math.max(34,Math.min(58,Math.floor((hw-6-(n-1)*2)/n)));
+  tabScale();
+  const n=Math.max(7,V.hs||7), cap=window.TABK>1?Math.max(58,Math.min(100,Math.floor(app.clientHeight*.095))):58, cw=Math.max(34,Math.min(cap,Math.floor((hw-6-(n-1)*2)/n)));
   G.cw=cw; app.style.setProperty('--cw',cw+'px'); app.style.setProperty('--ch',(cw*1.4).toFixed(1)+'px');
 }
 function renderHand(){
@@ -3819,14 +3959,14 @@ function renderHand(){
 // Route stack layout: every card is 5:7. Cards overlap so each card's corner index shows; the top card is shown whole.
 // If the stack is tall the cards shrink (keeping 5:7) until the overlap offset reaches its minimum.
 function miniLayout(n,H,W,zoom){
-  H=Math.max(H,60); const maxW=Math.max(24,W-4);
+  H=Math.max(H,60); const maxW=Math.max(24,W-4), k=window.TABK||1;
   let w=zoom?Math.min(maxW,150):maxW, ch=w*1.4;
-  if(n<=1) return {w,ch,off:0,zoom,fs:Math.max(9,Math.min(15,w*.26))};
-  const minOff=zoom?22:16, maxOff=zoom?36:26;
+  if(n<=1) return {w,ch,off:0,zoom,fs:Math.max(9,Math.min(15*k,w*.26))};
+  const minOff=(zoom?22:16)*k, maxOff=(zoom?36:26)*k;
   let off=(H-ch-2)/(n-1);
   if(off<minOff){ ch=Math.max(42,H-2-(n-1)*minOff); w=ch/1.4; off=(H-ch-2)/(n-1); }
   off=Math.max(8,Math.min(maxOff,off));
-  return {w,ch,off,zoom,fs:Math.max(8,Math.min(w*.26,off-4,15))};
+  return {w,ch,off,zoom,fs:Math.max(8,Math.min(w*.26,off-4,15*k))};
 }
 // width available to mini cards in column ci (computed from the target grid, so it is right even mid-transition)
 function colCardsW(ci){
@@ -3840,8 +3980,8 @@ function applyZoom(){
 }
 const swUsable=()=>!!G.V&&!G.busy&&!G.scoring&&G.phase==='play'&&secondWindAvailable(G.V,PIDS());
 // planet level: one moon per level orbits the planet (small, rotating); Lv 3 adds a golden ring
-function moonsHTML(lv){ let s=''; for(let i=0;i<lv;i++){ const a=Math.round(360*i/lv+(i%2?20:0)), r=i%2?18:16.5; s+=`<i style="--a:${a}deg;--r:${r}px"></i>`; } return s; }
-function setMoons(pl,lv){ const mo=pl.querySelector('.moons'); if(mo&&+mo.dataset.n!==lv){ mo.innerHTML=moonsHTML(lv); mo.dataset.n=lv; } pl.classList.toggle('ms',lv>=CFG.milestoneLv); }
+function moonsHTML(lv){ let s='', k=window.TABK||1; for(let i=0;i<lv;i++){ const a=Math.round(360*i/lv+(i%2?20:0)), r=(i%2?18:16.5)*k; s+=`<i style="--a:${a}deg;--r:${r}px"></i>`; } return s; }
+function setMoons(pl,lv){ const mo=pl.querySelector('.moons'); const mk=lv+'@'+(window.TABK||1); if(mo&&mo.dataset.n!==mk){ mo.innerHTML=moonsHTML(lv); mo.dataset.n=mk; } pl.classList.toggle('ms',lv>=CFG.milestoneLv); }
 // Hull points as small shield icons (lost ones dimmed)
 function hullHTML(n,big,max){
   const sh=on=>`<svg viewBox="0 0 15 17" aria-hidden="true"><path class="${on?'hi-on':'hi-off'}" stroke-width="1.3" d="M7.5 1 L13.5 3.2 V8.6 C13.5 12.3 10.8 14.8 7.5 16 C4.2 14.8 1.5 12.3 1.5 8.6 V3.2 Z"/></svg>`;
@@ -3897,9 +4037,10 @@ function renderColumns(){
 /* ---------- the shared discard pile (v0.8) ----------
  Layout: the playable card(s) sit apart at the right end of the pile zone; the rest of the stack is tucked behind the first playable card
  (PEEK px of it show). The stack is always fanned to the LEFT (away from the playable cards) so each card shows its corner index; it collapses only when too deep. */
-const PEEK=20, SEP=44, FAN_MIN=13, FAN_MAX=28;   // v0.11.8: the pile is ALWAYS fanned; the collapsed stack is only the fallback when the pile is too deep for FAN_MIN
+const PEEK0=20, SEP0=44, FAN_MIN0=13, FAN_MAX0=28; let PEEK=PEEK0, SEP=SEP0, FAN_MIN=FAN_MIN0, FAN_MAX=FAN_MAX0;   // v0.11.10: scaled with the card on tablets   // v0.11.8: the pile is ALWAYS fanned; the collapsed stack is only the fallback when the pile is too deep for FAN_MIN
 function pileGeom(){
-  const V=G.V,P=PIDS(),pz=$('#pilezone'),W=pz.clientWidth,cw=G.cw;
+  const V=G.V,P=PIDS(),pz=$('#pilezone'),W=pz.clientWidth,cw=G.cw, ps=Math.max(1,cw/58);
+  PEEK=Math.round(PEEK0*ps); SEP=Math.round(SEP0*ps); FAN_MIN=Math.round(FAN_MIN0*ps); FAN_MAX=Math.round(FAN_MAX0*ps);
   const top=pileTop(V,P), rest=pileRest(V,P), k=top.length, last=W-cw, xs=[];
   for(let i=0;i<k;i++) xs.push(last-(k-1-i)*SEP);
   const first=k?xs[0]:last, x0=first-PEEK, m=rest.length;
@@ -4052,7 +4193,7 @@ function skfxLayout(){
   const hw=cv.parentNode.getBoundingClientRect();
   // keep the layer inside the screen so it can never widen or scroll the page
   let L=b.x-M, T=b.y-M, cw=W, ch=H;
-  const lo=-hw.left, hi=innerWidth-hw.left; if(L<lo){cw-=lo-L;L=lo;} if(L+cw>hi) cw=hi-L;
+  const ar=app.getBoundingClientRect(), lo=ar.left-hw.left, hi=ar.right-hw.left; if(L<lo){cw-=lo-L;L=lo;} if(L+cw>hi) cw=hi-L;
   if(T+hw.top<0){ch+=T+hw.top;T=-hw.top;} if(T+hw.top+ch>innerHeight) ch=innerHeight-hw.top-T;
   cw=Math.max(1,Math.round(cw)); ch=Math.max(1,Math.round(ch));
   cv.style.display='block'; cv.style.left=L+'px'; cv.style.top=T+'px'; cv.style.width=cw+'px'; cv.style.height=ch+'px';
@@ -6115,8 +6256,10 @@ function openSheet(zone,i){
 // v0.10.15: the info popup sits just below the tapped icon (or above when there is no room), centred on it and clamped to the screen
 function placeSheetNear(b,el){
   b.classList.remove('near','up','dn'); if(!el) return;
-  const r=el.getBoundingClientRect(), vw=innerWidth, vh=innerHeight, M=8, w=Math.min(330,vw-2*M), h=b.offsetHeight, car=b.querySelector('.car');
-  const cx=r.left+r.width/2; let left=Math.max(M,Math.min(vw-M-w,cx-w/2));
+  // v0.11.10: #sheet is a centred .layer (max-width), so x is measured in the LAYER's coordinates (like tipBox), not the viewport's
+  const r=el.getBoundingClientRect(), lr=b.parentNode.getBoundingClientRect(), vw=lr.width, vh=innerHeight, M=8, w=Math.min(Math.round(330*(window.TABK||1)),vw-2*M), car=b.querySelector('.car');
+  b.style.left='0px'; b.style.right='auto'; b.style.width=w+'px'; const h=b.offsetHeight;   // measure at the final width (the text wraps more than at the full-width default)
+  const cx=r.left+r.width/2-lr.left; let left=Math.max(M,Math.min(vw-M-w,cx-w/2));
   const below=r.bottom+12, room=vh-M-below; let top,dn;
   if(room>=h){ top=below; dn=false; } else if(r.top-12-h>=M){ top=r.top-12-h; dn=true; } else { top=Math.max(M,Math.min(vh-M-h,below)); dn=false; }
   b.style.left=left+'px'; b.style.right='auto'; b.style.bottom='auto'; b.style.top=top+'px'; b.style.width=w+'px';
@@ -6637,7 +6780,7 @@ function onAct(e){
 }
 $('#overlay').addEventListener('click',onAct);
 $('#scorepanel').addEventListener('click',onAct);
-window.addEventListener('resize',()=>{if(G.V&&!G.scoring&&G.phase!=='result')render();});
+tabScale(); window.addEventListener('resize',()=>{tabScale(); if(G.V&&!G.scoring&&G.phase!=='result')render();});
 
 /* ---------- v0.10.25: live-version check (a tiny same-origin version.json), refresh notice, auto-refresh before a new run ---------- */
 const UPD={live:null,ts:0,ok:false,busy:null,newer:false,reloadedFor:null,starting:false};
