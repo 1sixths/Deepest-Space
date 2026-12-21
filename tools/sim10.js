@@ -37,6 +37,13 @@ function routeEst(V,pids,ci,cards,top,excl,ctx){
   if(pids.includes('completionist')&&base<0) warp=1+lv*L.CFG.lvWarp+bw;           // Warp applies to negative routes too
   return base*warp;
 }
+// v0.11.8 Clone: the bot puts the free copy on the legal route where the finished board scores most (real scoring)
+function botClone(V,pids){
+  const cols=L.cloneCols(V,pids); if(!cols.length) return {ok:false};
+  const orig=V.cols[V.clone.from].find(c=>c.id===V.clone.id), cid=V.cid; let best=cols[0], bv=-1e18;
+  for(const ci of cols){ const k=L.cloneCopy(V,orig,ci), cs2=V.cols.map((c,i)=>i===ci?c.concat([k]):c), v=L.scoreVoyage(Object.assign({},V,{cols:cs2}),pids).total+(L.isStarted(V.cols[ci])?0:-0.5); if(v>bv){ bv=v; best=ci; } }
+  V.cid=cid; return L.placeClone(V,pids,best);
+}
 function playValue(V,pids,P,card,ci,ctx,shiftV){
   const col=V.cols[ci], started=L.isStarted(col), top=L.colTop(col);
   const before=started?routeEst(V,pids,ci,col,top,null,ctx):(pids.includes('completionist')?-V.supply:0);   // The Completionist: Fuel is already paid
@@ -154,6 +161,7 @@ function playMissionTurbo(R,V,rng,stats){
   const pids=L.allPids(R), P=L.patObjs(pids); let guard=0;
   const rate=pids.includes('highroller')?0.28:L.CFG.invMult;
   while(!V.over&&guard++<600){
+    if(V.phase==='clone'){ const r0=botClone(V,pids); if(!r0.ok) break; continue; }
     const ctx={unseen:unseenCounts(V),rate,open:V.cols.filter(L.isStarted).length,capK:BOT.capK,pDraw:BOT.pDraw}; let advC=null; ctx.adv=()=>{ if(advC==null){ ctx.inAdv=true; advC=avgDrawValue(V,pids,P,ctx); ctx.inAdv=false; } return advC; };
     ctx.avgLvWarp=(V.lv||[0,0,0,0]).reduce((a,b)=>a+b,0)/4*L.CFG.lvWarp;
     ctx.total=0; for(let ci=0;ci<4;ci++){ const col=V.cols[ci]; if(L.isStarted(col)) ctx.total+=Math.max(0,routeEst(V,pids,ci,col,L.colTop(col),null,ctx)); }
@@ -183,7 +191,7 @@ const ARCH={
 };
 let CUR=ARCH.generalist;
 /* ============================ shop / rewards ============================ */
-const TECH_PRI=['supernova','gilded','overcharged','twin','booster core'.replace(' ',''),'beacon','echo','shifter','numberless','wild','tractor'];
+const TECH_PRI=['supernova','gilded','overcharged','twin','clone','booster core'.replace(' ',''),'beacon','echo','shifter','numberless','wild','tractor'];
 const DISC_PRI=['deeppockets','longvoyage','alignment','deepcore','quartermaster','escapepod','deepsalvage','forecast','openinv','darkstar','secondwind','recon','berth','cartographer','wormhole','reverse'];
 function pickBy(opts,pri,rng){ let best=null,bi=1e9; for(const id of opts){ let i=pri.indexOf(id); if(i<0)i=50; i+=rng()*0.9; if(i<bi){bi=i;best=id;} } return best; }
 function rarityRank(id){ const r=L.PATRON_BY_ID[id].rarity; return r==='rare'?3:r==='uncommon'?2:1; }
@@ -333,7 +341,7 @@ function report(A,label){
   return lines.join('\n');
 }
 
-module.exports={BOT,L,runOne,aggregate,merge,report,mulberry,playMission,botShop,newStat,unseenCounts,pickBy,DISC_PRI,freePlanet,slotsOf,counterValue};   // before the CLI block: smart10.js requires this module lazily
+module.exports={botClone,BOT,L,runOne,aggregate,merge,report,mulberry,playMission,botShop,newStat,unseenCounts,pickBy,DISC_PRI,freePlanet,slotsOf,counterValue};   // before the CLI block: smart10.js requires this module lazily
 /* ============================ CLI ============================ */
 function parseArgs(){ const a=process.argv.slice(2),o={}; for(let i=0;i<a.length;i++){ if(a[i].startsWith('--')){ const k=a[i].slice(2); const nx=a[i+1]; if(nx==null||nx.startsWith('--')) o[k]=true; else { o[k]=nx; i++; } } } if(!o.mode) o.mode='turbo'; return o; }   // v0.10.19: Turbo rules are the default (--mode standard still works)
 function applyOverrides(o){

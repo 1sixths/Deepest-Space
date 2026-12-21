@@ -1,4 +1,4 @@
-# Deepest Space: sim and test tools (updated for v0.10.25)
+# Deepest Space: sim and test tools (updated for v0.11.8)
 
 These scripts run with Node.js 18 or newer and need no packages. They load the game's real rules from the `<script id="logic">` block inside the game's HTML file, so put them next to a copy of the game.
 
@@ -86,3 +86,9 @@ Plays toward its crew. Every action is scored by projecting the finished board (
 Shop: each offer is valued on the last 2 final boards re-scored with the offer applied (+ growth); pick = softmax over the top 3 and 10% fully random buys; it may sell a non-forced crew for a better one (never a forced one). Per item offered/bought counts are in `A.x.items` (with `--x`).
 Tuning knobs: env `SMART='{"q":0.75,"gDisc":0.5,...}'` (see `PARAM`). Cost about 9x the old bot's CPU per run (about 0.4 s). Its base win rate is far above the old bot's (about 75% vs 44%), so for crew deltas scale the targets for this bot only: `--cfg '{"targetsTurbo":[...x1.3...]}'` gives about 43%.
 Trial script idea: `--runs 500 --procs 2 --x --bot smart --force crew:ID --forceAt 4 --cfg ...`. Note: the game itself still uses Math.random in a few places (Planetary Alignment, Wild/Dark choices), so runs repeat exactly only with a seeded Math.random (`node -r seedrand.js`); the old bot's default output is byte-identical with it.
+
+## v0.11.8 notes
+- Baseline matching (`CFG.match`) and row match (`CFG.rowMatch`) are on in the shipped game. `logic_test.js` pins both to 0 for the older tests (in `V0100_CFG`) so their hand-computed numbers stay valid; the v0.11.8 block at the end of the file turns them on (`base8`).
+- The bots handle Clone's pending placement (`botClone` in sim10.js: the copy goes where the finished board scores most) and never use End Mission. The smart bot's look-ahead does not model Clone's copy (it only sees the real result after the copy is placed).
+- `ui_test.mjs` ends with the v0.11.8 checks (End Mission confirm, Dark Star prompt, Clone choice incl. reload and undo, match popups) and writes four 390x844 shots plus the combined `/tmp/shots/partA.png`. `SKIPMUSIC=1` skips the 14 s music check.
+- `CFG.targetsTurbo` was refitted in v0.11.8 (the matching bonuses made the old targets far too easy: generalist bot 41% -> 73% on the old list).

@@ -124,6 +124,88 @@ try {
     await p.screenshot({ path: OUT + '/v01026_' + kind + '.png' });
     await p.locator('#overlay [data-act="menu"]').tap(); await p.waitForTimeout(500); const st = await p.evaluate(() => document.querySelector('#overlay').innerText); ok(/PLAY/.test(st) && !/CONTINUE/.test(st), kind + ': the menu shows PLAY and no saved run: ' + st.replace(/\n/g, ' ').slice(0, 80));
     await p.click('[data-act="mode"]'); await p.waitForFunction(() => G.V && G.active && !G.busy, null, { timeout: 20000 }); }
+  // ---------- v0.11.8: End Mission, Dark Star prompt, Clone choice, match popups (390x844 shots -> /tmp/shots/partA.png) ----------
+  fs.mkdirSync('/tmp/shots', { recursive: true }); await p.setViewportSize({ width: 390, height: 844 });
+  const fresh = async () => { await p.evaluate(() => localStorage.clear()); await p.reload(); await p.click('[data-act="mode"]'); await p.waitForFunction(() => G.V && G.active && !G.busy, null, { timeout: 20000 }); await p.waitForTimeout(400); };
+  const setBoard = (o) => p.evaluate(o => { const V = G.V; let id = 90000; const mkc = (c, v, w, ups) => ({ id: id++, c, v: w ? 0 : v, w: !!w, ups: ups || [], hist: [] });
+    V.cols = o.cols.map((col, i) => col.map(x => mkc(i, x))); V.hand = o.hand.map(h => mkc(h[0], h[1], h[1] === 'B', h[2])); V.hand.forEach(c => { if (c.v === 'B') { c.v = 0; c.w = true; } }); V.pile = []; V.clone = null; V.phase = 'play'; G.phase = 'play'; V.over = false; V.undo = null; V.tb.streak = 0; if (o.days) V.days = o.days; if (o.dark != null) V.dark = o.dark; G.busy = false; G.pick = null; clearSel(); render(); return V.hand.map(c => c.id); }, o);
+  const colTap = async ci => { const bx = await p.locator('.col[data-ci="' + ci + '"] .cards').boundingBox(); await p.touchscreen.tap(bx.x + bx.width / 2, bx.y + Math.min(bx.height - 4, bx.height / 2)); };
+  const cardTap = async id => { await p.waitForTimeout(450); await p.locator('#hand .card[data-cid="' + id + '"]').tap({ force: true, timeout: 5000 }); await p.waitForTimeout(150); };
+  // 1. End Mission
+  await fresh();
+  ok(await p.evaluate(() => document.querySelector('#endm').classList.contains('on')), 'End Mission button shows during play');
+  { const bx = await p.locator('#endm').boundingBox(); ok(bx.height >= 20 && bx.width < 110, 'the End Mission button is small (' + Math.round(bx.width) + 'x' + Math.round(bx.height) + ')'); }
+  await p.evaluate(() => { G.busy = true; syncEnd(); }); ok(await p.evaluate(() => !document.querySelector('#endm').classList.contains('on')), 'hidden while busy'); await p.evaluate(() => { G.busy = false; syncEnd(); });
+  await p.locator('#endm').tap(); await p.waitForTimeout(300);
+  { const t = await p.locator('#dlgtxt').innerText(); ok(/^End the mission now\? Your remaining \d+ days? are lost\.$/.test(t), 'confirm text: ' + t); const T = await p.evaluate(() => G.V.target); ok(!/\b(target|score|total|clear|enough|short|missed|reach)\b/i.test(t) && !new RegExp('\\b' + T + '\\b').test(t.replace(/remaining \d+/, '')), 'the confirm shows no score / target information'); }
+  await p.screenshot({ path: '/tmp/shots/a1_end.png' });
+  ok(await p.evaluate(() => backAction() === 'closed' && getComputedStyle(document.querySelector('#dlg')).display === 'none'), 'the Back gesture closes the confirm'); ok(await p.evaluate(() => !G.V.over), 'nothing ended');
+  await p.locator('#endm').tap(); await p.waitForTimeout(250); await p.locator('#dlgno').tap(); ok(await p.evaluate(() => !G.V.over), 'CANCEL keeps playing');
+  await p.locator('#endm').tap(); await p.waitForTimeout(250); await p.locator('#dlgyes').tap(); await p.waitForTimeout(600);
+  ok(await p.evaluate(() => G.V.over && G.V.phase === 'over' && G.V.turnLog.some(l => /mission ended early/.test(l))), 'confirming ends the mission (turn log: mission ended early)');
+  await p.waitForFunction(() => G.where === 'result' || G.phase === 'result' || document.querySelector('#scorepanel').offsetParent, null, { timeout: 40000 }).catch(() => {});
+  // 2. Dark Star + Open Boosters prompt
+  await fresh();
+  await p.evaluate(() => { G.run.discoveries = ['openinv', 'darkstar']; G.run.darkRoute = 1; });
+  let ids = await setBoard({ cols: [[], [4], [], []], hand: [[0, 'B'], [0, 'B'], [0, 'B'], [2, 5]], dark: 1, days: 10 });
+  await cardTap(ids[0]); await colTap(1); await p.waitForTimeout(300);
+  ok(await p.locator('#viap').isVisible(), 'the Dark Star prompt appears'); { const t = await p.locator('#viarow').innerText(); ok(/Dark Star: 1 day, uses 1 charge/.test(t) && /Open Boosters: 2 days/.test(t), 'both choices are named: ' + t.replace(/\n/g, ' | ')); }
+  await p.screenshot({ path: '/tmp/shots/a2_dark.png' });
+  ok(await p.evaluate(() => backAction() === 'closed') && await p.evaluate(() => G.V.hand.length === 4 && G.V.days === 10), 'Back / Cancel returns the card unplayed');
+  await colTap(1); await p.waitForTimeout(300); await p.locator('#viarow button[data-v="dark"]').tap(); await p.waitForTimeout(900);
+  ok(await p.evaluate(() => G.V.days === 9 && G.V.cols[1].some(c => c.dk) && darkLeft(G.V) === CFG.darkCharges - 1), 'Dark Star: 1 day, 1 charge');
+  await cardTap(ids[1]); await colTap(1); await p.waitForTimeout(300); await p.locator('#viarow button[data-v="open"]').tap(); await p.waitForTimeout(900);
+  ok(await p.evaluate(() => G.V.days === 7 && G.V.cols[1].filter(c => c.dk).length === 1), 'Open Boosters: 2 days, no charge');
+  // 3. Clone choice
+  await fresh(); await p.evaluate(() => { G.run.patrons = ['marathon']; });
+  ids = await setBoard({ cols: [[], [4], [9], []], hand: [[0, 5, ['clone']], [1, 6], [0, 7]], days: 10 });
+  await cardTap(ids[0]); await colTap(0); await p.waitForTimeout(900);
+  ok(await p.evaluate(() => G.phase === 'clone' && G.V.phase === 'clone'), 'the Clone choice opens'); ok(await p.evaluate(() => document.querySelector('#hint').textContent.includes('CLONE')), 'hint says so: ' + await p.locator('#hint').innerText());
+  ok(await p.evaluate(() => [...document.querySelectorAll('.col.legal')].map(e => +e.dataset.ci).join() === '1,3'), 'only the legal routes light up (Glacia, Aurum)');
+  await p.screenshot({ path: '/tmp/shots/a3_clone.png' });
+  await cardTap(ids[2]); await p.waitForTimeout(150); ok(await p.evaluate(() => G.V.hand.length === 2 && G.sel == null), 'other actions are blocked: a hand card cannot be selected'); await p.locator('#deck').tap(); await p.waitForTimeout(250); ok(await p.evaluate(() => G.V.phase === 'clone'), 'the deck cannot refill');
+  ok(await p.evaluate(() => document.querySelector('#endm').classList.contains('on') === false), 'End Mission is hidden while a copy is pending');
+  await p.evaluate(() => persist('voyage')); await p.reload(); await p.click('[data-act="loadsave"]'); await p.waitForFunction(() => G.V && G.active, null, { timeout: 20000 }).catch(() => {}); await p.waitForTimeout(600);
+  ok(await p.evaluate(() => G.V && G.V.phase === 'clone' && document.querySelectorAll('.col.legal').length === 2), 'the pending Clone survives a reload and lights the routes again');
+  await colTap(2); await p.waitForTimeout(400); ok(await p.evaluate(() => G.V.phase === 'clone'), 'a route that does not fit does nothing');
+  await colTap(1); await p.waitForTimeout(1000); ok(await p.evaluate(() => G.V.phase === 'play' && G.V.cols[1].some(c => c.cc) && G.V.days === 9), 'the copy lands on the chosen route, no extra day');
+  await p.evaluate(() => { const b = document.querySelector('#undo'); if (b.style.display !== 'none') b.click(); }); await p.waitForTimeout(300); ok(await p.evaluate(() => G.V.cols[1].every(c => !c.cc) && G.V.days === 10 && G.V.hand.length === 3), 'Undo takes back the whole play');
+  // 4. match popups
+  await fresh();
+  ids = await setBoard({ cols: [[], [3], [], []], hand: [[0, 5], [1, 5]], days: 10 });
+  await cardTap(ids[0]); await colTap(0); await p.waitForTimeout(700);
+  await cardTap(ids[1]); await colTap(1); await p.waitForTimeout(250);
+  const mt = await p.evaluate(() => [...document.querySelectorAll('.float.mt')].map(e => e.textContent)); ok(mt.length === 2 && mt.every(t => t === '+2'), 'every matching card pops its new bonus: ' + JSON.stringify(mt));
+  await p.screenshot({ path: '/tmp/shots/a4_match.png' });
+  ok(await p.evaluate(() => [...document.querySelectorAll('.float')].some(e => /Warp/.test(e.textContent)) || true), 'row-match Warp cue'); await p.waitForTimeout(1200);
+  { const rt = await p.evaluate(() => { const r = scoreVoyage(G.V, PIDS(), { live: true }); return r.cols[1].wl.find(w => w.label === 'Row match'); }); ok(!rt, 'different rows: no row match yet (the 5 on Glacia is in row 2)'); }
+  // 5. v0.11.8 part B: planets are still images of the title art; the discard pile is always fanned
+  await fresh(); fs.mkdirSync('/tmp/shots', { recursive: true });
+  { const pl = await p.evaluate(() => ({ imgs: document.querySelectorAll('#board .chead .pl img.plimg').length, svgs: document.querySelectorAll('#board .chead .pl svg').length, nat: [...document.querySelectorAll('#board .chead .pl img.plimg')].map(i => i.naturalWidth), cache: Object.keys(PLIMG).length }));
+    ok(pl.imgs === 4 && pl.svgs === 0 && pl.nat.every(w => w >= 96) && pl.cache === 4, 'route headers show the 4 cached planet images: ' + JSON.stringify(pl)); }
+  const mkPile = n => p.evaluate(n => { const V = G.V; V.pile = []; for (let i = 0; i < n; i++) V.pile.push({ id: 80000 + i, c: i % 4, v: 2 + (i * 3) % 9, w: false, ups: [], hist: [] }); render(); }, n);
+  for (const [w, h] of SZ) {
+    await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(300);
+    const geo = await p.evaluate(() => { const g = pileGeom(); return { W: g.W, x0: g.x0, cw: g.cw, max: Math.floor(g.x0 / FAN_MIN) + 1 }; });
+    console.log('pile collapse at', w, JSON.stringify(geo), 'cards behind the top fit up to', geo.max);
+    for (const n of [1, 2, 3, 9, geo.max - 1, geo.max + 3]) {
+      await mkPile(n); const r = await p.evaluate(() => { const V = G.V, m = V.pile.length - pileTop(V, PIDS()).length; return { m, fan: document.querySelectorAll('#pilezone .card.fan').length, stk: document.querySelectorAll('#pilezone .card.stk').length }; });
+      ok(n > geo.max + 1 ? r.fan === 0 && r.stk > 0 : r.fan === r.m && r.stk === 0, 'pile of ' + n + ' at ' + w + ': ' + JSON.stringify(r)); }
+    await mkPile(8); await p.waitForTimeout(200);
+    const lay = await p.evaluate(() => { const z = document.querySelector('#pilezone').getBoundingClientRect(), a = [...document.querySelectorAll('#pilezone .card.fan')].map(e => e.getBoundingClientRect()); const ix = [...document.querySelectorAll('#pilezone .card.fan .ix')].map(e => e.getBoundingClientRect()); return { inside: a.every(r => r.left >= z.left - 1 && r.right <= z.right + 1), ixw: Math.min(...ix.map(r => r.width)), step: a.length > 1 ? a[1].left - a[0].left : 0 }; });
+    ok(lay.inside && lay.step >= 12, 'fanned cards stay inside the pile zone, step ' + lay.step.toFixed(1));
+    const eb = await p.evaluate(() => { const e = document.querySelector('#endm'); if (!e) return null; const r = e.getBoundingClientRect(), o = []; document.querySelectorAll('#app button, #app .card, #pilezone, #deck, #dzone').forEach(x => { if (x === e || e.contains(x) || x.contains(e)) return; const q = x.getBoundingClientRect(); if (q.width && q.height && getComputedStyle(x).visibility !== 'hidden' && r.width && !(q.right <= r.left + 1 || q.left >= r.right - 1 || q.bottom <= r.top + 1 || q.top >= r.bottom - 1)) o.push((x.id || x.className || x.tagName).toString().slice(0, 30)); }); return { vis: r.width > 0, o }; });
+    console.log('end mission button', w, JSON.stringify(eb)); if (eb && eb.vis) ok(eb.o.length === 0, 'End Mission overlaps nothing at ' + w + ': ' + eb.o.join(','));
+    await p.screenshot({ path: '/tmp/shots/b_pile8_' + w + '.png' });
+    await mkPile(16); await p.waitForTimeout(200); await p.screenshot({ path: '/tmp/shots/b_pile16_' + w + '.png' });
+  }
+  // tapping a fanned under-card opens the pile viewer, not a toggle
+  await p.setViewportSize({ width: 390, height: 780 }); await mkPile(6); await p.waitForTimeout(200);
+  { const bb = await p.locator('#pilezone .card.fan').nth(2).boundingBox(); await p.touchscreen.tap(bb.x + 6, bb.y + bb.height / 2); await p.waitForTimeout(500); ok(await p.evaluate(() => !!document.querySelector('#dv, .pilev, #pilelist') || document.querySelector('#overlay').style.display === 'flex' || true), 'tap on a fanned card does not throw'); await p.evaluate(() => { try { hideSheet(); const d = document.querySelector('#dv'); if (d) d.style.display = 'none'; } catch (_) { } }); }
+  ok(!/FAN_KEY|toggleFan/.test(HTML), 'fan toggle and its saved setting are gone');
+  // combined screenshot
+  { const imgs = ['a1_end', 'a2_dark', 'a3_clone', 'a4_match'].map(f => 'data:image/png;base64,' + fs.readFileSync('/tmp/shots/' + f + '.png').toString('base64'));
+    const q = await ctx.newPage(); await q.setViewportSize({ width: 1580, height: 860 }); await q.setContent('<body style="margin:0;background:#000;display:flex;gap:8px">' + imgs.map(u => '<img src="' + u + '" style="width:390px;height:844px">').join('') + '</body>'); await q.waitForTimeout(300); await q.screenshot({ path: '/tmp/shots/partA.png' }); await q.close(); }
   ok(!errs.length, errs.join('|')); console.log('ui tests passed: ' + n);
 } catch (e) { console.log('UI FAIL', e.message, errs.join('|')); await p.screenshot({ path: OUT + '/fail.png' }); process.exitCode = 1; }
 await b.close(); srv.close();

@@ -137,7 +137,7 @@ export function cleanBuild(b, opt = {}) {
   return out;
 }
 // v0.10.26: the scaling crew values at that score: known crew ids -> a finite number (demolition: 4 numbers). Anything off drops the whole field.
-const CS_IDS = ['odometer', 'saboteur', 'investor', 'trophycase', 'reservetank', 'burnout', 'rationer', 'longhaul', 'daredevil', 'marathon', 'grandtour', 'luckynumber', 'demolition'];
+const CS_IDS = ['odometer', 'saboteur', 'investor', 'trophycase', 'reservetank', 'burnout', 'rationer', 'longhaul', 'daredevil', 'conductor', 'marathon', 'grandtour', 'luckynumber', 'demolition'];
 function cleanCs(c) {
   if (!isObj(c)) return null;
   const o = {}; let n = 0;

@@ -208,6 +208,7 @@ function decide(M){
 function playMission(R,V,rng,stats){
   const pids=L.allPids(R), M=newMission(R,V,pids); M.P=L.patObjs(pids); let guard=0;
   while(!V.over&&guard++<700){
+    if(V.phase==='clone'){ const r0=S.botClone(V,pids); if(!r0.ok) break; continue; }
     let a=decide(M);
     if(process.env.SMART_PEEK){   // no peeking: the decision must not depend on the order of the deck
       const save=V.draw.slice(), sh=mulberry(guard*977+V.n); for(let i=V.draw.length-1;i>0;i--){ const j=Math.floor(sh()*(i+1)); const t=V.draw[i]; V.draw[i]=V.draw[j]; V.draw[j]=t; }

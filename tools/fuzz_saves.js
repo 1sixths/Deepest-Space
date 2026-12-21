@@ -13,7 +13,7 @@ function check(label,where,R,V){
   catch(e){ bad++; if(!first) first=label+' ('+where+'): '+e.message; }
 }
 const wrapV=(name)=>{ const f=L[name]; L[name]=function(V){ const r=f.apply(this,arguments); if(cur.R&&V&&V.cols) check(name,'voyage',cur.R,V); return r; }; };
-['playCard','playFromPile','discardCard','destroyTop','refillHand','drawCard','secondWind','undoLast'].forEach(wrapV);
+['playCard','playFromPile','discardCard','destroyTop','refillHand','drawCard','secondWind','undoLast','placeClone'].forEach(wrapV);
 const wrapR=(name)=>{ const f=L[name]; L[name]=function(R){ const r=f.apply(this,arguments); if(R&&R.deck&&R.sp) check(name,'shop',R,cur.V); return r; }; };
 ['buyTile','packPick','packApply','packSkip','sellPatron','rerollOffers','pickDiscovery'].forEach(wrapR);
 { const f=L.startMission; L.startMission=function(R){ const V=f.apply(this,arguments); cur.R=R; cur.V=V; check('startMission','voyage',R,V); return V; }; }
@@ -22,7 +22,7 @@ const wrapR=(name)=>{ const f=L[name]; L[name]=function(R){ const r=f.apply(this
 for(let i=0;i<RUNS;i++){
   const force={crew:[],tech:[],disc:[]};
   if(i%2){ const pick=(a,n)=>{ const o=[]; while(o.length<n){ const x=a[(i*7+o.length*5+Math.floor(i/3))%a.length]; if(!o.includes(x)) o.push(x); else o.push(a[(a.indexOf(x)+1)%a.length]); } return o.filter((x,k,a2)=>a2.indexOf(x)===k); };
-    force.crew=pick(NEW,3); force.disc=pick(DISC,2); force.tech=i%4===1?['twin','echo']:['shifter','boostercore']; }
+    force.crew=pick(NEW,3); force.disc=pick(DISC,2); force.tech=i%4===1?['twin','echo']:i%4===3?['clone','wild']:['shifter','boostercore']; }
   S.runOne(1000+i,{mode:'turbo',force,forceAt:i%6===1?3:1});
 }
 console.log('save fuzz: '+RUNS+' runs, '+checks+' save+parse checks, '+bad+' failures'+(first?' (first: '+first+')':''));
