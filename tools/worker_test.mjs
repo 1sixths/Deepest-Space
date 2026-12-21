@@ -274,12 +274,12 @@ t('build v0.10.26: cs and bd accepted, stored cleaned; old builds without them s
   const old = JSON.parse(env.DB.raw.prepare("SELECT data FROM score_builds WHERE key = 'o:3:1'").get().data); assert.equal(old.cs, undefined); assert.equal(old.rt[0].bd, undefined); assert.equal(old.rt[0].d, 40);
   const g = await call('GET', '/api/build?id=' + env.DB.raw.prepare("SELECT id FROM scores WHERE key = 'n:3:1'").get().id); assert.equal(g.status, 200); assert.equal(g.body.build.cs.odometer, 2.4);
 });
-t('build v0.11.8: the Conductor counter, Clone Tech, new crew ids and the Matching / Row match breakdown lines are accepted', async () => {
+t('build v0.11.8: the Conductor counter, Clone Tech, new crew ids and the Matching / Mirror Pilot breakdown lines are accepted', async () => {
   fresh(); const p = await newPlayer(); const b = mkBuild({ cs: { odometer: 1, conductor: 0.4 } }); b.crew = ['conductor', 'matchmaker', 'broadcaster']; b.rt[0].k = [card(5, { u: ['clone', 'gilded'] }), card(5, { p: 1 })];
-  b.rt[0].bd = mkBd({ dp: [[-25, 'Fuel'], [12, '5 (Matching +2)']], wp: [['a', 'Row match +0.2', 0.2], ['a', 'The Broadcaster +0.4', 0.4]], we: [['a', 'The Conductor +0.4', 0.4]] });
+  b.rt[0].bd = mkBd({ dp: [[-25, 'Fuel'], [12, '5 (Matching +2)']], wp: [['a', 'Mirror Pilot +0.3', 0.2], ['a', 'The Broadcaster +0.4', 0.4]], we: [['a', 'The Conductor +0.4', 0.4]] });
   const r = await post(p.token, [it('v:3:1', 500, { build: b })]); assert.equal(r.body.added, 1);
   const st = JSON.parse(env.DB.raw.prepare("SELECT data FROM score_builds WHERE key = 'v:3:1'").get().data);
-  assert.equal(st.cs.conductor, 0.4); assert.deepEqual(st.crew, ['conductor', 'matchmaker', 'broadcaster']); assert.deepEqual(st.rt[0].k[0].u, ['clone', 'gilded']); assert.equal(st.rt[0].bd.wp[0][1], 'Row match +0.2'); assert.equal(st.rt[0].bd.dp[1][1], '5 (Matching +2)');
+  assert.equal(st.cs.conductor, 0.4); assert.deepEqual(st.crew, ['conductor', 'matchmaker', 'broadcaster']); assert.deepEqual(st.rt[0].k[0].u, ['clone', 'gilded']); assert.equal(st.rt[0].bd.wp[0][1], 'Mirror Pilot +0.3'); assert.equal(st.rt[0].bd.dp[1][1], '5 (Matching +2)');
 });
 t('build v0.10.26: a bad cs / bd is dropped, the build and the score are kept', async () => {
   fresh(); const p = await newPlayer(); let n = 0;
@@ -355,7 +355,7 @@ t('names and season match index.html', async () => {
   const html = fs.readFileSync(path.join(here, '..', 'index.html'), 'utf8');
   const grab = n => JSON.parse(html.match(new RegExp('const ' + n + '=(\\[[^\\]]*\\]);'))[1]);
   assert.deepEqual(grab('NAME_A'), NAME_A); assert.deepEqual(grab('NAME_B'), NAME_B); assert.deepEqual(grab('NAME_SKIP'), NAME_SKIP);
-  assert.equal(+html.match(/const SCORE_SEASON=(\d+)/)[1], SEASON); assert(/SCORE_SEASON_FROM='0\.10\.21'/.test(html));
+  assert.equal(+html.match(/const SCORE_SEASON=(\d+)/)[1], SEASON); assert(/SCORE_SEASON_FROM='\d+\.\d+\.\d+'/.test(html));
   assert(!/discord\.com\/api\/webhooks/.test(html), 'no webhook in the game'); assert(!/DISCORD_WEBHOOK/.test(html));
   assert.equal(new Set(NAME_A).size, NAME_A.length); assert.equal(new Set(NAME_B).size, NAME_B.length);
   for (const f of ['worker/index.js', 'wrangler.jsonc', 'worker/schema.sql']) assert(!/discord\.com\/api\/webhooks/.test(fs.readFileSync(path.join(here, '..', f), 'utf8')));

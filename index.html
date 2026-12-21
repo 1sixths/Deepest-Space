@@ -935,7 +935,7 @@ html,body{background:#02040c}
 <!-- ===================== PURE GAME LOGIC (no DOM) ===================== -->
 <script id="logic">
 'use strict';
-const VERSION='0.11.8';
+const VERSION='0.11.9';
 const SAVE_GV='0.9';
 const COLORS = [
   {id:'ember', name:'Cinder', hex:'#e4572e', glyph:'▲'},   // red giant
@@ -972,8 +972,8 @@ const CFG = {
   voyages:12, perSector:3, finalBoss:'tax',
   // v0.9.1 targets (retuned with the sim9 bot: first-try clear ~96% at M1 falling to ~59% at the final hazard, bot win rate ~44%): index = mission number - 1
   targets:[45,65,65,145,205,210,395,520,585,1055,1320,1340],   // v0.10.3 Standard fit (tune10 generalist, 6 rounds x 600)
-  targetsTurbo:[58,88,85,175,225,252,400,495,538,875,1115,1135],   // v0.11.8 refit after the baseline matching / row match bonuses (was [35,58,50,118,155,165,310,392,438,735,945,935] in v0.10.4-v0.11.7); generalist bot win ~41%
-  match:1, rowMatch:0.1, gildedMult:1, creditClear:1, milestoneLv:3, turboStreak:1, overcharged:30, beacon:2, supernova:1.8, creditBase:4, creditPositive:1, creditDeep:1,
+  targetsTurbo:[40,60,80,130,180,200,385,500,570,975,1275,1310],   // v0.11.9: matching and row match are crew-only now. The generalist bot wins about 40% on the v0.10.4-v0.11.7 list [35,58,50,118,155,165,310,392,438,735,945,935] and about 15-17% on this one; deliberately harder from mission 3. v0.11.8 (with the baseline bonuses) used [58,88,85,175,225,252,400,495,538,875,1115,1135]
+  gildedMult:1, creditClear:1, milestoneLv:3, turboStreak:1, overcharged:30, beacon:2, supernova:1.8, creditBase:4, creditPositive:1, creditDeep:1,
   pathFrom:4, pathMult:0.3, unbrokenFrom:5, unbrokenMult:0.9, sprintMin:3, sprintMax:4, sprintHigh:9,
   // v0.9.1 crew numbers (CFG.cn) -- every crew number lives here so the bot tuning can find it
   cn:{hrRate:0.35, hrPen:0.15, path:0.5, low:2, lowMax:7, lowMin:4, caravan:0.1, fleetUp:6, fleetDown:5, late:4, odo:0.1, odoGrow:0.1, contractor:2, tight:6,
@@ -983,8 +983,8 @@ const CFG = {
       longhaul:1.1, lhGrow:0.1, matched:1.5, dare:1.15, dareGrow:0.25,
       // v0.10.4 Turbo-only crews (placeholders for the bot tuning): chainreaction = streak bonus multiplier, marathon = Warp per 5 plays, grandtour/demolition = Distance
       chainreaction:2, marathon:0.15, marathonEvery:5, grandtour:7, demolition:10,
-      // v0.11.8: matchmaker = matching bonus multiplier, conductor = Warp paid (grows by conductorGrow each time it pays)
-      matchmaker:2, conductor:0.2, conductorGrow:0.2},
+      // v0.11.9: matchmaker = Distance per route a number is on (matching bonus, crew only), rowmatch = Warp per matching route in a row (Mirror Pilot); v0.11.8:  conductor = Warp paid (grows by conductorGrow each time it pays)
+      matchmaker:3, rowmatch:0.15, conductor:0.2, conductorGrow:0.2},
   openDays:2, darkCharges:2, freeDiscards:3, qmFree:2, turnLogMissions:2, hull:3, discChoices:3, lastLightDays:3, sellValue:2,
   // planets: each level = +lvChips Distance per number card on that route and +lvWarp Warp (additive stage); Lv 5 = milestone
   planetMax:5, planetMaxDeep:6, glaciaPer:3, aurumFree:1, lvChips:3, lvWarp:0.2, verdantFrom:5, verdantBase:5, verdantPer:6,
@@ -1120,7 +1120,7 @@ function sprintOK(cards){
 }
 // Scoring context X (built by scoreVoyage): {ci,P,cs (permanent crew counters),cols (every route's cards),pos (positive?),npos,lucky,days0,missing,gold,bestCi}
 const othersX = X => (X.cols||[]).filter((c,i)=>i!==X.ci);
-// every extra scoring of a card: [{label,when}] (Echo + crew retriggers; a Mission end retrigger (Mirror Pilot) counts only in scoring)
+// every extra scoring of a card: [{label,when}] (Echo + crew retriggers; a Mission end retrigger counts only in scoring)
 const retrigInfo = (card,P,X) => { const l=[]; if(hasUp(card,'echo')) l.push({label:'AGAIN!',when:'play'}); for(const p of P) if(p.retriggers){ const n=p.retriggers(card,X)|0; for(let k=0;k<n;k++) l.push({label:p.rtLabel?(typeof p.rtLabel==='function'?p.rtLabel(X):p.rtLabel):'AGAIN!',when:p.when==='end'?'end':'play'}); } return l; };
 const retrigLabels = (card,P,X) => retrigInfo(card,P,X).map(x=>x.label);
 // which route (k) and row (i) a card sits in, across the whole board (X.cols)
@@ -1255,7 +1255,7 @@ const PATRONS = [
   {id:'chainreaction', when:'play', name:'The Firestarter', icon:'', rarity:'uncommon', price:7, turbo:true,
    desc:'On play: your streak bonus is doubled (+'+(CFG.turboStreak*CN.chainreaction)+' per earlier card instead of +'+CFG.turboStreak+').'},
   {id:'matchmaker', when:'play', name:'The Matchmaker', icon:'', rarity:'uncommon', price:7,
-   desc:'On play: your matching bonus is doubled (+'+(CFG.match*CN.matchmaker)+' Distance per route the number is on instead of +'+CFG.match+').'},
+   desc:'On play: a number on 2 or more routes gives each of its cards +'+nOf(CN.matchmaker)+' Distance for each route it is on.'},
   {id:'conductor', when:'end', name:'The Conductor', icon:'', rarity:'uncommon', price:7,
    desc:'Mission end: if all 4 routes are positive, every route gets +'+nOf(CN.conductor)+' Warp. This is increased by '+nOf(CN.conductorGrow)+' permanently every time that happens.',
    addMult:(cards,X)=>{ if(!(X.started&&X.started.length===4&&X.started.every(Boolean)&&X.pos&&X.pos.length===4&&X.pos.every(Boolean))) return null; const m=r6(CN.conductor+(X.cs.conductor||0)); return {amount:m,note:'The Conductor +'+nOf(m)+' Warp'}; },
@@ -1298,9 +1298,9 @@ const PATRONS = [
   {id:'drummer', when:'play', turbo:true, name:'The Drummer', icon:'', rarity:'uncommon', price:7,
    desc:'Cards no longer earn their normal streak bonus. On play: every '+CN.drumEvery+'th card played in a streak gets +'+CN.drum+' Distance.'},
   /* ---------- rare ---------- */
-  {id:'rowmatch', when:'end', name:'Mirror Pilot', icon:'', rarity:'rare', price:10, rtLabel:'MIRROR PILOT',
-   desc:'Mission end: a number card that matches the numbers in the same row on at least 2 other routes scores twice.',
-   retriggers:(card,X)=>{ if(!hasVal(card)) return 0; const r=rowOf(card,X); if(!r) return 0; return (X.cols||[]).filter((col,k)=>k!==r.k&&col[r.i]&&hasVal(col[r.i])&&ev(col[r.i])===ev(card)).length>=2?1:0; }},
+  {id:'rowmatch', when:'play', name:'Mirror Pilot', icon:'', rarity:'rare', price:10,
+   desc:'On play: when the same number sits in the same row on 2 or more routes, every started route gets +'+nOf(CN.rowmatch)+' Warp for each of those routes.',
+   addMult:(cards,X)=>{ if(!cards.length||X.ci==null||!X.cols||X.cols.length!==4) return null; const m=rowMatchWarp(X.cols); return m?{amount:m,note:'Mirror Pilot +'+nOf(m)+' Warp'}:null; }},
   {id:'completionist', when:'end', name:'The Completionist', icon:'', rarity:'rare', price:10, negWarp:true, payAll:true,
    desc:'You always pay Fuel for every route, and Warp applies to negative routes. Mission end: each route gets ×'+nOf(CN.complete)+' Warp.',
    timesMult:()=>({factor:CN.complete,note:'The Completionist ×'+nOf(CN.complete)})},
@@ -1435,23 +1435,23 @@ const isDrum = P => P.some(p=>p.id==='drummer');
 const streakChips = (c,P) => { const f=P.some(p=>p.id==='chainreaction')?CFG.cn.chainreaction:1;
   if(isDrum(P)) return (c.ts>0&&c.ts%CFG.cn.drumEvery===0)?CFG.cn.drum*f:0;      // The Drummer: no normal streak bonus; every 5th card gets +30 (doubled by the Firestarter)
   return (c.ts>1)?CFG.turboStreak*(c.ts-1)*f:0; };
-/* v0.11.8 MATCHING (baseline): a number value that sits on k >= 2 DIFFERENT routes gives every card of that value +k x CFG.match Distance (The Matchmaker doubles it).
-   ROW MATCH (baseline): in each row (the index in the route), every value that sits in that row on m >= 2 routes gives EVERY started route +CFG.rowMatch x m Warp. */
-const matchF = P => CFG.match*(P.some(p=>p.id==='matchmaker')?CFG.cn.matchmaker:1);
+/* v0.11.9 MATCHING (crew only: The Matchmaker): a number value that sits on k >= 2 DIFFERENT routes gives every card of that value +k x CN.matchmaker Distance.
+   ROW MATCH (crew only: Mirror Pilot): in each row (the index in the route), every value that sits in that row on m >= 2 routes gives EVERY started route +CN.rowmatch x m Warp. Nobody owns them = zero. */
+const matchF = P => (P||[]).some(p=>p.id==='matchmaker')?CFG.cn.matchmaker:0;
 function matchCounts(cols){
   const cnt={}; (cols||[]).forEach(col=>{ const seen=new Set(); (col||[]).forEach(c=>{ if(c&&!c.tmp&&hasVal(c)) seen.add(ev(c)); }); seen.forEach(v=>{ cnt[v]=(cnt[v]||0)+1; }); });
   return cnt;
 }
-const matchOf = (c,cnt,P) => { if(!c||c.tmp||!hasVal(c)) return 0; const k=cnt[ev(c)]|0; return k>=2?r6(k*matchF(P)):0; };
+const matchOf = (c,cnt,P) => { if(!c||c.tmp||!hasVal(c)) return 0; const f=matchF(P); if(!f) return 0; const k=cnt[ev(c)]|0; return k>=2?r6(k*f):0; };
 // every card id -> its matching bonus (only cards that have one); cols = the live route lists
-function matchMap(cols,P){ const cnt=matchCounts(cols), o={}; (cols||[]).forEach(col=>(col||[]).forEach(c=>{ const m=matchOf(c,cnt,P); if(m) o[c.id]=m; })); return o; }
-// the row matches: [{row,v,m}]; the Warp every started route gets = CFG.rowMatch x sum of m
+function matchMap(cols,P){ if(!matchF(P)) return {}; const cnt=matchCounts(cols), o={}; (cols||[]).forEach(col=>(col||[]).forEach(c=>{ const m=matchOf(c,cnt,P); if(m) o[c.id]=m; })); return o; }
+// the row matches: [{row,v,m}]; the Warp every started route gets = CN.rowmatch x sum of m (Mirror Pilot only: its addMult calls this)
 function rowMatchInfo(cols){
   const out=[], n=Math.max(0,...(cols||[]).map(c=>(c||[]).length));
   for(let row=0;row<n;row++){ const cnt={}; (cols||[]).forEach(col=>{ const c=col&&col[row]; if(c&&!c.tmp&&hasVal(c)) cnt[ev(c)]=(cnt[ev(c)]||0)+1; }); Object.keys(cnt).forEach(v=>{ if(cnt[v]>=2) out.push({row,v:+v,m:cnt[v]}); }); }
   return out;
 }
-const rowMatchWarp = cols => r6(CFG.rowMatch*rowMatchInfo(cols).reduce((s,x)=>s+x.m,0));
+const rowMatchWarp = cols => r6(CFG.cn.rowmatch*rowMatchInfo(cols).reduce((s,x)=>s+x.m,0));
 function turboPlayed(V,card,ci,pids){
   const t=V.tb; t.streak++; card.ts=t.streak;
   t.plays++; if(t.plays%CFG.cn.marathonEvery===0&&pids.includes('marathon')) t.marathon++;
@@ -1974,7 +1974,7 @@ function scoreColumn(cards, pids, supply, opts={}){
       if(hasUp(c,'overcharged')) parts.push({chips:CFG.overcharged,label:'OVERCHARGED',when:'play'});
       for(const p of Pu) if(p.cardDist){ const d=p.cardDist(c,X,cards,i); if(d) parts.push({chips:d.chips,label:d.label,when:p.when||'play',pid:p.id}); }
       { const sc=streakChips(c,P); if(sc>0){ if(isDrum(P)){ parts.push({chips:sc,label:'DRUMMER ×'+c.ts,when:'play'}); r.drumChips+=sc; } else { parts.push({chips:sc,label:'STREAK ×'+c.ts,when:'play'}); const base=CFG.turboStreak*(c.ts-1); r.streakChips+=base; r.chainChips+=sc-base; } } }   // streak bonus (c.ts is only ever set under the multi-action rules)
-      { const mb=matchOf(c,mcnt,P); if(mb>0){ parts.push({chips:mb,label:'MATCHING',when:'play'}); r.matchChips+=mb; } }   // v0.11.8 baseline matching bonus (retriggers repeat it like the streak bonus)
+      { const mb=matchOf(c,mcnt,P); if(mb>0){ parts.push({chips:mb,label:'MATCHING',when:'play'}); r.matchChips+=mb; } }   // v0.11.9 The Matchmaker's matching bonus (retriggers repeat it like the streak bonus)
       if(sEnd){ const tot=parts.reduce((s,x)=>s+x.chips,0); parts.length=0; parts.push({chips:tot,label:labels[k-1],when:'end',pid:rinfo[k-1].pid}); }
       const st={id:c.id,chips:parts.reduce((s,x)=>s+x.chips,0),parts,retrig:k>0,label:k>0?labels[k-1]:null,gild:false,times:[],warp:[],cred:0,meteor:met&&k===0};
       if(hasUp(c,'gilded')){ st.gild=true; if(sEnd) r.gildedEnd++; else r.gilded++; }
@@ -1999,7 +1999,6 @@ function scoreColumn(cards, pids, supply, opts={}){
   mult+=(r.gilded+r.gildedEnd)*CFG.gildedMult; if(r.gilded) W('add','Gilded',r6(r.gilded*CFG.gildedMult),'play'); if(r.gildedEnd) W('add','Gilded',r6(r.gildedEnd*CFG.gildedMult),'end');
   if(lv>0&&ci!=null){ r.planetWarp=Math.round(lv*CFG.lvWarp*1e6)/1e6; mult+=r.planetWarp; r.notes.push(COLORS[ci].name+' Lv '+lv+' +'+fmtF(r.planetWarp)+' Warp'); W('add',COLORS[ci].name+' Lv '+lv,r.planetWarp,'play'); }
   if(ii.bcast&&cards.length&&X.cols&&X.cols.length===4){ let bw=0; X.cols.forEach(col=>{ if(col.length) bw+=investInfo(col,Pu,boss,X.cols).bcTotal; }); bw=r6(bw); if(bw){ const bp=Pu.find(p=>p.broadcast); mult+=bw; r.notes.push('The Broadcaster +'+fmtF(bw)+' Warp'); W('add',bp.fx||bp.name,bw,'play',bp.id); } }
-  if(cards.length&&ci!=null&&X.cols&&X.cols.length===4){ const rw=rowMatchWarp(X.cols); if(rw){ mult+=rw; r.notes.push('Row match +'+fmtF(rw)+' Warp'); W('add','Row match',rw,'play'); } }   // v0.11.8 baseline row match
   for(const p of Pu) if(p.addMult){const m=p.addMult(cards,X); if(m){mult+=m.amount; r.notes.push(m.note); W('add',p.fx||p.name,m.amount,p.when,p.id);}}
   if(r.scoreWarp){ mult+=r.scoreWarp; r.notes.push('Score effects +'+fmtF(r.scoreWarp)+' Warp'); for(const key of Object.keys(swBy)){ const e=key.endsWith('|e'), id=e?key.slice(0,-2):key, p=PATRON_BY_ID[id]; W('add',p.fx||p.name,swBy[key],e?'end':p.when,id); } }
   if(compound&&ii.factor!==1){ const pc=P.find(p=>p.investCompound); mult*=ii.factor; r.notes.push(pc.fx+' ×'+fmtF(ii.factor)); W('mul',pc.fx,ii.factor,pc.when,pc.id); }
@@ -2118,7 +2117,7 @@ function livePops(bef,V,pids,card,ci){
     if(k===ci) A.steps.forEach(st=>{ if(old.has(st.id)) return;
       if(st.retrig) push({k:'tech',label:st.label||'AGAIN!'});
       st.parts.forEach(pt=>{ push({k:'dist',amt:pt.chips,label:pt.label,pid:pt.pid}); acct+=pt.chips; }); });
-    { let dm=0; A.steps.forEach(st=>{ if(old.has(st.id)) st.parts.forEach(pt=>{ if(pt.label==='MATCHING') dm+=pt.chips; }); });   // v0.11.8: the cards already on the route gained matching bonus
+    { let dm=0; A.steps.forEach(st=>{ if(old.has(st.id)) st.parts.forEach(pt=>{ if(pt.label==='MATCHING') dm+=pt.chips; }); });   // the cards already on the route gained matching bonus (Matchmaker only)
       if(sBp) B.steps.forEach(st=>st.parts.forEach(pt=>{ if(pt.label==='MATCHING') dm-=pt.chips; }));
       if(dm){ push({k:'dist',amt:dm,label:'MATCHING'}); acct+=dm; } }
     const dB=A.bonus-(sBp?B.bonus:0); if(dB){ push({k:'dist',amt:dB,label:'DEEP SPACE'}); acct+=dB; }
@@ -2603,7 +2602,7 @@ function shopCompact(post){
 const crewFx = id => { const p=PATRON_BY_ID[id]; return p?(p.disc?p.name:(p.fx||p.name)):String(id); };
 const planetsShort = lv => COLORS.map((c,i)=>CLET[i]+(lv[i]||0)).join(' ');
 function logLegend(text){
-  const L=['Legend: C/G/V/A = Cinder/Glacia/Verdant/Aurum; B = Booster (Bf = free Cinder Lv3 Booster); ◈ = credits; D = Distance; S = streak bonus; CR = doubled streak bonus (The Firestarter); DS = Deep Space bonus; F = Fuel; × = Warp; Lv = planet-level Warp; Gld = Gilded Warp; Sup = Supernova; Matching = matching bonus (+1 Distance per route a number is on, per card); Row match = same number in the same row on 2+ routes (Warp); neg: no Warp = negative route (no Warp applies, score = base).',
+  const L=['Legend: C/G/V/A = Cinder/Glacia/Verdant/Aurum; B = Booster (Bf = free Cinder Lv3 Booster); ◈ = credits; D = Distance; S = streak bonus; CR = doubled streak bonus (The Firestarter); DS = Deep Space bonus; F = Fuel; × = Warp; Lv = planet-level Warp; Gld = Gilded Warp; Sup = Supernova; Matching = matching bonus from The Matchmaker (Distance per route a number is on, per card); MP = Mirror Pilot crew (Warp when the same number sits in the same row on 2+ routes); neg: no Warp = negative route (no Warp applies, score = base).',
     'Cards (each Tech on a card adds its code, e.g. 7ge = Gilded + Echo): g Gilded, e Echo, o Overcharged, b Beacon, w Wild, h Shifter (shows n), k Booster Core, s Supernova, t Twin, l Clone (its free copy is marked * and counts as the color of the route it joins), r Tractor, ∅ Numberless; c = Copy; (oc) = off-course; (dk) = off-color Dark Star card. Actions: dpile = discard pile, takes = cards taken from the dpile into hand, free = free actions. M = mission (r2 = replay try 2), D = day.'];
   const t=logAbbrTable(), used=Object.keys(t.by).filter(a=>new RegExp('(^|[ (+])'+a.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?=[\\d.×+ )−-])').test(text)).sort();
   if(used.length) L.push('Names: '+used.map(a=>a+' = '+t.by[a]).join(', ')+'.');
@@ -2806,8 +2805,8 @@ const NAME_B=["Aardvark","Acrobat","Albatross","Alligator","Alpaca","Anchor","An
 const NAME_SKIP=[69];
 /* ---------- v0.10.21: accounts, cloud run and leaderboard helpers (pure; the network code lives in the ui script) ---------- */
 // Raise SCORE_SEASON here AND in worker/season.js only when Sam says an update is big enough to reset the "Latest patch only" board.
-const SCORE_SEASON=1;
-const SCORE_SEASON_FROM='0.10.21';
+const SCORE_SEASON=2;
+const SCORE_SEASON_FROM='0.11.9';
 const API_PROD='https://zenosreach.sixths.workers.dev';
 const NAME_NUMS=Array.from({length:100},(_,i)=>i).filter(n=>!NAME_SKIP.includes(n)).map(n=>String(n).padStart(2,'0'));
 const LETTERS='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -4481,8 +4480,6 @@ function howtoHTML(){
   <p><b>DAYS</b> Playing a card costs a day. Your first ${S.freeDiscards} discards each mission are free, then they cost a day too. Play as many cards as you like, then tap the deck to refill your hand for free. Cards played in a row earn bonus Distance.</p>
   <p><b>SCORING</b> Each number card is worth ${S.cardChips} Distance, but starting a route costs ${S.baseSupply} Fuel. Boosters add Warp, which multiplies the route, for every number card you play after them.</p>
   <p><b>CARDS</b> Each color has cards 2–10 and 2 Boosters.</p>
-  <p><b>MATCHING</b> A number on 2 or more routes gives every card with that number +${S.match} Distance for each route it is on.</p>
-  <p><b>ROW MATCH</b> When the same number sits in the same row on 2 or more routes, every started route gets +${fmtMult(S.rowMatch)} Warp for each of those routes.</p>
   <p><b>BETWEEN MISSIONS</b> Spend credits on crew, card upgrades and planets.</p>
   <p><b>ACCOUNTS</b> Sign in on the title screen to keep your run on any device and post your best mission to the leaderboard.</p>
   <p style="opacity:.7;font-size:13px">Tap a route's score to see what's in it.</p>
@@ -4818,9 +4815,9 @@ function showCardInfo(card){
   L.style.display='block'; L.scrollTop=0;
 }
 /* Hold for details (v0.9.1): hold a hand card or a playable pile card (about 450 ms, or a long press) to see what it is and where it can go. Nothing is played or selected. */
-// v0.11.8: what landing on route ci would do for matching (the number would then sit on k routes: +k x CFG.match Distance on each of its cards)
+// what landing on route ci would do for matching (The Matchmaker only: the number would then sit on k routes: +k x CN.matchmaker Distance on each of its cards)
 function matchNote(V,Po,card,ci){
-  if(card.w||card.hid||!hasVal(card)) return '';
+  if(card.w||card.hid||!hasVal(card)||!matchF(Po)) return '';
   const v=ev(card); let k=1; V.cols.forEach((col,i)=>{ if(i!==ci&&liveCards(col).some(c=>hasVal(c)&&ev(c)===v)) k++; });
   return k>=2?' · matches '+k+' routes: +'+fmtMult(k*matchF(Po))+' Distance each':'';
 }

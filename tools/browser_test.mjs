@@ -147,7 +147,7 @@ async function scenario(W, H, sheet) {
   await seedBoard();
   await A.reload(); await A.waitForSelector('[data-act="lb"]'); await A.click('[data-act="lb"]'); await A.waitForSelector('.lbr');
   const lbc = await layoutOk(A, '#lbp', tag + ' leaderboard');
-  ok(await A.locator('#lbp .lbr').count() >= 12, '12+ rows'); ok(await A.locator('#lbpatch').isChecked(), 'patch checkbox on by default'); ok((await A.locator('#lbsince').innerText()) === 'since v0.10.21', 'since note');
+  ok(await A.locator('#lbp .lbr').count() >= 12, '12+ rows'); ok(await A.locator('#lbpatch').isChecked(), 'patch checkbox on by default'); ok((await A.locator('#lbsince').innerText()) === 'since v' + (HTML.match(/SCORE_SEASON_FROM='([^']+)'/) || [])[1], 'since note');
   ok((await A.locator('.lbsub').innerText()) === 'Best single mission', 'subtitle'); ok(await A.locator('.lbr.me').count() === 1, 'own row highlighted');
   const pin = await A.locator('#lbme').innerText(); ok(/^You: #\d+ · \d+$/.test(pin), 'pinned row: ' + pin);
   ok(await A.evaluate(() => { const r = document.querySelector('#lbme').getBoundingClientRect(); return r.bottom <= innerHeight + 1 && r.top > 0; }), 'pinned row visible');

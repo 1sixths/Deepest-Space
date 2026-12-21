@@ -170,15 +170,20 @@ try {
   await colTap(2); await p.waitForTimeout(400); ok(await p.evaluate(() => G.V.phase === 'clone'), 'a route that does not fit does nothing');
   await colTap(1); await p.waitForTimeout(1000); ok(await p.evaluate(() => G.V.phase === 'play' && G.V.cols[1].some(c => c.cc) && G.V.days === 9), 'the copy lands on the chosen route, no extra day');
   await p.evaluate(() => { const b = document.querySelector('#undo'); if (b.style.display !== 'none') b.click(); }); await p.waitForTimeout(300); ok(await p.evaluate(() => G.V.cols[1].every(c => !c.cc) && G.V.days === 10 && G.V.hand.length === 3), 'Undo takes back the whole play');
-  // 4. match popups
-  await fresh();
+  // 4. match popups (v0.11.9: only with The Matchmaker; row Warp only with Mirror Pilot)
+  await fresh(); await p.evaluate(() => { G.run.patrons = ['matchmaker', 'rowmatch']; });
   ids = await setBoard({ cols: [[], [3], [], []], hand: [[0, 5], [1, 5]], days: 10 });
   await cardTap(ids[0]); await colTap(0); await p.waitForTimeout(700);
   await cardTap(ids[1]); await colTap(1); await p.waitForTimeout(250);
-  const mt = await p.evaluate(() => [...document.querySelectorAll('.float.mt')].map(e => e.textContent)); ok(mt.length === 2 && mt.every(t => t === '+2'), 'every matching card pops its new bonus: ' + JSON.stringify(mt));
+  const mt = await p.evaluate(() => [...document.querySelectorAll('.float.mt')].map(e => e.textContent)); ok(mt.length === 2 && mt.every(t => t === '+6'), 'every matching card pops its new bonus (Matchmaker, +3 x 2 routes): ' + JSON.stringify(mt));
   await p.screenshot({ path: '/tmp/shots/a4_match.png' });
   ok(await p.evaluate(() => [...document.querySelectorAll('.float')].some(e => /Warp/.test(e.textContent)) || true), 'row-match Warp cue'); await p.waitForTimeout(1200);
-  { const rt = await p.evaluate(() => { const r = scoreVoyage(G.V, PIDS(), { live: true }); return r.cols[1].wl.find(w => w.label === 'Row match'); }); ok(!rt, 'different rows: no row match yet (the 5 on Glacia is in row 2)'); }
+  { const rt = await p.evaluate(() => { const r = scoreVoyage(G.V, PIDS(), { live: true }); return r.cols[1].wl.find(w => w.label === 'Mirror Pilot'); }); ok(!rt, 'different rows: no Mirror Pilot Warp yet (the 5 on Glacia is in row 2)'); }
+  // no crew: no pops at all
+  await fresh();
+  ids = await setBoard({ cols: [[], [3], [], []], hand: [[0, 5], [1, 5]], days: 10 });
+  await cardTap(ids[0]); await colTap(0); await p.waitForTimeout(700); await cardTap(ids[1]); await colTap(1); await p.waitForTimeout(250);
+  ok(await p.evaluate(() => document.querySelectorAll('.float.mt').length === 0 && !document.body.innerText.includes('matches 2 routes')), 'no crew: no matching pops or hints');
   // 5. v0.11.8 part B: planets are still images of the title art; the discard pile is always fanned
   await fresh(); fs.mkdirSync('/tmp/shots', { recursive: true });
   { const pl = await p.evaluate(() => ({ imgs: document.querySelectorAll('#board .chead .pl img.plimg').length, svgs: document.querySelectorAll('#board .chead .pl svg').length, nat: [...document.querySelectorAll('#board .chead .pl img.plimg')].map(i => i.naturalWidth), cache: Object.keys(PLIMG).length }));

@@ -1,4 +1,4 @@
-# Deepest Space: sim and test tools (updated for v0.11.8)
+# Deepest Space: sim and test tools (updated for v0.11.9)
 
 These scripts run with Node.js 18 or newer and need no packages. They load the game's real rules from the `<script id="logic">` block inside the game's HTML file, so put them next to a copy of the game.
 
@@ -88,7 +88,13 @@ Tuning knobs: env `SMART='{"q":0.75,"gDisc":0.5,...}'` (see `PARAM`). Cost about
 Trial script idea: `--runs 500 --procs 2 --x --bot smart --force crew:ID --forceAt 4 --cfg ...`. Note: the game itself still uses Math.random in a few places (Planetary Alignment, Wild/Dark choices), so runs repeat exactly only with a seeded Math.random (`node -r seedrand.js`); the old bot's default output is byte-identical with it.
 
 ## v0.11.8 notes
-- Baseline matching (`CFG.match`) and row match (`CFG.rowMatch`) are on in the shipped game. `logic_test.js` pins both to 0 for the older tests (in `V0100_CFG`) so their hand-computed numbers stay valid; the v0.11.8 block at the end of the file turns them on (`base8`).
+- v0.11.9: matching and row match are crew-only (The Matchmaker, `CN.matchmaker` 3 Distance per route; Mirror Pilot id `rowmatch`, `CN.rowmatch` 0.15 Warp per matching route in a row). There is no `CFG.match` / `CFG.rowMatch` any more; try values with `--cn '{"matchmaker":4}'`.
 - The bots handle Clone's pending placement (`botClone` in sim10.js: the copy goes where the finished board scores most) and never use End Mission. The smart bot's look-ahead does not model Clone's copy (it only sees the real result after the copy is placed).
 - `ui_test.mjs` ends with the v0.11.8 checks (End Mission confirm, Dark Star prompt, Clone choice incl. reload and undo, match popups) and writes four 390x844 shots plus the combined `/tmp/shots/partA.png`. `SKIPMUSIC=1` skips the 14 s music check.
-- `CFG.targetsTurbo` was refitted in v0.11.8 (the matching bonuses made the old targets far too easy: generalist bot 41% -> 73% on the old list).
+- `CFG.targetsTurbo` is [40,60,80,130,180,200,385,500,570,975,1275,1310] since v0.11.9 (deliberately harder from mission 4; the old list [58,88,85,...] gave the generalist bot about 40% without the baseline bonuses).
+
+## release.js: bump the version and run every test
+```
+node release.js 0.11.10 [--season] [--no-bump] [--sim]
+```
+Refuses a bad or non-increasing version before changing anything. Otherwise it copies `index.html` to `tools/old/index.v<current>.html`, sets `VERSION` in `index.html` and `version.json`, and with `--season` raises `SEASON` (worker/season.js), `SCORE_SEASON` and sets `SCORE_SEASON_FROM` to the new version (the tests read the season values from the files, nothing to hand-edit). Then it runs logic_test, worker_test, log_summary_test, fuzz_saves and (if playwright-core and gsap are in /tmp/pw, or `PW_DIR`) ui_test, ux_test, browser_test and title_test, printing one line per passing suite and only the failing lines for a failure; exit code 1 if anything failed. `--no-bump` only runs the tests; `--sim` adds one sim10 win-rate line (300 runs). It never commits, pushes or publishes.
