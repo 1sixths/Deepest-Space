@@ -22,13 +22,13 @@ const futS=n=>{ const t=TARGETS(); let s=0; for(let m=n+1;m<=CFG.voyages;m++) s+
         pileB: Boosters in the discard pile at mission end (not destroyed), negN: routes scoring negative, n8: routes of 8+ cards, f6: share of score on 6+ card routes,
         hits: scored 2s/10s, started: routes started, p: chance to clear, cs: counters}                                                                                                     */
 const GROW={
-  investor:  c=>CN.investGrow*c.pileB*c.wv,                                   // Boosters in the discard pile at mission end (not destroyed ones)
-  saboteur:  c=>CN.sabo*c.negN*c.wv,                                      // routes that score negative
-  trophycase:c=>CN.trophyGrow*c.n8*c.chipV,                               // routes of 8+ cards
+  investor:  c=>CN.investGrow*c.pileB*c.wv*c.clean/4,                           // Boosters in the pile whose route is positive with no Booster on it (share of colors)
+  saboteur:  c=>(CN.saboGrow!=null?CN.saboGrow:CN.sabo)*c.negN*c.wv,                                      // routes that score negative
+  trophycase:c=>CN.trophyGrow*c.n7*c.chipV,                               // routes of CN.trophyFrom+ cards
   longhaul:  c=>CN.lhGrow*c.n8*c.f6/(CN.longhaul+(c.cs.longhaul||0))*c.S, // routes of 8+ cards (it multiplies the 6+ card routes' score)
   daredevil: c=>c.started<=2?CN.dareGrow*c.p/(CN.dare+(c.cs.daredevil||0))*c.S   // a clear with 2 or fewer routes ...
                             :-(c.cs0.daredevil||0)/(CN.dare+(c.cs0.daredevil||0))*c.S, // ... and a 3rd route throws the stored bonus away
-  odometer:  c=>CN.odoGrow*c.p*c.wv,                                      // grows by clearing
+  odometer:  c=>CN.odoGrow*c.clean*c.wv,                                  // positive routes with no Booster
   burnout:   c=>-Math.min(c.hits*CN.burnLoss,c.cs.burnout!=null?c.cs.burnout:CN.burn)*c.wv   // protect: each scored 2 or 10 costs Warp for good
 };
 // protect, applied per action: reservetank loses chips per discard; rationer loses Warp per refill
@@ -37,10 +37,11 @@ function refillCost(M){ if(!M.own.rationer||!M.left) return 0; const r=M.V.cs.ra
 
 function growth(M,res,pileB,p,cs,cs0,Sx,soft){
   if(!Sx.left) return 0;
-  let sb=0,sp=0,neg=0,n8=0,n6=0,started=0;
+  let sb=0,sp=0,neg=0,n8=0,n7=0,n6=0,started=0,clean=0;
+  for(const c of res.cols){ if(c.count>0){ if(c.score>0&&!(c.invs&&c.invs.length)) clean++; if(soft) n7+=PARAM.gN8/(1+Math.exp(-(c.count-(PARAM.n8mid-1))/PARAM.n8w)); else if(c.count>=(CN.trophyFrom||8)) n7++; } }
   for(const c of res.cols){ if(c.count<=0) continue; started++; if(c.base>0) sb+=c.base; if(c.score>0) sp+=c.score; if(c.score<0) neg++; if(soft){ n8+=PARAM.gN8/(1+Math.exp(-(c.count-PARAM.n8mid)/PARAM.n8w)); } else if(c.count>=8) n8++; if(c.count>=6&&c.score>0) n6+=c.score; }
   const Mp=sb>0?clamp(sp/sb,1,8):1.5;
-  const c={S:Sx.S,left:Sx.left,wv:Sx.S/Mp,chipV:Mp*Sx.left,pileB,negN:neg,n8,f6:sp>0?n6/sp:0,hits:res.hits,started,p,cs,cs0};
+  const c={S:Sx.S,left:Sx.left,wv:Sx.S/Mp,chipV:Mp*Sx.left,pileB,negN:neg,n8,n7,clean,f6:sp>0?n6/sp:0,hits:res.hits,started,p,cs,cs0};
   let g=0; for(const id in Sx.own) if(GROW[id]) g+=GROW[id](c);
   return g*PARAM.gDisc;
 }
@@ -50,7 +51,7 @@ function unseen(V){ const u=[0,1,2,3].map(()=>new Array(11).fill(0)), ub=[0,0,0,
 function newMission(R,V,pids){
   const own={}; for(const id of pids) own[id]=true;
   const M={R,V,pids,own,S:futS(V.n),left:CFG.voyages-V.n,Mp:2.2,un:null,PV:null,sid:0,evals:0};
-  M.PV={cols:null,supply:V.supply,lv:V.lv,boss:V.boss,cs:V.cs,tb:V.tb,firstCol:V.firstCol,lucky:V.lucky,gold:V.gold,missing:V.missing,days0:V.days0,pile:V.pile};
+  M.PV={cols:null,supply:V.supply,lv:V.lv,boss:V.boss,cs:V.cs,tb:V.tb,firstCol:V.firstCol,lucky:V.lucky,gold:V.gold,missing:V.missing,days0:V.days0,pile:V.pile,firstNum:V.firstNum==null?undefined:V.firstNum};
   M.trace=TRACE.fn; return M;
 }
 const TRACE={fn:null};   // SMART_TRACE=1 + require('./smart10.js').TRACE.fn=(M,a)=>... prints decisions

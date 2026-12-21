@@ -28,7 +28,7 @@ function routeEst(V,pids,ci,cards,top,excl,ctx){
   const A=Math.min(h+ctx.pDraw*u,cap,11-nums);
   const cnt=cards.length+A, deep=L.deepBonus(ci,lv,Math.round(cnt));
   const cF=Math.round(cnt), CNn=L.CFG.cn;
-  let base=per*(nums+A)+deep-V.supply;
+  let base=per*(nums+A)+deep-V.supply-((V.boss&&V.boss.perCard)||0)*cF-(pids.includes('completionist')?(L.CFG.cn.completeFuel||0):0);
   if(pids.includes('oddfleet')&&cF%2===1) base+=CNn.odd;                        // The Oddball: the bot aims for an odd card count
   const rate=ctx.rate;
   const bw=rate*(sumAfter+B*A);
@@ -46,7 +46,7 @@ function botClone(V,pids){
 }
 function playValue(V,pids,P,card,ci,ctx,shiftV){
   const col=V.cols[ci], started=L.isStarted(col), top=L.colTop(col);
-  const before=started?routeEst(V,pids,ci,col,top,null,ctx):(pids.includes('completionist')?-V.supply:0);   // The Completionist: Fuel is already paid
+  const before=started?routeEst(V,pids,ci,col,top,null,ctx):(pids.includes('completionist')?-V.supply-(L.CFG.cn.completeFuel||0):0);   // The Completionist: Fuel is already paid
   let after;
   if(card.w){ after=routeEst(V,pids,ci,col.concat([card]),top,card,ctx); }
   else if(L.hasUp(card,'numberless')){ after=routeEst(V,pids,ci,col.concat([{w:false,v:top,ups:['numberless']}]),top,card,ctx); }
@@ -148,7 +148,8 @@ function botTurboAction(V,R,pids,P,ctx){
   const good=best&&best.val>(t.streak>=1?Math.max(0.5,adv*0.4):Math.max(1.5,adv*0.8));   // v0.10.4: a running streak lowers the bar (keep chaining before refilling)       // a worthwhile play
   if(good&&!(can&&t.streak===0&&V.hand.length<=V.hs-2&&best.val<adv*1.2)) return best;   // chain on; with a gutted hand and only a so-so play, refill first (free)
   if(can&&V.hand.length<V.hs&&(!best||best.val<=0||t.streak===0||!good)) return {kind:'refill'};
-  if(!process.env.NODESTROY&&pids.includes('demolition')&&V.pile.length&&(V.stats.destroyed||0)<2&&(!best||best.val<L.CFG.cn.demolition*0.3*(1+ctx.avgLvWarp))&&V.days>2) return {kind:'destroy'};
+  if(!process.env.NODESTROY&&L.demoCol&&V.days>2){ const to=L.demoCol(V,pids); if(to!=null){ const top=V.pile[V.pile.length-1], col=V.cols[to], n=col.filter(c=>!c.w).length;
+      if((L.isBoost(top)&&n>=2)||(L.isStarted(col)&&(!best||best.val<adv*0.5))) return {kind:'destroy'}; } }   // Demolitions Expert: send a useful card to the bottom of its route
   if(worst&&V.free>0&&worst.keep<adv*0.9) return {kind:'discard',card:worst.card};
   if(best&&(best.val>-(worst?worst.keep:0))) return best;
   if(worst&&V.hand.length) return {kind:'discard',card:worst.card};

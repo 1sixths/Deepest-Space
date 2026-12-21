@@ -96,6 +96,9 @@ Trial script idea: `--runs 500 --procs 2 --x --bot smart --force crew:ID --force
 - `ui_test.mjs` ends with the v0.11.8 checks (End Mission confirm, Dark Star prompt, Clone choice incl. reload and undo, match popups) and writes four 390x844 shots plus the combined `/tmp/shots/partA.png`. `SKIPMUSIC=1` skips the 14 s music check.
 - `CFG.targetsTurbo` is [40,60,80,130,180,200,385,500,570,975,1275,1310] since v0.11.9 (deliberately harder from mission 4; the old list [58,88,85,...] gave the generalist bot about 40% without the baseline bonuses).
 
+## v0.11.11 notes
+- The bots count Tax Collector per-card Fuel and The Completionist's extra Fuel in their estimates, and use the Demolitions Expert through `L.demoCol`. The smart bot's growth table follows the new Chief Engineer / Investor / Collector rules.
+
 ## release.js: bump the version and run every test
 ```
 node release.js 0.11.10 [--season] [--no-bump] [--sim]
