@@ -47,6 +47,18 @@ try {
       ok(Math.abs(r2.app - expectApp(h, w)) <= 1.5 && r2.sw <= r2.iw && Math.abs(r2.hcw - r2.cw) <= 1 && r2.h <= r2.iw, `${tag}: rotated mid-game ${JSON.stringify(r2)}`); }
     ok(p.errs.length === 0, `${tag}: ${p.errs.join('|')}`); await ctx.close(); }
 
+  // v0.11.12: short PC windows scale the whole column down (nothing overlaps, everything on screen); a phone on its side gets the "turn upright" note and the game is untouched
+  for (const [w, h] of [[1920, 950], [1366, 650], [1280, 560]]) { const tag = `PC ${w}x${h}`; const ctx = await b.newContext({ viewport: { width: w, height: h } }); await ctx.addInitScript('window.__skipTap=1');
+    await ctx.route('**/cdnjs.cloudflare.com/**', r => r.fulfill({ contentType: 'application/javascript', body: GSAP })); await ctx.route('**/fonts.googleapis.com/**', r => r.abort()); const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
+    await p.goto(URL0); await p.click('[data-act="mode"]'); await inRun(p); await p.waitForTimeout(400);
+    const m = await p.evaluate(() => { const r = q => document.querySelector(q).getBoundingClientRect(); return { k: TABK, stack: r('.col .cards').height, hand: [r('#hand').top, r('#hand').bottom], board: r('#board').bottom, deck: [r('#deck').top, r('#deck').bottom], left: r('#app').left, right: innerWidth - r('#app').right, note: getComputedStyle(document.querySelector('#turnp')).display }; });
+    ok(m.stack >= 120 && m.board <= m.hand[0] + 1 && m.deck[1] <= h + 1, `${tag}: board, hand and deck fit ${JSON.stringify(m)}`); ok(h >= 700 ? m.k > 1 : m.k < 1, `${tag}: scale ${m.k}`); ok(Math.abs(m.left - m.right) <= 1, `${tag}: centred`); ok(m.note === 'none', `${tag}: no turn note on a PC`);
+    await p.evaluate(() => { enterShop(); G.run.pack = null; showShop(); }); await p.waitForTimeout(500); const lb = await p.evaluate(() => document.querySelector('.launch').getBoundingClientRect().bottom); ok(lb <= h + 1, `${tag}: Launch on screen ${lb}`); ok(!p.errs.length, `${tag}: ${p.errs.join('|')}`); await ctx.close(); }
+  { const { ctx, p } = await mk(390, 844); await p.goto(URL0); await p.click('[data-act="mode"]'); await inRun(p); const c = await ctx.newCDPSession(p), rot = (w, h, type, angle) => c.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, screenWidth: w, screenHeight: h, deviceScaleFactor: 1, mobile: true, screenOrientation: { type, angle } }).then(() => p.waitForTimeout(400));
+    const st = () => p.evaluate(() => ({ note: getComputedStyle(document.querySelector('#turnp')).display, hand: G.V.hand.map(c => c.id).join(), cw: G.cw })); const a = await st(); ok(a.note === 'none', 'upright phone: no note');
+    await rot(844, 390, 'landscapePrimary', 90); const s1 = await st(); ok(s1.note === 'flex' && s1.hand === a.hand, `sideways phone: note ${JSON.stringify(s1)}`); await rot(390, 844, 'portraitPrimary', 0); const s2 = await st(); ok(s2.note === 'none' && s2.hand === a.hand && s2.cw === a.cw, `upright again ${JSON.stringify([a, s2])}`);
+    await rot(390, 330, 'portraitPrimary', 0); ok((await st()).note === 'none', 'open keyboard: no note'); await ctx.close(); }
+
   // Starport: every popup is fully on screen and its caret points at the tapped tile
   for (const [w, h] of SIZES) { const tag = `${w}x${h}`; const { ctx, p } = await mk(w, h); await p.goto(URL0); await p.click('[data-act="mode"]'); await inRun(p);
     await p.evaluate(() => { G.run.patrons = ['investor', 'odometer', 'saboteur', 'sprinter', 'financier']; G.run.gold = 60; enterShop(); G.run.pack = null; showShop(); }); await p.waitForTimeout(900);

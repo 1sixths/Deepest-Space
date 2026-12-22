@@ -51,7 +51,7 @@ function unseen(V){ const u=[0,1,2,3].map(()=>new Array(11).fill(0)), ub=[0,0,0,
 function newMission(R,V,pids){
   const own={}; for(const id of pids) own[id]=true;
   const M={R,V,pids,own,S:futS(V.n),left:CFG.voyages-V.n,Mp:2.2,un:null,PV:null,sid:0,evals:0};
-  M.PV={cols:null,supply:V.supply,lv:V.lv,boss:V.boss,cs:V.cs,tb:V.tb,firstCol:V.firstCol,lucky:V.lucky,gold:V.gold,missing:V.missing,days0:V.days0,pile:V.pile,firstNum:V.firstNum==null?undefined:V.firstNum};
+  M.PV={n:V.n,cols:null,supply:V.supply,lv:V.lv,boss:V.boss,cs:V.cs,tb:V.tb,firstCol:V.firstCol,lucky:V.lucky,gold:V.gold,missing:V.missing,days0:V.days0,pile:V.pile,firstNum:V.firstNum==null?undefined:V.firstNum};
   M.trace=TRACE.fn; return M;
 }
 const TRACE={fn:null};   // SMART_TRACE=1 + require('./smart10.js').TRACE.fn=(M,a)=>... prints decisions
@@ -245,9 +245,9 @@ function shopCtx(R){
   const Sx={S:futS(R.voyage),left:CFG.voyages-R.voyage,own};
   const boards=(R._boards||[]).slice();
   const missing=Math.max(0,L.hullMax(R)-(typeof R.hull==='number'?R.hull:CFG.hull));
-  const PV={cols:null,supply:25,lv:null,boss:null,cs:R.cs,tb:null,firstCol:null,lucky:0,gold:R.gold,missing,days0:CFG.days,pile:[]};
+  const PV={n:0,cols:null,supply:25,lv:null,boss:null,cs:R.cs,tb:null,firstCol:null,lucky:0,gold:R.gold,missing,days0:CFG.days,pile:[]};
   const C={R,Sx,boards,PV,cache:{}};
-  C.evalB=(b,pids,lv,cols)=>{ PV.cols=cols||b.cols; PV.supply=b.supply; PV.lv=lv; PV.tb=b.tb; PV.firstCol=b.firstCol; PV.lucky=b.lucky; PV.days0=b.days0; const res=L.scoreVoyage(PV,pids);
+  C.evalB=(b,pids,lv,cols)=>{ PV.cols=cols||b.cols; PV.supply=b.supply; PV.n=b.n; PV.lv=lv; PV.tb=b.tb; PV.firstCol=b.firstCol; PV.lucky=b.lucky; PV.days0=b.days0; const res=L.scoreVoyage(PV,pids);
     const sx=Object.assign({},Sx,{own:{}}); for(const id of pids) sx.own[id]=true;
     return {t:res.total,g:growth(null,res,b.pileB,0.7,R.cs,R.cs,sx)}; };
   C.pids=L.allPids(R); C.lv=L.planetLvs(R);

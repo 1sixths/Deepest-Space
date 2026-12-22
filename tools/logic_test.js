@@ -2141,7 +2141,7 @@ T2('v0.10.20 P2 crew data: new crew exist with when, rarity, price, text, icon; 
   assert.strictEqual(L.PATRON_BY_ID.bullseye.desc,'Mission end: each number card directly between two Boosters on its route gets +30 Distance.');
   assert.strictEqual(L.PATRON_BY_ID.rowmatch.desc,'On play: when the same number sits in the same row on 2 or more routes, every started route gets +0.2 Warp for each of those routes.');
   assert.strictEqual(L.PATRON_BY_ID.researcher.desc,'Tech Crates cost 2 less.'); assert.strictEqual(L.PATRON_BY_ID.geologist.desc,'Planet Surveys cost 2 less.');
-  assert.strictEqual(L.PATRON_BY_ID.bosun.desc.slice(0,18),'+2 crew slots. It '); assert.strictEqual(L.PATRON_BY_ID.completionist.desc.slice(0,60),'You always pay Fuel for every route, Fuel costs 10 more per ');
+  assert.strictEqual(L.PATRON_BY_ID.bosun.desc.slice(0,18),'+2 crew slots. It '); assert.strictEqual(L.PATRON_BY_ID.completionist.desc.slice(0,60),'You always pay Fuel for every route, plus extra Fuel per rou');
   for(const id of ['drummer','rationer']) assert(L.PATRON_BY_ID[id].turbo,'multi-action rules only');
   assert(L.crewPool([],'turbo').some(p=>p.id==='wanderer')&&!L.crewPool([],'standard').some(p=>p.id==='drummer'));
   for(const id of NEWCREW.concat(['berth','deepcore','alignment'])) assert(L.logAbbr(L.PATRON_BY_ID[id].name),id);   // log codes / legend exist
@@ -2207,16 +2207,17 @@ T2('The Rationer: +N Warp on every route; loses 0.05 permanently per refill that
 T2('The Completionist: unstarted routes pay Fuel and score -Fuel x Warp; negative routes keep their Warp; each route x1.3; Saboteur counts them',()=>{
   const X=L.CFG.cn.complete, P=['completionist'];
   const V=mkV({0:numsOf(0,[2,3,4,5,6,7])},P); const r=SCV(V,P), live=L.scoreVoyage(V,P,{live:true});
-  assert(r.cols[1].paid&&r.cols[1].count===0); assert.strictEqual(r.cols[1].base,-35); assert.strictEqual(r.cols[1].mult,X); assert.strictEqual(r.cols[1].score,Math.round(-35*X)); assert.strictEqual(r.cols[0].mult,rd(1*X)); assert.strictEqual(r.total,r.cols.reduce((s,c)=>s+c.score,0));
-  assert.strictEqual(live.cols[1].base,-35,'shown live'); assert.strictEqual(live.cols[1].mult,1,'live: no Mission end Warp'); assert.strictEqual(live.cols[1].score,-35);
-  const bd=L.routeBreakdown(r.cols[1],[],{fuel:35}); assert.strictEqual(bd.base,-35); assert(!bd.neg,'its Warp applies'); assert(Math.abs(bd.warp-X)<1e-9); assert.strictEqual(Math.round(bd.base*bd.warp),r.cols[1].score);
-  const N=mkV({0:[N_(0,2)]},P); const nr=SCV(N,P).cols[0]; assert(!nr.neg&&nr.score===Math.round((10-35)*X),'a negative started route also gets Warp'); assert.strictEqual(L.routeBreakdown(nr,N.cols[0],{fuel:35}).warp,X);
-  const none=mkV({},P); assert.strictEqual(SCV(none,P).total,4*Math.round(-35*X)); assert.strictEqual(SCV(none,[]).total,0,'without the crew: nothing');
+  assert(r.cols[1].paid&&r.cols[1].count===0); assert.strictEqual(r.cols[1].base,-26); assert.strictEqual(r.cols[1].mult,X); assert.strictEqual(r.cols[1].score,Math.round(-26*X)); assert.strictEqual(r.cols[0].mult,rd(1*X)); assert.strictEqual(r.total,r.cols.reduce((s,c)=>s+c.score,0));
+  assert.strictEqual(live.cols[1].base,-26,'shown live'); assert.strictEqual(live.cols[1].mult,1,'live: no Mission end Warp'); assert.strictEqual(live.cols[1].score,-26);
+  const bd=L.routeBreakdown(r.cols[1],[],{fuel:26}); assert.strictEqual(bd.base,-26); assert(!bd.neg,'its Warp applies'); assert(Math.abs(bd.warp-X)<1e-9); assert.strictEqual(Math.round(bd.base*bd.warp),r.cols[1].score);
+  const N=mkV({0:[N_(0,2)]},P); const nr=SCV(N,P).cols[0]; assert(!nr.neg&&nr.score===Math.round((10-26)*X),'a negative started route also gets Warp'); assert.strictEqual(L.routeBreakdown(nr,N.cols[0],{fuel:26}).warp,X);
+  const none=mkV({},P); assert.strictEqual(SCV(none,P).total,4*Math.round(-26*X)); assert.strictEqual(SCV(none,[]).total,0,'without the crew: nothing');
   const R=L.newRun(); R.patrons=['completionist','saboteur']; const res=SCV(V,['completionist','saboteur']); L.updateCounters(R,V,res,false); assert.strictEqual(R.cs.saboteur,rd(L.CFG.cn.saboGrow*3),'three unstarted routes score negative');
   const st=L.scoreVoyage(mkV({0:numsOf(0,[2,3,4,5,6,7])},P.concat(['caravan'])),P.concat(['caravan'])); assert.strictEqual(st.cols[1].mult>=X,true);
   assert(L.liveSnap(V,P).cols[1].paid,'live snapshot'); const lines=L.buildLogText(Object.assign(L.newRun(),{patrons:['completionist']}),null,'d'); assert(lines.length>0);
   // a card pop on a paid route does not charge Fuel twice
   const bef=L.liveSnap(V,P); const c=mk(1,3); V.cols[1].push(c); const pops=L.livePops(bef,V,P,c,1); assert(!pops.some(p=>p.ci===1&&p.k==='fuel')); assert.strictEqual(pops.filter(p=>p.ci===1&&p.k==='dist').reduce((s,p)=>s+p.amt,0),L.liveSnap(V,P).cols[1].base-bef.cols[1].base);
+  for(const n of [1,5,11]){ const q=mkV({0:numsOf(0,[2,3])},P,{n}); assert.deepStrictEqual(SCV(q,P).cols.map(c=>c.supply),[25+n,25+n,25+n,25+n],'v0.11.12: extra Fuel = mission number '+n); }
 });
 T2('Crew slots: base 5, +1 Extra Berth, +2 The Bosun (one function); The Bosun can\'t be sold or swapped while it would leave too many crew',()=>{
   const R=L.newRun(); assert.strictEqual(L.crewSlots(R),5); R.discoveries=['berth']; assert.strictEqual(L.crewSlots(R),6); R.patrons=['bosun']; assert.strictEqual(L.crewSlots(R),8);
@@ -2718,7 +2719,7 @@ T('crew texts, numbers and on/off',()=>{
   const cn=L.CFG.cn; assert.deepStrictEqual([cn.low,cn.surveyFrom,cn.rowmatch,cn.saboGrow,cn.sabo,cn.stand,cn.stash,cn.divPer,cn.trophyFrom],[3,6,0.2,0.1,0.2,0.5,3,3,7]);
   assert.strictEqual(P('luckynumber').desc,"On play: number cards matching this mission's number (2–10, shown on this badge) score twice and trigger effects twice.");
   assert(P('highroller').desc.startsWith('Each Booster')); assert.strictEqual(P('formation').desc,"On play: +5 Distance if the card's number equals the highest number already on any route.");
-  assert.strictEqual(P('completionist').desc,'You always pay Fuel for every route, Fuel costs 10 more per route, and Warp applies to negative routes. Mission end: each route gets ×1.4 Warp.');
+  assert.strictEqual(P('completionist').desc,'You always pay Fuel for every route, plus extra Fuel per route equal to the mission number. Warp applies to negative routes. Mission end: each route gets ×1.4 Warp.');
   assert(P('sprinter').disabled&&P('escort').disabled&&!P('grandtour').disabled&&!P('demolition').disabled); const d=P('demolition'); assert.deepStrictEqual([d.rarity,d.price],['rare',11]);
   assert.strictEqual(L.UP_BY_ID.echo.rarity,'uncommon'); assert.strictEqual(L.UP_BY_ID.shifter.rarity,'common'); assert.strictEqual(P('pathfinder').when,'end');
   assert.strictEqual(L.PLANETS[2].milestone,'Deep Space starts at 5 cards instead of 7, and grows with each extra card.'); assert(html.includes('Deep Space: a route with ${S.longLen} or more cards'));
@@ -2754,9 +2755,9 @@ T('Chief Engineer and Investor grow from positive routes with no Boosters (clear
   L.updateCounters(R,V,res,false); assert.strictEqual(R.cs.odometer,0.15,'only route 0'); assert.strictEqual(R.cs.investor,0.2,'two Cinder Boosters');
 });
 T('Saboteur grows 0.1 per negative route',()=>{ const R=run(['saboteur']), V=mkv([[N(0,2)],[N(1,2)]],['saboteur']); V.cs=R.cs; L.updateCounters(R,V,L.scoreVoyage(V,['saboteur']),false); assert.strictEqual(R.cs.saboteur,0.2); });
-T('Tax Collector: 25 Fuel + 3 per card; with The Completionist an empty route pays 35; live pops add up',()=>{
+T('Tax Collector: 25 Fuel + 3 per card; with The Completionist an empty route pays 25 + the mission number; live pops add up',()=>{
   const tax=L.BOSS_DEFS.tax, V=mkv([[B(0),N(0,3),N(0,4)]],[],{n:12,boss:tax}); assert.strictEqual(L.scoreVoyage(V,[]).cols[0].supply,34);
-  const C=L.scoreVoyage(mkv([[N(0,3)]],['completionist'],{n:12,boss:tax}),['completionist']); assert.deepStrictEqual(C.cols.map(c=>c.supply),[38,35,35,35]);
+  const C=L.scoreVoyage(mkv([[N(0,3)]],['completionist'],{n:12,boss:tax}),['completionist']); assert.deepStrictEqual(C.cols.map(c=>c.supply),[40,37,37,37]);
   const x=N(0,9); V.hand=[x]; const bef=L.liveSnap(V,[]); L.playCard(V,[],x.id); const pops=L.livePops(bef,V,[],x,0); assert(!pops.some(p=>p.label==='BONUS')); assert.strictEqual(pops.find(p=>p.k==='fuel').amt,-3);
   const cind=mkv([[{id:900,c:0,w:true,v:0,ups:[],tmp:true},N(0,3)]],[],{n:12,boss:tax}); assert.strictEqual(L.scoreVoyage(cind,[]).cols[0].supply,28,'free Cinder Booster does not count');
 });

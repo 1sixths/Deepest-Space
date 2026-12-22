@@ -861,10 +861,13 @@ html,body{background:#02040c}
 .dcw .card.dl{--u:34px;width:34px}.dcw .dti{display:flex;flex-wrap:wrap;justify-content:center;gap:1px}.dcw .dti .ins{width:12px;height:12px}.dcw .cptag{position:absolute;top:-4px;right:-3px;font-size:7px;background:#3b2a78;border-radius:3px;padding:0 2px}
 .stk{display:flex;flex-direction:column;gap:6px;background:#12254a;border:1.5px solid rgba(94,231,255,.5);border-radius:12px;padding:10px;margin:8px 0}.stt small{display:block;opacity:.65;font-size:11.5px}.stb{display:flex;gap:8px}.stb .big{flex:1;min-height:44px;padding:8px 6px;font-size:13px}
 #stuckp .hint{font-size:13px;opacity:.9;margin:4px 0}.legalnote{font-size:12px;opacity:.65;text-align:center;margin:10px 0 0}
+#turnp{position:fixed;inset:0;z-index:2000;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#060b1b;text-align:center;padding:20px}#turnp.on{display:flex}#turnp b{font-size:20px}#turnp span{font-size:14px;opacity:.75}
 /* ===================== v0.11.10 TABLET ===================== */
-/* Screens at least 600 wide AND 700 tall get a wider column; --k (set by tabScale() in JS: 1 on phones, up to ~1.5) scales text, buttons and icons with it. Phones never match this block. */
-@media (min-width:600px) and (min-height:700px){
-#app,.layer{max-width:min(94vw,72vh,820px);max-width:min(94vw,72dvh,820px)}
+/* v0.11.12: any screen at least 600 wide (PC windows too). The column follows the height; under 700px tall --k drops below 1 so everything still fits. */
+/* Screens at least 600 wide get a wider column; --k (set by tabScale() in JS: 1 on phones, 0.6 to ~1.5 here) scales text, buttons and icons with it. Phones never match this block. */
+@media (min-width:600px){
+body{background-color:#03060d;background-image:radial-gradient(1.5px 1.5px at 23px 41px,rgba(255,255,255,.75),transparent),radial-gradient(2.1px 2.1px at 137px 96px,rgba(190,215,255,.7),transparent),radial-gradient(1.5px 1.5px at 88px 171px,rgba(255,255,255,.45),transparent),radial-gradient(1.5px 1.5px at 61px 118px,rgba(255,235,200,.5),transparent),radial-gradient(2.4px 2.4px at 208px 61px,rgba(255,255,255,.55),transparent),radial-gradient(1.5px 1.5px at 173px 219px,rgba(170,200,255,.5),transparent);background-size:211px 233px,307px 281px,251px 263px,173px 199px,389px 353px,293px 317px}
+#app,.layer{max-width:max(320px,min(94vw,72vh,820px));max-width:max(320px,min(94vw,72dvh,820px))}
 /* header */
 #top{padding-left:calc(8px*var(--k,1));padding-right:calc(8px*var(--k,1))}
 .row1{font-size:calc(11px*var(--k,1));min-height:calc(26px*var(--k,1));padding-right:calc(170px*var(--k,1))}
@@ -996,6 +999,7 @@ html,body{background:#02040c}
 </style>
 </head>
 <body>
+<script>window.SCR=window.screen;/* the game defines its own screen(), which hides window.screen */</script>
 <div id="app">
   <canvas id="stars" aria-hidden="true"></canvas>
   <div class="tools">
@@ -1038,6 +1042,7 @@ html,body{background:#02040c}
   <div id="dlg"><div class="box"><p id="dlgtxt"></p><div class="row"><button class="big sec" id="dlgno">CANCEL</button><button class="big" id="dlgyes">OK</button></div></div></div>
 </div>
 
+<div id="turnp" role="alert"><svg viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="#5ee7ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="21" y="10" width="22" height="44" rx="4"/><path d="M29 47h6M8 40a26 26 0 0 0 7 11M8 51v-11M56 24a26 26 0 0 0-7-11M56 13v11"/></svg><b>Turn your phone upright</b><span>Your game is right where you left it.</span></div>
 <div id="setp"><div class="box">
   <div class="sh"><b>SETTINGS</b><button class="x" id="setclose" aria-label="Close">&#x2715;</button></div>
   <div class="sr"><label>Music</label><div class="ctl"><input type="range" min="0" max="100" step="1" id="s_mv" aria-label="Music volume"><b id="s_mvl"></b><button class="mt" id="s_mm" aria-label="Mute music"></button></div></div>
@@ -1070,7 +1075,7 @@ html,body{background:#02040c}
 <!-- ===================== PURE GAME LOGIC (no DOM) ===================== -->
 <script id="logic">
 'use strict';
-const VERSION='0.11.11';
+const VERSION='0.11.12';
 const SAVE_GV='0.9';
 const COLORS = [
   {id:'ember', name:'Cinder', hex:'#e4572e', glyph:'▲'},   // red giant
@@ -1114,7 +1119,7 @@ const CFG = {
   cn:{hrRate:0.35, hrPen:0.15, path:0.5, low:3, lowMax:7, lowMin:4, caravan:0.1, fleetUp:6, fleetDown:5, late:4, odo:0.1, odoGrow:0.05, contractor:2, tight:6,
       sprintFrom:8, sprintDist:2, portfolio:1.15, formation:5, oak:10, heavy:4, heavyFrom:8, survey:3, surveyFrom:6, capstone:8, escort:7, common:0.3, commonMin:3, comet:3, cometMax:4, relay:0.1, stash:3, sabo:0.2, saboGrow:0.1, sabo2:0.25, invest:0.2, investGrow:0.1,
       trophyStart:6, trophy:10, trophyGrow:10, trophyFrom:7, techLover:0.5, fleetCmd:0.1, wolf:3.2, wolfLoss:0.7, reserve:40, reserveLoss:2, finance:2, compound:1.5, burn:1.2, burnLoss:0.1, stand:0.5, divPer:3,
-      odd:20, even:1, bull:30, fullrow:0.15, pointTimes:2, wander:1, drumEvery:5, drum:30, ration:2, rationLoss:0.05, complete:1.4, completeFuel:10, bosun:2, research:2, geo:2,
+      odd:20, even:1, bull:30, fullrow:0.15, pointTimes:2, wander:1, drumEvery:5, drum:30, ration:2, rationLoss:0.05, complete:1.4, completeFuel:1, bosun:2, research:2, geo:2,
       longhaul:1.1, lhGrow:0.1, matched:1.5, dare:1.15, dareGrow:0.25,
       // v0.10.4 Turbo-only crews (placeholders for the bot tuning): chainreaction = streak bonus multiplier, marathon = Warp per 5 plays, grandtour/demolition = Distance
       chainreaction:2, marathon:0.15, marathonEvery:5, grandtour:7, demolition:10,
@@ -1440,7 +1445,7 @@ const PATRONS = [
    desc:'On play: when the same number sits in the same row on 2 or more routes, every started route gets +'+nOf(CN.rowmatch)+' Warp for each of those routes.',
    addMult:(cards,X)=>{ if(!cards.length||X.ci==null||!X.cols||X.cols.length!==4) return null; const m=rowMatchWarp(X.cols); return m?{amount:m,note:'Mirror Pilot +'+nOf(m)+' Warp'}:null; }},
   {id:'completionist', when:'end', name:'The Completionist', icon:'', rarity:'rare', price:10, negWarp:true, payAll:true,
-   desc:'You always pay Fuel for every route, Fuel costs '+CN.completeFuel+' more per route, and Warp applies to negative routes. Mission end: each route gets ×'+nOf(CN.complete)+' Warp.',
+   desc:'You always pay Fuel for every route, plus extra Fuel per route equal to the mission number. Warp applies to negative routes. Mission end: each route gets ×'+nOf(CN.complete)+' Warp.',
    timesMult:()=>({factor:CN.complete,note:'The Completionist ×'+nOf(CN.complete)})},
   {id:'bosun', when:'end', name:'The Bosun', icon:'', rarity:'rare', price:10, slots:CN.bosun,
    desc:'+'+CN.bosun+' crew slots. It uses a slot itself and can\'t be sold or swapped out while that would leave you with more crew than slots. He can join even when your crew slots are full.'},
@@ -2178,8 +2183,8 @@ function scoreColumn(cards, pids, supply, opts={}){
   r.mult=mult; r.score=Math.round(r.base*mult);
   return r;
 }
-// Fuel a route pays: the mission's base + The Completionist's extra + Tax Collector's per card (Boosters and Copies count, the free Cinder Booster doesn't)
-const routeFuel = (V,P,cards) => V.supply+(P.some(p=>p.payAll)?CFG.cn.completeFuel:0)+((V.boss&&V.boss.perCard)||0)*cards.filter(c=>!c.tmp).length;
+// Fuel a route pays: the mission's base + The Completionist's extra (completeFuel x mission number, v0.11.12) + Tax Collector's per card (Boosters and Copies count, the free Cinder Booster doesn't)
+const routeFuel = (V,P,cards) => V.supply+(P.some(p=>p.payAll)?CFG.cn.completeFuel*(V.n||0):0)+((V.boss&&V.boss.perCard)||0)*cards.filter(c=>!c.tmp).length;
 function scoreVoyage(V, pids, opt){
   const isLive=!!(opt&&opt.live);   // v0.10.19: live = what the player may see during the mission (On play effects only; normal Fuel; no Mission end bonuses)
   const P=patObjs(pids), cs=V.cs||{}, sp=pids.includes('sprinter')&&!isLive;
@@ -3970,9 +3975,9 @@ function setMeter(ci,score,opt={}){
 function setHint(t,bad){const h=$('#hint');h.textContent=t||' ';h.className=bad?'bad':'';}
 /* Card size: ONE metric for the hand, the deck and the pile (and the fan). Everything is 5:7. */
 // v0.11.10: tablets (min-width 600 and min-height 700) get a wider column; TABK (1 on phones) scales text, buttons and the card-layout constants with it. CSS reads --k.
-const TABMQ=window.matchMedia('(min-width:600px) and (min-height:700px)');
+const TABMQ=window.matchMedia('(min-width:600px)');
 function tabScale(){
-  const w=app.clientWidth, k=TABMQ.matches&&w>480?Math.round((1+(w-480)/480*.75)*100)/100:1;
+  const w=app.clientWidth, h=innerHeight, k=!TABMQ.matches?1:h<700?Math.max(.6,Math.round(h/7)/100):w>480?Math.round((1+(w-480)/480*.75)*100)/100:1;   // v0.11.12: short windows (small laptops) scale down
   window.TABK=k; document.documentElement.style.setProperty('--k',k);
   return k;
 }
@@ -3980,7 +3985,7 @@ function layoutMetrics(){
   const V=G.V; if(!V) return;
   const hw=$('#hand').clientWidth; if(!hw) return;
   tabScale();
-  const n=Math.max(7,V.hs||7), cap=window.TABK>1?Math.max(58,Math.min(100,Math.floor(app.clientHeight*.095))):58, cw=Math.max(34,Math.min(cap,Math.floor((hw-6-(n-1)*2)/n)));
+  const n=Math.max(7,V.hs||7), cap=window.TABK<1?Math.floor(58*window.TABK):window.TABK>1?Math.max(58,Math.min(100,Math.floor(app.clientHeight*.095))):58, cw=Math.max(34,Math.min(cap,Math.floor((hw-6-(n-1)*2)/n)));
   G.cw=cw; app.style.setProperty('--cw',cw+'px'); app.style.setProperty('--ch',(cw*1.4).toFixed(1)+'px');
 }
 function renderHand(){
@@ -6828,6 +6833,13 @@ function onAct(e){
 }
 $('#overlay').addEventListener('click',onAct);
 $('#scorepanel').addEventListener('click',onAct);
+// v0.11.12: a phone turned sideways gets a full-screen "turn upright" note; the game underneath is untouched. Uses the physical orientation (not the viewport), so an open keyboard never triggers it.
+function phoneSideways(){
+  if(!matchMedia('(pointer:coarse)').matches||Math.min(SCR.width,SCR.height)>=600) return false;
+  const t=SCR.orientation&&SCR.orientation.type; return t?t.startsWith('landscape'):Math.abs(window.orientation||0)===90;
+}
+function turnCheck(){ const on=phoneSideways(), el=$('#turnp'); if(el.classList.contains('on')!==on) el.classList.toggle('on',on); }
+turnCheck(); window.addEventListener('resize',turnCheck); window.addEventListener('orientationchange',()=>setTimeout(turnCheck,60)); if(SCR.orientation&&SCR.orientation.addEventListener) SCR.orientation.addEventListener('change',turnCheck);
 tabScale(); window.addEventListener('resize',()=>{tabScale(); if(G.V&&!G.scoring&&G.phase!=='result')render();});
 
 /* ---------- v0.10.25: live-version check (a tiny same-origin version.json), refresh notice, auto-refresh before a new run ---------- */

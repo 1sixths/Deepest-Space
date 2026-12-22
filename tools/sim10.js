@@ -28,7 +28,7 @@ function routeEst(V,pids,ci,cards,top,excl,ctx){
   const A=Math.min(h+ctx.pDraw*u,cap,11-nums);
   const cnt=cards.length+A, deep=L.deepBonus(ci,lv,Math.round(cnt));
   const cF=Math.round(cnt), CNn=L.CFG.cn;
-  let base=per*(nums+A)+deep-V.supply-((V.boss&&V.boss.perCard)||0)*cF-(pids.includes('completionist')?(L.CFG.cn.completeFuel||0):0);
+  let base=per*(nums+A)+deep-V.supply-((V.boss&&V.boss.perCard)||0)*cF-(pids.includes('completionist')?(L.CFG.cn.completeFuel||0)*(V.n||0):0);
   if(pids.includes('oddfleet')&&cF%2===1) base+=CNn.odd;                        // The Oddball: the bot aims for an odd card count
   const rate=ctx.rate;
   const bw=rate*(sumAfter+B*A);
@@ -46,7 +46,7 @@ function botClone(V,pids){
 }
 function playValue(V,pids,P,card,ci,ctx,shiftV){
   const col=V.cols[ci], started=L.isStarted(col), top=L.colTop(col);
-  const before=started?routeEst(V,pids,ci,col,top,null,ctx):(pids.includes('completionist')?-V.supply-(L.CFG.cn.completeFuel||0):0);   // The Completionist: Fuel is already paid
+  const before=started?routeEst(V,pids,ci,col,top,null,ctx):(pids.includes('completionist')?-V.supply-(L.CFG.cn.completeFuel||0)*(V.n||0):0);   // The Completionist: Fuel is already paid
   let after;
   if(card.w){ after=routeEst(V,pids,ci,col.concat([card]),top,card,ctx); }
   else if(L.hasUp(card,'numberless')){ after=routeEst(V,pids,ci,col.concat([{w:false,v:top,ups:['numberless']}]),top,card,ctx); }
