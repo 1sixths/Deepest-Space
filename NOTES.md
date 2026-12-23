@@ -1,5 +1,8 @@
 # Technical notes (read only when a task needs them; grep, don't read whole)
 
+
+Previous status (v0.11.12): one portrait layout on every screen. Any window 600+ wide scales the column to its height (`tabScale()`, `--k` 0.6 to ~1.5; below 1 under 700px tall), starfield on `body` beside it; a sideways phone gets `#turnp` (`phoneSideways()` uses `SCR` = the real window.screen, because the game defines its own `screen()`); The Completionist's extra Fuel = `completeFuel` (1) x `V.n` (bots' preview boards carry `n`). Bot win-rate runs: only for bigger tuning/card batches or when Sam asks, not every build.
+
 ## Server and data
 - Accounts: name from three wheels (168 x 178 approved words, 00-99 without 69; `worker/names.js`) plus a password of 4+ characters. The run follows the player between devices; if two differ, the game asks which to keep. Five wrong passwords lock a name for 10 minutes. No email reset.
 - Leaderboard: every mission score while a board has under 10 players (`ALL_SCORES_UNDER` in worker/index.js), then best single mission per player. Daily, Weekly (from Monday, Utah time), All-time. "Latest patch only" is on by default; season 2 began with v0.11.9.

@@ -211,6 +211,25 @@ try {
   // combined screenshot
   { const imgs = ['a1_end', 'a2_dark', 'a3_clone', 'a4_match'].map(f => 'data:image/png;base64,' + fs.readFileSync('/tmp/shots/' + f + '.png').toString('base64'));
     const q = await ctx.newPage(); await q.setViewportSize({ width: 1580, height: 860 }); await q.setContent('<body style="margin:0;background:#000;display:flex;gap:8px">' + imgs.map(u => '<img src="' + u + '" style="width:390px;height:844px">').join('') + '</body>'); await q.waitForTimeout(300); await q.screenshot({ path: '/tmp/shots/partA.png' }); await q.close(); }
+  // ---------- v0.11.13: Tech looks, route color icons, How to Play, starting deck ----------
+  await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForSelector('[data-act="mode"]');
+  { await p.evaluate(() => openDeck('deck')); await p.waitForTimeout(200);
+    const d = await p.evaluate(() => ({ title: document.querySelector('#dvtitle').textContent, h: document.querySelector('#dvbody h4').textContent, n: document.querySelectorAll('#dvbody .card').length, run: !!G.run, keys: localStorage.length }));
+    ok(d.h === 'STARTING DECK (44)' && d.n === 44 && !/YOUR/.test(d.title) && !d.run, 'no run: starting deck ' + JSON.stringify(d));
+    await p.locator('#dvbody .card[data-v]').nth(3).click(); await p.waitForTimeout(200); ok(await p.locator('#cardinfo').isVisible(), 'tapping a starting card shows it'); await p.evaluate(() => { hideCardInfo(); closeDeck(); });
+    const h = await p.evaluate(() => { const e = document.createElement('div'); e.innerHTML = howtoHTML(); return e.textContent.replace(/\s+/g, ' '); });
+    const order = ['GOAL', 'BUILD ROUTES', 'DAYS', 'DISCARDING', 'STREAKS', 'BETWEEN MISSIONS', 'ACCOUNTS', 'GLOSSARY', 'Distance:', 'Fuel:', 'Warp:', 'Booster:', 'Deep Space:', 'Planet levels:', 'Hull:', 'Crew:', 'Tech:', 'Discoveries:', "Tap a route's score"].map(w => h.indexOf(w));
+    ok(order.every((x, i) => x >= 0 && (!i || x > order[i - 1])), 'How to Play order ' + order.join()); ok(!/SCORING|CARDS Each/.test(h) && h.includes('Your first 3 discards each mission are free, then they cost a day each.') && h.includes('Each one adds +0.2 Warp'), 'How to Play text'); }
+  await p.click('[data-act="mode"]'); await p.waitForFunction(() => G.V && G.active && !G.busy, null, { timeout: 20000 });
+  for (const [w, h] of [[360, 640], [375, 667], [390, 780], [810, 1080]]) { await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(400);
+    const g = await p.evaluate(() => [...document.querySelectorAll('.col .nm')].map(e => { const r = e.getBoundingClientRect(), c = e.closest('.chead').getBoundingClientRect(), lh = parseFloat(getComputedStyle(e).fontSize); return { t: e.textContent, sw: e.scrollWidth, cw: e.clientWidth, ht: r.height, lh, over: r.right - c.right, fit: e.scrollWidth <= e.clientWidth && r.right <= c.right + .5 && r.height < lh * 1.7 }; }));
+    ok(g.length === 4 && g.every(x => x.fit) && g.map(x => x.t[0]).join('') === '▲●■◆', 'route names with color icons fit at ' + w + ': ' + JSON.stringify(g)); }
+  await p.setViewportSize({ width: 390, height: 780 }); await p.waitForTimeout(300);
+  { const r = await p.evaluate(() => UPGRADES.map(u => { const c = { id: 9000, c: 2, v: 7, w: false, ups: [u.id], hist: [] }, host = document.createElement('div'); host.style.cssText = 'position:fixed;left:0;top:0;--cw:52px;z-index:999'; document.body.appendChild(host);
+      host.innerHTML = cardHTML(c, 'hand') + cardHTML({ ...c, ups: [] }, 'hand') + cardHTML(c, 'mini') + cardHTML(c, 'mini', 'last') + cardHTML(c, 'fan') + cardHTML({ ...c, hid: true }, 'hand');
+      const [a, plain, covered, last, fan, hid] = host.children, b = a.querySelector('.ub'), cs = getComputedStyle(a), o = { id: u.id, svg: !!b.querySelector('svg'), text: b.textContent, fx: a.querySelectorAll('.fx').length, covered: covered.querySelectorAll('.fx').length, last: last.querySelectorAll('.fx').length, fan: fan.querySelectorAll('.fx').length, hid: hid.querySelectorAll('.f-supernova,.f-shifter,.f-tractor,.f-twin,.f-clone').length, border: cs.borderTopColor, pb: getComputedStyle(plain).borderTopColor, shadow: cs.boxShadow, ps: getComputedStyle(plain).boxShadow, ins: u.icon.includes('translate(9.6 9.6)') }; host.remove(); return o; }));
+    for (const x of r) { ok(x.svg && x.text === '' && x.ins, x.id + ': symbol badge, no letter, same symbol in the insignia'); ok(x.covered === 0 && x.fan === 0 && x.hid === 0 && x.last === x.fx, x.id + ': effect layers only where seen ' + JSON.stringify(x)); if (x.id !== 'wild') ok(x.border === x.pb && x.shadow === x.ps, x.id + ': keeps the color border and shadow'); }
+    ok(r.filter(x => x.fx).map(x => x.id).sort().join() === 'beacon,boostercore,clone,gilded,overcharged,shifter,supernova,tractor,twin', 'the Techs with an effect layer'); }
   ok(!errs.length, errs.join('|')); console.log('ui tests passed: ' + n);
 } catch (e) { console.log('UI FAIL', e.message, errs.join('|')); await p.screenshot({ path: OUT + '/fail.png' }); process.exitCode = 1; }
 await b.close(); srv.close();

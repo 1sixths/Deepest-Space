@@ -1278,7 +1278,7 @@ t('v0.9.1 every crew / Tech description starts with its trigger word where it ap
   assert(!/own colo/i.test(L.UP_BY_ID.wild.desc));
   assert.strictEqual(L.PATRON_BY_ID.sprinter.desc.includes('+1 Warp'),false); assert(L.PATRON_BY_ID.sprinter.desc.includes('+'+SHIPPED_CN.sprintDist+' Distance'));
   assert.deepStrictEqual(L.UPGRADES.map(u=>u.id).sort(),['beacon','boostercore','clone','echo','gilded','numberless','overcharged','shifter','supernova','tractor','twin','wild']);
-  assert.deepStrictEqual(L.UPGRADES.map(u=>u.mark).sort(),['B+','Cl','E','G','O','S','T','W','±','×2','∅','◈'].sort());
+  assert.deepStrictEqual(L.UPGRADES.map(u=>u.mark).sort(),['B+','Cl','E','G','O','R','S','W','±','×2','∅','◈'].sort());
   assert.deepStrictEqual(L.UPGRADES.filter(u=>u.rarity==='rare').map(u=>u.id).sort(),['clone','numberless','supernova','twin']);
 });
 // ---- Common ----
@@ -1629,7 +1629,7 @@ t('New crew (v0.9.1): Heavy Cargo, Surveyor, Capstone, Escort, Lone Booster',()=
   const V=mkV({0:numsOf(0,[2,3,4,5,6])},['surveyor']); assert.strictEqual(SCV(V,['surveyor']).cols[0].base,50+15-25,'Surveyor feeds the route base');
 });
 t('Tractor Tech (v0.9.1): a pile card with it can be played or taken from ANYWHERE in the pile; still costs a day; not under the Solar Storm',()=>{
-  const U=L.UP_BY_ID.tractor; assert(U&&U.rarity==='uncommon'&&U.mark==='T'&&U.desc==='This card can be played from anywhere in the discard pile, not just the top. It still costs a day to play. Discarding it is always free.'); assert(!L.PATRON_BY_ID.tractor,'no longer a Discovery'); assert(!L.techEligible(U,mk(0,0,1)),'number cards only');
+  const U=L.UP_BY_ID.tractor; assert(U&&U.rarity==='uncommon'&&U.mark==='R'&&U.name==='Recyclable'&&U.desc==='Discarding this card is always free. You can play it from anywhere in the discard pile, not just the top. It still costs a day to play.'); assert(!L.PATRON_BY_ID.tractor,'no longer a Discovery'); assert(!L.techEligible(U,mk(0,0,1)),'number cards only');
   const P=[]; const V=mkv(null,P); V.days=10; V.free=0; const a=mk(0,3),tr=mk(1,4,0,'tractor'),c=mk(2,5),d=mk(3,6); V.pile=[a,tr,c,d]; V.hand=[1,2,3,4,5,6,7].map(v=>mk(0,v));
   assert.deepStrictEqual(L.pileReach(V,P).map(x=>x.id),[tr.id,d.id]); assert(L.canPlayFromPile(V,P,tr.id)); assert(!L.canPlayFromPile(V,P,a.id)); assert(!L.canPlayFromPile(V,P,c.id));
   assert.strictEqual(L.pileBlockReason(V,P,tr),null);
@@ -1653,7 +1653,7 @@ t('v0.9.0 -> v0.9.1 save migration (mid-run): Dark Star locks to the latest rout
   const p=L.parseSave(raw); assert(p&&!p.legacy&&p.where==='voyage');
   assert.deepStrictEqual(p.run.patrons,['oneofakind','luckynumber']); assert.deepStrictEqual(p.run.discoveries,['darkstar','recon']); assert.strictEqual(p.run.gold,26); assert.strictEqual(p.V.gold,26);
   assert.strictEqual(p.run.darkRoute,3,'the route chosen most recently (this mission)'); assert.strictEqual(p.V.dark,3); assert.strictEqual(p.V.darkPending,undefined); assert.strictEqual(p.V.tractorUsed,undefined);
-  assert(p.notes.some(x=>x.includes('Tractor'))&&p.notes.some(x=>x.includes('Dark Star'))); assert(p.run.log.voyages[0].post.some(x=>x.includes('Tractor Beam became a Tech')));
+  assert(p.notes.some(x=>x.includes('Recyclable'))&&p.notes.some(x=>x.includes('Dark Star'))); assert(p.run.log.voyages[0].post.some(x=>x.includes('Tractor Beam became a Tech')));
   assert.strictEqual(L.darkLeft(p.V),3); assert.strictEqual(p.V.cols[3][0].pc,3,'old plays keep their color override'); const P=L.allPids(p.run); assert(L.legalCols(p.V,P,mk(0,6)).includes(3)); assert(L.scoreVoyage(p.V,P).total>-1e9);
   const p2=L.parseSave(L.serializeSave(p.run,p.V,'voyage',false)); assert.strictEqual(p2.run.gold,26,'idempotent: the credits are paid once'); assert.deepStrictEqual(p2.run.patrons,['oneofakind','luckynumber']); assert.strictEqual(p2.run.darkRoute,3);
   const R2=L.newRun(rng2(5)); R2.discoveries=['darkstar']; delete R2.darkRoute; R2.log.voyages.push({n:1,attempt:1,dark:2,post:[]},{n:2,attempt:1,dark:null,post:[]}); const V2=L.startMission(R2,rng2(6)); V2.dark=null; V2.darkPending=true;
@@ -2699,7 +2699,7 @@ t('v0.11.8 Dark Star + Open Boosters: with both possible the player picks; each 
 });
 t('v0.11.8 player-facing text: turbo pile text no longer mentions taking pile cards; How to Play has the new lines',()=>{
   const hold=html.match(/function showHoldInfo[\s\S]*?\n}\n/)[0]; assert(!/You can still take it in the draw step'\s*\)/.test(hold.replace(/\(isTurbo\(V\)\?'':' You can still take it in the draw step\.'\)/,'')),'the draw-step sentence is Standard-only');
-  assert(/isTurbo\(V\)\?\(k>1\?'playable':'top — playable'\)/.test(html)); assert(html.includes('Each color has cards 2–10 and 2 Boosters.')); assert(!/<b>MATCHING<\/b>/.test(html)&&!/<b>ROW MATCH<\/b>/.test(html));
+  assert(/isTurbo\(V\)\?\(k>1\?'playable':'top — playable'\)/.test(html)); assert(html.includes('<h3>GLOSSARY</h3>')); assert(!/<b>MATCHING<\/b>/.test(html)&&!/<b>ROW MATCH<\/b>/.test(html));
 });
 t('v0.11.8 old saves load and score (no clone fields); new crew ids are accepted by the build record',()=>{
   const R=L.newRun(rng(4),'turbo'); R.patrons=['conductor','matchmaker','broadcaster']; const V=mkT([seq(0,[2,3]),seq(1,[2,3]),[],[]],R.patrons); V.cs=R.cs;
@@ -2707,6 +2707,16 @@ t('v0.11.8 old saves load and score (no clone fields); new crew ids are accepted
   assert(L.parseSave(L.serializeSave(R,V,'voyage',false)));
 });
 }
+
+// ================= v0.11.13 =================
+t('v0.11.13 Recyclable: new name and text, same id; an old save with the Tech loads; the starting deck needs no run and no RNG',()=>{
+  const u=L.UP_BY_ID.tractor; assert.strictEqual(u.name,'Recyclable'); assert.strictEqual(u.id,'tractor'); assert(u.desc.startsWith('Discarding this card is always free.'));
+  const R=L.newRun(rng(3),'turbo'); R.deck.find(c=>!c.w).ups=['tractor']; const p=L.parseSave(L.serializeSave(R,L.newVoyage(R.deck,1,rng(1),[],{mode:'turbo'}),'voyage',false));
+  assert(p&&p.run.deck.some(c=>c.ups.includes('tractor')));
+  const old=Math.random; let n=0; Math.random=()=>{n++;return .5;}; let d; try{ d=L.makeDeck(); }finally{ Math.random=old; }
+  assert.strictEqual(n,0); assert.strictEqual(d.length,44); assert.strictEqual(d.filter(c=>c.w).length,8); assert(d.every(c=>!c.ups.length));
+  for(let c=0;c<4;c++) assert.deepStrictEqual(d.filter(x=>x.c===c&&!x.w).map(x=>x.v),[2,3,4,5,6,7,8,9,10]);
+});
 
 // ================= v0.11.11 =================
 {
@@ -2722,7 +2732,7 @@ T('crew texts, numbers and on/off',()=>{
   assert.strictEqual(P('completionist').desc,'You always pay Fuel for every route, plus extra Fuel per route equal to the mission number. Warp applies to negative routes. Mission end: each route gets ×1.4 Warp.');
   assert(P('sprinter').disabled&&P('escort').disabled&&!P('grandtour').disabled&&!P('demolition').disabled); const d=P('demolition'); assert.deepStrictEqual([d.rarity,d.price],['rare',11]);
   assert.strictEqual(L.UP_BY_ID.echo.rarity,'uncommon'); assert.strictEqual(L.UP_BY_ID.shifter.rarity,'common'); assert.strictEqual(P('pathfinder').when,'end');
-  assert.strictEqual(L.PLANETS[2].milestone,'Deep Space starts at 5 cards instead of 7, and grows with each extra card.'); assert(html.includes('Deep Space: a route with ${S.longLen} or more cards'));
+  assert.strictEqual(L.PLANETS[2].milestone,'Deep Space starts at 5 cards instead of 7, and grows with each extra card.'); assert(html.includes('A bonus of +${S.longBonus} Distance for a route with ${S.longLen} or more cards'));
   assert.strictEqual(L.DISCOVERIES.find(x=>x.id==='darkstar').desc,'The named route can take up to 2 cards of any color each mission. It stays the same all run.');
 });
 T('Purist, Comet Chaser, Accountant, Tinkerer, Treasurer, Collector',()=>{

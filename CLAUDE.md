@@ -14,6 +14,6 @@
 4. Commit and push (`git -c push.negotiate=true push`).
 5. Publish with the artifact `publish_files` tool from the file on disk (as: index.html, path: /home/claude/deepest-space/index.html), not by pasting HTML.
 
-Status (v0.11.12): one portrait layout on every screen. Any window 600+ wide scales the column to its height (`tabScale()`, `--k` 0.6 to ~1.5; below 1 under 700px tall), starfield on `body` beside it; a sideways phone gets `#turnp` (`phoneSideways()` uses `SCR` = the real window.screen, because the game defines its own `screen()`); The Completionist's extra Fuel = `completeFuel` (1) x `V.n` (bots' preview boards carry `n`). Bot win-rate runs: only for bigger tuning/card batches or when Sam asks, not every build.
+Status (v0.11.13): Tech looks = symbol badge (`TECH_SYM`, shared with the round insignia) + stackable effect layers (`TECH_FX`, only where the big number shows); border/color never changes except Wild. Tractor is shown as Recyclable (id `tractor`). How to Play ends in a GLOSSARY. Deck tab with no run shows the starting deck. Route headers carry color glyphs. Bot win-rate runs: only for bigger tuning/card batches or when Sam asks.
 
 Older versions, server and data details, bot results: `NOTES.md` (grep it, don't read it whole). Never rename the PBKDF2 salt `deepest-space|`, localStorage keys, D1 names or SCORE_SEASON. After each release, keep only the current version here and move the previous status to NOTES.md.
