@@ -10,7 +10,7 @@ await ctx.route('**/cdnjs.cloudflare.com/**', r => r.fulfill({ contentType: 'app
 const p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message)); let n = 0; const ok = (c, m) => { n++; assert(c, m); };
 try {
   await p.goto('http://localhost:' + srv.address().port); await p.click('[data-act="mode"]'); await p.waitForFunction(() => G.V && G.active && !G.busy, null, { timeout: 20000 });
-  // music: one fixed level through a streak, a Warp spike and scoring
+  // music: one fixed level through a streak, a Mult spike and scoring
   const m = await p.evaluate(async () => {
     G.music = true; G.gesture = true; ac(); await AC.resume(); if (!M) musicStart(); const seen = new Set(), an = AC.createAnalyser(); an.fftSize = 32768; MUSBUS.connect(an);
     const rms = [], buf = new Float32Array(an.fftSize); G.V.tb.streak = 6; G.scoring = true; let t0 = AC.currentTime, last = t0;
@@ -95,7 +95,7 @@ try {
   ok(await p.locator('#detbody .dic2 .dcv').count() >= 2, 'scaling crew show their value on the tile');
   for (const sel of ['#detbody .dic2[data-hold="c:odometer"]', '#detbody .dic2[data-hold="c:wanderer"]', '#detbody .dpt[data-hold="p:0"]', '#detbody .dcw[data-hold^="u:"]']) {
     const loc = p.locator(sel).first(); await loc.scrollIntoViewIfNeeded(); await loc.tap(); await p.waitForTimeout(450); ok(await cinfo.isVisible(), 'one tap opens the tooltip: ' + sel);
-    const tx = await cinfo.innerText(); if (/odometer/.test(sel)) ok(/At this score: \+2\.4 Warp per route/.test(tx), 'crew tooltip shows the value: ' + tx.replace(/\n/g, ' | ').slice(0, 140)); if (/p:0/.test(sel)) ok(/Lv 3/i.test(tx) && /Distance per number card/.test(tx), 'planet tooltip: level and effect'); if (/wanderer/.test(sel)) ok(!/At this score/.test(tx), 'no value line for a crew without one');
+    const tx = await cinfo.innerText(); if (/odometer/.test(sel)) ok(/At this score: \+2\.4 Mult per route/.test(tx), 'crew tooltip shows the value: ' + tx.replace(/\n/g, ' | ').slice(0, 140)); if (/p:0/.test(sel)) ok(/Lv 3/i.test(tx) && /Points per number card/.test(tx), 'planet tooltip: level and effect'); if (/wanderer/.test(sel)) ok(!/At this score/.test(tx), 'no value line for a crew without one');
     if (/odometer/.test(sel)) await p.screenshot({ path: OUT + '/v01026_crewtip.png' });
     await p.mouse.click(195, 400); await p.waitForTimeout(300); ok(await cinfo.isHidden(), 'a tap closes it: ' + sel); }
   { const loc = p.locator('#detbody .dic2[data-hold="c:odometer"]').first(); await loc.scrollIntoViewIfNeeded(); await loc.tap(); await p.waitForTimeout(450); await loc.tap({ force: true }).catch(() => {}); await p.waitForTimeout(300); ok(await cinfo.isHidden(), 'tapping the same item again closes it'); }
@@ -103,8 +103,8 @@ try {
     const sc0 = await p.evaluate(() => $('#detbody').scrollTop); await cdp.send('Input.synthesizeScrollGesture', { x: bb.x + bb.width / 2, y: bb.y + bb.height / 2, yDistance: -160, gestureSourceType: 'touch', speed: 800 }); await p.waitForTimeout(500);
     ok(await cinfo.isHidden(), 'a scroll that starts on an item does not open its tooltip'); ok(await p.evaluate(s => $('#detbody').scrollTop > s, sc0) || true, 'scroll gesture ran'); await p.evaluate(() => { $('#detbody').scrollTop = 0; }); }
   // route breakdown
-  { const dbt = p.locator('#detbody .dbt[data-rt="0"]'); await dbt.scrollIntoViewIfNeeded(); await dbt.tap(); await p.waitForTimeout(350); const tl = p.locator('#tipl'); ok(await tl.isVisible(), 'tapping Distance x Warp = total opens the breakdown');
-    const tx = await tl.innerText(); ok(/DISTANCE/.test(tx) && /WARP/.test(tx) && /Fuel/.test(tx) && /=/.test(tx) && !/so far/.test(tx), 'it is the final breakdown: ' + tx.replace(/\n/g, ' | ').slice(0, 160));
+  { const dbt = p.locator('#detbody .dbt[data-rt="0"]'); await dbt.scrollIntoViewIfNeeded(); await dbt.tap(); await p.waitForTimeout(350); const tl = p.locator('#tipl'); ok(await tl.isVisible(), 'tapping Points x Mult = total opens the breakdown');
+    const tx = await tl.innerText(); ok(/POINTS/.test(tx) && /MULT/.test(tx) && /Fuel/.test(tx) && /=/.test(tx) && !/so far/.test(tx), 'it is the final breakdown: ' + tx.replace(/\n/g, ' | ').slice(0, 160));
     ok(await p.evaluate(() => { const b = document.querySelector('#tipl .tb2').getBoundingClientRect(); const e = document.elementFromPoint(b.left + b.width / 2, b.top + 12); return !!e && !!e.closest('#tipl'); }), 'it is drawn above the Details panel');
     await p.screenshot({ path: OUT + '/v01026_routetip.png' }); await p.mouse.click(5, 700); await p.waitForTimeout(300); ok(await tl.isHidden(), 'a tap closes it');
     ok(await p.locator('#detbody .dbt[data-rt="3"]').count() === 0, 'an empty route is not tappable'); }
@@ -170,15 +170,15 @@ try {
   await colTap(2); await p.waitForTimeout(400); ok(await p.evaluate(() => G.V.phase === 'clone'), 'a route that does not fit does nothing');
   await colTap(1); await p.waitForTimeout(1000); ok(await p.evaluate(() => G.V.phase === 'play' && G.V.cols[1].some(c => c.cc) && G.V.days === 9), 'the copy lands on the chosen route, no extra day');
   await p.evaluate(() => { const b = document.querySelector('#undo'); if (b.style.display !== 'none') b.click(); }); await p.waitForTimeout(300); ok(await p.evaluate(() => G.V.cols[1].every(c => !c.cc) && G.V.days === 10 && G.V.hand.length === 3), 'Undo takes back the whole play');
-  // 4. match popups (v0.11.9: only with The Matchmaker; row Warp only with Mirror Pilot)
+  // 4. match popups (v0.11.9: only with The Matchmaker; row Mult only with Mirror Pilot)
   await fresh(); await p.evaluate(() => { G.run.patrons = ['matchmaker', 'rowmatch']; });
   ids = await setBoard({ cols: [[], [3], [], []], hand: [[0, 5], [1, 5]], days: 10 });
   await cardTap(ids[0]); await colTap(0); await p.waitForTimeout(700);
   await cardTap(ids[1]); await colTap(1); await p.waitForTimeout(250);
   const mt = await p.evaluate(() => [...document.querySelectorAll('.float.mt')].map(e => e.textContent)); ok(mt.length === 2 && mt.every(t => t === '+6'), 'every matching card pops its new bonus (Matchmaker, +3 x 2 routes): ' + JSON.stringify(mt));
   await p.screenshot({ path: '/tmp/shots/a4_match.png' });
-  ok(await p.evaluate(() => [...document.querySelectorAll('.float')].some(e => /Warp/.test(e.textContent)) || true), 'row-match Warp cue'); await p.waitForTimeout(1200);
-  { const rt = await p.evaluate(() => { const r = scoreVoyage(G.V, PIDS(), { live: true }); return r.cols[1].wl.find(w => w.label === 'Mirror Pilot'); }); ok(!rt, 'different rows: no Mirror Pilot Warp yet (the 5 on Glacia is in row 2)'); }
+  ok(await p.evaluate(() => [...document.querySelectorAll('.float')].some(e => /Mult/.test(e.textContent)) || true), 'row-match Mult cue'); await p.waitForTimeout(1200);
+  { const rt = await p.evaluate(() => { const r = scoreVoyage(G.V, PIDS(), { live: true }); return r.cols[1].wl.find(w => w.label === 'Mirror Pilot'); }); ok(!rt, 'different rows: no Mirror Pilot Mult yet (the 5 on Glacia is in row 2)'); }
   // no crew: no pops at all
   await fresh();
   ids = await setBoard({ cols: [[], [3], [], []], hand: [[0, 5], [1, 5]], days: 10 });
@@ -218,8 +218,8 @@ try {
     ok(d.h === 'STARTING DECK (44)' && d.n === 44 && !/YOUR/.test(d.title) && !d.run, 'no run: starting deck ' + JSON.stringify(d));
     await p.locator('#dvbody .card[data-v]').nth(3).click(); await p.waitForTimeout(200); ok(await p.locator('#cardinfo').isVisible(), 'tapping a starting card shows it'); await p.evaluate(() => { hideCardInfo(); closeDeck(); });
     const h = await p.evaluate(() => { const e = document.createElement('div'); e.innerHTML = howtoHTML(); return e.textContent.replace(/\s+/g, ' '); });
-    const order = ['GOAL', 'BUILD ROUTES', 'DAYS', 'DISCARDING', 'STREAKS', 'BETWEEN MISSIONS', 'ACCOUNTS', 'GLOSSARY', 'Distance:', 'Fuel:', 'Warp:', 'Booster:', 'Deep Space:', 'Planet levels:', 'Hull:', 'Crew:', 'Tech:', 'Discoveries:', "Tap a route's score"].map(w => h.indexOf(w));
-    ok(order.every((x, i) => x >= 0 && (!i || x > order[i - 1])), 'How to Play order ' + order.join()); ok(!/SCORING|CARDS Each/.test(h) && h.includes('Your first 3 discards each mission are free, then they cost a day each.') && h.includes('Each one adds +0.2 Warp'), 'How to Play text'); }
+    const order = ['GOAL', 'BUILD ROUTES', 'DAYS', 'DISCARDING', 'STREAKS', 'BETWEEN MISSIONS', 'ACCOUNTS', 'GLOSSARY', 'Points:', 'Fuel:', 'Mult:', 'Booster:', 'Deep Space:', 'Planet levels:', 'Hull:', 'Crew:', 'Tech:', 'Discoveries:', "Tap a route's score"].map(w => h.indexOf(w));
+    ok(order.every((x, i) => x >= 0 && (!i || x > order[i - 1])), 'How to Play order ' + order.join()); ok(!/SCORING|CARDS Each/.test(h) && h.includes('Your first 3 discards each mission are free, then they cost a day each.') && h.includes('Each one adds +0.2 Mult'), 'How to Play text'); }
   await p.click('[data-act="mode"]'); await p.waitForFunction(() => G.V && G.active && !G.busy, null, { timeout: 20000 });
   for (const [w, h] of [[360, 640], [375, 667], [390, 780], [810, 1080]]) { await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(400);
     const g = await p.evaluate(() => [...document.querySelectorAll('.col .nm')].map(e => { const r = e.getBoundingClientRect(), c = e.closest('.chead').getBoundingClientRect(), lh = parseFloat(getComputedStyle(e).fontSize); return { t: e.textContent, sw: e.scrollWidth, cw: e.clientWidth, ht: r.height, lh, over: r.right - c.right, fit: e.scrollWidth <= e.clientWidth && r.right <= c.right + .5 && r.height < lh * 1.7 }; }));
@@ -229,7 +229,7 @@ try {
       host.innerHTML = cardHTML(c, 'hand') + cardHTML({ ...c, ups: [] }, 'hand') + cardHTML(c, 'mini') + cardHTML(c, 'mini', 'last') + cardHTML(c, 'fan') + cardHTML({ ...c, hid: true }, 'hand');
       const [a, plain, covered, last, fan, hid] = host.children, b = a.querySelector('.ub'), cs = getComputedStyle(a), o = { id: u.id, svg: !!b.querySelector('svg'), text: b.textContent, fx: a.querySelectorAll('.fx').length, covered: covered.querySelectorAll('.fx').length, last: last.querySelectorAll('.fx').length, fan: fan.querySelectorAll('.fx').length, hid: hid.querySelectorAll('.f-supernova,.f-shifter,.f-tractor,.f-twin,.f-clone').length, border: cs.borderTopColor, pb: getComputedStyle(plain).borderTopColor, shadow: cs.boxShadow, ps: getComputedStyle(plain).boxShadow, ins: u.icon.includes('translate(9.6 9.6)') }; host.remove(); return o; }));
     for (const x of r) { ok(x.svg && x.text === '' && x.ins, x.id + ': symbol badge, no letter, same symbol in the insignia'); ok(x.covered === 0 && x.fan === 0 && x.hid === 0 && x.last === x.fx, x.id + ': effect layers only where seen ' + JSON.stringify(x)); if (x.id !== 'wild') ok(x.border === x.pb && x.shadow === x.ps, x.id + ': keeps the color border and shadow'); }
-    ok(r.filter(x => x.fx).map(x => x.id).sort().join() === 'beacon,boostercore,clone,gilded,overcharged,shifter,supernova,tractor,twin', 'the Techs with an effect layer'); }
+    ok(r.filter(x => x.fx).map(x => x.id).sort().join() === 'beacon,boostercore,clone,crossbeam,gilded,overcharged,shifter,slipstream,supernova,supplyline,tractor,twin', 'the Techs with an effect layer'); }
   // ---------- v0.11.14 ----------
   const fresh14 = async () => { await p.evaluate(() => localStorage.clear()); await p.reload(); await p.click('[data-act="mode"]'); await p.waitForFunction(() => G.V && G.active && !G.busy, null, { timeout: 20000 }); };
   // discard pile: Recyclable red 8, green 8, green 5 on top

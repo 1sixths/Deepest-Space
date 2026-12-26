@@ -22,7 +22,7 @@ const wrapR=(name)=>{ const f=L[name]; L[name]=function(R){ const r=f.apply(this
 for(let i=0;i<RUNS;i++){
   const force={crew:[],tech:[],disc:[]};
   if(i%2){ const pick=(a,n)=>{ const o=[]; while(o.length<n){ const x=a[(i*7+o.length*5+Math.floor(i/3))%a.length]; if(!o.includes(x)) o.push(x); else o.push(a[(a.indexOf(x)+1)%a.length]); } return o.filter((x,k,a2)=>a2.indexOf(x)===k); };
-    force.crew=pick(NEW,3); force.disc=pick(DISC,2); force.tech=i%4===1?['twin','echo']:i%4===3?['clone','wild']:['shifter','boostercore']; }
+    force.crew=pick(NEW,3); force.disc=pick(DISC,2); force.tech=i%8===5?['supernova','slipstream','supplyline','crossbeam']:i%4===1?['twin','echo']:i%4===3?['clone','wild']:['shifter','boostercore']; }
   S.runOne(1000+i,{mode:'turbo',force,forceAt:i%6===1?3:1});
 }
 console.log('save fuzz: '+RUNS+' runs, '+checks+' save+parse checks, '+bad+' failures'+(first?' (first: '+first+')':''));

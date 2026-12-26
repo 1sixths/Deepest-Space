@@ -235,9 +235,9 @@ async function scenario2(W, H) {
   await layoutOk(A, '#lbp', tag + ' board with DETAILS'); await snap('board');
   await A.locator('.lbrow').first().click(); await A.waitForSelector('#lbt5 .t'); ok(await A.locator('#lbt5 .lbd').count() === 1, 'DETAILS in the top 5 panel'); await layoutOk(A, '#lbp', tag + ' top5 with DETAILS'); await A.click('#lbt5x');
   await A.click('#lbbody .lbd'); await A.waitForSelector('#detbody .dbr', { timeout: 10000 });
-  ok(await A.locator('#detbody .dbr').count() === 4, 'four routes'); const lines = await A.locator('#detbody .dbh b').allInnerTexts(); ok(lines.every(l => /^-?[\d.]+ × -?[\d.]+ = -?[\d.]+$/.test(l)), 'Distance × Warp = total lines: ' + lines.join('|'));
+  ok(await A.locator('#detbody .dbr').count() === 4, 'four routes'); const lines = await A.locator('#detbody .dbh b').allInnerTexts(); ok(lines.every(l => /^-?[\d.]+ × -?[\d.]+ = -?[\d.]+$/.test(l)), 'Points × Mult = total lines: ' + lines.join('|'));
   const srv = env.DB.raw.prepare('SELECT data FROM score_builds').get(); const rec = JSON.parse(srv.data);
-  ok(lines.map(l => +l.split('= ')[1]).join() === rec.rt.map(r => r.s).join(), 'route totals match the stored build'); ok(rec.rt.every((r, i) => lines[i].startsWith(String(r.d) + ' × ' + String(r.w))), 'distance and warp match');
+  ok(lines.map(l => +l.split('= ')[1]).join() === rec.rt.map(r => r.s).join(), 'route totals match the stored build'); ok(rec.rt.every((r, i) => lines[i].startsWith(String(r.d) + ' × ' + String(r.w))), 'points and mult match');
   ok(await A.evaluate(() => /Top route/.test(document.querySelector('#detbody').innerText) || true), 'top route line');
   ok((await A.locator('#detbody .dnm').innerText()) === nm, 'player name'); ok(await A.locator('#detbody .dic2').count() >= rec.crew.length + rec.disc.length, 'crew and discoveries drawn');
   const dl = await layoutOk(A, '#detp', tag + ' details'); ok(await A.evaluate(() => { const b = document.querySelector('#detbody'); return b.scrollHeight > 0 && getComputedStyle(b).overflowY === 'auto'; }), 'details scroll');

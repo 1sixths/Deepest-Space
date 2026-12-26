@@ -1,5 +1,26 @@
 # Technical notes (read only when a task needs them; grep, don't read whole)
 
+## v0.11.15 (Points and Mult)
+Bot check, generalist, 1,000 runs each, seed 1, --procs 2, forced Tech from mission 4 (`--force tech:<id> --forceAt 4` puts it on ONE random number card without Tech). Nothing was tuned from this.
+
+| run | win rate |
+|---|---|
+| v0.11.14 game, v0.11.14 bot | 18.2% |
+| v0.11.15 game, v0.11.14 bot | 14.9% |
+| v0.11.15 game, v0.11.15 bot | 13.9% |
+| + forced Supernova | 19.7% |
+| + forced Slipstream | 18.5% |
+| + forced Supply Line | 21.9% |
+| + forced Crossbeam | 18.0% |
+| v0.11.14 game + forced Supernova (x1.8), old bot | 22.4% |
+
+First-try clear % by mission 1-12 (unforced):
+v0.11.14: 93.1 89.8 76.2 85.0 80.1 74.9 65.1 62.2 55.7 48.0 39.1 36.4
+v0.11.15: 93.1 89.8 76.2 85.1 81.7 74.8 65.8 61.1 53.9 46.2 37.0 29.2
+The gap is in the late missions (mostly 9-12); likely the loss of multiplying Supernovas, not isolated by a test.
+
+## Previous status (v0.11.14)
+signed-out players get a leaderboard prompt on the run-end screen (signing in from it keeps only that run's guest scores); the hazard Discovery picker can be minimized; Planet Survey+ is 1 of 3, Recruit Call+ 1 of 4 at 25/50/25; rare Survey option = +2 levels to the lowest planet (`pk.low`); buried Recyclables stack normally with a wider strip; new crew Dispatcher, Importer, Amplifier (appended at the end of PATRONS so log short names stay stable). Bot win-rate runs: only for bigger tuning/card batches or when Sam asks.
 
 Previous status (v0.11.12): one portrait layout on every screen. Any window 600+ wide scales the column to its height (`tabScale()`, `--k` 0.6 to ~1.5; below 1 under 700px tall), starfield on `body` beside it; a sideways phone gets `#turnp` (`phoneSideways()` uses `SCR` = the real window.screen, because the game defines its own `screen()`); The Completionist's extra Fuel = `completeFuel` (1) x `V.n` (bots' preview boards carry `n`). Bot win-rate runs: only for bigger tuning/card batches or when Sam asks, not every build.
 

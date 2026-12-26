@@ -192,7 +192,7 @@ const ARCH={
 };
 let CUR=ARCH.generalist;
 /* ============================ shop / rewards ============================ */
-const TECH_PRI=['supernova','gilded','overcharged','twin','clone','booster core'.replace(' ',''),'beacon','echo','shifter','numberless','wild','tractor'];
+const TECH_PRI=['crossbeam','supernova','gilded','twin','clone','slipstream','overcharged','supplyline','boostercore','beacon','echo','shifter','numberless','wild','tractor'];
 const DISC_PRI=['deeppockets','longvoyage','alignment','deepcore','quartermaster','escapepod','deepsalvage','forecast','openinv','darkstar','secondwind','recon','berth','cartographer','wormhole','reverse'];
 function pickBy(opts,pri,rng){ let best=null,bi=1e9; for(const id of opts){ let i=pri.indexOf(id); if(i<0)i=50; i+=rng()*0.9; if(i<bi){bi=i;best=id;} } return best; }
 function rarityRank(id){ const r=L.PATRON_BY_ID[id].rarity; return r==='rare'?3:r==='uncommon'?2:1; }
@@ -241,7 +241,7 @@ function buyAndPick(R,i,rng,stat){
     if(!pr.ok){ L.packSkip(R); return true; }
     // choose a card: prefer cards without Tech, in the colour with the highest planet level, mid values
     const lv=L.planetLvs(R); let best=null,bv=-1e9;
-    for(const c of L.packCards(R)){ const v=(L.upsOf(c).length?-8:0)+lv[c.c]*1.2+(c.v>=4&&c.v<=8?1:0)+rng(); if(v>bv){bv=v;best=c;} }
+    for(const c of L.packCards(R)){ const v=(L.upsOf(c).length?-8:0)+lv[c.c]*1.2+(c.v>=4&&c.v<=8?1:0)+(id==='crossbeam'?(10-c.v)*0.6:0)+rng(); /* Crossbeam: a low card lands in a low row, which more routes reach */ if(v>bv){bv=v;best=c;} }
     L.packApply(R,best.id); stat.techBought[id]=(stat.techBought[id]||0)+1;
   } else if(kind==='planet'){
     stat.planetPacks++; stat.packs++;
