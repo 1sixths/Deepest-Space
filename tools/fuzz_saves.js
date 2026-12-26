@@ -15,7 +15,7 @@ function check(label,where,R,V){
 const wrapV=(name)=>{ const f=L[name]; L[name]=function(V){ const r=f.apply(this,arguments); if(cur.R&&V&&V.cols) check(name,'voyage',cur.R,V); return r; }; };
 ['playCard','playFromPile','discardCard','destroyTop','refillHand','drawCard','secondWind','undoLast','placeClone'].forEach(wrapV);
 const wrapR=(name)=>{ const f=L[name]; L[name]=function(R){ const r=f.apply(this,arguments); if(R&&R.deck&&R.sp) check(name,'shop',R,cur.V); return r; }; };
-['buyTile','packPick','packApply','packSkip','sellPatron','rerollOffers','pickDiscovery'].forEach(wrapR);
+['buyTile','packPick','packApply','packSkip','sellPatron','rerollOffers','rerollSupply','pickDiscovery'].forEach(wrapR);
 { const f=L.startMission; L.startMission=function(R){ const V=f.apply(this,arguments); cur.R=R; cur.V=V; check('startMission','voyage',R,V); return V; }; }
 { const f=L.settleVoyage; L.settleVoyage=function(R,V){ const r=f.apply(this,arguments); check('settleVoyage','result',R,V); return r; }; }
 { const f=L.enterTradingPost; L.enterTradingPost=function(R){ const r=f.apply(this,arguments); check('enterTradingPost','shop',R,cur.V); return r; }; }

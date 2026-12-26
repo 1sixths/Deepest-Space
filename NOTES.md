@@ -3,6 +3,12 @@
 
 Previous status (v0.11.12): one portrait layout on every screen. Any window 600+ wide scales the column to its height (`tabScale()`, `--k` 0.6 to ~1.5; below 1 under 700px tall), starfield on `body` beside it; a sideways phone gets `#turnp` (`phoneSideways()` uses `SCR` = the real window.screen, because the game defines its own `screen()`); The Completionist's extra Fuel = `completeFuel` (1) x `V.n` (bots' preview boards carry `n`). Bot win-rate runs: only for bigger tuning/card batches or when Sam asks, not every build.
 
+## Previous status (v0.11.13)
+Tech looks = symbol badge (`TECH_SYM`, shared with the round insignia) + stackable effect layers (`TECH_FX`, only where the big number shows); border/color never changes except Wild. Tractor is shown as Recyclable (id `tractor`). How to Play ends in a GLOSSARY. Deck tab with no run shows the starting deck. Route headers carry color glyphs. Bot win-rate runs: only for bigger tuning/card batches or when Sam asks.
+
+## v0.11.14 bot results (sim10 generalist, 1000 runs, seed 1, forced from mission 4)
+Unforced 17.7% (v0.11.13 code: 13.5%); Amplifier 15.5%; Importer 22.9%; both 23.6%. Not tuned.
+
 ## Server and data
 - Accounts: name from three wheels (168 x 178 approved words, 00-99 without 69; `worker/names.js`) plus a password of 4+ characters. The run follows the player between devices; if two differ, the game asks which to keep. Five wrong passwords lock a name for 10 minutes. No email reset.
 - Leaderboard: every mission score while a board has under 10 players (`ALL_SCORES_UNDER` in worker/index.js), then best single mission per player. Daily, Weekly (from Monday, Utah time), All-time. "Latest patch only" is on by default; season 2 began with v0.11.9.

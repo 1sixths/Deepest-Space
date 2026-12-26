@@ -14,6 +14,6 @@
 4. Commit and push (`git -c push.negotiate=true push`).
 5. Publish with the artifact `publish_files` tool from the file on disk (as: index.html, path: /home/claude/deepest-space/index.html), not by pasting HTML.
 
-Status (v0.11.13): Tech looks = symbol badge (`TECH_SYM`, shared with the round insignia) + stackable effect layers (`TECH_FX`, only where the big number shows); border/color never changes except Wild. Tractor is shown as Recyclable (id `tractor`). How to Play ends in a GLOSSARY. Deck tab with no run shows the starting deck. Route headers carry color glyphs. Bot win-rate runs: only for bigger tuning/card batches or when Sam asks.
+Status (v0.11.14): signed-out players get a leaderboard prompt on the run-end screen (signing in from it keeps only that run's guest scores); the hazard Discovery picker can be minimized; Planet Survey+ is 1 of 3, Recruit Call+ 1 of 4 at 25/50/25; rare Survey option = +2 levels to the lowest planet (`pk.low`); buried Recyclables stack normally with a wider strip; new crew Dispatcher, Importer, Amplifier (appended at the end of PATRONS so log short names stay stable). Bot win-rate runs: only for bigger tuning/card batches or when Sam asks.
 
 Older versions, server and data details, bot results: `NOTES.md` (grep it, don't read it whole). Never rename the PBKDF2 salt `deepest-space|`, localStorage keys, D1 names or SCORE_SEASON. After each release, keep only the current version here and move the previous status to NOTES.md.

@@ -230,6 +230,57 @@ try {
       const [a, plain, covered, last, fan, hid] = host.children, b = a.querySelector('.ub'), cs = getComputedStyle(a), o = { id: u.id, svg: !!b.querySelector('svg'), text: b.textContent, fx: a.querySelectorAll('.fx').length, covered: covered.querySelectorAll('.fx').length, last: last.querySelectorAll('.fx').length, fan: fan.querySelectorAll('.fx').length, hid: hid.querySelectorAll('.f-supernova,.f-shifter,.f-tractor,.f-twin,.f-clone').length, border: cs.borderTopColor, pb: getComputedStyle(plain).borderTopColor, shadow: cs.boxShadow, ps: getComputedStyle(plain).boxShadow, ins: u.icon.includes('translate(9.6 9.6)') }; host.remove(); return o; }));
     for (const x of r) { ok(x.svg && x.text === '' && x.ins, x.id + ': symbol badge, no letter, same symbol in the insignia'); ok(x.covered === 0 && x.fan === 0 && x.hid === 0 && x.last === x.fx, x.id + ': effect layers only where seen ' + JSON.stringify(x)); if (x.id !== 'wild') ok(x.border === x.pb && x.shadow === x.ps, x.id + ': keeps the color border and shadow'); }
     ok(r.filter(x => x.fx).map(x => x.id).sort().join() === 'beacon,boostercore,clone,gilded,overcharged,shifter,supernova,tractor,twin', 'the Techs with an effect layer'); }
+  // ---------- v0.11.14 ----------
+  const fresh14 = async () => { await p.evaluate(() => localStorage.clear()); await p.reload(); await p.click('[data-act="mode"]'); await p.waitForFunction(() => G.V && G.active && !G.busy, null, { timeout: 20000 }); };
+  // discard pile: Recyclable red 8, green 8, green 5 on top
+  for (const [w, h] of [[360, 640], [390, 780], [810, 1080]]) {
+    await p.setViewportSize({ width: w, height: h }); await fresh14();
+    await p.evaluate(() => { const V = G.V, C = (id, c, v, ups) => ({ id, c, v, w: false, ups, hist: [] }); V.pile = [C(90001, 0, 8, ['tractor']), C(90002, 2, 8, []), C(90003, 2, 5, [])]; render(); });
+    await p.waitForTimeout(250);
+    const g = await p.evaluate(() => { const q = id => document.querySelector('#pilezone .card[data-cid="' + id + '"]'), a = q(90001), b = q(90002), t = q(90003), ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect(), rt = t.getBoundingClientRect(),
+      s = a.querySelector('.ubs.tzl').getBoundingClientRect(), ix = a.querySelector('.ix').getBoundingClientRect(), hit = (x, y) => document.elementFromPoint(x, y)?.closest('.card')?.dataset.cid;
+      return { za: +a.style.zIndex, zb: +b.style.zIndex, red: rb.left - ra.left, green: rt.left - rb.left, cw: G.cw, peek: PEEK, symIn: s.right <= rb.left + 1, symUnder: s.top >= ix.bottom - 2, hitA: hit(ra.left + 5, ra.top + ra.height / 2), hitB: hit(rb.left + 5, rb.top + 15), pz: a.dataset.pz }; });
+    ok(g.za < g.zb && g.green >= g.peek - 1 && g.red >= g.cw * .55 && g.red <= g.cw * .66 && g.symIn && g.symUnder && g.hitA === '90001' && g.hitB === '90002' && g.pz === 'play', 'buried pile cards at ' + w + ': ' + JSON.stringify(g));
+    // deeper piles keep a corner number on every card; strips shrink before the stack collapses
+    for (const n of [6, 10, 30]) { const r = await p.evaluate(n => { const V = G.V; V.pile = Array.from({ length: n }, (_, i) => ({ id: 91000 + i, c: i % 4, v: 2 + i % 9, w: false, ups: i % 3 === 0 ? ['tractor'] : [], hist: [] })); render(); const g = pileGeom(); const el = [...document.querySelectorAll('#pilezone .card.fan')], x = el.map(e => e.offsetLeft);
+        return { fits: g.fits, fan: el.length, min: Math.min(FAN_MIN, ...x.slice(1).map((v, i) => v - x[i])), want: FAN_MIN, left: x.length ? x[0] : 0, old: g.x0 - (g.m - 1) * FAN_MIN >= 0 }; }, n);
+      ok(r.fits === r.old && (r.fits ? r.min >= r.want - 1.5 && r.left >= -1 : r.fan === 0), 'deep pile ' + n + ' at ' + w + ': ' + JSON.stringify(r)); }
+  }
+  await p.setViewportSize({ width: 390, height: 780 }); await fresh14();
+  { const r = await p.evaluate(() => { const V = G.V; V.pile = [{ id: 92000, c: 0, v: 8, w: false, ups: ['tractor'], hist: [] }, { id: 92001, c: 1, v: 3, w: false, ups: [], hist: [] }]; V.hand = V.hand.slice(0, 5); render(); return document.querySelector('#pilezone .card[data-cid="92000"]').getBoundingClientRect().toJSON(); });
+    await p.touchscreen.tap(r.x + 5, r.y + r.height / 2); await p.waitForTimeout(250); ok(await p.evaluate(() => G.sel === 92000 && G.selSrc === 'pile'), 'tapping the strip selects the buried Recyclable'); }
+  // minimized Discovery picker: look only, survives a reload
+  await p.evaluate(() => { const R = G.run; R.patrons = ['caravan']; R.discoveries = ['berth']; R.discoveryOffers = ['recon', 'deepcore', 'escapepod']; R.res = { win: true, total: 99, last: false }; G.phase = 'result'; persist('result'); showBossReward(); });
+  const offers = await p.evaluate(() => G.run.discoveryOffers.slice());
+  await p.click('[data-act="discmin"]'); await p.waitForTimeout(250);
+  ok(await p.locator('[data-act="discreturn"]').isVisible() && await p.locator('[data-act="takedisc"], [data-act="continue"], [data-act="reroll"]').count() === 0 && await p.locator('#overlay .pmini').count() === 4, 'minimized picker');
+  await p.locator('#overlay .tile.slot[data-id="caravan"]').click(); await p.waitForTimeout(250); ok(await p.locator('#sheet').isVisible() && await p.locator('[data-sheet="sell"]').count() === 0, 'crew details, no selling'); await p.evaluate(() => hideSheet());
+  await p.locator('#overlay .badge[data-pat="berth"]').click(); await p.waitForTimeout(150); await p.evaluate(() => hideTip());
+  await p.locator('#overlay .pmini').first().click(); await p.waitForTimeout(150); await p.evaluate(() => hideTip());
+  await p.click('[data-act="discreturn"]'); ok(JSON.stringify(await p.locator('[data-act="takedisc"]').evaluateAll(e => e.map(x => x.dataset.id))) === JSON.stringify(offers), 'same choices');
+  await p.click('[data-act="discmin"]'); await p.reload(); await p.click('[data-act="loadsave"]'); await p.waitForTimeout(600); await p.click('#result [data-act="shop"]'); await p.waitForTimeout(300);
+  ok(JSON.stringify(await p.locator('[data-act="takedisc"]').evaluateAll(e => e.map(x => x.dataset.id))) === JSON.stringify(offers), 'same choices after a reload');
+  // every Starport picker has MINIMIZE (Star Chart, both Tech screens, Survey, Recruit, the replace screen)
+  await p.locator('[data-act="takedisc"]').first().click(); await p.waitForTimeout(400);
+  for (const k of ['chart', 'tech', 'planet', 'recruit']) { await p.evaluate(k => { const R = G.run; R.pack = null; R.gold = 99; startPack(R, k, false, 0); showPack(); }, k);
+    ok(await p.locator('[data-act="packmin"]').count() === 1, k + ' has MINIMIZE');
+    if (k === 'tech') { await p.locator('[data-act="packpick"]').first().click(); ok(await p.locator('[data-act="packmin"]').count() === 1, 'Tech card choice has MINIMIZE'); } }
+  // rare Survey option, Recruit Call+ and the Starport with 5 supply tiles
+  await p.setViewportSize({ width: 360, height: 640 });
+  await p.evaluate(() => { const R = G.run; R.pack = null; R.gold = 99; R.planets = [3, 1, 2, 3]; startPack(R, 'planet', true, 0, () => 0); showPack(); });
+  { const t = await p.locator('.dcard.lowp').innerText(); ok(/Glacia\s+Lv 1 → 3/.test(t) && /rare/i.test(t) && /Your lowest planet gains \+2 levels\./.test(t) && /Unlocks the Lv 3 milestone/.test(t) && await p.locator('.dcard.pln').count() === 3 && /Pick 1 of 3 planets/.test(await p.locator('#overlay .stat').innerText()), 'rare option: ' + t); }
+  await p.locator('.dcard.lowp').click(); ok(await p.evaluate(() => G.run.planets[1] === 3 && G.run.pack === null), '+2 applied');
+  await p.evaluate(() => { const R = G.run; R.patrons = []; R.gold = 99; startPack(R, 'recruit', true, 0); showPack(); });
+  { const r = await p.evaluate(() => { const o = document.querySelector('#overlay'); o.scrollTop = 1e5; const m = document.querySelector('[data-act="packmin"]').getBoundingClientRect(); return { n: document.querySelectorAll('.dcard.cr').length, bottom: m.bottom, wide: document.documentElement.scrollWidth }; });
+    ok(r.n === 4 && r.bottom <= 640 && r.wide <= 360, '4 crew fit or scroll at 360x640 ' + JSON.stringify(r)); }
+  for (const [w, h] of [[360, 640], [390, 844], [810, 1080]]) { await p.setViewportSize({ width: w, height: h });
+    await p.evaluate(() => { const R = G.run; R.pack = null; R.patrons = ['dispatcher', 'importer', 'amplifier']; R.gold = 99; R.aurumFree = true; enterShop(); }); await p.waitForTimeout(350);
+    const r = await p.evaluate(() => { const t = [...document.querySelectorAll('.tiles.five .tile')].map(e => ({ r: e.getBoundingClientRect(), o: e.scrollWidth - e.clientWidth, tp: e.querySelector('.tp').getBoundingClientRect() })), l = document.querySelector('[data-act="continue"]').getBoundingClientRect();
+      return { n: t.length, over: Math.max(...t.map(x => x.o)), in: t.every(x => x.r.left >= 0 && x.r.right <= innerWidth && x.tp.bottom <= x.r.bottom + 1), launch: l.bottom <= innerHeight + 1, rr: !!document.querySelector('[data-act="rerollsup"]:not([disabled])') }; });
+    ok(r.n === 5 && r.over <= 1 && r.in && r.launch && r.rr, '5 supply tiles at ' + w + 'x' + h + ': ' + JSON.stringify(r)); }
+  { const g = await p.evaluate(() => G.run.gold); await p.click('[data-act="rerollsup"]'); ok(await p.evaluate(g => G.run.gold === g - 2 && rerollPrice(G.run) === 3 && G.run.sp.supply.length === 5 && G.run.sp.supply[4].free, g), 'Dispatcher reroll'); }
+  ok(await p.evaluate(() => ['dispatcher', 'importer', 'amplifier'].every(id => INS_SYM[id] && PATRON_BY_ID[id].icon.includes('<svg'))), 'insignia for the new crew');
+  await p.setViewportSize({ width: 390, height: 780 });
   ok(!errs.length, errs.join('|')); console.log('ui tests passed: ' + n);
 } catch (e) { console.log('UI FAIL', e.message, errs.join('|')); await p.screenshot({ path: OUT + '/fail.png' }); process.exitCode = 1; }
 await b.close(); srv.close();

@@ -254,7 +254,8 @@ function shopCtx(R){
   C.base=boards.map(b=>C.evalB(b,C.pids,C.lv));
   // value (points over the rest of the run) of a change: relative score gain x future targets + growth gain, averaged over the sampled boards
   C.gain=(pids,lv,colsFn,wt)=>{ if(!boards.length||!Sx.left) return 0; let tot=0; boards.forEach((b,k)=>{ const cols=colsFn?colsFn(b):null; const w=wt?wt(b):1; const r=C.evalB(b,pids,lv,cols); const o=C.base[k]; tot+=w*((r.t-o.t)/Math.max(10,o.t)*Sx.S+(r.g-o.g)); }); return tot/boards.length; };
-  C.crewVal=id=>C.cache['c'+id]!==undefined?C.cache['c'+id]:(C.cache['c'+id]=C.gain(C.pids.concat([id]),C.lv));
+  const SHOP_CREW={dispatcher:0.01,importer:0.02};   // shop-only crew change no score: a small fixed value
+  C.crewVal=id=>C.cache['c'+id]!==undefined?C.cache['c'+id]:(C.cache['c'+id]=SHOP_CREW[id]!==undefined?SHOP_CREW[id]*C.Sx.S:C.gain(C.pids.concat([id]),C.lv));
   C.keepVal=id=>-C.gain(C.pids.filter(x=>x!==id),C.lv);        // what an owned crew is worth to the build
   C.planetVal=i=>{ const k='p'+i; if(C.cache[k]===undefined){ const lv=C.lv.slice(); lv[i]=Math.min(L.planetMaxFor(R),lv[i]+1); C.cache[k]=C.gain(C.pids,lv); } return C.cache[k]; };
   C.techVal=(tech,cardId)=>{ const u=L.UP_BY_ID[tech]; let tot=0;
@@ -270,7 +271,7 @@ function shopCtx(R){
   return C;
 }
 function worstOwned(C){ const R=C.R; let w=null; for(const id of R.patrons){ if((R._forced||[]).includes(id)||id==='bosun') continue; const v=C.keepVal(id); if(!w||v<w.v) w={id,v}; } return w; }
-function pickPlanet(C,opts){ let bi=opts[0],bv=-1e18; for(const i of opts){ const v=C.planetVal(i)+Math.random()*0; if(v>bv){ bv=v; bi=i; } } return bi; }
+function pickPlanet(C,opts,low){ let bi=opts[0],bv=-1e18; for(const i of opts){ const v=C.planetVal(i)*(i===low?CFG.lowSurveyLevels:1); if(v>bv){ bv=v; bi=i; } } return bi; }
 function smartFreePlanet(C){ const R=C.R; while(R.pack&&R.pack.kind==='planet'&&R.pack.free){ if(!L.packPick(R,pickPlanet(C,R.pack.opts)).ok) break; } }
 // pack values before opening (the options are unknown): one mock roll
 function packEstimate(C,kind,plus,rng){
@@ -279,8 +280,8 @@ function packEstimate(C,kind,plus,rng){
   if(kind==='tech'){ const opts=L.rollByRarity(L.UPGRADES,plus?CFG.techPlusChoices:CFG.techChoices,rng,plus?CFG.techPlusWeights:CFG.techWeights);
     for(const t of opts){ const u=L.UP_BY_ID[t]; const cards=L.shuffle(R.deck.filter(c=>L.techEligible(u,c)),rng).slice(0,3); for(const c of cards) v=Math.max(v,C.techVal(t,c.id)); } }
   else if(kind==='planet'){ const open=[0,1,2,3].filter(i=>C.lv[i]<L.planetMaxFor(R)); const vs=open.map(i=>C.planetVal(i)).sort((a,b)=>b-a);
-    v=plus?vs[0]:(vs.length>1?(vs[0]*2+vs[1])/3:vs[0]); }   // basic: best of 2 random planets, about 2/3 of the time the best
-  else if(kind==='recruit'){ const pool=L.crewPool(R.patrons,R.mode); const opts=L.rollByRarity(pool,CFG.recruitChoices,rng,plus?CFG.recruitPlusWeights:CFG.recruitWeights);
+    v=vs.length>1?(plus?(vs[0]*3+vs[1])/4:(vs[0]*2+vs[1])/3):vs[0]; }   // best of 3 (Plus) or 2 random planets
+  else if(kind==='recruit'){ const pool=L.crewPool(R.patrons,R.mode); const opts=L.rollByRarity(pool,plus?CFG.recruitPlusChoices:CFG.recruitChoices,rng,plus?CFG.recruitPlusWeights:CFG.recruitWeights);
     const full=R.patrons.length>=L.crewSlots(R), w=full?worstOwned(C):null; for(const id of opts) v=Math.max(v,C.crewVal(id)-(full?(w?w.v:1e9):0)); }
   else v=0.02*C.Sx.S;
   return C.cache[key]=v;
@@ -319,7 +320,7 @@ function resolvePack(C,rng,stat,kind){
     for(const t of pk.opts){ if(!L.packPick(R,t,rng).ok) continue; for(const cid of R.pack.cards){ const v=C.techVal(t,cid)+Math.random()*0; if(!best||v>best.v) best={t,cid,v}; } L.packBack(R); }
     if(!best){ L.packSkip(R); return; }
     L.packPick(R,best.t,rng); L.packApply(R,best.cid); stat.techBought[best.t]=(stat.techBought[best.t]||0)+1; }
-  else if(kind==='planet'){ stat.planetPacks++; L.packPick(R,pickPlanet(C,pk.opts),rng); }
+  else if(kind==='planet'){ stat.planetPacks++; L.packPick(R,pickPlanet(C,pk.opts,pk.low),rng); }
   else if(kind==='recruit'){ stat.recruitPacks++; const full=R.patrons.length>=L.crewSlots(R); const w=full?worstOwned(C):null;
     for(const id of pk.opts) item(stat,'crew:'+id).off++;
     let bi=null,bv=-1e18; for(const id of pk.opts){ const v=C.crewVal(id); if(v>bv){ bv=v; bi=id; } }

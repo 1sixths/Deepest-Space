@@ -300,11 +300,44 @@ const sheet = async (shots, file) => {
   await p.setContent('<body style="margin:0;background:#222;display:flex;flex-wrap:wrap;gap:10px;padding:10px;font:14px sans-serif;color:#fff">' + names.map(n => `<div><div>${n}</div><img src="data:image/png;base64,${shots[n].toString('base64')}" style="display:block;height:560px;border:1px solid #666"></div>`).join('') + '</body>');
   await p.waitForTimeout(300); await p.screenshot({ path: file, fullPage: true });
 };
+// v0.11.14: the end-of-run leaderboard prompt for signed-out players, both ways of signing in
+async function scenario3(w, h) {
+  const ctx = await newCtx(w, h), p = await newPage(ctx), L = w + 'x' + h + ' lbprompt';
+  const endRun = async (score, won) => { await p.evaluate(() => { localStorage.removeItem('expeditions.acct.v1'); }); await p.goto(base + '/'); await p.click('[data-act="mode"]'); await p.waitForFunction(() => G.V && G.active && !G.busy, null, { timeout: 20000 });
+    return p.evaluate(([score, won]) => { queueScore(scoreItem(G.run, 1, 1, score)); queueScore(scoreItem(G.run, 2, 1, 40)); G.run.lastTotal = 10; if (won) showVictory(); else showGameOver(); return G.run.runId; }, [score, won]); };
+  const rows = name => env.DB.raw.prepare('SELECT s.key AS key, s.score AS score FROM scores s JOIN players p ON p.id = s.player_id WHERE p.name = ?').all(name);
+  const signIn = async (mode, name, pw) => { await p.click('[data-act="lbname"]'); await p.click('[data-ac="' + mode + '"]'); if (name) await p.evaluate(n => setNameFrom(n), name); if (name) await p.evaluate(() => renderAcct());
+    await p.click('[data-ac="next"]'); await p.fill('#appw', pw); await p.click('#apgo'); };
+  const run1 = await endRun(1240);
+  await p.waitForSelector('#lbprompt [data-act="lbname"]');
+  const txt = await p.locator('#lbprompt').innerText(); ok(/Your score of 1,240 would be #\d+ today, #\d+ this week and #\d+ all time! Select a username/.test(txt), L + ' text ' + txt);
+  await layoutOk(p, '#overlay', L);
+  await p.click('[data-act="lbname"]'); await p.click('#acctx'); ok(await p.locator('#lbprompt [data-act="lbname"]').isVisible(), L + ' closing keeps the prompt');
+  await signIn('new', null, 'pass1234'); await p.waitForFunction(() => /on the board as/.test(document.querySelector('#lbprompt')?.textContent || ''), null, { timeout: 15000 });
+  const name = await p.evaluate(() => CL.acct.name); ok(rows(name).some(r => r.key.startsWith(run1 + ':') && r.score === 1240), L + ' new player: the run posted');
+  ok(await p.locator('#lbprompt').isVisible() && !(await p.evaluate(() => titleShowing())), L + ' stays on the end screen');
+  await p.click('#lbprompt [data-act="lb"]'); ok(await p.locator('#lbp').isVisible(), L + ' VIEW LEADERBOARD'); await p.click('#lbx');
+  // returning player: this run posts, other guest scores do not
+  await p.evaluate(() => { CL.acct = null; saveAcct(); saveQ([{ key: 'otherrun:1:1', score: 7777, mission: 1, season: SCORE_SEASON, version: VERSION, g: 1 }]); });
+  const run2 = await endRun(900, true); await p.waitForSelector('#lbprompt [data-act="lbname"]');
+  await signIn('ret', name, 'pass1234'); await p.waitForFunction(() => /on the board as/.test(document.querySelector('#lbprompt')?.textContent || ''), null, { timeout: 15000 });
+  ok(rows(name).some(r => r.key.startsWith(run2 + ':') && r.score === 900) && !rows(name).some(r => r.score === 7777), L + ' returning player: only this run');
+  // the post fails: say so
+  await p.evaluate(() => { CL.acct = null; saveAcct(); saveQ([]); });
+  await endRun(800); await p.waitForSelector('#lbprompt [data-act="lbname"]'); await ctx.route('**/api/scores', r => r.abort());
+  await signIn('ret', name, 'pass1234'); await p.waitForFunction(() => /will post when/.test(document.querySelector('#lbprompt')?.textContent || ''), null, { timeout: 15000 });
+  await ctx.unroute('**/api/scores');
+  // board unreachable: nothing
+  await p.evaluate(() => { CL.acct = null; saveAcct(); saveQ([]); });
+  await ctx.route('**/api/board**', r => r.abort()); await endRun(700); await p.waitForTimeout(1200); ok(await p.locator('#lbprompt').isHidden(), L + ' no board, no prompt');
+  ok(!p.errors.length, L + ' ' + p.errors.join('|')); await ctx.close();
+}
 let failed = false;
 try {
   const s1 = await scenario(390, 844); await sheet(s1, OUT + '/accounts.png');
   const s2 = await scenario(360, 640); await sheet(s2, OUT + '/accounts-360.png');
   await scenario2(390, 844); await scenario2(360, 640);
+  await scenario3(390, 844); await scenario3(360, 640);
   console.log('browser tests passed: ' + checks + ' checks at 390x844 and 360x640');
 } catch (e) { failed = true; console.log('BROWSER FAIL', e.stack.split('\n').slice(0, 6).join('\n')); }
 await browser.close(); server.close(); process.exit(failed ? 1 : 0);

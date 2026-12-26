@@ -226,6 +226,7 @@ function botShop(R,rng,pol,stat){
     if(crewN<slotsOf(R)&&chooseCrew()){ acted=true; continue; }
     const sp=idxOf('supply',t=>(t.kind==='recruit'&&R.patrons.length<slotsOf(R))||t.kind==='chart');
     if(sp.length){ if(buyAndPick(R,sp[0].i,rng,stat)){ acted=true; continue; } }
+    if(!acted&&R.patrons.includes('dispatcher')&&!R.sp.rerolls&&R.gold>=12&&L.rerollSupply(R,rng).ok) acted=true;   // one Dispatcher reroll with credits to spare
     if(!acted) break;
   }
   L.leaveTradingPost(R);
@@ -244,7 +245,7 @@ function buyAndPick(R,i,rng,stat){
     L.packApply(R,best.id); stat.techBought[id]=(stat.techBought[id]||0)+1;
   } else if(kind==='planet'){
     stat.planetPacks++; stat.packs++;
-    const lv=L.planetLvs(R); let best=R.pack.opts[0],bv=-1; for(const i2 of R.pack.opts){ const v=lv[i2]+rng()*0.9; if(v>bv){bv=v;best=i2;} }
+    const lv=L.planetLvs(R); let best=R.pack.opts[0],bv=-1; for(const i2 of R.pack.opts){ const v=lv[i2]+(R.pack.low===i2?2:0)+rng()*0.9; if(v>bv){bv=v;best=i2;} }   // the rare +2 option is worth a little more
     L.packPick(R,best,rng);
   } else if(kind==='recruit'){
     stat.packs++; stat.recruitPacks++; const wv=id=>{const i=CUR.wish.indexOf(id);return i>=0?10-i*0.5:0;}; const id=R.pack.opts.slice().sort((a,b)=>wv(b)-wv(a)+rarityRank(b)-rarityRank(a)+(rng()-.5))[0]; L.packPick(R,id,rng); stat.crewBought++;
