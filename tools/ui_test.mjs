@@ -281,6 +281,36 @@ try {
   { const g = await p.evaluate(() => G.run.gold); await p.click('[data-act="rerollsup"]'); ok(await p.evaluate(g => G.run.gold === g - 2 && rerollPrice(G.run) === 3 && G.run.sp.supply.length === 5 && G.run.sp.supply[4].free, g), 'Dispatcher reroll'); }
   ok(await p.evaluate(() => ['dispatcher', 'importer', 'amplifier'].every(id => INS_SYM[id] && PATRON_BY_ID[id].icon.includes('<svg'))), 'insignia for the new crew');
   await p.setViewportSize({ width: 390, height: 780 });
+  // v0.11.16: crew tags + clash warnings (Starport tile, buy popup, Recruit Call), Launch Chief's Booster on the board
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.evaluate(() => localStorage.clear()); await p.reload(); await p.click('[data-act="mode"]'); await p.waitForFunction(() => G.V && G.active && !G.busy, null, { timeout: 20000 });
+  const shot = async nm => { await p.screenshot({ path: OUT + '/' + nm + '.png' }); };
+  await p.evaluate(() => { const R = G.run; R.pack = null; R.patrons = ['daredevil', 'loneboost']; R.gold = 40; enterShop(); R.sp.crew = ['conductor', 'compound', 'afterburn'].map(id => crewTile(id)); R.sp.crew[2].sale = true; setTilePrice(R.sp.crew[2]); showShop(); }); await p.waitForTimeout(700);
+  { const r = await p.evaluate(() => [...document.querySelectorAll('.tile[data-zone="crew"]')].map(e => { const t = e.getBoundingClientRect(), g = e.querySelector('.ctag').getBoundingClientRect(), pr = e.querySelector('.tp').getBoundingClientRect(), ic = e.querySelector('.ti').getBoundingClientRect(); return { tag: e.querySelector('.ctag').textContent, mark: !!e.querySelector('.clmk'), fit: g.bottom <= pr.top + 1 && pr.bottom <= t.bottom + 1 && ic.top >= t.top - 1 && g.left >= t.left && g.right <= t.right }; }));
+    ok(r.map(x => x.tag).join() === 'Wide,Deep,Deep' && r.map(x => x.mark).join() === 'true,true,false' && r.every(x => x.fit), 'tags and ! marker on the tiles ' + JSON.stringify(r)); }
+  await shot('v16_port');
+  // every crew tile, on sale (the tightest case): the full 2-line name, tag and price all fit, at both phone sizes
+  for (const [w, h] of [[360, 640], [390, 844]]) { await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(250);
+    const bad = await p.evaluate(async () => { const out = [], ids = PATRONS.filter(x => !x.disabled && !['daredevil', 'loneboost'].includes(x.id)).map(x => x.id);
+      for (let i = 0; i < ids.length; i += 3) { G.run.sp.crew = [0, 1, 2].map(k => { const t = crewTile(ids[i + k] || ids[0]); t.sale = true; setTilePrice(t); return t; }); showShop(); await new Promise(r => setTimeout(r, 0));
+        document.querySelectorAll('.tile[data-zone="crew"]').forEach(e => { const t = e.getBoundingClientRect(), n = e.querySelector('.tn'), pr = e.querySelector('.tp').getBoundingClientRect(), ic = e.querySelector('.ti').getBoundingClientRect(); if (n.scrollHeight > n.clientHeight + 2 || pr.bottom > t.bottom + 1 || ic.top < t.top - 1 || e.scrollWidth > e.clientWidth + 1) out.push(n.textContent+JSON.stringify([n.scrollHeight-n.clientHeight,Math.round(pr.bottom-t.bottom),Math.round(ic.top-t.top),e.scrollWidth-e.clientWidth,Math.round(t.height),Math.round(t.width)])); }); }
+      return out; });
+    ok(!bad.length, 'crew tiles that do not fit at ' + w + 'x' + h + ': ' + bad.join()); }
+  await p.evaluate(() => { G.run.sp.crew = ['conductor', 'compound', 'afterburn'].map(id => crewTile(id)); G.run.sp.crew[2].sale = true; setTilePrice(G.run.sp.crew[2]); showShop(); }); await p.waitForTimeout(400); await shot('v16_port');
+  await p.evaluate(() => openSheet('crew', 0)); await p.waitForTimeout(500);
+  { const t = await p.locator('#sheet').innerText(); ok(/wide/i.test(t) && /Clash: The Conductor needs all 4 routes, but Daredevil resets at 3\./.test(t), 'clash line in the buy popup: ' + t); }
+  await shot('v16_sheet');
+  await p.evaluate(() => { hideSheet(); const R = G.run; startPack(R, 'recruit', false, 0); R.pack.opts = ['compound', 'caravan', 'wingcommander']; showPack(); }); await p.waitForTimeout(600);
+  { const t = await p.locator('#overlay').innerText(); ok(await p.locator('.dcard.cr .ctag').count() === 3 && /Clash: The Accountant needs 2 Boosters on a route, but Solo Engineer needs exactly 1\./.test(t) && await p.locator('.dcard.cr .clash').count() === 1, 'tags and one clash line in the Recruit Call: ' + t); }
+  await shot('v16_recruit');
+  await p.evaluate(() => { const R = G.run; R.pack = null; R.patrons = ['launchchief', 'pointpilot', 'wingcommander']; enterShop(); }); await p.waitForTimeout(400); await p.click('[data-act="continue"]'); await p.waitForFunction(() => G.where === 'voyage' && G.V && G.active && !G.busy, null, { timeout: 20000 });
+  const id = await p.evaluate(() => { const V = G.V, c = V.hand.concat(V.draw).find(x => !x.w && !x.ups.length); V.draw = V.draw.filter(x => x !== c); if (!V.hand.includes(c)) V.hand[0] = c; render(); return c.id; });
+  await p.waitForTimeout(400); await p.evaluate(id => { const c = G.V.hand.find(x => x.id === id); doPlay(id, c.c); }, id); await p.waitForTimeout(1500);
+  ok(await p.evaluate(id => { const V = G.V, col = V.cols.find(c => c.some(x => x.id === id)); return col.length === 2 && col[0].lc && col[1].id === id && !!document.querySelector('.col .card[data-cid="' + col[0].id + '"]') && /free/i.test(document.querySelector('.col .card[data-cid="' + col[0].id + '"]').textContent); }, id), "Launch Chief's Booster is on the board");
+  await shot('v16_board');
+  { const pg = await ctx.newPage(); await pg.setViewportSize({ width: 1590, height: 844 }); const img = ['port', 'sheet', 'recruit', 'board'].map(x => '<img width=390 src="data:image/png;base64,' + fs.readFileSync(OUT + '/v16_' + x + '.png').toString('base64') + '">').join('');
+    await pg.setContent('<body style="margin:0;display:flex;gap:10px;background:#f0f">' + img); await pg.waitForTimeout(500); await pg.screenshot({ path: OUT + '/shot-0.11.16.png' }); await pg.close(); }
+  await p.setViewportSize({ width: 390, height: 780 });
   ok(!errs.length, errs.join('|')); console.log('ui tests passed: ' + n);
 } catch (e) { console.log('UI FAIL', e.message, errs.join('|')); await p.screenshot({ path: OUT + '/fail.png' }); process.exitCode = 1; }
 await b.close(); srv.close();

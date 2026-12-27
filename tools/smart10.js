@@ -51,7 +51,7 @@ function unseen(V){ const u=[0,1,2,3].map(()=>new Array(11).fill(0)), ub=[0,0,0,
 function newMission(R,V,pids){
   const own={}; for(const id of pids) own[id]=true;
   const M={R,V,pids,own,S:futS(V.n),left:CFG.voyages-V.n,Mp:2.2,un:null,PV:null,sid:0,evals:0};
-  M.PV={n:V.n,cols:null,supply:V.supply,lv:V.lv,boss:V.boss,cs:V.cs,tb:V.tb,firstCol:V.firstCol,lucky:V.lucky,gold:V.gold,missing:V.missing,days0:V.days0,pile:V.pile,firstNum:V.firstNum==null?undefined:V.firstNum};
+  M.PV={n:V.n,cols:null,supply:V.supply,lv:V.lv,boss:V.boss,cs:V.cs,tb:V.tb,firstCol:V.firstCol,lucky:V.lucky,gold:V.gold,missing:V.missing,days0:V.days0,pile:V.pile,firstNum:V.firstNum,firstNums:V.firstNums};
   M.trace=TRACE.fn; return M;
 }
 const TRACE={fn:null};   // SMART_TRACE=1 + require('./smart10.js').TRACE.fn=(M,a)=>... prints decisions
@@ -110,7 +110,7 @@ function projectScore(M,cols,st,fut,extraStarted){
   s=0; for(const c of draw){ s++; if(s>PARAM.runLen) s=1; c.ts=s; }
   const cols2=cols.map((col,ci)=>{ const f=fut[ci]; if(!f||!f.length) return col; if(!L.isStarted(col)) f[0].pd=st.days; return col.concat(f); });
   let started=0, first=V.firstCol; cols2.forEach((c,i)=>{ if(L.isStarted(c)){ started++; if(first==null) first=i; } });
-  const PV=M.PV; PV.cols=cols2; PV.firstCol=first;
+  const PV=M.PV; PV.cols=cols2; PV.firstCol=first; PV.firstNums=L.firstNumsFrom(cols2,V.firstNum,V.firstNums);
   PV.cs=(M.own.daredevil&&started>=3&&(V.cs.daredevil||0)>0)?Object.assign({},V.cs,{daredevil:0}):V.cs;
   M.evals++;
   return L.scoreVoyage(PV,M.pids);
@@ -233,7 +233,7 @@ function playMission(R,V,rng,stats){
   }
   if(!V.over) V.over=true;
   // remember the finished board for the shop's valuations
-  const b={cols:V.cols,supply:V.supply,tb:V.tb,firstCol:V.firstCol,lucky:V.lucky,days0:V.days0,T:V.target,n:V.n,
+  const b={cols:V.cols,supply:V.supply,tb:V.tb,firstCol:V.firstCol,firstNums:V.firstNums,lucky:V.lucky,days0:V.days0,T:V.target,n:V.n,
     pileB:L.discardsDestroyed(V)?0:V.pile.filter(c=>L.isBoost(c)&&!c.tmp).length};
   (R._boards||(R._boards=[])).push(b); if(R._boards.length>PARAM.boards) R._boards.shift();
 }
@@ -247,7 +247,7 @@ function shopCtx(R){
   const missing=Math.max(0,L.hullMax(R)-(typeof R.hull==='number'?R.hull:CFG.hull));
   const PV={n:0,cols:null,supply:25,lv:null,boss:null,cs:R.cs,tb:null,firstCol:null,lucky:0,gold:R.gold,missing,days0:CFG.days,pile:[]};
   const C={R,Sx,boards,PV,cache:{}};
-  C.evalB=(b,pids,lv,cols)=>{ PV.cols=cols||b.cols; PV.supply=b.supply; PV.n=b.n; PV.lv=lv; PV.tb=b.tb; PV.firstCol=b.firstCol; PV.lucky=b.lucky; PV.days0=b.days0; const res=L.scoreVoyage(PV,pids);
+  C.evalB=(b,pids,lv,cols)=>{ PV.cols=cols||b.cols; PV.supply=b.supply; PV.n=b.n; PV.lv=lv; PV.tb=b.tb; PV.firstCol=b.firstCol; PV.firstNums=L.firstNumsFrom(PV.cols,null,b.firstNums); PV.lucky=b.lucky; PV.days0=b.days0; const res=L.scoreVoyage(PV,pids);
     const sx=Object.assign({},Sx,{own:{}}); for(const id of pids) sx.own[id]=true;
     return {t:res.total,g:growth(null,res,b.pileB,0.7,R.cs,R.cs,sx)}; };
   C.pids=L.allPids(R); C.lv=L.planetLvs(R);

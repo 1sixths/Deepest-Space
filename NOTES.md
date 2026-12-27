@@ -1,5 +1,8 @@
 # Technical notes (read only when a task needs them; grep, don't read whole)
 
+## Previous status (v0.11.15)
+player words are Points and Mult (code ids, CN keys, save keys and log short codes keep dist/warp names). Tech only adds Points or Mult (repeats apply in full); only crew multiply (xMult). Supernova is +2 Mult (rare, Mission end); new Tech Slipstream (+0.3 Mult to every positive route), Supply Line (+10 Points to every route with 3+ cards), Crossbeam (+0.4 Mult to every route with a card in its row), gathered across routes by `techTriggers` in `scoreVoyage`. Description amounts are colored at render time by `amtText` / `amtHTML` (`.am-p` / `.am-m` / `.am-x`).
+
 ## v0.11.15 (Points and Mult)
 Bot check, generalist, 1,000 runs each, seed 1, --procs 2, forced Tech from mission 4 (`--force tech:<id> --forceAt 4` puts it on ONE random number card without Tech). Nothing was tuned from this.
 
