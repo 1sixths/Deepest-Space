@@ -32,7 +32,7 @@ Unforced 17.7% (v0.11.13 code: 13.5%); Amplifier 15.5%; Importer 22.9%; both 23.
 
 ## Server and data
 - Accounts: name from three wheels (168 x 178 approved words, 00-99 without 69; `worker/names.js`) plus a password of 4+ characters. The run follows the player between devices; if two differ, the game asks which to keep. Five wrong passwords lock a name for 10 minutes. No email reset.
-- Leaderboard: every mission score while a board has under 10 players (`ALL_SCORES_UNDER` in worker/index.js), then best single mission per player. Daily, Weekly (from Monday, Utah time), All-time. "Latest patch only" is on by default; season 2 began with v0.11.9.
+- Leaderboard: every mission score while a board has under 10 players (`ALL_SCORES_UNDER` in worker/index.js), then best single mission per player. Daily, Weekly (from Monday, Utah time), All-time. "Latest patch only" is on by default; season 2 began with v0.11.9, season 3 with v0.11.15 (reset Dec 26, set without a version bump).
 - Build details: scores since v0.10.24 carry a build record (D1 `score_builds`, `GET /api/build`). From v0.10.26 also `cs` (scaling crew values, captured before `settleVoyage`) and `bd` per route. Both optional: dropped if bad or too big (cap 12 KB), the score stays.
 - Run logs: D1 `run_logs` (one row per run, deleted after 60 days) and `mission_builds` (kept; crew offered, bought, passed on). Read through the Cloudflare connector only. Report a Problem posts to Discord and sets `reported=1`.
 - Log summary: `node tools/log_summary.mjs --sql` prints the queries, `node tools/log_summary.mjs data.json` the tables. Sam's runs: player_id 1 (Crimson Platypus 00) plus signed-out runs on the same devices. Crew lines under 30 runs are hints only.
