@@ -1090,7 +1090,7 @@ body{background-color:#03060d;background-image:radial-gradient(1.5px 1.5px at 23
 <!-- ===================== PURE GAME LOGIC (no DOM) ===================== -->
 <script id="logic">
 'use strict';
-const VERSION='0.11.16';
+const VERSION='0.11.17';
 const SAVE_GV='0.9';
 const COLORS = [
   {id:'ember', name:'Cinder', hex:'#e4572e', glyph:'▲'},   // red giant
@@ -1129,21 +1129,21 @@ const CFG = {
   targets:[45,65,65,145,205,210,395,520,585,1055,1320,1340],   // v0.10.3 Standard fit (tune10 generalist, 6 rounds x 600)
   targetsTurbo:[40,60,80,130,180,200,385,500,570,975,1275,1310],   // v0.11.9: matching and row match are crew-only now. The generalist bot wins about 40% on the v0.10.4-v0.11.7 list [35,58,50,118,155,165,310,392,438,735,945,935] and about 15-17% on this one; deliberately harder from mission 3. v0.11.8 (with the baseline bonuses) used [58,88,85,175,225,252,400,495,538,875,1115,1135]
   gildedMult:1, creditClear:1, milestoneLv:3, turboStreak:1, overcharged:30, beacon:2, supernova:2, slipstream:0.3, supplyline:10, supplylineMin:3, crossbeam:0.4, creditBase:4, creditPositive:1, creditDeep:1,
-  pathFrom:4, pathMult:0.3, unbrokenFrom:5, unbrokenMult:0.9, sprintMin:3, sprintMax:4, sprintHigh:9,
+  pathFrom:4, pathMult:0.3, unbrokenFrom:4, unbrokenMult:0.9, sprintMin:3, sprintMax:4, sprintHigh:9,
   // v0.9.1 crew numbers (CFG.cn) -- every crew number lives here so the bot tuning can find it
   cn:{hrRate:0.35, hrPen:0.15, path:0.5, low:3, lowMax:7, lowMin:4, caravan:0.1, fleetUp:6, fleetDown:5, late:4, odo:0.1, odoGrow:0.05, contractor:2, tight:6,
       sprintFrom:8, sprintDist:2, portfolio:1.15, formation:5, oak:10, heavy:4, heavyFrom:8, survey:3, surveyFrom:6, capstone:8, escort:7, common:0.3, commonMin:3, comet:3, cometMax:4, relay:0.1, stash:3, sabo:0.2, saboGrow:0.1, sabo2:0.25, invest:0.2, investGrow:0.1,
-      trophyStart:6, trophy:10, trophyGrow:10, trophyFrom:7, techLover:0.5, fleetCmd:0.1, wolf:3.2, wolfLoss:0.7, reserve:40, reserveLoss:2, finance:2, compound:1.5, burn:1.2, burnLoss:0.1, stand:0.5, divPer:3,
+      trophyStart:6, trophy:10, trophyGrow:10, trophyFrom:7, techLover:0.4, fleetCmd:0.1, wolf:3.2, wolfLoss:0.7, reserve:40, reserveLoss:2, finance:2, compound:1.5, burn:1.2, burnLoss:0.1, stand:0.5, divPer:3,
       odd:20, even:1, bull:30, fullrow:0.15, pointTimes:2, wander:1, drumEvery:5, drum:30, ration:2, rationLoss:0.05, complete:1.4, completeFuel:1, bosun:2, research:2, geo:2,
       longhaul:1.1, lhGrow:0.1, matched:1.5, dare:1.15, dareGrow:0.25,
       // v0.10.4 Turbo-only crews (placeholders for the bot tuning): chainreaction = streak bonus multiplier, marathon = Mult per 5 plays, grandtour/demolition = Points
       chainreaction:2, marathon:0.15, marathonEvery:5, grandtour:7, demolition:10,
       // v0.11.9: matchmaker = Points per route a number is on (matching bonus, crew only), rowmatch = Mult per matching route in a row (Mirror Pilot); v0.11.8:  conductor = Mult paid (grows by conductorGrow each time it pays)
-      matchmaker:3, rowmatch:0.2, conductor:0.2, conductorGrow:0.2,
+      matchmaker:3, rowmatch:0.3, conductor:0.2, conductorGrow:0.2,
       // v0.11.14: The Importer = extra supply tiles, The Amplifier = extra echoes
       importTiles:1, amplify:1,
       // v0.11.16: The Broadcaster's per-row Mult, Afterburn Engineer (Fuel per Booster, Booster Mult factor), Wing Commander
-      bcast:0.25, afterFuel:10, afterMult:2, wing:0.2, wingAfter:2},
+      loneBoost:0.75, bcast:0.25, afterFuel:10, afterMult:2, wing:0.2, wingAfter:2},
   openDays:2, darkCharges:2, freeDiscards:3, qmFree:2, turnLogMissions:2, hull:3, discChoices:3, lastLightDays:3, sellValue:2,
   // planets: each level = +lvChips Points per number card on that route and +lvWarp Mult (additive stage); Lv 5 = milestone
   planetMax:5, planetMaxDeep:6, glaciaPer:3, aurumFree:1, lvChips:3, lvWarp:0.2, verdantFrom:5, verdantBase:5, verdantPer:6,
@@ -1240,7 +1240,7 @@ const migrateCard = c => { if(c&&typeof c==='object'){ if(!Array.isArray(c.ups))
  (Player-facing names: Mission = voyage, Route = column/expedition, Points = chips, Mult = mult, Fuel = supplies,
   Booster = Investment, Crew = patrons, Starport = Trading Post, Credits = gold, Pile = the shared discard pile. Internal ids/keys are unchanged.)
  TIMING (v0.10.19): every crew row has when:'play'|'end'. 'play' = the card you play earns it as it lands and it stays (shown at once in the route's live Points / Mult, the pops and the tooltip);
-  'end' = depends on how the board finishes, or a flat crew bonus: revealed only in scoring (scoreColumn/scoreVoyage with {live:true} skip every 'end' hook). The description text starts "On play:" / "Mission end:" to match.
+  'end' = depends on how the board finishes, or a flat crew bonus: revealed only in scoring (scoreColumn/scoreVoyage with {live:true} skip every 'end' hook). Crew text does not say which (Tech and planet text still starts "On play:" / "Mission end:").
  Hooks (all optional; X = the scoring context: {ci,P,cs (permanent counters),cols (all routes),pos,npos,lucky,days0,missing,gold,bestCi}):
   invRate() / invPenalty()       -> Booster Mult per LATER number card / lost per EARLIER number card (High Roller)
   investCompound:true            -> (Compound Interest) only the strongest Booster on a route multiplies
@@ -1271,16 +1271,22 @@ const r6 = x => Math.round(x*1e6)/1e6;
 const nOf = x => String(Math.round(x*100)/100);
 const crewCount = P => P.filter(p=>!p.disc).length;
 const valSet = cards => new Set(valsOf(cards).map(ev));
-// Longest run of number cards with no skipped numbers (each step 0 or 1 in the route's direction). Numberless cards count and never break it; Boosters are ignored.
-function longestRun(cards,dir){
-  const step=dir==='desc'?-1:1; let best=0, cur=0, tail=0, last=null;
+// Steady Hand: every number card that is in ANY run of CFG.unbrokenFrom+ number cards with no skipped numbers (each step 0 or 1 in the route's direction).
+// Numberless cards count and never break it (one between two runs belongs to both, but is listed once); Boosters are ignored.
+function unbrokenCards(cards,dir){
+  const step=dir==='desc'?-1:1, hit=new Set(); let cur=[], tail=[], last=null;
+  const take=()=>{ if(cur.length>=CFG.unbrokenFrom) cur.forEach(c=>hit.add(c)); };
   for(const c of cards){ if(c.w) continue;
-    if(!hasVal(c)){ cur++; tail++; }
-    else{ const v=ev(c), d=last==null?0:(v-last)*step; cur=(d===0||d===1)?cur+1:tail+1; last=v; tail=0; }
-    if(cur>best) best=cur; }
-  return best;
+    if(!hasVal(c)){ cur.push(c); tail.push(c); continue; }
+    const v=ev(c), d=last==null?0:(v-last)*step;
+    if(d===0||d===1) cur.push(c); else { take(); cur=tail.concat(c); }
+    last=v; tail=[]; }
+  take();
+  return cards.filter(c=>hit.has(c));
 }
-const unbrokenCount = (cards,dir) => { const n=longestRun(cards,dir); return n>=CFG.unbrokenFrom?n:0; };
+const unbrokenCount = (cards,dir) => unbrokenCards(cards,dir).length;
+// how many times these cards score in all (each card's share of a per-card crew bonus repeats with Echo)
+const firesOf = (cards,X) => cards.reduce((s,c)=>s+fireCount(c,X.P,X),0);
 // Sprinter: 3-4 number cards whose highest number is 9+.
 function sprintOK(cards){
   const nums=cards.filter(c=>!c.w); if(nums.length<CFG.sprintMin||nums.length>CFG.sprintMax) return false;
@@ -1299,144 +1305,145 @@ const rowOf = (card,X) => { const cols=X.cols||[]; for(let k=0;k<cols.length;k++
 const fireCount = (card,P,X) => 1+retrigLabels(card,P,X).length;
 const CN = CFG.cn;
 const relayCrew = ci => ({when:'play', id:['cinder','glacia','verdant','aurum'][ci]+'relay', name:COLORS[ci].name+' Relay Operator', icon:'', rarity:'uncommon', price:7,
-  desc:'On play: each '+COLORS[ci].name+' number card gives +'+nOf(CN.relay)+' Mult to every OTHER route.',
-  addMult:(cards,X)=>{ let n=0; const PP=X.P.filter(p=>p.when!=='end'); /* a play effect only counts On play retriggers */ (X.cols||[]).forEach((col,i)=>{ if(i===X.ci) return; col.forEach(c=>{ if(!c.w&&cardColor(c)===ci) n+=fireCount(c,PP,X); }); });
+  desc:'Number cards played on the '+COLORS[ci].name+' route give +'+nOf(CN.relay)+' Mult to every other route.',
+  addMult:(cards,X)=>{ if(X.ci===ci) return null; const PP=X.P.filter(p=>p.when!=='end'); /* a play effect only counts On play retriggers */
+    let n=0; ((X.cols||[])[ci]||[]).forEach(c=>{ if(!c.w) n+=fireCount(c,PP,X); });   // every number card ON this route, whatever its own color
     const m=r6(n*CN.relay); return n?{amount:m,note:COLORS[ci].name+' Relay Operator +'+nOf(m)+' Mult'}:null; }});
 const PATRONS = [
   /* ---------- common ---------- */
   {id:'luckynumber', when:'play', name:'The Gambler', icon:'', rarity:'common', price:5, rtLabel:X=>'GAMBLER '+X.lucky,
-   desc:'On play: number cards matching this mission\'s number (2–10, shown on this badge) get +1 Echo.',
+   desc:'Each mission, a random number is chosen and shown on this badge. Number cards that match it get +1 Echo.',
    retriggers:(card,X)=>(X.lucky&&hasVal(card)&&ev(card)===X.lucky)?1:0,
    stat:(cs,V)=>V&&V.lucky?'This mission: '+V.lucky:''},
   {id:'highroller', when:'play', name:'High Roller', icon:'', rarity:'common', price:5, invRate:()=>CN.hrRate, invPenalty:()=>CN.hrPen,
-   desc:'Each Booster adds an extra +'+nOf(r6(CN.hrRate-CFG.invMult))+' Mult for each number card after it, but −'+nOf(CN.hrPen)+' for each number card before it. Mult can go negative.'},
+   desc:'Boosters give an extra +'+nOf(r6(CN.hrRate-CFG.invMult))+' Mult per number card after them, but −'+nOf(CN.hrPen)+' per number card before them. Mult can go negative.'},
   {id:'pathfinder', when:'end', name:'The Navigator', icon:'', rarity:'common', price:5,
-   desc:'Mission end: +'+nOf(CN.path)+' Mult for each number card past the '+CFG.pathFrom+'th on a route.',
-   addMult:(cards)=>{const n=Math.max(0,cards.filter(c=>!c.w).length-CFG.pathFrom),m=r6(n*CN.path); return n?{amount:m,note:'The Navigator +'+nOf(m)+' Mult'}:null;}},
+   desc:'Each card past the '+CFG.pathFrom+'th on a route gives the route +'+nOf(CN.path)+' Mult.',
+   addMult:(cards)=>{const n=Math.max(0,cards.length-CFG.pathFrom),m=r6(n*CN.path); return n?{amount:m,note:'The Navigator +'+nOf(m)+' Mult'}:null;}},
   {id:'lowceiling', when:'end', name:'Safety Officer', icon:'', rarity:'common', price:5,
-   desc:'Mission end: each route with '+CN.lowMin+' or more number cards and none over '+CN.lowMax+' gets +'+nOf(CN.low)+' Mult.',
+   desc:'Any route with '+CN.lowMin+'+ number cards and none over '+CN.lowMax+' gets +'+nOf(CN.low)+' Mult.',
    addMult:(cards)=>{const v=valsOf(cards); if(cards.filter(c=>!c.w).length<CN.lowMin||!v.length||v.reduce((m,c)=>Math.max(m,ev(c)),0)>CN.lowMax) return null; return {amount:CN.low,note:'Safety Officer +'+nOf(CN.low)+' Mult'};}},
   {id:'caravan', when:'end', name:'Convoy Leader', icon:'', rarity:'common', price:5,
-   desc:'Mission end: every route gets +'+nOf(CN.caravan)+' Mult per positive route.',
+   desc:'Each route gets +'+nOf(CN.caravan)+' Mult for each route that scores positive.',
    addMult:(cards,X)=>{const m=r6((X.npos||0)*CN.caravan); return m?{amount:m,note:'Convoy Leader +'+nOf(m)+' Mult'}:null;}},
   {id:'oddfleet', when:'end', name:'The Oddball', icon:'', rarity:'common', price:5,
-   desc:'Mission end: each route with an odd number of cards gets +'+CN.odd+' Points.',
+   desc:'Each route with an odd number of cards gets +'+CN.odd+' Points.',
    routeDist:(cards)=>cards.length%2===1?{chips:CN.odd,label:'The Oddball',txt:'The Oddball +'+CN.odd}:null},
   {id:'evenfleet', when:'end', name:'The Even-Keel', icon:'', rarity:'common', price:5,
-   desc:'Mission end: each route with an even number of cards gets +'+nOf(CN.even)+' Mult.',
+   desc:'Each route with an even number of cards gets +'+nOf(CN.even)+' Mult.',
    addMult:(cards)=>(cards.length>0&&cards.length%2===0)?{amount:CN.even,note:'The Even-Keel +'+nOf(CN.even)+' Mult'}:null},
   {id:'heavycargo', when:'play', name:'Cargo Master', icon:'', rarity:'common', price:4,
-   desc:'On play: number cards '+CN.heavyFrom+'–10 get +'+CN.heavy+' Points.',
+   desc:'Number cards '+CN.heavyFrom+'–10 get +'+CN.heavy+' Points.',
    cardDist:(c)=>(hasVal(c)&&ev(c)>=CN.heavyFrom)?{chips:CN.heavy,label:'CARGO MASTER'}:null},
   {id:'surveyor', when:'end', name:'The Surveyor', icon:'', rarity:'common', price:5,
-   desc:'Mission end: routes with '+CN.surveyFrom+'+ cards get +'+CN.survey+' Points per card.',
-   routeDist:(cards)=>cards.length>=CN.surveyFrom?{chips:CN.survey*cards.length,label:'The Surveyor',txt:'The Surveyor +'+(CN.survey*cards.length)}:null},
+   desc:'Each number card on a route with '+CN.surveyFrom+'+ cards gets +'+CN.survey+' Points.',
+   routeDist:(cards,X)=>{ if(cards.length<CN.surveyFrom) return null; const m=CN.survey*firesOf(cards.filter(c=>!c.w),X); return m?{chips:m,label:'The Surveyor',txt:'The Surveyor +'+m}:null; }},
   {id:'oneofakind', when:'end', name:'The Purist', icon:'', rarity:'common', price:5,
-   desc:'Mission end: +'+CN.oak+' Points for each number card that is the only card of its number on all routes.',
+   desc:'Each number card that exists only once among all routes gets +'+CN.oak+' Points.',
    cardDist:(c,X)=>{ if(!hasVal(c)) return null; const v=ev(c); const dup=(X.cols||[]).some(col=>col.some(o=>o!==c&&hasVal(o)&&ev(o)===v));
      return dup?null:{chips:CN.oak,label:'THE PURIST'}; }},
   {id:'capstone', when:'end', name:'The Closer', icon:'', rarity:'common', price:5,
-   desc:'Mission end: number cards below the last Booster on each route get +'+CN.capstone+' Points.',
-   routeDist:(cards)=>{ let li=-1; cards.forEach((c,i)=>{ if(isBoost(c)) li=i; }); if(li<=0) return null; const n=cards.slice(0,li).filter(c=>!c.w).length; return n?{chips:CN.capstone*n,label:'The Closer',txt:'The Closer +'+(CN.capstone*n)}:null; }},
+   desc:'Each number card before a route\'s last Booster gets +'+CN.capstone+' Points.',
+   routeDist:(cards,X)=>{ let li=-1; cards.forEach((c,i)=>{ if(isBoost(c)) li=i; }); if(li<=0) return null; const n=firesOf(cards.slice(0,li).filter(c=>!c.w),X); return n?{chips:CN.capstone*n,label:'The Closer',txt:'The Closer +'+(CN.capstone*n)}:null; }},
   {id:'escort', when:'end', disabled:true, name:'Escort Pilot', icon:'', rarity:'common', price:5,
-   desc:'Mission end: +'+CN.escort+' Points for each number card with at least one Booster before it and one after it on its route.',
+   desc:'Each number card with at least one Booster before it and after it gets +'+CN.escort+' Points.',
    cardDist:(c,X,cards,i)=>(!c.w&&cards.slice(0,i).some(isBoost)&&cards.slice(i+1).some(isBoost))?{chips:CN.escort,label:'ESCORT PILOT'}:null},
   {id:'loneboost', when:'end', name:'Solo Engineer', icon:'', rarity:'common', price:5,
-   desc:'Mission end: a route with exactly one Booster doubles that Booster\'s Mult.',
-   addMult:(cards,X)=>{ const bs=cards.filter(isBoost); if(bs.length!==1) return null; const inv=investInfo(cards,X.P,X.boss,X.cols).invs.find(v=>v.id===bs[0].id); const amt=inv?r6(inv.bonus+(inv.bc||0)):0; if(!amt) return null;
+   desc:'A route with exactly 1 Booster increases that Booster\'s Mult by '+Math.round(CN.loneBoost*100)+'%.',
+   addMult:(cards,X)=>{ const bs=cards.filter(isBoost); if(bs.length!==1) return null; const inv=investInfo(cards,X.P,X.boss,X.cols).invs.find(v=>v.id===bs[0].id); const amt=inv?r6((inv.bonus+(inv.bc||0))*CN.loneBoost):0; if(!amt) return null;
      return {amount:amt,note:'Solo Engineer +'+nOf(amt)+' Mult'}; }},
   {id:'latestart', when:'play', name:'Night Shift Pilot', icon:'', rarity:'common', price:4,
-   desc:'On play: a route whose first card is played after day '+Math.floor(CFG.days/2)+' gets +'+nOf(CN.late)+' Mult.',
+   desc:'A route that was started after day '+Math.floor(CFG.days/2)+' gets +'+nOf(CN.late)+' Mult.',
    addMult:(cards,X)=>{const f=cards.find(c=>!c.tmp&&!c.dm); if(!f||f.pd==null) return null; const d0=X.days0||CFG.days, day=d0-f.pd+1; return day>Math.floor(d0/2)?{amount:CN.late,note:'Night Shift Pilot +'+nOf(CN.late)+' Mult'}:null;}},
   {id:'odometer', when:'end', name:'Chief Engineer', icon:'', rarity:'common', price:5,
-   desc:'Mission end: +'+nOf(CN.odo)+' Mult on every route. Grows by '+nOf(CN.odoGrow)+' permanently for each positive route you played no Boosters on.',
+   desc:'+'+nOf(CN.odo)+' Mult to every route. Grows by '+nOf(CN.odoGrow)+' permanently whenever a route with no Booster scores positive.',
    addMult:(cards,X)=>{const m=r6((X.cs.odometer!=null?X.cs.odometer:CN.odo)); return {amount:m,note:'Chief Engineer +'+nOf(m)+' Mult'};},
    stat:(cs)=>'currently +'+nOf(cs.odometer!=null?cs.odometer:CN.odo)+' Mult per route'},
   {id:'contractor', when:'end', name:'Contractor', icon:'', rarity:'common', price:3,
-   desc:'Mission end: +'+CN.contractor+' credits per route of 5+ cards.',
+   desc:'Earn +'+CN.contractor+' credits per route with 5+ cards.',
    credits:(cards)=>cards.length>=5?{amount:CN.contractor,label:'Contractor'}:null},
   {id:'tightship', when:'end', name:'First Mate', icon:'', rarity:'common', price:3,
-   desc:'Mission end: +'+CN.tight+' credits if all 4 routes are started and all are positive.',
+   desc:'Earn +'+CN.tight+' credits if all 4 routes score positive.',
    missionCredits:(X)=>(X.started.every(Boolean)&&X.pos.every(Boolean))?{amount:CN.tight,label:'First Mate'}:null},
   /* ---------- uncommon ---------- */
   {id:'unbroken', when:'end', name:'Steady Hand', icon:'', rarity:'uncommon', price:7,
-   desc:'Mission end: a route\'s longest run of number cards with no skipped numbers gives +'+nOf(CFG.unbrokenMult)+' Mult per card, if it is '+CFG.unbrokenFrom+' or more. Repeats and Numberless cards count; Boosters don\'t break it.',
-   addMult:(cards,X)=>{const n=unbrokenCount(cards,X&&X.dir),m=r6(n*CFG.unbrokenMult); return n?{amount:m,note:'Steady Hand +'+nOf(m)+' Mult'}:null;}},
+   desc:'Each number card in a run of '+CFG.unbrokenFrom+'+ gets +'+nOf(CFG.unbrokenMult)+' Mult. Repeats and Numberless cards count as part of a run, and Boosters don\'t break it.',
+   addMult:(cards,X)=>{const n=firesOf(unbrokenCards(cards,X&&X.dir),X),m=r6(n*CFG.unbrokenMult); return n?{amount:m,note:'Steady Hand +'+nOf(m)+' Mult'}:null;}},
   {id:'sprinter', when:'end', disabled:true, name:'Hotshot Pilot', icon:'', rarity:'uncommon', price:7, sprint:true,
-   desc:'Mission end: a route with '+CFG.sprintMin+'–'+CFG.sprintMax+' number cards whose highest is '+CFG.sprintHigh+'+ pays half Fuel, and each number card of '+CN.sprintFrom+'+ on it gets +'+CN.sprintDist+' Points.',
+   desc:'A route with '+CFG.sprintMin+'–'+CFG.sprintMax+' number cards whose highest is '+CFG.sprintHigh+'+ pays half Fuel, and each number card of '+CN.sprintFrom+'+ on it gets +'+CN.sprintDist+' Points.',
    cardDist:(c,X,cards)=>(hasVal(c)&&ev(c)>=CN.sprintFrom&&sprintOK(cards))?{chips:CN.sprintDist,label:'HOTSHOT PILOT'}:null},
   {id:'formation', when:'play', name:'Drill Sergeant', icon:'', rarity:'uncommon', price:7, playMark:'fm',
-   desc:'On play: +'+CN.formation+' Points if the card\'s number equals the highest number already on any route.',
+   desc:'As a number card is played, if it matches the highest number on any route it gets +'+CN.formation+' Points.',
    cardDist:(c)=>c.fm?{chips:CN.formation,label:'DRILL SERGEANT'}:null},
   {id:'commonground', when:'end', name:'The Diplomat', icon:'', rarity:'uncommon', price:7,
-   desc:'Mission end: each value present on '+CN.commonMin+' or more routes gives +'+nOf(CN.common)+' Mult to each of those routes.',
-   addMult:(cards,X)=>{ const cols=X.cols||[]; const cnt={}; cols.forEach(c=>valSet(c).forEach(v=>{ cnt[v]=(cnt[v]||0)+1; })); const mine=valSet(cards); const n=Object.keys(cnt).filter(v=>cnt[v]>=CN.commonMin&&mine.has(+v)).length;
-    const m=r6(n*CN.common); return m?{amount:m,note:'The Diplomat +'+nOf(m)+' Mult ('+n+' shared)'}:null; }},
+   desc:'Any number card that exists on '+CN.commonMin+' or more routes gets +'+nOf(CN.common)+' Mult.',
+   addMult:(cards,X)=>{ const cols=X.cols||[]; const cnt={}; cols.forEach(c=>valSet(c).forEach(v=>{ cnt[v]=(cnt[v]||0)+1; })); const mine=valsOf(cards).filter(c=>cnt[ev(c)]>=CN.commonMin);
+    const n=firesOf(mine,X), m=r6(n*CN.common); return m?{amount:m,note:'The Diplomat +'+nOf(m)+' Mult ('+mine.length+' shared)'}:null; }},
   {id:'comet', when:'end', name:'Comet Chaser', icon:'', rarity:'uncommon', price:7,
-   desc:'Mission end: a route with a 2, a 10 and no more than '+CN.cometMax+' number cards gets +'+nOf(CN.comet)+' Mult.',
+   desc:'Any route with a 2, a 10, and no more than '+CN.cometMax+' number cards gets +'+nOf(CN.comet)+' Mult.',
    addMult:(cards)=>{const v=valSet(cards); return v.has(2)&&v.has(10)&&cards.filter(c=>!c.w).length<=CN.cometMax?{amount:CN.comet,note:'Comet Chaser +'+nOf(CN.comet)+' Mult'}:null;}},
   relayCrew(0), relayCrew(1), relayCrew(2), relayCrew(3),
   {id:'stash', when:'play', name:'The Scrounger', icon:'', rarity:'uncommon', price:7, playMark:'stash',
-   desc:'On play: cards played in a row from the discard pile gain +'+CN.stash+' Points each, stacking, until you take a different action.',
+   desc:'Cards played in a row from the discard pile get +'+CN.stash+' Points, stacking. Any other action resets it.',
    cardDist:(c)=>c.stash?{chips:CN.stash*c.stash,label:'THE SCROUNGER ×'+c.stash}:null},
   {id:'salvager', when:'end', disabled:true, name:'Salvage Diver', icon:'', rarity:'uncommon', price:5,
-   desc:'Mission end: +'+CFG.salvageChips+' Points per number card in the discard pile, as a separate Salvage bonus (no Fuel, no Mult). Boosters count 0.',
+   desc:'+'+CFG.salvageChips+' Points per number card in the discard pile, as a separate Salvage bonus (no Fuel, no Mult). Boosters count 0.',
    voyageBonus:(V)=>({chips:V.pile.reduce((s,c)=>s+(c.w?0:CFG.salvageChips),0),label:'Salvage'})},
   {id:'encore', when:'end', name:'The Showman', icon:'', rarity:'uncommon', price:7, encore:true,
-   desc:'Mission end: the last card you played is copied onto its route.'},
+   desc:'The last card played in a mission gets copied onto its route.'},
   {id:'saboteur', when:'end', name:'Saboteur', icon:'', rarity:'uncommon', price:8,
-   desc:'Mission end: +'+nOf(CN.sabo)+' Mult on every route. This is increased by '+nOf(CN.saboGrow)+' permanently every time a route scores negative points.',
+   desc:'+'+nOf(CN.sabo)+' Mult to every route. Grows by '+nOf(CN.saboGrow)+' permanently any time a route scores negative.',
    addMult:(cards,X)=>{const m=r6(CN.sabo+(X.cs.saboteur||0)); return m?{amount:m,note:'Saboteur +'+nOf(m)+' Mult'}:null;},
    stat:(cs)=>'currently +'+nOf(r6(CN.sabo+(cs.saboteur||0)))+' Mult per route'},
   {id:'investor', when:'end', name:'Investor', icon:'', rarity:'uncommon', price:5,
-   desc:'Mission end: +'+nOf(CN.invest)+' Mult on every route. Grows by '+nOf(CN.investGrow)+' permanently for each Booster in the discard pile whose color\'s route is positive and has no Boosters played on it.',
+   desc:'+'+nOf(CN.invest)+' Mult to every route. Grows by '+nOf(CN.investGrow)+' permanently for each discarded Booster whose color\'s route scored positive with no Boosters.',
    addMult:(cards,X)=>{const m=r6(CN.invest+(X.cs.investor||0)); return m?{amount:m,note:'Investor +'+nOf(m)+' Mult'}:null;},
    stat:(cs)=>'currently +'+nOf(r6(CN.invest+(cs.investor||0)))+' Mult per route'},
   {id:'trophycase', when:'end', name:'The Collector', icon:'', rarity:'uncommon', price:7,
-   desc:'Mission end: your route with the most cards gains +'+CN.trophy+' Points. This grows by '+CN.trophyGrow+' permanently each time you finish a route of '+CN.trophyFrom+' or more cards.',
+   desc:'+'+CN.trophy+' Points to the longest route. Grows by '+CN.trophyGrow+' permanently any time a route ends with '+CN.trophyFrom+'+ cards.',
    longDist:(X)=>{const m=CN.trophy+(X.cs.trophyGrow||0); return {chips:m,label:'The Collector',txt:'The Collector +'+m};},
    stat:(cs)=>'currently +'+(CN.trophy+(cs.trophyGrow||0))+' Points to your longest route'},
   {id:'techlover', when:'play', name:'The Tinkerer', icon:'', rarity:'uncommon', price:7,
-   desc:'On play: each Tech on a number card gives its route +'+nOf(CN.techLover)+' Mult.',
+   desc:'Number cards get +'+nOf(CN.techLover)+' Mult for each Tech on them.',
    cardWarp:(c)=>(!c.w&&upsOf(c).length)?{amount:r6(CN.techLover*upsOf(c).length),label:'THE TINKERER'}:null},
   {id:'fleetcmd', when:'end', name:'Fleet Commander', icon:'', rarity:'uncommon', price:8,
-   desc:'Mission end: +'+nOf(CN.fleetCmd)+' Mult on every route per OTHER crew you own.',
+   desc:'+'+nOf(CN.fleetCmd)+' Mult to every route for each other crew owned.',
    addMult:(cards,X)=>{const m=r6(Math.max(0,crewCount(X.P)-1)*CN.fleetCmd); return m?{amount:m,note:'Fleet Commander +'+nOf(m)+' Mult'}:null;}},
   {id:'lonewolf', when:'end', name:'Lone Wolf', icon:'', rarity:'uncommon', price:7,
-   desc:'Mission end: +'+nOf(CN.wolf)+' Mult on every route, −'+nOf(CN.wolfLoss)+' per OTHER crew you own (minimum 0).',
+   desc:'+'+nOf(CN.wolf)+' Mult to every route, −'+nOf(CN.wolfLoss)+' for each other crew owned (minimum 0).',
    addMult:(cards,X)=>{const m=r6(Math.max(0,CN.wolf-CN.wolfLoss*Math.max(0,crewCount(X.P)-1))); return m?{amount:m,note:'Lone Wolf +'+nOf(m)+' Mult'}:null;}},
   {id:'reservetank', when:'end', name:'Fuel Officer', icon:'', rarity:'uncommon', price:5,
-   desc:'Mission end: +'+CN.reserve+' Points to your best route. It loses '+CN.reserveLoss+' permanently per discard (minimum 0).',
+   desc:'+'+CN.reserve+' Points to the highest Point route (before Mult). Decreases by '+CN.reserveLoss+' permanently each time you discard a card (minimum 0).',
    bestDist:(X)=>{const m=X.cs.reserve!=null?X.cs.reserve:CN.reserve; return m>0?{chips:m,label:'Fuel Officer',txt:'Fuel Officer +'+m}:null;},
    stat:(cs)=>'currently +'+(cs.reserve!=null?cs.reserve:CN.reserve)+' Points'},
   {id:'burnout', when:'end', name:'Burnt-out Veteran', icon:'', rarity:'common', price:5,
-   desc:'Mission end: +'+nOf(CN.burn)+' Mult on every route. It loses '+nOf(CN.burnLoss)+' permanently each time a 2 or 10 scores (minimum 0).',
+   desc:'+'+nOf(CN.burn)+' Mult to every route. Decreases by '+nOf(CN.burnLoss)+' permanently each time a 2 or 10 scores (minimum 0).',
    addMult:(cards,X)=>{const m=r6(X.cs.burnout!=null?X.cs.burnout:CN.burn); return m>0?{amount:m,note:'Burnt-out Veteran +'+nOf(m)+' Mult'}:null;},
    stat:(cs)=>'currently +'+nOf(cs.burnout!=null?cs.burnout:CN.burn)+' Mult per route'},
   {id:'financier', when:'end', name:'Financier', icon:'', rarity:'uncommon', price:4,
-   desc:'Mission end: your longest route gets Points equal to double your current credits.',
+   desc:'Your longest route gets +'+CN.finance+' Points per credit you have.',
    longDist:(X)=>{const m=CN.finance*(X.gold||0); return m>0?{chips:m,label:'Financier',txt:'Financier +'+m}:null;}},
   {id:'dividend', when:'end', name:'The Treasurer', icon:'', rarity:'uncommon', price:4,
-   desc:'Mission end: each Booster earns +1 credit per '+CN.divPer+' number cards before it on its route (rounded down).',
+   desc:'Each Booster earns +1 credit per '+CN.divPer+' number cards before it on its route.',
    credits:(cards)=>{let before=0,sum=0; cards.forEach(c=>{ if(isBoost(c)&&!c.tmp) sum+=Math.floor(before/CN.divPer); if(!c.w) before++; }); return sum?{amount:sum,label:'The Treasurer'}:null;}},
   {id:'laststand', when:'end', name:'Old Veteran', icon:'', rarity:'uncommon', price:8,
-   desc:'Mission end: +'+nOf(CN.stand)+' Mult on every route per missing hull.',
+   desc:'+'+nOf(CN.stand)+' Mult to every route per missing hull.',
    addMult:(cards,X)=>{const m=r6((X.missing||0)*CN.stand); return m?{amount:m,note:'Old Veteran +'+nOf(m)+' Mult'}:null;}},
   /* ---------- v0.10.4 Turbo-only crews (turbo:true: never offered or owned in a Standard run) ---------- */
   {id:'chainreaction', when:'play', name:'The Firestarter', icon:'', rarity:'uncommon', price:7, turbo:true,
-   desc:'On play: your streak bonus is doubled (+'+(CFG.turboStreak*CN.chainreaction)+' per earlier card instead of +'+CFG.turboStreak+').'},
+   desc:'Streak bonus is doubled.'},
   {id:'matchmaker', when:'play', name:'The Matchmaker', icon:'', rarity:'uncommon', price:7,
-   desc:'On play: a number on 2 or more routes gives each of its cards +'+nOf(CN.matchmaker)+' Points for each route it is on.'},
+   desc:'Each number card on 2+ routes gets +'+nOf(CN.matchmaker)+' Points per route it is on.'},
   {id:'conductor', when:'end', name:'The Conductor', icon:'', rarity:'uncommon', price:7,
-   desc:'Mission end: if all 4 routes are positive, every route gets +'+nOf(CN.conductor)+' Mult. This is increased by '+nOf(CN.conductorGrow)+' permanently every time that happens.',
+   desc:'Every route gets +'+nOf(CN.conductor)+' Mult if all 4 routes score positive. Increases by '+nOf(CN.conductorGrow)+' permanently each time this happens.',
    addMult:(cards,X)=>{ if(!(X.started&&X.started.length===4&&X.started.every(Boolean)&&X.pos&&X.pos.length===4&&X.pos.every(Boolean))) return null; const m=r6(CN.conductor+(X.cs.conductor||0)); return {amount:m,note:'The Conductor +'+nOf(m)+' Mult'}; },
    stat:(cs)=>'pays +'+nOf(r6(CN.conductor+(cs.conductor||0)))+' Mult per route when all 4 routes are positive'},
   {id:'marathon', when:'play', name:'Endurance Pilot', icon:'', rarity:'uncommon', price:7, turbo:true,
-   desc:'On play: every '+CN.marathonEvery+'th card you play without refilling your hand gives every route +'+nOf(CN.marathon)+' Mult this mission. Discarding or destroying doesn\'t reset the count.',
+   desc:'Every '+CN.marathonEvery+' cards played without refilling your hand gives every route +'+nOf(CN.marathon)+' Mult.',
    addMult:(cards,X)=>{ const n=(X.tb&&X.tb.marathon)||0, m=r6(n*CN.marathon); return m?{amount:m,note:'Endurance Pilot +'+nOf(m)+' Mult'}:null; },
    stat:(cs,V)=>V&&V.tb?'This mission: '+V.tb.marathon+' bonus'+(V.tb.marathon===1?'':'es')+' (+'+nOf(r6(V.tb.marathon*CN.marathon))+' Mult per route), '+V.tb.plays+'/'+CN.marathonEvery+' plays toward the next':''},
   {id:'grandtour', when:'play', name:'The Tour Guide', icon:'', rarity:'uncommon', price:6, turbo:true,
-   desc:'On play: play a card to all 4 routes before refilling your hand and every route gets +'+CN.grandtour+' Points.',
+   desc:'Playing a card to all 4 routes before refilling your hand gives each route +'+CN.grandtour+' Points.',
    routeDist:(cards,X)=>{ const n=(X.tb&&X.tb.grand)||0; return n?{chips:CN.grandtour*n,label:'The Tour Guide',txt:'The Tour Guide +'+(CN.grandtour*n)}:null; },
    stat:(cs,V)=>V&&V.tb?'This mission: '+V.tb.grand+' tour'+(V.tb.grand===1?'':'s')+' done':''},
   {id:'demolition', when:'play', name:'Demolitions Expert', icon:'', rarity:'rare', price:11, turbo:true,
@@ -1448,76 +1455,76 @@ const PATRONS = [
   {id:'geologist', when:'end', name:'The Geologist', icon:'', rarity:'common', price:4,
    desc:'Planet Surveys cost '+CN.geo+' less.'},
   {id:'rationer', when:'end', turbo:true, name:'The Rationer', icon:'', rarity:'common', price:5,
-   desc:'Mission end: +'+nOf(CN.ration)+' Mult on every route. It loses '+nOf(CN.rationLoss)+' permanently each time you refill your hand (minimum 0).',
+   desc:'Each route gets +'+nOf(CN.ration)+' Mult. Decreases by '+nOf(CN.rationLoss)+' permanently every time you refill your hand.',
    addMult:(cards,X)=>{const m=r6(X.cs.rationer!=null?X.cs.rationer:CN.ration); return m>0?{amount:m,note:'The Rationer +'+nOf(m)+' Mult'}:null;},
    stat:(cs)=>'currently +'+nOf(cs.rationer!=null?cs.rationer:CN.ration)+' Mult per route'},
   {id:'bullseye', when:'end', name:'The Sharpshooter', icon:'', rarity:'uncommon', price:7,
-   desc:'Mission end: each number card directly between two Boosters on its route gets +'+CN.bull+' Points.',
+   desc:'A number card directly between 2 Boosters gets +'+CN.bull+' Points.',
    cardDist:(c,X,cards,i)=>(!c.w&&i>0&&i<cards.length-1&&isBoost(cards[i-1])&&isBoost(cards[i+1]))?{chips:CN.bull,label:'THE SHARPSHOOTER'}:null},
   {id:'fullrow', when:'end', name:'Formation Lead', icon:'', rarity:'uncommon', price:7,
-   desc:'Mission end: for each row filled on all 4 routes, every route gets +'+nOf(CN.fullrow)+' Mult.',
+   desc:'Each route gets +'+nOf(CN.fullrow)+' Mult for every row filled on all 4 routes.',
    addMult:(cards,X)=>{ const cols=X.cols||[]; if(cols.length<4) return null; const n=Math.min.apply(null,cols.map(c=>c.length)), m=r6(n*CN.fullrow); return m>0?{amount:m,note:'Formation Lead +'+nOf(m)+' Mult ('+n+' row'+(n===1?'':'s')+')'}:null; }},
   {id:'pointpilot', when:'play', name:'Point Pilot', icon:'', rarity:'uncommon', price:7, rtLabel:'POINT PILOT',
-   desc:'On play: the first number card you play on each route gets +'+(CN.pointTimes-1)+' Echo.',
+   desc:'The first number card you play on each route gets +'+(CN.pointTimes-1)+' Echo.',
    retriggers:(card,X)=>{ const f=X.firstNums; if(card.w||!f) return 0; const r=rowOf(card,X); return (r?f[r.k]===card.id:f.includes(card.id))?CN.pointTimes-1:0; }},   // v0.11.16: once per ROUTE (V.firstNums)
   {id:'wanderer', when:'play', name:'The Wanderer', icon:'', rarity:'uncommon', price:7,
-   desc:'On play: a card played on a different route than the last gets +'+nOf(CN.wander)+' Point'+(CN.wander===1?'':'s')+'. This grows by '+nOf(CN.wander)+' for each card played this way, and resets when you play on the same route twice in a row or refill your hand.',
+   desc:'Playing a card on a route different than the last gets +'+nOf(CN.wander)+' Point'+(CN.wander===1?'':'s')+', stacking. Resets when you repeat a route or refill your hand.',
    cardDist:(c)=>(!c.w&&c.wd)?{chips:c.wd,label:'THE WANDERER'}:null,
    routeDist:(cards)=>{ const n=cards.reduce((s,c)=>s+((c.w&&c.wd)?c.wd:0),0); return n?{chips:n,label:'The Wanderer',txt:'The Wanderer +'+n,when:'play'}:null; },
    stat:(cs,V)=>V&&V.tb&&V.tb.wlast>=0?'Next card on another route: +'+Math.round(r6((V.tb.wn||0)+CN.wander))+' Points':''},
   {id:'drummer', when:'play', turbo:true, name:'The Drummer', icon:'', rarity:'uncommon', price:7,
-   desc:'Cards no longer earn their normal streak bonus. On play: every '+CN.drumEvery+'th card played in a streak gets +'+CN.drum+' Points.'},
+   desc:'Every '+CN.drumEvery+'th card played in a row gets +'+CN.drum+' Points. Replaces the normal streak bonus. Refilling your hand resets the streak.'},
   /* ---------- rare ---------- */
   {id:'rowmatch', when:'play', name:'Mirror Pilot', icon:'', rarity:'rare', price:10,
-   desc:'On play: when the same number sits in the same row on 2 or more routes, every started route gets +'+nOf(CN.rowmatch)+' Mult for each of those routes.',
-   addMult:(cards,X)=>{ if(!cards.length||X.ci==null||!X.cols||X.cols.length!==4) return null; const m=rowMatchWarp(X.cols); return m?{amount:m,note:'Mirror Pilot +'+nOf(m)+' Mult'}:null; }},
+   desc:'Every row with 2+ matching number cards gives those routes +'+nOf(CN.rowmatch)+' Mult per matching card.',
+   addMult:(cards,X)=>{ if(!cards.length||X.ci==null||!X.cols||X.cols.length!==4) return null; const m=rowMatchWarp(X.cols,X.ci); return m?{amount:m,note:'Mirror Pilot +'+nOf(m)+' Mult'}:null; }},
   {id:'completionist', when:'end', name:'The Completionist', icon:'', rarity:'rare', price:10, negWarp:true, payAll:true,
-   desc:'You always pay Fuel for every route, plus extra Fuel per route equal to the mission number. Mult applies to negative routes. Mission end: each route gets ×'+nOf(CN.complete)+' Mult.',
+   desc:'Each route has its final Mult multiplied by '+nOf(CN.complete)+'. You pay extra Fuel per route equal to the mission number, and you pay Fuel for all routes as if you had started them. Mult now applies to negative routes.',
    timesMult:()=>({factor:CN.complete,note:'The Completionist ×'+nOf(CN.complete)})},
   {id:'bosun', when:'end', name:'The Bosun', icon:'', rarity:'rare', price:10, slots:CN.bosun,
-   desc:'+'+CN.bosun+' crew slots. It uses a slot itself and can\'t be sold or swapped out while that would leave you with more crew than slots. He can join even when your crew slots are full.'},
+   desc:'Gives '+CN.bosun+' extra crew slots. Can be added when crew is full. Can\'t be sold when his slots are in use.'},
   {id:'compound', when:'end', name:'The Accountant', icon:'', rarity:'rare', price:12, investCompound:true,
-   desc:'Mission end: a route with two Boosters back to back gets ×'+nOf(CN.compound)+' Mult.'},
+   desc:'Routes with 2 Boosters back to back have their final Mult multiplied by '+nOf(CN.compound)+'.'},
   {id:'longhaul', when:'end', name:'Long-Hauler', icon:'', rarity:'rare', price:11,
-   desc:'Mission end: routes with 6+ cards get ×'+nOf(CN.longhaul)+' Mult. Gains +×'+nOf(CN.lhGrow)+' permanently each time you finish an 8+ card route.',
+   desc:'Routes with 6+ cards have their final Mult multiplied by '+nOf(CN.longhaul)+'. Increases by '+nOf(CN.lhGrow)+' permanently any time a route ends with 8+ cards.',
    timesMult:(cards,X)=>{ if(cards.length<6) return null; const f=r6(CN.longhaul+(X.cs.longhaul||0)); return {factor:f,note:'Long-Hauler ×'+nOf(f)}; },
    stat:(cs)=>'currently ×'+nOf(CN.longhaul+(cs.longhaul||0))+' on routes of 6+ cards'},
   {id:'broadcaster', when:'play', name:'The Broadcaster', icon:'', rarity:'rare', price:10, broadcast:true,
-   desc:'On play: Boosters no longer gain Mult from cards on their own route. Instead, each Booster gives every route +'+nOf(CN.bcast)+' Mult for each filled row (a card on all 4 routes) after its row.'},
+   desc:'Instead of their normal bonus, Boosters now give +'+nOf(CN.bcast)+' Mult to each route for every row filled after its own row.'},
   {id:'portfolio', when:'end', name:'The Broker', icon:'', rarity:'rare', price:10, portfolio:true,
-   desc:'Mission end: each route gets ×'+nOf(CFG.cn.portfolio)+' Mult for every OTHER route that scores positive.'},
+   desc:'Each route that scores positive has its final Mult multiplied by '+nOf(CFG.cn.portfolio)+' for each other positive route.'},
   {id:'matched', when:'end', name:'Twin Pilots', icon:'', rarity:'rare', price:10,
-   desc:'Mission end: ×'+nOf(CN.matched)+' Mult for each route whose card count exactly matches another started route\'s.',
+   desc:'Each route that has the same number of cards as another route has its final Mult multiplied by '+nOf(CN.matched)+'.',
    timesMult:(cards,X)=>{ const o=othersX(X).filter(c=>c.length); return o.some(c=>c.length===cards.length)?{factor:CN.matched,note:'Twin Pilots ×'+nOf(CN.matched)}:null; }},
   {id:'daredevil', when:'end', name:'Daredevil', icon:'', rarity:'rare', price:10,
-   desc:'Mission end: ×'+nOf(CN.dare)+' Mult on every route. Gains +×'+nOf(CN.dareGrow)+' permanently each mission you clear with 2 or fewer routes started. Resets to ×'+nOf(CN.dare)+' the moment you start a 3rd route.',
+   desc:'Each route\'s final Mult is multiplied by '+nOf(CN.dare)+'. Increases by '+nOf(CN.dareGrow)+' permanently any time a mission is cleared with 2 or fewer started routes. Starting a 3rd route resets it.',
    timesMult:(cards,X)=>{ const f=r6(CN.dare+(X.cs.daredevil||0)); return {factor:f,note:'Daredevil ×'+nOf(f)}; },
    stat:(cs)=>'currently ×'+nOf(CN.dare+(cs.daredevil||0))+' on every route'},
   /* ---------- v0.11.14 crew ---------- */
   {id:'dispatcher', when:'end', name:'The Dispatcher', icon:'', rarity:'common', price:5,
-   desc:'In the Starport, you can reroll the unsold supply tiles. It costs the same as a crew reroll.'},
+   desc:'You can reroll supply tiles. Shares price with crew rerolls.'},
   {id:'importer', when:'end', name:'The Importer', icon:'', rarity:'uncommon', price:6,
    desc:'The Starport offers '+CN.importTiles+' more supply tile.'},
   {id:'amplifier', when:'play', name:'The Amplifier', icon:'', rarity:'rare', price:10, echoMore:true,
-   desc:'Any card with at least 1 Echo gets +'+CN.amplify+' Echo.'},
+   desc:'Any card that Echoes does it '+CN.amplify+' more time.'},
   /* ---------- v0.11.16 crew ---------- */
   {id:'launchchief', when:'play', name:'Launch Chief', icon:'', rarity:'uncommon', price:6, launch:true,
-   desc:'On play: the first number card you play each mission gets a free Booster under it.'},
+   desc:'Your first number card played each mission gets a free Booster under it.'},
   {id:'afterburn', when:'play', name:'Afterburn Engineer', icon:'', rarity:'rare', price:10, afterburn:true,
-   desc:'On play: Boosters give '+(CN.afterMult===2?'double':'×'+CN.afterMult)+' Mult, but each one costs '+CN.afterFuel+' Fuel.'},
+   desc:'Boosters give '+(CN.afterMult===2?'double':'×'+CN.afterMult)+' their normal Mult but cost '+CN.afterFuel+' Fuel each.'},
   {id:'wingcommander', when:'end', name:'Wing Commander', icon:'', rarity:'uncommon', price:7,
-   desc:'Mission end: every route gets +'+nOf(CN.wing)+' Mult for each route with a Booster that has '+CN.wingAfter+' or more number cards after it.',
+   desc:'Every route that has a Booster and '+CN.wingAfter+'+ number cards after it gives all routes +'+nOf(CN.wing)+' Mult.',
    addMult:(cards,X)=>{ const n=(X.cols||[]).filter(col=>{ const i=col.findIndex(isBoost); return i>=0&&col.slice(i+1).filter(c=>!c.w).length>=CN.wingAfter; }).length, m=r6(n*CN.wing); return n?{amount:m,note:'Wing Commander +'+nOf(m)+' Mult'}:null; }}
 ];
 PATRONS.forEach(p=>{ if(!(p.price>0)) p.price=RARITY[p.rarity].price; });   // safety net only: every crew row carries its own price
 /* v0.11.11 echo: `echoable` = this effect repeats when the card is echoed (logic_test compares it with real scoring); `makesEcho` = it causes echoes */
-['heavycargo','oneofakind','escort','sprinter','formation','cinderrelay','glaciarelay','verdantrelay','aurumrelay','stash','techlover','chainreaction','matchmaker','bullseye','wanderer','drummer','burnout'].forEach(id=>{ PATRONS.find(p=>p.id===id).echoable=true; });
+['heavycargo','oneofakind','escort','sprinter','formation','cinderrelay','glaciarelay','verdantrelay','aurumrelay','stash','techlover','chainreaction','matchmaker','bullseye','wanderer','drummer','burnout','surveyor','capstone','unbroken','commonground'].forEach(id=>{ PATRONS.find(p=>p.id===id).echoable=true; });
 ['gilded','overcharged','beacon','supernova','slipstream','supplyline','crossbeam'].forEach(id=>{ UP_BY_ID[id].echoable=true; });
 UP_BY_ID.echo.makesEcho=true; PATRONS.filter(p=>p.id==='luckynumber'||p.id==='pointpilot'||p.id==='amplifier').forEach(p=>{ p.makesEcho=true; });
 /* v0.11.16 crew tags: one word shown as a pill wherever crew text shows (crew not listed have none) */
 const CREW_TAGS={
-  Wide:['caravan','formation','commonground','cinderrelay','glaciarelay','verdantrelay','aurumrelay','portfolio','matched','grandtour','fullrow','rowmatch','pointpilot','wanderer','completionist','matchmaker','conductor','broadcaster','wingcommander'],
-  Deep:['highroller','pathfinder','surveyor','capstone','loneboost','unbroken','trophycase','compound','longhaul','daredevil','launchchief','afterburn'],
+  Wide:['caravan','commonground','cinderrelay','glaciarelay','verdantrelay','aurumrelay','portfolio','matched','grandtour','fullrow','rowmatch','completionist','matchmaker','conductor','broadcaster','wingcommander'],
+  Deep:['pathfinder','surveyor','capstone','trophycase','compound','longhaul','daredevil','afterburn'],
   Economy:['contractor','tightship','financier','dividend','dispatcher','importer'],
   Scaling:['odometer','saboteur','investor'],
   Tech:['techlover','researcher','amplifier']
@@ -1528,17 +1535,19 @@ const echoIcon = () => '<span class="eci" title="Can be echoed">'+(typeof insign
 /* v0.11.15 amount colors (applied at render time, never stored in desc strings): +N Points (am-p), +N Mult (am-m), ×N Mult (am-x, always multiplies).
    amtText = plain text in (escaped), amtHTML = trusted markup in (only the text between tags is touched). */
 const AMT={pts:'#6dff9c',mult:'#ffb8f0',x:'#ff9a4d'};
-const AMT_RE=/\+?×\d+(?:\.\d+)?(?: Mult\b)?|[+−]?\d+(?:\.\d+)? (?:Points?|Mult)\b|[+−]?\d*\.\d+|\b(?:grows by|loses) \d+(?= permanently| for each)/gi;
-const amtKind = m => m.includes('×')?'x':/points?$/i.test(m)?'p':(/mult$/i.test(m)||m.includes('.'))?'m':'p';
-const amtSpan = m => { const w=/^(grows by |loses )/i.exec(m); const head=w?w[0]:'', body=m.slice(head.length); return head+'<span class="am-'+amtKind(body)+'">'+body+'</span>'; };
-const amtHTML = h => String(h==null?'':h).split(/(<[^>]*>)/).map((p,i)=>i%2?p:p.replace(AMT_RE,amtSpan)).join('');
+const AMT_RE=/\b(?:grows by|increases by|decreases by|loses) \d+(?:\.\d+)?(?= permanently| for each)|\bmultiplied by \d+(?:\.\d+)?|\bby \d+(?:\.\d+)?%|\+?×\d+(?:\.\d+)?(?: Mult\b)?|[+−]?\d+(?:\.\d+)? (?:Points?|Mult)\b|[+−]?\d*\.\d+/gi;
+const amtKind = m => m.includes('×')?'x':/points?$/i.test(m)?'p':(/mult$/i.test(m)||m.includes('.')||m.includes('%'))?'m':'p';
+// isX = the text is about a ×Mult ("multiplied by"), so its growth number takes the × color too
+const amtSpan = (m,isX) => { const w=/^(grows by |increases by |decreases by |loses |multiplied by |by )/i.exec(m); const head=w?w[0]:'', body=m.slice(head.length);
+  return head+'<span class="am-'+(/^multiplied/i.test(head)||(isX===true&&/^(grows|increases|decreases)/i.test(head))?'x':amtKind(body))+'">'+body+'</span>'; };
+const amtHTML = h => { const t=String(h==null?'':h), isX=/multiplied by/i.test(t); return t.split(/(<[^>]*>)/).map((p,i)=>i%2?p:p.replace(AMT_RE,m=>amtSpan(m,isX))).join(''); };
 const amtText = t => amtHTML(String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'));
 const descHTML = x => amtText(x.desc)+(x.echoable?' '+echoIcon():'')+(x.makesEcho?' Each Echo scores the card and triggers its effects (marked '+echoIcon()+') 1 more time.':'');   // tooltip / offer text
 /* Discoveries: permanent rule changes for the run. They come ONLY from beating a hazard (pick 1 of 3, free) or from a Discovery chart in the Starport. `short` is the one-line card text. */
 const DISCOVERIES = [
   {id:'reverse', name:'Reverse Course', icon:'', disc:true, reverse:true,
-   short:'A route\'s first two numbers set its direction: it may descend.',
-   desc:'A route\'s direction is set by its first two number cards: if the second is lower than the first, the route descends — each next number must be equal or LOWER than the lowest so far.'},
+   short:'A route\'s first two different numbers set its direction: it may descend.',
+   desc:'A route\'s first two different numbers set its direction. If the second is lower, the route descends: each next number must be equal or lower.'},
   {id:'longvoyage', name:'Long Mission', icon:'', disc:true,
    short:'+'+CFG.longVoyageBonus+' days each mission ('+(CFG.days+CFG.longVoyageBonus)+' instead of '+CFG.days+').',
    desc:'+'+CFG.longVoyageBonus+' days each mission ('+(CFG.days+CFG.longVoyageBonus)+' instead of '+CFG.days+').'},
@@ -1566,7 +1575,7 @@ const DISCOVERIES = [
    desc:'The next 2 cards of the deck are always shown face-up, so you know what you will draw next.'},
   {id:'wormhole', name:'Wormhole', icon:'', disc:true, requires:'cartographer', restart:true,
    short:'Upgrades Cartographer: the out-of-order card restarts the route\'s climb.',
-   desc:'Upgrades Cartographer. Its once-per-mission out-of-order play restarts the route\'s climb from that card: later numbers only need to match IT. Under Reverse Course, the next number card played on that route sets the new direction.'},
+   desc:'Upgrades Cartographer. Its once-per-mission out-of-order play restarts the route\'s climb from that card: later numbers only need to match IT. Under Reverse Course, the next different number played on that route sets the new direction.'},
   {id:'darkstar', name:'Dark Star', icon:'', disc:true, darkstar:true,
    short:'Its named route accepts up to '+CFG.darkCharges+' off-color cards each mission.',
    desc:'The named route can take up to '+CFG.darkCharges+' cards of any color each mission. It stays the same all run.'},
@@ -1673,7 +1682,7 @@ const streakChips = (c,P) => { const f=P.some(p=>p.id==='chainreaction')?CFG.cn.
   if(isDrum(P)) return (c.ts>0&&c.ts%CFG.cn.drumEvery===0)?CFG.cn.drum*f:0;      // The Drummer: no normal streak bonus; every 5th card gets +30 (doubled by the Firestarter)
   return (c.ts>1)?CFG.turboStreak*(c.ts-1)*f:0; };
 /* v0.11.9 MATCHING (crew only: The Matchmaker): a number value that sits on k >= 2 DIFFERENT routes gives every card of that value +k x CN.matchmaker Points.
-   ROW MATCH (crew only: Mirror Pilot): in each row (the index in the route), every value that sits in that row on m >= 2 routes gives EVERY started route +CN.rowmatch x m Mult. Nobody owns them = zero. */
+   ROW MATCH (crew only: Mirror Pilot): in each row (the index in the route), every value that sits in that row on m >= 2 routes gives each of THOSE routes +CN.rowmatch x m Mult. Nobody owns them = zero. */
 const matchF = P => (P||[]).some(p=>p.id==='matchmaker')?CFG.cn.matchmaker:0;
 function matchCounts(cols){
   const cnt={}; (cols||[]).forEach(col=>{ const seen=new Set(); (col||[]).forEach(c=>{ if(c&&!c.tmp&&hasVal(c)) seen.add(ev(c)); }); seen.forEach(v=>{ cnt[v]=(cnt[v]||0)+1; }); });
@@ -1682,13 +1691,14 @@ function matchCounts(cols){
 const matchOf = (c,cnt,P) => { if(!c||c.tmp||!hasVal(c)) return 0; const f=matchF(P); if(!f) return 0; const k=cnt[ev(c)]|0; return k>=2?r6(k*f):0; };
 // every card id -> its matching bonus (only cards that have one); cols = the live route lists
 function matchMap(cols,P){ if(!matchF(P)) return {}; const cnt=matchCounts(cols), o={}; (cols||[]).forEach(col=>(col||[]).forEach(c=>{ const m=matchOf(c,cnt,P); if(m) o[c.id]=m; })); return o; }
-// the row matches: [{row,v,m}]; the Mult every started route gets = CN.rowmatch x sum of m (Mirror Pilot only: its addMult calls this)
+// the row matches: [{row,v,m}] (Mirror Pilot only: its addMult calls rowMatchWarp)
 function rowMatchInfo(cols){
   const out=[], n=Math.max(0,...(cols||[]).map(c=>(c||[]).length));
   for(let row=0;row<n;row++){ const cnt={}; (cols||[]).forEach(col=>{ const c=col&&col[row]; if(c&&!c.tmp&&hasVal(c)) cnt[ev(c)]=(cnt[ev(c)]||0)+1; }); Object.keys(cnt).forEach(v=>{ if(cnt[v]>=2) out.push({row,v:+v,m:cnt[v]}); }); }
   return out;
 }
-const rowMatchWarp = cols => r6(CFG.cn.rowmatch*rowMatchInfo(cols).reduce((s,x)=>s+x.m,0));
+// route ci's Mirror Pilot Mult: only the rows where ITS card is one of the matching ones
+const rowMatchWarp = (cols,ci) => r6(CFG.cn.rowmatch*rowMatchInfo(cols).reduce((s,x)=>{ const c=cols[ci]&&cols[ci][x.row]; return s+((c&&!c.tmp&&hasVal(c)&&ev(c)===x.v)?x.m:0); },0));
 function turboPlayed(V,card,ci,pids){
   const t=V.tb; t.streak++; card.ts=t.streak;
   t.plays++; if(t.plays%CFG.cn.marathonEvery===0&&pids.includes('marathon')) t.marathon++;
@@ -1730,11 +1740,11 @@ function nextNeed(col,P){
   const dir=colDirection(col,P); if(!dir||!colHasNumber(col)) return null;
   return dir==='desc'?{dir,op:'≤',v:colLow(col)}:{dir,op:'≥',v:colTop(col)};
 }
-// Route direction: 'asc' normally; with Reverse Course null until two numbers are down, then set by them (after a Wormhole restart: by the restart card and the next one).
+// Route direction: 'asc' normally; with Reverse Course null until two DIFFERENT numbers are down (equal numbers leave it open), then set by the first and the first one that differs from it (after a Wormhole restart: counted from the restart card).
 function colDirection(col,P){
   if(!P.some(p=>p.reverse)) return 'asc';
-  const n=segOf(col).filter(x=>hasVal(x)&&!x.cp&&!x.dm); if(n.length<2) return null;   // v0.10.17: a Twin's Copy equals its original, so it must not fix the direction (a Twin first on a route left Reverse Course stuck going up)
-  return ev(n[1])<ev(n[0])?'desc':'asc';
+  const n=segOf(col).filter(x=>hasVal(x)&&!x.cp&&!x.dm); if(!n.length) return null;   // v0.10.17: a Twin's Copy equals its original, so it must not fix the direction (a Twin first on a route left Reverse Course stuck going up)
+  const f=ev(n[0]), d=n.find(x=>ev(x)!==f); return d?(ev(d)<f?'desc':'asc'):null;
 }
 // Does this column contain a number that was played out of order (against its direction)?
 function hasLowerPlay(col,P){
@@ -2337,7 +2347,7 @@ function scoreVoyage(V, pids, opt){
   if(!isLive&&P.some(p=>p.portfolio)){
     const pp=cols.map(c=>c.count>0&&c.score>0), np=pp.filter(Boolean).length;
     cols.forEach((c,i)=>{
-      if(!c.count||c.neg) return;   // negative columns get no Portfolio mult (they still count as non-positive for the others)
+      if(!c.count||c.neg||!pp[i]) return;   // only positive routes get it (The Completionist's negative routes included); the others get no Portfolio mult (they still count as non-positive for the others)
       const others=np-(pp[i]?1:0); if(!others) return;
       const f=Math.pow(CN.portfolio,others);
       c.mult=Math.round(c.mult*f*1e6)/1e6; c.score=Math.round(c.base*c.mult); c.portfolio=f; c.notes.push('The Broker ×'+fmtF(f)); c.wl.push({k:'mul',label:'The Broker',v:r6(f),when:'end',id:'portfolio'});

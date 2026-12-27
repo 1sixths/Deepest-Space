@@ -1,5 +1,8 @@
 # Technical notes (read only when a task needs them; grep, don't read whole)
 
+## Previous status (v0.11.16)
+Point Pilot echoes the first number card played on each ROUTE (`V.firstNums`; `V.firstNum` stays for Launch Chief). Echo texts read "+1 Echo" (counting unchanged). The Broadcaster is +0.25 per filled row (`CN.bcast`). New crew Launch Chief (`lc` free Booster card under the mission's first number card), Afterburn Engineer (double Booster Mult, +10 Fuel per Booster in `routeFuel`), Wing Commander. Crew have a `tag` (`CREW_TAGS`); Starport and Recruit Call show clash lines (`CREW_CLASHES` / `crewClashes`).
+
 ## Previous status (v0.11.15)
 player words are Points and Mult (code ids, CN keys, save keys and log short codes keep dist/warp names). Tech only adds Points or Mult (repeats apply in full); only crew multiply (xMult). Supernova is +2 Mult (rare, Mission end); new Tech Slipstream (+0.3 Mult to every positive route), Supply Line (+10 Points to every route with 3+ cards), Crossbeam (+0.4 Mult to every route with a card in its row), gathered across routes by `techTriggers` in `scoreVoyage`. Description amounts are colored at render time by `amtText` / `amtHTML` (`.am-p` / `.am-m` / `.am-x`).
 
