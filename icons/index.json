@@ -3,702 +3,702 @@
   "name": "The Gambler",
   "cat": "crew",
   "id": "luckynumber",
-  "file": "crew-luckynumber.png"
+  "file": "The Gambler.png"
  },
  {
   "name": "High Roller",
   "cat": "crew",
   "id": "highroller",
-  "file": "crew-highroller.png"
+  "file": "High Roller.png"
  },
  {
   "name": "The Navigator",
   "cat": "crew",
   "id": "pathfinder",
-  "file": "crew-pathfinder.png"
+  "file": "The Navigator.png"
  },
  {
   "name": "Safety Officer",
   "cat": "crew",
   "id": "lowceiling",
-  "file": "crew-lowceiling.png"
+  "file": "Safety Officer.png"
  },
  {
   "name": "Convoy Leader",
   "cat": "crew",
   "id": "caravan",
-  "file": "crew-caravan.png"
+  "file": "Convoy Leader.png"
  },
  {
   "name": "The Oddball",
   "cat": "crew",
   "id": "oddfleet",
-  "file": "crew-oddfleet.png"
+  "file": "The Oddball.png"
  },
  {
   "name": "The Even-Keel",
   "cat": "crew",
   "id": "evenfleet",
-  "file": "crew-evenfleet.png"
+  "file": "The Even-Keel.png"
  },
  {
   "name": "Cargo Master",
   "cat": "crew",
   "id": "heavycargo",
-  "file": "crew-heavycargo.png"
+  "file": "Cargo Master.png"
  },
  {
   "name": "The Surveyor",
   "cat": "crew",
   "id": "surveyor",
-  "file": "crew-surveyor.png"
+  "file": "The Surveyor.png"
  },
  {
   "name": "The Purist",
   "cat": "crew",
   "id": "oneofakind",
-  "file": "crew-oneofakind.png"
+  "file": "The Purist.png"
  },
  {
   "name": "The Closer",
   "cat": "crew",
   "id": "capstone",
-  "file": "crew-capstone.png"
+  "file": "The Closer.png"
  },
  {
   "name": "Escort Pilot",
   "cat": "crew",
   "id": "escort",
-  "file": "crew-escort.png"
+  "file": "Escort Pilot.png"
  },
  {
   "name": "Solo Engineer",
   "cat": "crew",
   "id": "loneboost",
-  "file": "crew-loneboost.png"
+  "file": "Solo Engineer.png"
  },
  {
   "name": "Night Shift Pilot",
   "cat": "crew",
   "id": "latestart",
-  "file": "crew-latestart.png"
+  "file": "Night Shift Pilot.png"
  },
  {
   "name": "Chief Engineer",
   "cat": "crew",
   "id": "odometer",
-  "file": "crew-odometer.png"
+  "file": "Chief Engineer.png"
  },
  {
   "name": "Contractor",
   "cat": "crew",
   "id": "contractor",
-  "file": "crew-contractor.png"
+  "file": "Contractor.png"
  },
  {
   "name": "First Mate",
   "cat": "crew",
   "id": "tightship",
-  "file": "crew-tightship.png"
+  "file": "First Mate.png"
  },
  {
   "name": "Steady Hand",
   "cat": "crew",
   "id": "unbroken",
-  "file": "crew-unbroken.png"
+  "file": "Steady Hand.png"
  },
  {
   "name": "Hotshot Pilot",
   "cat": "crew",
   "id": "sprinter",
-  "file": "crew-sprinter.png"
+  "file": "Hotshot Pilot.png"
  },
  {
   "name": "Drill Sergeant",
   "cat": "crew",
   "id": "formation",
-  "file": "crew-formation.png"
+  "file": "Drill Sergeant.png"
  },
  {
   "name": "The Diplomat",
   "cat": "crew",
   "id": "commonground",
-  "file": "crew-commonground.png"
+  "file": "The Diplomat.png"
  },
  {
   "name": "Comet Chaser",
   "cat": "crew",
   "id": "comet",
-  "file": "crew-comet.png"
+  "file": "Comet Chaser.png"
  },
  {
   "name": "Cinder Relay Operator",
   "cat": "crew",
   "id": "cinderrelay",
-  "file": "crew-cinderrelay.png"
+  "file": "Cinder Relay Operator.png"
  },
  {
   "name": "Glacia Relay Operator",
   "cat": "crew",
   "id": "glaciarelay",
-  "file": "crew-glaciarelay.png"
+  "file": "Glacia Relay Operator.png"
  },
  {
   "name": "Verdant Relay Operator",
   "cat": "crew",
   "id": "verdantrelay",
-  "file": "crew-verdantrelay.png"
+  "file": "Verdant Relay Operator.png"
  },
  {
   "name": "Aurum Relay Operator",
   "cat": "crew",
   "id": "aurumrelay",
-  "file": "crew-aurumrelay.png"
+  "file": "Aurum Relay Operator.png"
  },
  {
   "name": "The Scrounger",
   "cat": "crew",
   "id": "stash",
-  "file": "crew-stash.png"
+  "file": "The Scrounger.png"
  },
  {
   "name": "Salvage Diver",
   "cat": "crew",
   "id": "salvager",
-  "file": "crew-salvager.png"
+  "file": "Salvage Diver.png"
  },
  {
   "name": "The Showman",
   "cat": "crew",
   "id": "encore",
-  "file": "crew-encore.png"
+  "file": "The Showman.png"
  },
  {
   "name": "Saboteur",
   "cat": "crew",
   "id": "saboteur",
-  "file": "crew-saboteur.png"
+  "file": "Saboteur.png"
  },
  {
   "name": "Investor",
   "cat": "crew",
   "id": "investor",
-  "file": "crew-investor.png"
+  "file": "Investor.png"
  },
  {
   "name": "The Collector",
   "cat": "crew",
   "id": "trophycase",
-  "file": "crew-trophycase.png"
+  "file": "The Collector.png"
  },
  {
   "name": "The Tinkerer",
   "cat": "crew",
   "id": "techlover",
-  "file": "crew-techlover.png"
+  "file": "The Tinkerer.png"
  },
  {
   "name": "Fleet Commander",
   "cat": "crew",
   "id": "fleetcmd",
-  "file": "crew-fleetcmd.png"
+  "file": "Fleet Commander.png"
  },
  {
   "name": "Lone Wolf",
   "cat": "crew",
   "id": "lonewolf",
-  "file": "crew-lonewolf.png"
+  "file": "Lone Wolf.png"
  },
  {
   "name": "Fuel Officer",
   "cat": "crew",
   "id": "reservetank",
-  "file": "crew-reservetank.png"
+  "file": "Fuel Officer.png"
  },
  {
   "name": "Burnt-out Veteran",
   "cat": "crew",
   "id": "burnout",
-  "file": "crew-burnout.png"
+  "file": "Burnt-out Veteran.png"
  },
  {
   "name": "Financier",
   "cat": "crew",
   "id": "financier",
-  "file": "crew-financier.png"
+  "file": "Financier.png"
  },
  {
   "name": "The Treasurer",
   "cat": "crew",
   "id": "dividend",
-  "file": "crew-dividend.png"
+  "file": "The Treasurer.png"
  },
  {
   "name": "Old Veteran",
   "cat": "crew",
   "id": "laststand",
-  "file": "crew-laststand.png"
+  "file": "Old Veteran.png"
  },
  {
   "name": "The Firestarter",
   "cat": "crew",
   "id": "chainreaction",
-  "file": "crew-chainreaction.png"
+  "file": "The Firestarter.png"
  },
  {
   "name": "The Matchmaker",
   "cat": "crew",
   "id": "matchmaker",
-  "file": "crew-matchmaker.png"
+  "file": "The Matchmaker.png"
  },
  {
   "name": "The Conductor",
   "cat": "crew",
   "id": "conductor",
-  "file": "crew-conductor.png"
+  "file": "The Conductor.png"
  },
  {
   "name": "Endurance Pilot",
   "cat": "crew",
   "id": "marathon",
-  "file": "crew-marathon.png"
+  "file": "Endurance Pilot.png"
  },
  {
   "name": "The Tour Guide",
   "cat": "crew",
   "id": "grandtour",
-  "file": "crew-grandtour.png"
+  "file": "The Tour Guide.png"
  },
  {
   "name": "Demolitions Expert",
   "cat": "crew",
   "id": "demolition",
-  "file": "crew-demolition.png"
+  "file": "Demolitions Expert.png"
  },
  {
   "name": "The Researcher",
   "cat": "crew",
   "id": "researcher",
-  "file": "crew-researcher.png"
+  "file": "The Researcher.png"
  },
  {
   "name": "The Geologist",
   "cat": "crew",
   "id": "geologist",
-  "file": "crew-geologist.png"
+  "file": "The Geologist.png"
  },
  {
   "name": "The Rationer",
   "cat": "crew",
   "id": "rationer",
-  "file": "crew-rationer.png"
+  "file": "The Rationer.png"
  },
  {
   "name": "The Sharpshooter",
   "cat": "crew",
   "id": "bullseye",
-  "file": "crew-bullseye.png"
+  "file": "The Sharpshooter.png"
  },
  {
   "name": "Formation Lead",
   "cat": "crew",
   "id": "fullrow",
-  "file": "crew-fullrow.png"
+  "file": "Formation Lead.png"
  },
  {
   "name": "Point Pilot",
   "cat": "crew",
   "id": "pointpilot",
-  "file": "crew-pointpilot.png"
+  "file": "Point Pilot.png"
  },
  {
   "name": "The Wanderer",
   "cat": "crew",
   "id": "wanderer",
-  "file": "crew-wanderer.png"
+  "file": "The Wanderer.png"
  },
  {
   "name": "The Drummer",
   "cat": "crew",
   "id": "drummer",
-  "file": "crew-drummer.png"
+  "file": "The Drummer.png"
  },
  {
   "name": "Mirror Pilot",
   "cat": "crew",
   "id": "rowmatch",
-  "file": "crew-rowmatch.png"
+  "file": "Mirror Pilot.png"
  },
  {
   "name": "The Completionist",
   "cat": "crew",
   "id": "completionist",
-  "file": "crew-completionist.png"
+  "file": "The Completionist.png"
  },
  {
   "name": "The Bosun",
   "cat": "crew",
   "id": "bosun",
-  "file": "crew-bosun.png"
+  "file": "The Bosun.png"
  },
  {
   "name": "The Accountant",
   "cat": "crew",
   "id": "compound",
-  "file": "crew-compound.png"
+  "file": "The Accountant.png"
  },
  {
   "name": "Long-Hauler",
   "cat": "crew",
   "id": "longhaul",
-  "file": "crew-longhaul.png"
+  "file": "Long-Hauler.png"
  },
  {
   "name": "The Broadcaster",
   "cat": "crew",
   "id": "broadcaster",
-  "file": "crew-broadcaster.png"
+  "file": "The Broadcaster.png"
  },
  {
   "name": "The Broker",
   "cat": "crew",
   "id": "portfolio",
-  "file": "crew-portfolio.png"
+  "file": "The Broker.png"
  },
  {
   "name": "Twin Pilots",
   "cat": "crew",
   "id": "matched",
-  "file": "crew-matched.png"
+  "file": "Twin Pilots.png"
  },
  {
   "name": "Daredevil",
   "cat": "crew",
   "id": "daredevil",
-  "file": "crew-daredevil.png"
+  "file": "Daredevil.png"
  },
  {
   "name": "The Dispatcher",
   "cat": "crew",
   "id": "dispatcher",
-  "file": "crew-dispatcher.png"
+  "file": "The Dispatcher.png"
  },
  {
   "name": "The Importer",
   "cat": "crew",
   "id": "importer",
-  "file": "crew-importer.png"
+  "file": "The Importer.png"
  },
  {
   "name": "The Amplifier",
   "cat": "crew",
   "id": "amplifier",
-  "file": "crew-amplifier.png"
+  "file": "The Amplifier.png"
  },
  {
   "name": "Launch Chief",
   "cat": "crew",
   "id": "launchchief",
-  "file": "crew-launchchief.png"
+  "file": "Launch Chief.png"
  },
  {
   "name": "Afterburn Engineer",
   "cat": "crew",
   "id": "afterburn",
-  "file": "crew-afterburn.png"
+  "file": "Afterburn Engineer.png"
  },
  {
   "name": "Wing Commander",
   "cat": "crew",
   "id": "wingcommander",
-  "file": "crew-wingcommander.png"
+  "file": "Wing Commander.png"
  },
  {
   "name": "Reverse Course",
   "cat": "discovery",
   "id": "reverse",
-  "file": "discovery-reverse.png"
+  "file": "Reverse Course.png"
  },
  {
   "name": "Long Mission",
   "cat": "discovery",
   "id": "longvoyage",
-  "file": "discovery-longvoyage.png"
+  "file": "Long Mission.png"
  },
  {
   "name": "Deep Pockets",
   "cat": "discovery",
   "id": "deeppockets",
-  "file": "discovery-deeppockets.png"
+  "file": "Deep Pockets.png"
  },
  {
   "name": "Open Boosters",
   "cat": "discovery",
   "id": "openinv",
-  "file": "discovery-openinv.png"
+  "file": "Open Boosters.png"
  },
  {
   "name": "Deep Salvage",
   "cat": "discovery",
   "id": "deepsalvage",
-  "file": "discovery-deepsalvage.png"
+  "file": "Deep Salvage.png"
  },
  {
   "name": "Second Wind",
   "cat": "discovery",
   "id": "secondwind",
-  "file": "discovery-secondwind.png"
+  "file": "Second Wind.png"
  },
  {
   "name": "Cartographer",
   "cat": "discovery",
   "id": "cartographer",
-  "file": "discovery-cartographer.png"
+  "file": "Cartographer.png"
  },
  {
   "name": "Quartermaster",
   "cat": "discovery",
   "id": "quartermaster",
-  "file": "discovery-quartermaster.png"
+  "file": "Quartermaster.png"
  },
  {
   "name": "Forecast",
   "cat": "discovery",
   "id": "forecast",
-  "file": "discovery-forecast.png"
+  "file": "Forecast.png"
  },
  {
   "name": "Wormhole",
   "cat": "discovery",
   "id": "wormhole",
-  "file": "discovery-wormhole.png"
+  "file": "Wormhole.png"
  },
  {
   "name": "Dark Star",
   "cat": "discovery",
   "id": "darkstar",
-  "file": "discovery-darkstar.png"
+  "file": "Dark Star.png"
  },
  {
   "name": "Escape Pod",
   "cat": "discovery",
   "id": "escapepod",
-  "file": "discovery-escapepod.png"
+  "file": "Escape Pod.png"
  },
  {
   "name": "Recon",
   "cat": "discovery",
   "id": "recon",
-  "file": "discovery-recon.png"
+  "file": "Recon.png"
  },
  {
   "name": "Extra Berth",
   "cat": "discovery",
   "id": "berth",
-  "file": "discovery-berth.png"
+  "file": "Extra Berth.png"
  },
  {
   "name": "Deep Core",
   "cat": "discovery",
   "id": "deepcore",
-  "file": "discovery-deepcore.png"
+  "file": "Deep Core.png"
  },
  {
   "name": "Planetary Alignment",
   "cat": "discovery",
   "id": "alignment",
-  "file": "discovery-alignment.png"
+  "file": "Planetary Alignment.png"
  },
  {
   "name": "Gilded",
   "cat": "tech",
   "id": "gilded",
-  "file": "tech-gilded.png"
+  "file": "Gilded.png"
  },
  {
   "name": "Echo",
   "cat": "tech",
   "id": "echo",
-  "file": "tech-echo.png"
+  "file": "Echo.png"
  },
  {
   "name": "Overcharged",
   "cat": "tech",
   "id": "overcharged",
-  "file": "tech-overcharged.png"
+  "file": "Overcharged.png"
  },
  {
   "name": "Beacon",
   "cat": "tech",
   "id": "beacon",
-  "file": "tech-beacon.png"
+  "file": "Beacon.png"
  },
  {
   "name": "Wild",
   "cat": "tech",
   "id": "wild",
-  "file": "tech-wild.png"
+  "file": "Wild.png"
  },
  {
   "name": "Shifter",
   "cat": "tech",
   "id": "shifter",
-  "file": "tech-shifter.png"
+  "file": "Shifter.png"
  },
  {
   "name": "Booster Core",
   "cat": "tech",
   "id": "boostercore",
-  "file": "tech-boostercore.png"
+  "file": "Booster Core.png"
  },
  {
   "name": "Supernova",
   "cat": "tech",
   "id": "supernova",
-  "file": "tech-supernova.png"
+  "file": "Supernova.png"
  },
  {
   "name": "Slipstream",
   "cat": "tech",
   "id": "slipstream",
-  "file": "tech-slipstream.png"
+  "file": "Slipstream.png"
  },
  {
   "name": "Supply Line",
   "cat": "tech",
   "id": "supplyline",
-  "file": "tech-supplyline.png"
+  "file": "Supply Line.png"
  },
  {
   "name": "Crossbeam",
   "cat": "tech",
   "id": "crossbeam",
-  "file": "tech-crossbeam.png"
+  "file": "Crossbeam.png"
  },
  {
   "name": "Twin",
   "cat": "tech",
   "id": "twin",
-  "file": "tech-twin.png"
+  "file": "Twin.png"
  },
  {
   "name": "Clone",
   "cat": "tech",
   "id": "clone",
-  "file": "tech-clone.png"
+  "file": "Clone.png"
  },
  {
   "name": "Recyclable",
   "cat": "tech",
   "id": "tractor",
-  "file": "tech-tractor.png"
+  "file": "Recyclable.png"
  },
  {
   "name": "Numberless",
   "cat": "tech",
   "id": "numberless",
-  "file": "tech-numberless.png"
+  "file": "Numberless.png"
  },
  {
   "name": "Solar Storm",
   "cat": "hazard",
   "id": "solar",
-  "file": "hazard-solar.png"
+  "file": "Solar Storm.png"
  },
  {
   "name": "Nebula",
   "cat": "hazard",
   "id": "nebula",
-  "file": "hazard-nebula.png"
+  "file": "Nebula.png"
  },
  {
   "name": "Asteroid Field",
   "cat": "hazard",
   "id": "asteroid",
-  "file": "hazard-asteroid.png"
+  "file": "Asteroid Field.png"
  },
  {
   "name": "Black Hole",
   "cat": "hazard",
   "id": "blackhole",
-  "file": "hazard-blackhole.png"
+  "file": "Black Hole.png"
  },
  {
   "name": "Gravity Well",
   "cat": "hazard",
   "id": "gravity",
-  "file": "hazard-gravity.png"
+  "file": "Gravity Well.png"
  },
  {
   "name": "Meteor Shower",
   "cat": "hazard",
   "id": "meteor",
-  "file": "hazard-meteor.png"
+  "file": "Meteor Shower.png"
  },
  {
   "name": "Ion Storm",
   "cat": "hazard",
   "id": "ion",
-  "file": "hazard-ion.png"
+  "file": "Ion Storm.png"
  },
  {
   "name": "Supergiant",
   "cat": "hazard",
   "id": "supergiant",
-  "file": "hazard-supergiant.png"
+  "file": "Supergiant.png"
  },
  {
   "name": "Tax Collector",
   "cat": "hazard",
   "id": "tax",
-  "file": "hazard-tax.png"
+  "file": "Tax Collector.png"
  },
  {
   "name": "Tech Crate",
   "cat": "supply",
   "id": "s_tech",
-  "file": "supply-s_tech.png"
+  "file": "Tech Crate.png"
  },
  {
   "name": "Planet Survey",
   "cat": "supply",
   "id": "s_planet",
-  "file": "supply-s_planet.png"
+  "file": "Planet Survey.png"
  },
  {
   "name": "Recruit Call",
   "cat": "supply",
   "id": "s_recruit",
-  "file": "supply-s_recruit.png"
+  "file": "Recruit Call.png"
  },
  {
   "name": "Star Chart",
   "cat": "supply",
   "id": "s_chart",
-  "file": "supply-s_chart.png"
+  "file": "Star Chart.png"
  },
  {
   "name": "Cinder",
   "cat": "planet",
   "id": "cinder",
-  "file": "planet-cinder.png"
+  "file": "Cinder.png"
  },
  {
   "name": "Glacia",
   "cat": "planet",
   "id": "glacia",
-  "file": "planet-glacia.png"
+  "file": "Glacia.png"
  },
  {
   "name": "Verdant",
   "cat": "planet",
   "id": "verdant",
-  "file": "planet-verdant.png"
+  "file": "Verdant.png"
  },
  {
   "name": "Aurum",
   "cat": "planet",
   "id": "aurum",
-  "file": "planet-aurum.png"
+  "file": "Aurum.png"
  }
 ]

@@ -1,4 +1,4 @@
-// node tools/export_icons.mjs   -> icons/<cat>-<id>.png (192x192, transparent) + icons/index.json, drawn from the game's own art.
+// node tools/export_icons.mjs   -> icons/<player-facing name>.png (192x192, transparent; the specs sheet's Icon column loads them by name from GitHub) + icons/index.json, drawn from the game's own art.
 // Needs playwright-core + gsap in /tmp/pw (PW_DIR) and /usr/bin/google-chrome. SHEET=/path.png also writes a contact sheet (default /tmp/shots/icons.png).
 import fs from 'node:fs';
 import path from 'node:path';
@@ -23,7 +23,7 @@ const list = await p.evaluate(async SIZE => {
   const png = async (src, pad) => { const img = new Image(); img.src = src; await img.decode(); const c = document.createElement('canvas'); c.width = c.height = SIZE; c.getContext('2d').drawImage(img, pad, pad, SIZE - 2 * pad, SIZE - 2 * pad); return c.toDataURL('image/png'); };
   // insignia: the standalone SVG (own gradient) with a little room round it for the glow
   const ins = async (id, cat, rarity) => { const svg = insignia(id, cat, rarity, true).replace('width="96" height="96"', `width="${SIZE}" height="${SIZE}"`).replace('viewBox="0 0 48 48"', 'viewBox="-2 -2 52 52"'); return png('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg), 0); };
-  const out = [], add = async (name, cat, id, data) => out.push({ name, cat, id, file: cat + '-' + id + '.png', data: await data });
+  const out = [], add = async (name, cat, id, data) => out.push({ name, cat, id, file: name + '.png', data: await data });
   for (const x of PATRONS) await add(x.name, 'crew', x.id, ins(x.id, 'crew', x.rarity));
   for (const x of DISCOVERIES) await add(x.name, 'discovery', x.id, ins(x.id, 'disc'));
   for (const x of UPGRADES) await add(x.name, 'tech', x.id, ins(x.id, 'tech', x.rarity));
