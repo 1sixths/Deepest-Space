@@ -152,6 +152,8 @@ async function scenario(W, H, sheet) {
   const pin = await A.locator('#lbme').innerText(); ok(/^You: #\d+ · \d+$/.test(pin), 'pinned row: ' + pin);
   ok(await A.evaluate(() => { const r = document.querySelector('#lbme').getBoundingClientRect(); return r.bottom <= innerHeight + 1 && r.top > 0; }), 'pinned row visible');
   await snap(A, 'leaderboard');
+  ok((await A.locator('#lbtabs [data-p="week"]').innerText()) === '7 DAYS', 'the week tab reads 7 DAYS');
+  await A.click('#lbtabs [data-p="week"]'); await A.waitForFunction(() => document.querySelector('#lbtabs .on').dataset.p === 'week'); await A.waitForSelector('.lbr');
   await A.click('#lbtabs [data-p="all"]'); await A.waitForFunction(() => document.querySelector('#lbtabs .on').dataset.p === 'all'); await A.click('#lbpatch'); await A.waitForTimeout(500);
   await A.click('#lbtop5'); await A.waitForSelector('#lbt5 .t'); await A.click('#lbt5x');
   // tap a row: that player's top 5; changing the tab closes it
@@ -310,7 +312,7 @@ async function scenario3(w, h) {
     await p.click('[data-ac="next"]'); await p.fill('#appw', pw); await p.click('#apgo'); };
   const run1 = await endRun(1240);
   await p.waitForSelector('#lbprompt [data-act="lbname"]');
-  const txt = await p.locator('#lbprompt').innerText(); ok(/Your score of 1,240 would be #\d+ today, #\d+ this week and #\d+ all time! Select a username/.test(txt), L + ' text ' + txt);
+  const txt = await p.locator('#lbprompt').innerText(); ok(/Your score of 1,240 would be #\d+ today, #\d+ in the last 7 days and #\d+ all time! Select a username/.test(txt), L + ' text ' + txt);
   await layoutOk(p, '#overlay', L);
   await p.click('[data-act="lbname"]'); await p.click('#acctx'); ok(await p.locator('#lbprompt [data-act="lbname"]').isVisible(), L + ' closing keeps the prompt');
   await signIn('new', null, 'pass1234'); await p.waitForFunction(() => /on the board as/.test(document.querySelector('#lbprompt')?.textContent || ''), null, { timeout: 15000 });

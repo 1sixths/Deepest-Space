@@ -1,4 +1,4 @@
-// America/Denver day and week boundaries (DST-safe through Intl). All times are ms since the epoch.
+// America/Denver day boundaries (DST-safe through Intl). All times are ms since the epoch.
 const FMT = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Denver', hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric', weekday: 'short' });
 const WD = { Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 };
 export function denverParts(ms) {
@@ -16,5 +16,4 @@ export function denverMidnight(y, m, d) {
   return base + 7 * 3600000;
 }
 export function denverDayStart(ms) { const p = denverParts(ms); return denverMidnight(p.y, p.m, p.d); }
-export function denverWeekStart(ms) { const p = denverParts(ms); return denverMidnight(p.y, p.m, p.d - p.wd); }   // weeks start on Monday
 export function denverDayKey(ms) { const p = denverParts(ms); return p.y + '-' + String(p.m).padStart(2, '0') + '-' + String(p.d).padStart(2, '0'); }

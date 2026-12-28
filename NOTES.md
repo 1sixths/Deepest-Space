@@ -1,10 +1,28 @@
 # Technical notes (read only when a task needs them; grep, don't read whole)
 
+## Previous status (v0.11.17)
+crew text rewritten (no "On play" / "Mission end" in crew text; Tech and planet text keeps it). Reverse Course: equal numbers leave a route's direction open; the first different one sets it (`colDirection`). Solo Engineer +75% (`CN.loneBoost`), Steady Hand pays every run of 4+ (`unbrokenCards`), Tinkerer 0.4, Diplomat per number card, Surveyor pays number cards only, Mirror Pilot 0.3 to the matching routes only, Navigator counts any card and does not echo; Surveyor, Closer, Steady Hand and Diplomat repeat with Echo; Broker only on positive routes; Relay counts the cards on its own route. Crew `tag` in `CREW_TAGS` (7 tags removed from Deep / Wide).
+
 ## Previous status (v0.11.16)
 Point Pilot echoes the first number card played on each ROUTE (`V.firstNums`; `V.firstNum` stays for Launch Chief). Echo texts read "+1 Echo" (counting unchanged). The Broadcaster is +0.25 per filled row (`CN.bcast`). New crew Launch Chief (`lc` free Booster card under the mission's first number card), Afterburn Engineer (double Booster Mult, +10 Fuel per Booster in `routeFuel`), Wing Commander. Crew have a `tag` (`CREW_TAGS`); Starport and Recruit Call show clash lines (`CREW_CLASHES` / `crewClashes`).
 
 ## Previous status (v0.11.15)
 player words are Points and Mult (code ids, CN keys, save keys and log short codes keep dist/warp names). Tech only adds Points or Mult (repeats apply in full); only crew multiply (xMult). Supernova is +2 Mult (rare, Mission end); new Tech Slipstream (+0.3 Mult to every positive route), Supply Line (+10 Points to every route with 3+ cards), Crossbeam (+0.4 Mult to every route with a card in its row), gathered across routes by `techTriggers` in `scoreVoyage`. Description amounts are colored at render time by `amtText` / `amtHTML` (`.am-p` / `.am-m` / `.am-x`).
+
+## v0.11.18 bot results
+Generalist (old bot), 1,000 runs, seed 1, --procs 2: 16.6% (the v0.11.17 file under the same sim10: 15.9%). First-try clear % missions 1-12: 92.1 86.7 73.8 86.0 82.5 77.4 69.5 63.7 54.4 53.8 41.9 32.8.
+Hazard check: `--bot smart --boss <id>` (that hazard at missions 3, 6, 9), 600 runs each, seed 1. Supergiant stays at targetMult 1.4 (inside the range of the others).
+
+| hazard | win % | first-try M3 | M6 | M9 |
+|---|---|---|---|---|
+| solar | 55.2 | 89.7 | 96.1 | 89.8 |
+| nebula | 54.7 | 85.0 | 93.7 | 84.6 |
+| asteroid | 48.7 | 82.0 | 86.7 | 71.2 |
+| blackhole | 54.3 | 89.7 | 92.5 | 85.0 |
+| gravity | 51.2 | 85.8 | 94.5 | 83.4 |
+| meteor | 44.0 | 59.0 | 83.1 | 70.0 |
+| ion | 56.7 | 87.0 | 94.1 | 86.5 |
+| supergiant 1.4 | 55.2 | 79.7 | 90.3 | 74.1 |
 
 ## v0.11.15 (Points and Mult)
 Bot check, generalist, 1,000 runs each, seed 1, --procs 2, forced Tech from mission 4 (`--force tech:<id> --forceAt 4` puts it on ONE random number card without Tech). Nothing was tuned from this.
@@ -38,7 +56,7 @@ Unforced 17.7% (v0.11.13 code: 13.5%); Amplifier 15.5%; Importer 22.9%; both 23.
 
 ## Server and data
 - Accounts: name from three wheels (168 x 178 approved words, 00-99 without 69; `worker/names.js`) plus a password of 4+ characters. The run follows the player between devices; if two differ, the game asks which to keep. Five wrong passwords lock a name for 10 minutes. No email reset.
-- Leaderboard: every mission score while a board has under 10 players (`ALL_SCORES_UNDER` in worker/index.js), then best single mission per player. Daily, Weekly (from Monday, Utah time), All-time. "Latest patch only" is on by default; season 2 began with v0.11.9, season 3 with v0.11.15 (reset Dec 26, set without a version bump).
+- Leaderboard: every mission score while a board has under 10 players (`ALL_SCORES_UNDER` in worker/index.js), then best single mission per player. Daily (Utah calendar day), 7 days (rolling: the last 7 x 24 h; API param `week`), All-time. "Latest patch only" is on by default; season 2 began with v0.11.9, season 3 with v0.11.15 (reset Dec 26, set without a version bump).
 - Build details: scores since v0.10.24 carry a build record (D1 `score_builds`, `GET /api/build`). From v0.10.26 also `cs` (scaling crew values, captured before `settleVoyage`) and `bd` per route. Both optional: dropped if bad or too big (cap 12 KB), the score stays.
 - Run logs: D1 `run_logs` (one row per run, deleted after 60 days) and `mission_builds` (kept; crew offered, bought, passed on). Read through the Cloudflare connector only. Report a Problem posts to Discord and sets `reported=1`.
 - Log summary: `node tools/log_summary.mjs --sql` prints the queries, `node tools/log_summary.mjs data.json` the tables. Sam's runs: player_id 1 (Crimson Platypus 00) plus signed-out runs on the same devices. Crew lines under 30 runs are hints only.

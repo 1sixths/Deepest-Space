@@ -1,6 +1,6 @@
 'use strict';
 // Deepest Space v0.10 bot + simulator. Runs the REAL logic (the <script id="logic"> block) for full 12-mission runs.
-// usage: node sim9.js --runs 2000 [--seed 1] [--cfg '{"targets":[...]}'] [--cn '{"reserve":50}'] [--force crew:luckynumber,tech:gilded,disc:deeppockets] [--json out.json] [--procs 2] [--mode turbo|standard (default turbo)] [--quiet]
+// usage: node sim9.js --runs 2000 [--seed 1] [--cfg '{"targets":[...]}'] [--cn '{"reserve":50}'] [--force crew:luckynumber,tech:gilded,disc:deeppockets] [--json out.json] [--boss HAZARD_ID] [--procs 2] [--mode turbo|standard (default turbo)] [--quiet]
 const fs=require('fs'), cp=require('child_process');
 const FILE=process.env.EXPEDITIONS_HTML||require('path').join(__dirname,'..','index.html');
 function loadLogic(){
@@ -261,6 +261,7 @@ function runOne(seed,opt){
   const BI=botImpl(opt.bot);
   const rng=mulberry(seed*7919+13);
   const R=L.newRun(rng,opt.mode==='turbo'?'turbo':'standard'); R.voyage=0;
+  if(opt.boss){ if(!L.BOSS_DEFS[opt.boss]) throw new Error('unknown hazard '+opt.boss); for(const m of [3,6,9]) R.bossPlan[m]=opt.boss; }   // --boss ID: that hazard at missions 3, 6 and 9
   const F=opt.force||{};
   const forceAt=opt.forceAt||1; let forced=false;
   const doForce=()=>{ forced=true; R._forced=(F.crew||[]).slice(); (F.crew||[]).forEach(id=>{ if(!R.patrons.includes(id)) R.patrons.push(id); });
@@ -355,7 +356,7 @@ if(require.main===module){
   const o=parseArgs(); REPORT_MODE=o.mode==='turbo'?'turbo':'standard'; applyOverrides(o); if(o.arch) CUR=ARCH[o.arch];
   const runs=+o.runs||200, seed0=+o.seed||1, procs=+o.procs||1, F=parseForce(o.force);
   if(o.child){
-    const out=[]; for(let i=0;i<runs;i++){ const r=runOne(seed0+i,{force:F,forceAt:+o.forceAt||1,crewMin:o.crewMin!=null?+o.crewMin:undefined,noPlanet:!!o.noplanet,mode:o.mode,bot:o.bot,x:!!o.x}); out.push(r); }
+    const out=[]; for(let i=0;i<runs;i++){ const r=runOne(seed0+i,{force:F,forceAt:+o.forceAt||1,crewMin:o.crewMin!=null?+o.crewMin:undefined,noPlanet:!!o.noplanet,mode:o.mode,bot:o.bot,x:!!o.x,boss:typeof o.boss==='string'?o.boss:null}); out.push(r); }
     const A=aggregate(out); process.stdout.write(JSON.stringify(A)); process.exit(0);
   }
   if(procs>1){
@@ -365,6 +366,6 @@ if(require.main===module){
       const ch=cp.spawn(process.execPath,[__filename,...args0,'--child','--runs',String(Math.min(per,runs-p*per)),'--seed',String(seed0+p*per)],{stdio:['ignore','pipe','inherit']});
       let buf=''; ch.stdout.on('data',d=>buf+=d); ch.on('close',()=>{ agg=merge(agg,JSON.parse(buf)); if(++done===procs){ finish(agg,t0); } });
     }
-  } else { const t0=Date.now(); const out=[]; for(let i=0;i<runs;i++) out.push(runOne(seed0+i,{force:F,forceAt:+o.forceAt||1,crewMin:o.crewMin!=null?+o.crewMin:undefined,noPlanet:!!o.noplanet,mode:o.mode,bot:o.bot,x:!!o.x})); finish(aggregate(out),t0); }
+  } else { const t0=Date.now(); const out=[]; for(let i=0;i<runs;i++) out.push(runOne(seed0+i,{force:F,forceAt:+o.forceAt||1,crewMin:o.crewMin!=null?+o.crewMin:undefined,noPlanet:!!o.noplanet,mode:o.mode,bot:o.bot,x:!!o.x,boss:typeof o.boss==='string'?o.boss:null})); finish(aggregate(out),t0); }
   function finish(A,t0){ if(o.json) fs.writeFileSync(o.json,JSON.stringify(A)); if(!o.quiet) console.log(report(A,o.label)); console.log('('+((Date.now()-t0)/1000).toFixed(1)+'s)'); }
 }

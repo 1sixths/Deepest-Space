@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import worker from '../worker/index.js';
 import { NAME_A, NAME_B, NAME_SKIP } from '../worker/names.js';
 import { SEASON } from '../worker/season.js';
-import { denverDayStart, denverWeekStart, denverDayKey } from '../worker/time.js';
+import { denverDayStart, denverDayKey } from '../worker/time.js';
 import { makeDB } from './d1shim.mjs';
 const here = path.dirname(fileURLToPath(import.meta.url));
 let pass = 0, failed = 0;
@@ -123,32 +123,30 @@ t('board: best per player, order, ties share rank, earlier first', async () => {
   assert.deepEqual(r.body.rows.slice(0, 4).map(x => [x.rank, x.name, x.score, x.mission]), [[1, ps[0].name, 700, 9], [1, ps[1].name, 700, 4], [3, ps[2].name, 500, 3], [3, ps[3].name, 500, 3]]);
   assert.equal(r.body.me, null); assert.equal(r.body.season, SEASON);
 });
-t('board: day / week / all across a Denver midnight, Monday and DST', async () => {
+t('board: day = the Denver day, week = the rolling last 7 days (DST-safe), all', async () => {
   fresh(); const p = await newPlayer(), q = await newPlayer();
   // 2026-12-18 is a Friday. Denver midnight (MST) = 07:00 UTC.
   const fri0 = Date.UTC(2026, 11, 18, 7, 0, 0); assert.equal(denverDayStart(base), fri0);
-  const mon0 = Date.UTC(2026, 11, 14, 7, 0, 0); assert.equal(denverWeekStart(base), mon0);
   setNow(fri0 - 1); await post(p.token, [it('late-thu', 400)]);          // 23:59:59.999 Thursday
   setNow(fri0); await post(q.token, [it('fri-first', 100)]);           // exactly midnight Friday
-  setNow(mon0 - 1); await post(p.token, [it('sun', 900)]);             // Sunday night: previous week
-  setNow(mon0); await post(q.token, [it('mon', 250)]);
   setNow(base);
   let r = await board('period=day&patch=0'); assert.deepEqual(r.body.rows.map(x => x.score), [100]);
-  r = await board('period=week&patch=0'); assert.deepEqual(r.body.rows.map(x => x.score), [400, 250, 100]);   // p: 400 (Thu), q: 250 (Mon), 100 (Fri)
-  r = await board('period=all&patch=0'); assert.deepEqual(r.body.rows.map(x => x.score), [900, 400, 250, 100]);
+  // boundary: 7 days minus 1 ms old counts, 7 days plus 1 ms does not
+  const WEEK = 7 * 86400000;
+  fresh(); const a = await newPlayer(), b = await newPlayer(), c = await newPlayer();
+  setNow(base - WEEK - 1); await post(c.token, [it('old', 900)]);
+  setNow(base - WEEK + 1); await post(a.token, [it('in', 400)]);
+  setNow(base); await post(b.token, [it('now', 100)]);
+  r = await board('period=week&patch=0'); assert.deepEqual(r.body.rows.map(x => x.score), [400, 100]);
+  r = await board('period=all&patch=0'); assert.deepEqual(r.body.rows.map(x => x.score), [900, 400, 100]);
   // DST: spring forward 8 Mar 2026 (Sunday 02:00 MST -> MDT). Monday 9 Mar midnight is UTC-6.
   assert.equal(denverDayStart(Date.UTC(2026, 2, 9, 18)), Date.UTC(2026, 2, 9, 6));
   assert.equal(denverDayStart(Date.UTC(2026, 2, 8, 12)), Date.UTC(2026, 2, 8, 7), 'the DST day itself starts at MST midnight');
-  assert.equal(denverWeekStart(Date.UTC(2026, 2, 12, 18)), Date.UTC(2026, 2, 9, 6));
-  assert.equal(denverWeekStart(Date.UTC(2026, 2, 8, 12)), Date.UTC(2026, 2, 2, 7), 'Sunday 8 Mar belongs to the week of Mon 2 Mar');
-  // fall back 1 Nov 2026 (MDT -> MST): Monday 2 Nov is UTC-7; the week starting Mon 26 Oct is UTC-6
-  assert.equal(denverWeekStart(Date.UTC(2026, 10, 1, 18)), Date.UTC(2026, 9, 26, 6));
   assert.equal(denverDayStart(Date.UTC(2026, 10, 2, 18)), Date.UTC(2026, 10, 2, 7));
   // live check around the 2026 fall-back with the real handler
   fresh(); const z = await newPlayer(); const nov2 = Date.UTC(2026, 10, 2, 7);
   setNow(nov2 - 1); await post(z.token, [it('a', 50)]); setNow(nov2 + 5); await post(z.token, [it('b', 60)]);
   setNow(nov2 + 3600000); r = await board('period=day&patch=0'); assert.deepEqual(r.body.rows.map(x => x.score), [60]);
-  r = await board('period=week&patch=0'); assert.deepEqual(r.body.rows.map(x => x.score), [60]);
   assert.equal(denverDayStart(nov2 - 1), Date.UTC(2026, 10, 1, 6), 'before the boundary the day is Sunday (MDT midnight, a 25-hour day)');
 });
 t('board: patch filter uses SEASON', async () => {
@@ -350,6 +348,12 @@ t('runlog: retention (60 days) keeps mission_builds; the scheduled handler runs 
   const cfg = fs.readFileSync(path.join(here, '..', 'wrangler.jsonc'), 'utf8'); assert(/"crons"\s*:\s*\[\s*"[^"]+"\s*\]/.test(cfg), 'daily cron trigger');
   const sql = fs.readFileSync(path.join(here, '..', 'worker', 'schema.sql'), 'utf8'); for (const l of sql.split('\n').filter(x => /^CREATE/.test(x))) assert(/IF NOT EXISTS/.test(l), 'additive: ' + l.slice(0, 50));
   env.DB.raw.exec(sql);   // running the whole schema again is harmless
+});
+t('build: repeated Discovery ids (stacked copies) are accepted and kept', async () => {
+  fresh(); const p = await newPlayer(); const disc = ['deeppockets', 'deeppockets', 'longvoyage', 'longvoyage', 'longvoyage'];
+  await post(p.token, [it('s:1:1', 500, { build: mkBuild({ disc }) })]);
+  const row = (await call('GET', '/api/board?period=all&patch=0')).body.rows[0]; assert.equal(row.hb, true);
+  assert.deepEqual((await call('GET', '/api/build?id=' + row.id)).body.build.disc, disc);
 });
 t('names and season match index.html', async () => {
   const html = fs.readFileSync(path.join(here, '..', 'index.html'), 'utf8');

@@ -2,7 +2,7 @@
 // The slow password stretch (PBKDF2) runs in the browser (free-plan CPU limit): the server only ever sees the derived key.
 import { NAME_A, NAME_B, NAME_SKIP } from './names.js';
 import { SEASON } from './season.js';
-import { denverDayStart, denverWeekStart, denverDayKey } from './time.js';
+import { denverDayStart, denverDayKey } from './time.js';
 
 const ORIGINS = ['https://zenosreach.sixths.workers.dev', 'https://deepest-space.sixths.workers.dev', 'https://1sixths.github.io'];
 const SET_A = new Set(NAME_A), SET_B = new Set(NAME_B), SKIP = new Set(NAME_SKIP);
@@ -262,7 +262,8 @@ const ALL_SCORES_UNDER = 10;
 function boardFilter(url, now) {
   const period = ['day', 'week', 'all'].includes(url.searchParams.get('period')) ? url.searchParams.get('period') : 'day';
   const patch = url.searchParams.get('patch') !== '0';
-  const since = period === 'day' ? denverDayStart(now) : period === 'week' ? denverWeekStart(now) : 0;
+  // week = the rolling last 7 days (the param keeps its name for old clients); day = the Denver calendar day
+  const since = period === 'day' ? denverDayStart(now) : period === 'week' ? now - 7 * 86400000 : 0;
   const filt = ' s.created >= ? AND (? = 0 OR s.season = ?) ';
   const fb = [since, patch ? 1 : 0, SEASON];
   return { filt, fb };

@@ -20,6 +20,9 @@ The scripts read `../index.html` (the game at the repo root) by default. To use 
 ## ux_test.mjs
 `node ux_test.mjs`: v0.10.25 checks in Chrome (same setup as ui_test: playwright-core and gsap in /tmp/pw). The streak effect (one canvas `#skfx` behind the hand: layer at streak 2/4/6/8, nothing on the cards, break sputter, empty hand, reduced motion), the title buttons at 360x640 / 390x844 / 430x932 (fresh and with a run), the new-version notice (title and Starport, never mid-mission, tap keeps the run), a new run on an old page (reload then straight into the run, no loop, failed/slow/odd version.json just starts, confirm asked once) and the Back gesture (panel, layers, mid-run, forced choice, title). Its server serves an old copy of the game plus a `version.json` it can break.
 
+## export_icons.mjs: icons as PNG files
+`node export_icons.mjs` (same setup as ui_test) renders every insignia from `../index.html` to transparent 192x192 PNGs in `../icons/` (crew incl. disabled, Discoveries, Tech, hazards, supplies, the four planets), named `<cat>-<id>.png`, plus `icons/index.json` (`[{name, cat, id, file}]`). The folder is rebuilt each run; files over 40 KB are reduced in colour precision. Also writes a contact sheet to `/tmp/shots/icons.png` (`SHEET=` to change). Run it again after adding or redrawing an icon.
+
 ## log_summary.mjs: automatic run log summary
 No packages, no D1 login needed: it works on rows exported by any SQL connector.
 ```
@@ -44,6 +47,7 @@ Options:
 - `--procs N`: number of processes to use (2 is a good default).
 - `--force crew:ID,tech:ID,disc:ID`: always give the bot these items.
 - `--forceAt N`: start forcing them from mission N (e.g. 4).
+- `--boss ID`: that hazard (e.g. `supergiant`) at missions 3, 6 and 9, to compare hazards.
 - `--cfg '{"targets":[...]}'`: override CFG values for this run only.
 - `--cn '{"caravan":0.2}'`: override crew numbers (CFG.cn) for this run only.
 - `--noplanet`: the bot never buys Planet Surveys.
