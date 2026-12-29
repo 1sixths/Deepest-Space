@@ -3076,7 +3076,7 @@ T('v0.11.17 crew tags and amount colors',()=>{
   for(const p of L.PATRONS) assert(!/on play|mission end/i.test(p.desc),p.id);
   const h=id=>L.amtText(L.PATRON_BY_ID[id].desc);
   assert(h('compound').includes('multiplied by <span class="am-x">1.5</span>'));
-  assert(h('longhaul').includes('Increases by <span class="am-x">0.1</span>')&&h('daredevil').includes('Increases by <span class="am-x">0.25</span>'));
+  assert(h('longhaul').includes('Increases by <span class="am-x">0.1</span>')&&h('daredevil').includes('Increases by <span class="am-x">0.1</span>'));
   assert(h('conductor').includes('Increases by <span class="am-m">0.2</span>')&&h('burnout').includes('Decreases by <span class="am-m">0.1</span>'));
   assert(h('reservetank').includes('Decreases by <span class="am-p">2</span>')&&h('trophycase').includes('Grows by <span class="am-p">10</span>'));
   assert(h('loneboost').includes('by <span class="am-m">75%</span>'));

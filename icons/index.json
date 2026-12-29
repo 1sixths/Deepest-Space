@@ -492,6 +492,18 @@
   "file": "Recon.png"
  },
  {
+  "name": "Body Double",
+  "cat": "discovery",
+  "id": "bodydouble",
+  "file": "Body Double.png"
+ },
+ {
+  "name": "Research Grant",
+  "cat": "discovery",
+  "id": "grant",
+  "file": "Research Grant.png"
+ },
+ {
   "name": "Extra Berth",
   "cat": "discovery",
   "id": "berth",
