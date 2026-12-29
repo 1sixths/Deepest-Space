@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import worker from '../worker/index.js';
+import worker, { cleanBuild } from '../worker/index.js';
 import { NAME_A, NAME_B, NAME_SKIP } from '../worker/names.js';
 import { SEASON } from '../worker/season.js';
 import { denverDayStart, denverDayKey } from '../worker/time.js';
@@ -102,7 +102,7 @@ t('scores: dedupe, limits, clamp, server time', async () => {
   let r = await post(T, [it('r:1:1', 500), it('r:1:1', 900)]); assert.equal(r.body.added, 1);
   r = await post(T, [it('r:1:1', 700)]); assert.equal(r.body.added, 0);
   assert.equal(env.DB.raw.prepare('SELECT score FROM scores').get().score, 500, 'first one wins; no overwrite');
-  r = await post(T, [it('a', 0), it('b', -4), it('c', 10000001), it('d', 1.5), it('e', 5, { mission: 0 }), it('f', 5, { mission: 13 }), it('g', 5, { season: 'x' }), it('', 5), it('h', 5, { version: '' }), { key: 'z' }, null, it('ok', 10000000)]);
+  r = await post(T, [it('a', 0), it('b', -4), it('c', 9.1e15), it('d', 1.5), it('e', 5, { mission: 0 }), it('f', 5, { mission: 13 }), it('g', 5, { season: 'x' }), it('', 5), it('h', 5, { version: '' }), { key: 'z' }, null, it('ok', 10000000)]);
   assert.equal(r.body.added, 1); assert.equal(r.body.rejected, 11);
   await post(T, [it('hi', 8, { season: 99 }), it('lo', 9, { season: -5 })]);
   assert.deepEqual(env.DB.raw.prepare("SELECT key,season FROM scores WHERE key IN ('hi','lo') ORDER BY key").all().map(x => [x.key, x.season]), [['hi', SEASON], ['lo', 1]]);
@@ -251,7 +251,7 @@ t('build: validation, re-serialised known fields only, script injection', async 
   const bad = [evil, mkBuild({ hz: '"><img src=x onerror=alert(1)>' }), mkBuild({ gv: '<b>' }), mkBuild({ v: 2 }), mkBuild({ pl: [1, 2, 3] }), mkBuild({ rt: [] }), mkBuild({ sc: 1.5 }),
     mkBuild({ rt: [{ k: [{ n: 'x' }], d: 1, w: 1, s: 1 }, { k: [], d: 0, w: 1, s: 0 }, { k: [], d: 0, w: 1, s: 0 }, { k: [], d: 0, w: 1, s: 0 }] }),
     mkBuild({ rt: [{ k: [{ n: 1, u: ['a b'] }], d: 1, w: 1, s: 1 }, { k: [], d: 0, w: 1, s: 0 }, { k: [], d: 0, w: 1, s: 0 }, { k: [], d: 0, w: 1, s: 0 }] }),
-    mkBuild({ crew: Array.from({ length: 13 }, (_, i) => 'c' + i) }), 'string', [], null];
+    mkBuild({ crew: Array.from({ length: 41 }, (_, i) => 'c' + i) }), 'string', [], null];
   for (let i = 0; i < bad.length; i++) { const r = await post(p.token, [it('v:' + i + ':1', 500, { build: bad[i] })]); assert.equal(r.body.added, 1, 'score kept #' + i); }
   assert.equal(env.DB.raw.prepare('SELECT COUNT(*) AS c FROM score_builds').get().c, 0, 'no bad build stored');
   const sneaky = { ...mkBuild(), extra: '<script>', evil: { x: 1 } }; sneaky.rt[0].zzz = 'y'; sneaky.rt[0].k[0].onclick = 'z';
@@ -281,7 +281,7 @@ t('build v0.11.8: the Conductor counter, Clone Tech, new crew ids and the Matchi
 });
 t('build v0.10.26: a bad cs / bd is dropped, the build and the score are kept', async () => {
   fresh(); const p = await newPlayer(); let n = 0;
-  const badCs = [{ nope: 1 }, { odometer: 'x' }, { odometer: Infinity }, { odometer: 1e9 }, { demolition: [1, 2] }, { demolition: 5 }, [1], 'x', { odometer: 1, __proto__x: 2 }];
+  const badCs = [{ nope: 1 }, { odometer: 'x' }, { odometer: Infinity }, { odometer: 1e13 }, { demolition: [1, 2] }, { demolition: 5 }, [1], 'x', { odometer: 1, __proto__x: 2 }];
   const badBd = [mkBd({ dp: [[1, '<script>alert(1)</script>']] }), mkBd({ dp: [[1, 'a&b']] }), mkBd({ dp: [[1, 'say "hi"']] }), mkBd({ dp: [[1, 'x`y']] }), mkBd({ dp: [[1, 'x'.repeat(81)]] }), mkBd({ dp: Array.from({ length: 65 }, () => [1, 'x']) }),
     mkBd({ wp: [['z', 'x', 1]] }), mkBd({ wp: [['a', 'x', NaN]] }), mkBd({ dp: [['1', 'x']] }), mkBd({ dp: [[1]] }), mkBd({ extra: 1 }), mkBd({ ng: 2 }), mkBd({ de: 'x' }), 'x', [1, 2], { dp: 1 }];
   for (const cs of badCs) { const b = mkBuild({ cs }); const key = 'c:' + (n++) + ':1'; assert.equal((await post(p.token, [it(key, 500, { build: b })])).body.added, 1, 'score kept'); const row = env.DB.raw.prepare('SELECT data FROM score_builds WHERE key = ?').get(key); assert(row, 'build kept for ' + JSON.stringify(cs)); assert.equal(JSON.parse(row.data).cs, undefined); }
@@ -363,6 +363,46 @@ t('names and season match index.html', async () => {
   assert(!/discord\.com\/api\/webhooks/.test(html), 'no webhook in the game'); assert(!/DISCORD_WEBHOOK/.test(html));
   assert.equal(new Set(NAME_A).size, NAME_A.length); assert.equal(new Set(NAME_B).size, NAME_B.length);
   for (const f of ['worker/index.js', 'wrangler.jsonc', 'worker/schema.sql']) assert(!/discord\.com\/api\/webhooks/.test(fs.readFileSync(path.join(here, '..', f), 'utf8')));
+});
+
+/* ---------- v0.12.0: the Infinite board ---------- */
+const inf = (token, items) => call('POST', '/api/infinite', { items }, { token });
+const inf1 = (run, mission, score) => ({ run, mission, score, season: SEASON, version: '0.12.0' });
+t('infinite: one row per player, best mission then score then earliest; upsert keeps the best per run; own rank', async () => {
+  fresh(); const a = (await newPlayer()).token, b = (await newPlayer()).token, c = (await newPlayer()).token;
+  assert.equal((await inf(undefined, [])).status, 401);
+  assert.equal((await inf(a, [inf1('runaaaa1', 15, 5000)])).body.added, 1);
+  assert.equal((await inf(a, [inf1('runaaaa1', 14, 999999)])).body.added, 0, 'a lower mission never replaces');
+  assert.equal((await inf(a, [inf1('runaaaa1', 15, 4000)])).body.added, 0);
+  assert.equal((await inf(a, [inf1('runaaaa1', 16, 100), inf1('runaaaa2', 13, 9e15)])).body.added, 2);
+  setNow(base + 1000); await inf(b, [inf1('runbbbb1', 16, 100)]); await inf(c, [inf1('runcccc1', 16, 200)]);
+  const r = await call('GET', '/api/infinite/board?period=all', undefined, { token: b });
+  assert.equal(r.status, 200); assert.deepEqual(r.body.rows.map(x => [x.mission, x.score, x.rank]), [[16, 200, 1], [16, 100, 2], [16, 100, 2]]);
+  assert.deepEqual(r.body.me, { rank: 2, mission: 16, score: 100 });
+  const bad = await inf(a, [inf1('runaaaa3', 12, 5), inf1('runaaaa3', 13, 0), inf1('runaaaa3', 13, 9.1e15), inf1('x', 13, 5), inf1('runaaaa3', 13, 1.5)]);
+  assert.equal(bad.body.rejected, 5); assert.equal(bad.body.added, 0);
+  assert.equal((await inf(a, Array.from({ length: 61 }, () => inf1('runaaaa1', 17, 1)))).status, 400);
+  assert.equal((await post(a, [it('x:13:1', 100, { mission: 13 })])).body.rejected, 1, 'Infinite missions never reach the normal board');
+  assert.equal((await call('GET', '/api/board?period=all')).body.rows.length, 0);
+});
+t('infinite: period and season filters', async () => {
+  fresh(); const a = (await newPlayer()).token; await inf(a, [{ ...inf1('runaaaa1', 20, 7), season: Math.max(1, SEASON - 1) }]);
+  assert.equal((await call('GET', '/api/infinite/board?period=all&patch=0')).body.rows.length, 1);
+  if (SEASON > 1) assert.equal((await call('GET', '/api/infinite/board?period=all&patch=1')).body.rows.length, 0);
+  setNow(base + 9 * 86400000); assert.equal((await call('GET', '/api/infinite/board?period=week&patch=0')).body.rows.length, 0);
+});
+t('infinite: without the table the normal board and score posting still work', async () => {
+  fresh(); env.DB.raw.exec('DROP TABLE infinite_scores'); const a = (await newPlayer()).token;
+  assert.equal((await post(a, [it('r:1:1', 500)])).body.added, 1);
+  assert.equal((await call('GET', '/api/board?period=all', undefined, { token: a })).body.rows.length, 1);
+  const p = await inf(a, [inf1('runaaaa1', 15, 5)]); assert.equal(p.status, 503); assert.equal(p.body.error, 'noinfinite');
+  const g = await call('GET', '/api/infinite/board?period=all', undefined, { token: a }); assert.equal(g.status, 200); assert.deepEqual(g.body.rows, []);
+});
+t('infinite: builds and run logs take high missions, big numbers, doubles, levels and two hazards', async () => {
+  const b = { v: 1, gv: '0.12.0', m: 36, a: 1, hz: 'tax+solar', sc: 48765432100, tg: 4700000, cl: 1, crew: ['saboteur', 'saboteur_2'], disc: ['bodydouble'], pl: [14, 0, 0, 7], hu: 2, cr: 90, sv: 0,
+    cv: { saboteur: 3 }, cs: { saboteur: 1.2, saboteur_2: 0.9 }, rt: [0, 1, 2, 3].map(() => ({ k: [], d: 2e11, w: 5e6, s: 12000000000, bd: { dp: [[2e11, 'x']], de: [], wp: [['m', 'y', 2e6]], we: [] } })) };
+  const c = cleanBuild(b); assert(c, 'clean'); assert.deepEqual(c.cv, { saboteur: 3 }); assert.deepEqual(c.cs, b.cs); assert(c.rt[0].bd);
+  assert.equal(cleanBuild({ ...b, hz: 'a+b+c' }), null); assert.equal(cleanBuild({ ...b, sc: 1e16 }), null); assert.equal(cleanBuild({ ...b, cv: { saboteur: 'x' } }).cv, undefined);
 });
 for (const [n, f] of tests) { try { await f(); pass++; console.log('ok  ', n); } catch (e) { failed++; console.log('FAIL', n, '\n   ', (e.stack || e.message).split('\n').slice(0, 4).join('\n    ')); } finally { Date.now = realNow; } }
 console.log(`worker tests: ${pass} passed, ${failed} failed`);

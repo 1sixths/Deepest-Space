@@ -11,6 +11,8 @@ const CAP_SCORES = 512 * 1024, CAP_RUNLOG = 1536 * 1024, LOG_MAX = 400000, BUILD
 const DAILY_RUNLOGS = 20000, DEVICE_RUNLOGS = 120;
 const DAILY_ACCOUNTS = 500, DAILY_LOGS = 300, MAX_SESSIONS = 10, LOCK_MS = 10 * 60 * 1000, MAX_FAILS = 5;
 const HEX64 = /^[0-9a-f]{64}$/;
+// v0.12.0 (Infinite mode, uncapped planets): scores are integers up to 9e15, missions go past 12 everywhere but the normal board
+const BIG = 9e15, MAX_MISSION = 9999;
 
 class HttpError extends Error { constructor(status, code, msg, extra) { super(msg); this.status = status; this.code = code; this.extra = extra; } }
 const fail = (status, code, msg, extra) => { throw new HttpError(status, code, msg, extra); };
@@ -91,6 +93,7 @@ async function newSession(db, playerId, now) {
 
 
 /* ---------- build records (v0.10.24). Clients write them and everybody reads them: every field is checked and the object is rebuilt from known fields only ---------- */
+const HZ_RE = /^[A-Za-z0-9_-]{1,40}(\+[A-Za-z0-9_-]{1,40})?$/;   // two hazards at once: 'tax+solar'
 const ID_RE = /^[A-Za-z0-9_-]{1,40}$/, DEV_RE = /^[A-Za-z0-9_-]{8,64}$/, RUN_RE = /^[A-Za-z0-9_-]{4,40}$/, VER_RE = /^[0-9A-Za-z._-]{1,16}$/;
 const isObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
 const isInt = (x, lo, hi) => Number.isInteger(x) && x >= lo && x <= hi;
@@ -110,22 +113,22 @@ function cleanCard(c) {
 // -> a clean build object, or null. opt.sx: the Starport fields are allowed (run logs).
 export function cleanBuild(b, opt = {}) {
   if (!isObj(b) || b.v !== 1) return null;
-  if (typeof b.gv !== 'string' || !VER_RE.test(b.gv) || !isInt(b.m, 1, 12)) return null;
+  if (typeof b.gv !== 'string' || !VER_RE.test(b.gv) || !isInt(b.m, 1, MAX_MISSION)) return null;
   const out = { v: 1, gv: b.gv, m: b.m };
   if (opt.sx) { for (const k of ['so', 'sb', 'sp']) if (b[k] !== undefined) { const l = idList(b[k], 60); if (!l) return null; out[k] = l; } }
   if (b.fin === 1) {                         // the last Starport of an abandoned run: no mission was played
     if (!opt.sx || b.a !== 0) return null;
     out.a = 0; out.fin = 1; return out;
   }
-  if (!isInt(b.a, 1, 50) || !(b.hz === null || (typeof b.hz === 'string' && ID_RE.test(b.hz)))) return null;
-  if (!isInt(b.sc, 0, 10000000) || !isInt(b.tg, 0, 10000000) || (b.cl !== 0 && b.cl !== 1)) return null;
-  const crew = idList(b.crew, 12), disc = idList(b.disc, 30);
-  if (!crew || !disc || !Array.isArray(b.pl) || b.pl.length !== 4 || !b.pl.every(x => isInt(x, 0, 9))) return null;
-  if (!isInt(b.hu, 0, 20) || !isInt(b.cr, -1000000, 1000000) || !isInt(b.sv, -10000000, 10000000)) return null;
+  if (!isInt(b.a, 1, 50) || !(b.hz === null || (typeof b.hz === 'string' && HZ_RE.test(b.hz)))) return null;
+  if (!isInt(b.sc, 0, BIG) || !isInt(b.tg, 0, BIG) || (b.cl !== 0 && b.cl !== 1)) return null;
+  const crew = idList(b.crew, 40), disc = idList(b.disc, 200);
+  if (!crew || !disc || !Array.isArray(b.pl) || b.pl.length !== 4 || !b.pl.every(x => isInt(x, 0, 999))) return null;
+  if (!isInt(b.hu, 0, 999) || !isInt(b.cr, -1e9, 1e9) || !isInt(b.sv, -BIG, BIG)) return null;
   if (!Array.isArray(b.rt) || b.rt.length !== 4) return null;
   const rt = [];
   for (const r of b.rt) {
-    if (!isObj(r) || !Array.isArray(r.k) || r.k.length > 60 || !isNum(r.d, -1e9, 1e9) || !isNum(r.w, -1e6, 1e6) || !isInt(r.s, -1e9, 1e9)) return null;
+    if (!isObj(r) || !Array.isArray(r.k) || r.k.length > 60 || !isNum(r.d, -BIG, BIG) || !isNum(r.w, -1e12, 1e12) || !isInt(r.s, -BIG, BIG)) return null;
     const k = []; for (const c of r.k) { const cc = cleanCard(c); if (!cc) return null; k.push(cc); }
     const e = { k, d: r3(r.d), w: r3(r.w), s: r.s };
     const bd = cleanBd(r.bd); if (bd) e.bd = bd;   // v0.10.26: optional; a bad one is dropped, never the build
@@ -133,6 +136,7 @@ export function cleanBuild(b, opt = {}) {
   }
   Object.assign(out, { a: b.a, hz: b.hz, sc: b.sc, tg: b.tg, cl: b.cl, crew, disc, pl: b.pl.slice(), hu: b.hu, cr: b.cr, rt, sv: b.sv });
   if (b.ls !== undefined) { if (!isInt(b.ls, 0, 99)) return null; if (b.ls >= 2) out.ls = b.ls; }
+  const cv = cleanCv(b.cv); if (cv) out.cv = cv;   // v0.12.0: optional crew levels
   const cs = cleanCs(b.cs); if (cs) out.cs = cs;   // v0.10.26: optional, dropped when bad
   return out;
 }
@@ -142,20 +146,28 @@ function cleanCs(c) {
   if (!isObj(c)) return null;
   const o = {}; let n = 0;
   for (const k of Object.keys(c)) {
-    if (!CS_IDS.includes(k)) return null;
-    if (k === 'demolition') { if (!Array.isArray(c[k]) || c[k].length !== 4 || !c[k].every(x => isNum(x, -1e6, 1e6))) return null; o[k] = c[k].map(r3); }
-    else { if (!isNum(c[k], -1e6, 1e6)) return null; o[k] = r3(c[k]); }
+    const id = k.replace(/_2$/, '');   // a Body Double's own value
+    if (!CS_IDS.includes(id)) return null;
+    if (id === 'demolition') { if (!Array.isArray(c[k]) || c[k].length !== 4 || !c[k].every(x => isNum(x, -1e6, 1e6))) return null; o[k] = c[k].map(r3); }
+    else { if (!isNum(c[k], -1e12, 1e12)) return null; o[k] = r3(c[k]); }
     n++;
   }
   return n ? o : null;
+}
+function cleanCv(c) {
+  if (!isObj(c)) return null;
+  const keys = Object.keys(c); if (!keys.length || keys.length > 40) return null;
+  const o = {};
+  for (const k of keys) { if (!ID_RE.test(k) || !isInt(c[k], 2, 999)) return null; o[k] = c[k]; }
+  return o;
 }
 // v0.10.26: one route's final breakdown {dp,de:[[amount,text]], wp,we:[[k,text,value]], ng?, nw?}. Text: short, and only the characters the breakdown lines use (no < > & " or backtick).
 const BD_LINES = 64, BD_TXT = /^[A-Za-z0-9 (),+\u2212\u00d7.\u2019':\/%!?;=*#-]{0,80}$/;
 function cleanBd(q) {
   if (!isObj(q)) return null;
   const okKeys = ['dp', 'de', 'wp', 'we', 'ng', 'nw']; for (const k of Object.keys(q)) if (!okKeys.includes(k)) return null;
-  const dl = a => { if (!Array.isArray(a) || a.length > BD_LINES) return null; const o = []; for (const x of a) { if (!Array.isArray(x) || x.length !== 2 || !isNum(x[0], -1e9, 1e9) || typeof x[1] !== 'string' || !BD_TXT.test(x[1])) return null; o.push([r3(x[0]), x[1]]); } return o; };
-  const wl = a => { if (!Array.isArray(a) || a.length > BD_LINES) return null; const o = []; for (const x of a) { if (!Array.isArray(x) || x.length !== 3 || (x[0] !== 'a' && x[0] !== 'm') || typeof x[1] !== 'string' || !BD_TXT.test(x[1]) || !isNum(x[2], -1e6, 1e6)) return null; o.push([x[0], x[1], r3(x[2])]); } return o; };
+  const dl = a => { if (!Array.isArray(a) || a.length > BD_LINES) return null; const o = []; for (const x of a) { if (!Array.isArray(x) || x.length !== 2 || !isNum(x[0], -BIG, BIG) || typeof x[1] !== 'string' || !BD_TXT.test(x[1])) return null; o.push([r3(x[0]), x[1]]); } return o; };
+  const wl = a => { if (!Array.isArray(a) || a.length > BD_LINES) return null; const o = []; for (const x of a) { if (!Array.isArray(x) || x.length !== 3 || (x[0] !== 'a' && x[0] !== 'm') || typeof x[1] !== 'string' || !BD_TXT.test(x[1]) || !isNum(x[2], -1e12, 1e12)) return null; o.push([x[0], x[1], r3(x[2])]); } return o; };
   const dp = dl(q.dp), de = dl(q.de), wp = wl(q.wp), we = wl(q.we); if (!dp || !de || !wp || !we) return null;
   const o = { dp, de, wp, we };
   if (q.ng === 1) o.ng = 1; else if (q.ng !== undefined) return null;
@@ -167,7 +179,7 @@ function buildJson(b, opt) {
   const c = cleanBuild(b, opt); if (!c) return null;
   let j = JSON.stringify(c); if (j.length <= BUILD_MAX) return j;
   if (Array.isArray(c.rt)) { c.rt = c.rt.map(r => { const y = Object.assign({}, r); delete y.bd; return y; }); j = JSON.stringify(c); if (j.length <= BUILD_MAX) return j; }
-  delete c.cs; j = JSON.stringify(c); return j.length <= BUILD_MAX ? j : null;
+  delete c.cs; delete c.cv; j = JSON.stringify(c); return j.length <= BUILD_MAX ? j : null;
 }
 
 /* ---------- routes ---------- */
@@ -241,7 +253,7 @@ async function postScores(request, env) {
   const stmts = [], isScore = []; let rejected = 0;
   for (const it of b.items) {
     const ok = it && typeof it.key === 'string' && it.key.length >= 1 && it.key.length <= 64 && typeof it.version === 'string' && it.version.length >= 1 && it.version.length <= 16
-      && Number.isInteger(it.score) && it.score >= 1 && it.score <= 10000000 && Number.isInteger(it.mission) && it.mission >= 1 && it.mission <= 12 && Number.isInteger(it.season);
+      && Number.isInteger(it.score) && it.score >= 1 && it.score <= BIG && Number.isInteger(it.mission) && it.mission >= 1 && it.mission <= 12 && Number.isInteger(it.season);
     if (!ok) { rejected++; continue; }
     const season = Math.min(SEASON, Math.max(1, it.season));
     stmts.push(env.DB.prepare('INSERT OR IGNORE INTO scores(player_id,key,score,mission,season,version,created) VALUES(?,?,?,?,?,?,?)').bind(u.id, it.key, it.score, it.mission, season, it.version, now)); isScore.push(true);
@@ -254,6 +266,46 @@ async function postScores(request, env) {
   let added = 0;
   if (stmts.length) (await env.DB.batch(stmts)).forEach((r, i) => { if (isScore[i]) added += (r.meta && r.meta.changes) || 0; });
   return { ok: true, added, rejected };
+}
+/* ---------- v0.12.0: the Infinite board (table infinite_scores, additive). One row per player and run; the upsert keeps the best mission, then score.
+   If the table is missing (schema not applied yet) only these two endpoints are affected. ---------- */
+const noTable = e => /no such table/i.test(String(e && (e.message || e)));
+async function postInfinite(request, env) {
+  const u = await auth(request, env), now = Date.now();
+  const b = await readJson(request, CAP_SCORES);
+  if (!Array.isArray(b.items) || b.items.length > 60) fail(400, 'baditems', 'Send up to 60 scores at a time');
+  const good = []; let rejected = 0;
+  for (const it of b.items) {
+    const ok = it && typeof it.run === 'string' && RUN_RE.test(it.run) && typeof it.version === 'string' && VER_RE.test(it.version)
+      && isInt(it.score, 1, BIG) && isInt(it.mission, 13, MAX_MISSION) && Number.isInteger(it.season);
+    if (ok) good.push(it); else rejected++;
+  }
+  let added = 0;
+  try {
+    const stmts = good.map(it => env.DB.prepare('INSERT INTO infinite_scores(player_id,run,mission,score,season,version,created) VALUES(?,?,?,?,?,?,?) ON CONFLICT(player_id,run) DO UPDATE SET mission = excluded.mission, score = excluded.score, season = excluded.season, version = excluded.version, created = excluded.created '
+      + 'WHERE excluded.mission > infinite_scores.mission OR (excluded.mission = infinite_scores.mission AND excluded.score > infinite_scores.score)')
+      .bind(u.id, it.run, it.mission, it.score, Math.min(SEASON, Math.max(1, it.season)), it.version, now));
+    if (stmts.length) (await env.DB.batch(stmts)).forEach(r => { added += (r.meta && r.meta.changes) || 0; });
+  } catch (e) { if (noTable(e)) fail(503, 'noinfinite', 'The Infinite board is not set up yet'); throw e; }
+  return { ok: true, added, rejected };
+}
+async function getInfiniteBoard(request, env, url) {
+  const me = await auth(request, env, true), { filt, fb } = boardFilter(url, Date.now());
+  const best = 'SELECT s.player_id AS pid, p.name AS name, s.mission AS mission, s.score AS score, s.created AS created, ROW_NUMBER() OVER (PARTITION BY s.player_id ORDER BY s.mission DESC, s.score DESC, s.created ASC) AS rn FROM infinite_scores s JOIN players p ON p.id = s.player_id WHERE p.hidden = 0 AND' + filt;
+  try {
+    const top = await env.DB.prepare('SELECT name, mission, score FROM (' + best + ') WHERE rn = 1 ORDER BY mission DESC, score DESC, created ASC, pid ASC LIMIT 50').bind(...fb).all();
+    const rows = []; let prev = null, prevRank = 0;
+    (top.results || []).forEach((r, i) => { const k = r.mission + ':' + r.score, rank = k === prev ? prevRank : i + 1; prev = k; prevRank = rank; rows.push({ rank, name: r.name, mission: r.mission, score: r.score }); });
+    let mine = null;
+    if (me) {
+      const m = await env.DB.prepare('SELECT s.mission AS mission, s.score AS score FROM infinite_scores s WHERE s.player_id = ? AND' + filt + 'ORDER BY s.mission DESC, s.score DESC, s.created ASC LIMIT 1').bind(me.id, ...fb).first();
+      if (m) {
+        const c = await env.DB.prepare('SELECT COUNT(*) AS c FROM (' + best + ') WHERE rn = 1 AND (mission > ? OR (mission = ? AND score > ?))').bind(...fb, m.mission, m.mission, m.score).first();
+        mine = { rank: (c ? c.c : 0) + 1, mission: m.mission, score: m.score };
+      }
+    }
+    return { rows, me: mine, season: SEASON };
+  } catch (e) { if (noTable(e)) return { rows: [], me: null, season: SEASON }; throw e; }
 }
 const HAS_BUILD = '(EXISTS(SELECT 1 FROM score_builds b WHERE b.player_id = s.player_id AND b.key = s.key))';
 // Fewer players than this on a board: it lists every score. From this many on: one row (the best) per player.
@@ -386,6 +438,8 @@ export default {
       else if (path === '/api/run' && m === 'GET') out = await getRun(request, env);
       else if (path === '/api/run' && m === 'PUT') out = await putRun(request, env);
       else if (path === '/api/scores' && m === 'POST') out = await postScores(request, env);
+      else if (path === '/api/infinite' && m === 'POST') out = await postInfinite(request, env);
+      else if (path === '/api/infinite/board' && m === 'GET') out = await getInfiniteBoard(request, env, url);
       else if (path === '/api/board' && m === 'GET') out = await getBoard(request, env, url);
       else if (path === '/api/player' && m === 'GET') out = await getPlayer(env, url);
       else if (path === '/api/me' && m === 'GET') out = await getMe(request, env);

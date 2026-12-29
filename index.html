@@ -1084,6 +1084,7 @@ body{background-color:#03060d;background-image:radial-gradient(1.5px 1.5px at 23
 <div class="layer" id="sendp"><div class="hh"><b>REPORT A PROBLEM</b></div><div class="lb"><div class="rl">FUN (1-5)</div><div class="rr" id="sendfun"></div><div class="rl">DIFFICULTY (1-5)</div><div class="rr" id="senddif"></div><div class="rl">COMMENTS (OPTIONAL)</div><textarea id="sendcm" maxlength="1500" placeholder="Comments (bugs, suggestions)"></textarea><div class="hint" id="sendhint"></div><button class="big" id="sendgo">SEND</button><button class="big sec" id="sendno">CANCEL</button></div></div>
 <div class="layer" id="acctp"><div class="hh"><b id="acctt">ACCOUNT</b><button class="xbtn" id="acctx">CLOSE</button></div><div class="lb" id="acctb"></div></div>
 <div class="layer" id="lbp"><div class="hh"><b>LEADERBOARD</b><button class="xbtn" id="lbx">CLOSE</button></div><div class="lbsub" id="lbsub">Best single mission</div>
+ <div class="lbtabs" id="lbmode"><button data-m="main" class="on">MISSIONS 1-12</button><button data-m="inf">INFINITE</button></div>
  <div class="lbtabs" id="lbtabs"><button data-p="day" class="on">DAILY</button><button data-p="week">7 DAYS</button><button data-p="all">ALL-TIME</button></div>
  <div class="lbopt"><label class="lbchk"><input type="checkbox" id="lbpatch" checked><span>Latest patch only</span></label><small id="lbsince"></small><button id="lbtop5" style="display:none">MY TOP 5</button></div>
  <div class="lbbody" id="lbbody"></div><div class="lbme" id="lbme"></div><div id="lbt5"></div></div>
@@ -3449,6 +3450,12 @@ function scoreItem(R,n,attempt,total,build){
   if(build&&typeof build==='object') it.build=build;
   return it;
 }
+// v0.12.0 the INFINITE board: one entry per run, the highest Infinite mission cleared and the score on it (queued like any score; the normal board stays missions 1-12)
+const infKey = runId => runId+':inf';
+function infItem(R,n,total){
+  if(!R||!R.runId||!R.infinite||!(total>0)||!(n>CFG.voyages&&n<=9999)) return null;
+  return {key:infKey(R.runId),inf:true,run:R.runId,score:Math.min(CFG.targetCap,Math.floor(total)),mission:n,season:SCORE_SEASON,version:VERSION};
+}
 /* ---------- v0.10.24: build record (what made a score). Taken from the game's own scoring result, never recomputed. ---------- */
 const BUILD_V=1;
 const r3=x=>Math.round((+x||0)*1000)/1000;
@@ -3528,7 +3535,10 @@ function queueAdd(q,item,guest){
 }
 const queueDropGuests=q=>(Array.isArray(q)?q:[]).filter(x=>x&&x.g!==1);      // signing in to an existing account: those scores were never theirs
 const queueDropMine=q=>(Array.isArray(q)?q:[]).filter(x=>x&&x.g===1);        // signing out: unsent scores of the account are dropped
-const queueBatch=q=>{ const out=[]; let sz=0; for(const x of (Array.isArray(q)?q:[]).slice(0,60)){ const it={key:x.key,score:x.score,mission:x.mission,season:x.season,version:x.version};
+const infBatch=q=>(Array.isArray(q)?q:[]).filter(x=>x&&x.inf).slice(0,60).map(x=>({run:x.run,mission:x.mission,score:x.score,season:x.season,version:x.version}));
+// drop what was sent; a newer entry that replaced one while it was on its way stays
+const infRemove=(q,sent)=>(Array.isArray(q)?q:[]).filter(x=>!(x&&x.inf&&sent.some(s=>s.run===x.run&&x.mission<=s.mission)));
+const queueBatch=q=>{ const out=[]; let sz=0; for(const x of (Array.isArray(q)?q:[]).filter(y=>y&&!y.inf).slice(0,60)){ const it={key:x.key,score:x.score,mission:x.mission,season:x.season,version:x.version};
     if(x.build){ let b=x.build, n=JSON.stringify(b).length; if(n>BUILD_SEND_MAX){ b=buildLite(b); n=JSON.stringify(b).length; }   // v0.10.26: too big: the breakdowns go first
       if(n<=BUILD_SEND_MAX&&sz+n<=180000){ it.build=b; sz+=n; } } out.push(it); } return out; };
 const BUILD_SEND_MAX=12000;   // v0.10.26: was 8000 before the route breakdowns
@@ -3537,7 +3547,7 @@ const queueRemove=(q,keys)=>(Array.isArray(q)?q:[]).filter(x=>!keys.includes(x.k
 /* ---- v0.11.14: the end-of-run leaderboard prompt for signed-out players ---- */
 const ofRun=(x,runId)=>!!(x&&runId&&String(x.key).startsWith(runId+':'));
 const queueKeepRun=(q,runId)=>(Array.isArray(q)?q:[]).filter(x=>x&&(x.g!==1||ofRun(x,runId)));   // sign in from the prompt: only this run's guest scores go to the account
-const runBest=(q,runId)=>(Array.isArray(q)?q:[]).reduce((m,x)=>(ofRun(x,runId)&&x.g===1&&x.score>m)?Math.floor(x.score):m,0);
+const runBest=(q,runId)=>(Array.isArray(q)?q:[]).reduce((m,x)=>(ofRun(x,runId)&&!x.inf&&x.g===1&&x.score>m)?Math.floor(x.score):m,0);
 // where `score` would place on a board's rows (0 = not on it)
 function boardRank(rows,score){ if(!Array.isArray(rows)||!(score>0)) return 0; const r=1+rows.filter(x=>x&&+x.score>score).length; return r>CFG.boardRows?0:r; }
 const LB_WHEN={day:'today',week:'in the last 7 days',all:'all time'};
@@ -5745,6 +5755,7 @@ async function flushNow(){
   const bad=[];
   try{ for(let i=0;i<5;i++){ const batch=queueBatch(loadQ()); if(!batch.length)break;
     const r=await api('POST','/api/scores',{items:batch}); if(r.status===400) bad.push(...batch.map(x=>x.key)); if(r.ok||r.status===400) saveQ(queueRemove(loadQ(),batch.map(x=>x.key))); else if(r.status===413&&batch.some(x=>x.build)) saveQ(queueStrip(loadQ(),0)); else break; } }catch(e){}
+  try{ const inf=infBatch(loadQ()); if(inf.length){ const r=await api('POST','/api/infinite',{items:inf}); if(r.status===400) bad.push(...inf.map(x=>infKey(x.run))); if(r.ok||r.status===400) saveQ(infRemove(loadQ(),inf)); } }catch(e){}   // any other answer: kept for later
   return bad;
 }
 /* v0.11.14: end-of-run prompt. Signed-out players whose score would be on a board are offered a name. Never blocks the end screen; any failure shows nothing. */
@@ -5963,27 +5974,36 @@ $('#acctb').addEventListener('click',e=>{
 });
 
 /* leaderboard */
-const LB={p:'day',patch:true,seq:0,t5:0};
+const LB={p:'day',patch:true,seq:0,t5:0,inf:false};
 const boardQuery=()=>'period='+LB.p+'&patch='+(LB.patch?1:0);
 function openBoard(){
   $('#lbp').style.display='flex'; $('#lbsince').textContent='since v'+SCORE_SEASON_FROM; $('#lbpatch').checked=LB.patch;
-  $('#lbtop5').style.display=CL.acct?'':'none';
+  $('#lbtop5').style.display=CL.acct&&!LB.inf?'':'none';
   document.querySelectorAll('#lbtabs button').forEach(b=>b.classList.toggle('on',b.dataset.p===LB.p));
+  document.querySelectorAll('#lbmode button').forEach(b=>b.classList.toggle('on',(b.dataset.m==='inf')===LB.inf));
   loadBoard();
 }
 async function loadBoard(){
   const my=++LB.seq, body=$('#lbbody'), me=$('#lbme'); closeTop5();
   body.innerHTML='<div class="lbmsg">Loading…</div>'; me.innerHTML=CL.acct?'…':'<button data-lb="signin">Sign in to get on the board</button>';
-  const r=await api('GET','/api/board?'+boardQuery());
+  const inf=LB.inf; $('#lbtop5').style.display=CL.acct&&!inf?'':'none';
+  const r=await api('GET',(inf?'/api/infinite/board?':'/api/board?')+boardQuery());
   if(my!==LB.seq)return;
   if(!r.ok||!Array.isArray(r.data.rows)){ body.innerHTML=r.net?offlineHTML():'<div class="lbmsg">Something went wrong. Try again in a bit.</div>'; me.innerHTML=CL.acct?'':'<button data-lb="signin">Sign in to get on the board</button>'; return; }
-  const mine=CL.acct&&CL.acct.name; $('#lbsub').textContent=r.data.all?'All high scores':'Best single mission';
-  body.innerHTML=r.data.rows.length?r.data.rows.map(x=>`<div class="lbr${x.name===mine?' me':''}"><button class="lbrow" data-n="${escH(x.name)}"><span class="rk">${escH(x.rank)}</span><span class="nm">${escH(x.name)}<small>Mission ${escH(x.mission)}</small></span><b>${escH(x.score)}</b></button>${x.hb&&x.id>0?`<button class="lbd" data-did="${escH(x.id)}">DETAILS</button>`:''}</div>`).join(''):'<div class="lbmsg">No scores yet. Finish a mission to get on the board.</div>';
+  const mine=CL.acct&&CL.acct.name; $('#lbsub').textContent=inf?'Highest Infinite mission cleared':r.data.all?'All high scores':'Best single mission';
+  if(inf){
+    body.innerHTML=r.data.rows.length?r.data.rows.map(x=>`<div class="lbr${x.name===mine?' me':''}"><div class="lbrow"><span class="rk">${escH(x.rank)}</span><span class="nm">${escH(x.name)}<small>${escH(fmtBig(x.score))} on that mission</small></span><b>M${escH(x.mission)}</b></div></div>`).join(''):'<div class="lbmsg">No Infinite runs yet. Clear mission 13 to get on this board.</div>';
+    if(!CL.acct) me.innerHTML='<button data-lb="signin">Sign in to get on the board</button>';
+    else me.textContent=r.data.me?`You: #${r.data.me.rank} · Mission ${r.data.me.mission} · ${fmtBig(r.data.me.score)}`:'No Infinite mission cleared yet';
+    return;
+  }
+  body.innerHTML=r.data.rows.length?r.data.rows.map(x=>`<div class="lbr${x.name===mine?' me':''}"><button class="lbrow" data-n="${escH(x.name)}"><span class="rk">${escH(x.rank)}</span><span class="nm">${escH(x.name)}<small>Mission ${escH(x.mission)}</small></span><b>${escH(fmtBig(x.score))}</b></button>${x.hb&&x.id>0?`<button class="lbd" data-did="${escH(x.id)}">DETAILS</button>`:''}</div>`).join(''):'<div class="lbmsg">No scores yet. Finish a mission to get on the board.</div>';
   if(!CL.acct) me.innerHTML='<button data-lb="signin">Sign in to get on the board</button>';
-  else me.textContent=r.data.me?`You: #${r.data.me.rank} · ${r.data.me.score}`:'No score yet';
+  else me.textContent=r.data.me?`You: #${r.data.me.rank} · ${fmtBig(r.data.me.score)}`:'No score yet';
 }
 $('#lbx').addEventListener('click',()=>{ $('#lbp').style.display='none'; LB.seq++; });
 $('#lbtabs').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b)return; LB.p=b.dataset.p; document.querySelectorAll('#lbtabs button').forEach(x=>x.classList.toggle('on',x===b)); loadBoard(); });
+$('#lbmode').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b)return; LB.inf=b.dataset.m==='inf'; document.querySelectorAll('#lbmode button').forEach(x=>x.classList.toggle('on',x===b)); loadBoard(); });
 $('#lbpatch').addEventListener('change',e=>{ LB.patch=e.target.checked; loadBoard(); });
 $('#lbme').addEventListener('click',e=>{ if(e.target.closest('[data-lb="signin"]')){ $('#lbp').style.display='none'; openAcct(); } });
 // top-5 panel: yours (all time, from /api/me) or any player's (same filters as the board, v0.10.23)
@@ -5994,7 +6014,7 @@ async function showTop5(title,sub,path){
   const r=await api('GET',path);
   if(my!==LB.t5)return;
   const rows=r.ok&&Array.isArray(r.data.top)?r.data.top:null;
-  put(rows?(rows.length?rows.map((x,i)=>`<div class="t"><span>#${i+1} &nbsp;<b>${escH(x.score)}</b></span><span>Mission ${escH(x.mission)} <small>v${escH(x.version)} · ${escH(fmtWhen(x.created))}</small></span>${x.hb&&x.id>0?`<button class="lbd" data-did="${escH(x.id)}">DETAILS</button>`:''}</div>`).join(''):'<div class="lbmsg">No scores yet.</div>'):(r.net?offlineHTML():'<div class="lbmsg">Could not load.</div>'));
+  put(rows?(rows.length?rows.map((x,i)=>`<div class="t"><span>#${i+1} &nbsp;<b>${escH(fmtBig(x.score))}</b></span><span>Mission ${escH(x.mission)} <small>v${escH(x.version)} · ${escH(fmtWhen(x.created))}</small></span>${x.hb&&x.id>0?`<button class="lbd" data-did="${escH(x.id)}">DETAILS</button>`:''}</div>`).join(''):'<div class="lbmsg">No scores yet.</div>'):(r.net?offlineHTML():'<div class="lbmsg">Could not load.</div>'));
 }
 function closeTop5(){ LB.t5++; $('#lbt5').style.display='none'; }
 $('#lbtop5').addEventListener('click',()=>showTop5('YOUR TOP 5','','/api/me'));
@@ -6671,6 +6691,7 @@ async function finishVoyage(res){
   let rec=null; try{ rec=buildRecord(R,V,res,csPre||{}); R.sx=null; }catch(e){}     // v0.10.24: what made this score, taken before anything is reset
   persist('result');
   try{ queueScore(scoreItem(R,V.n,V.attempt||1,r0.total,rec)); }catch(e){}
+  try{ if(win) queueScore(infItem(R,V.n,r0.total)); }catch(e){}
   try{ runLogUpload(R,V,r0.over?'lost':r0.win&&r0.last?'won':'active',rec); }catch(e){}
   cloudSync();
   $('#speedhint').style.display='none';

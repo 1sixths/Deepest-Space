@@ -16,3 +16,6 @@ CREATE TABLE IF NOT EXISTS mission_builds (run TEXT NOT NULL, mission INTEGER NO
 CREATE INDEX IF NOT EXISTS mission_builds_version ON mission_builds(version, mission);
 CREATE INDEX IF NOT EXISTS mission_builds_score ON mission_builds(cleared, score);
 CREATE INDEX IF NOT EXISTS mission_builds_player ON mission_builds(player_id);
+-- v0.12.0 (additive): the Infinite board. One row per player and run: the highest Infinite mission cleared (13+) and the score on it
+CREATE TABLE IF NOT EXISTS infinite_scores (player_id INTEGER NOT NULL REFERENCES players(id), run TEXT NOT NULL, mission INTEGER NOT NULL, score INTEGER NOT NULL, season INTEGER NOT NULL, version TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY(player_id,run));
+CREATE INDEX IF NOT EXISTS infinite_scores_season ON infinite_scores(season, mission, score);

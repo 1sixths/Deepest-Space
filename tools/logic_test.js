@@ -3257,3 +3257,14 @@ T('Training: only in Infinite with someone to level, price 8, never Plus, +1 lev
   R.patrons=['amplifier']; for(let s=1;s<=100;s++){ L.enterTradingPost(R,rng(s)); assert(!R.sp.supply.some(t=>t.kind==='training')); }
 });
 }
+
+/* ---------------- v0.12.0: score queue for the Infinite board ---------------- */
+t('v0.12.0 the Infinite board item: missions past 12 only, one per run, kept apart from the normal scores',()=>{
+  const R=L.newRun(); R.infinite=true;
+  assert.strictEqual(L.infItem(R,12,500),null); assert.strictEqual(L.scoreItem(R,13,1,500),null); assert.strictEqual(L.infItem(L.newRun(),13,5),null);
+  let q=L.queueAdd([],L.scoreItem(R,12,1,900),true); q=L.queueAdd(q,L.infItem(R,13,100),true); q=L.queueAdd(q,L.infItem(R,14,50),true);
+  assert.strictEqual(q.length,2); assert.strictEqual(L.queueBatch(q).length,1); assert.deepStrictEqual(L.infBatch(q).map(x=>[x.run,x.mission,x.score]),[[R.runId,14,50]]);
+  assert.strictEqual(L.runBest(q,R.runId),900); assert.strictEqual(L.queueKeepRun(q,R.runId).length,2);
+  assert.strictEqual(L.infRemove(q,[{run:R.runId,mission:13}]).length,2,'a newer entry stays'); assert.strictEqual(L.infRemove(q,[{run:R.runId,mission:14}]).length,1);
+  assert.strictEqual(L.fmtBig(999999),'999,999'); assert.strictEqual(L.fmtBig(1234567),'1.23M'); assert.strictEqual(L.fmtBig(4.56e9),'4.56B'); assert.strictEqual(L.fmtBig(7.89e12),'7.89T'); assert.strictEqual(L.fmtBig(999999999),'1.00B');
+});
