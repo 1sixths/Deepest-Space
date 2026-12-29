@@ -311,6 +311,57 @@ try {
   { const pg = await ctx.newPage(); await pg.setViewportSize({ width: 1590, height: 844 }); const img = ['port', 'sheet', 'recruit', 'board'].map(x => '<img width=390 src="data:image/png;base64,' + fs.readFileSync(OUT + '/v16_' + x + '.png').toString('base64') + '">').join('');
     await pg.setContent('<body style="margin:0;display:flex;gap:10px;background:#f0f">' + img); await pg.waitForTimeout(500); await pg.screenshot({ path: OUT + '/shot-0.11.16.png' }); await pg.close(); }
   await p.setViewportSize({ width: 390, height: 780 });
+  // ---------- v0.12.0: Infinite, pending picks, levels, Body Double, Training, big numbers, the Infinite board (at both phone sizes) ----------
+  for (const [W, H] of [[390, 844], [360, 640]]) {
+    const cx = await b.newContext({ viewport: { width: W, height: H }, hasTouch: true, isMobile: true }); await cx.addInitScript('window.__skipTap=1');
+    await cx.route('**/cdnjs.cloudflare.com/**', r => r.fulfill({ contentType: 'application/javascript', body: GSAP })); await cx.route('**/fonts.googleapis.com/**', r => r.abort());
+    await cx.route('**/api/infinite/board*', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ rows: [{ rank: 1, name: 'Starlight Voyager', mission: 33, score: 48765432100000 }, { rank: 2, name: 'Comet', mission: 24, score: 4700000 }, { rank: 3, name: 'Nova', mission: 13, score: 2500 }], me: null }) }));
+    const q = await cx.newPage(), qe = []; q.on('pageerror', e => qe.push(e.message));
+    const at = m => W + 'x' + H + ': ' + m;
+    const snap = async name => { await q.waitForTimeout(900); await q.screenshot({ path: OUT + '/v12_' + name + '_' + W + '.png' }); };
+    const tap = async s => { await q.click(s); await q.waitForTimeout(600); };
+    // nothing with text sticks out of the screen sideways, and no number is cut off inside its box
+    const fits = async (where, sel) => { const bad = await q.evaluate(sel => [...document.querySelectorAll(sel)].filter(e => e.offsetParent && e.textContent.trim()).filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1 || (!e.children.length && e.clientWidth && e.scrollWidth > e.clientWidth + 1)); }).map(e => (e.id || e.className) + ':' + e.textContent.trim().slice(0, 30)), sel); ok(!bad.length, at(where + ' does not fit: ' + bad.slice(0, 5).join(' | '))); };
+    const chips = () => q.evaluate(() => [...document.querySelectorAll('.pchip')].map(x => x.textContent));
+    // finish mission n with the given total (the target by default)
+    const win = (n, total) => q.evaluate(async ([n, total]) => { const R = G.run; hideScreen(); R.voyage = n - 1; R.replay = false; G.V = startMission(R); G.where = 'voyage'; prepVoyageUI(); G.phase = G.V.phase; render(); const res = scoreVoyage(G.V, allPids(R)); res.total = total || G.V.target; $('#scorepanel').style.display = 'flex'; $('#handwrap').style.display = 'none'; $('#bigtotal').textContent = fmtBig(res.total); finishVoyage(res); }, [n, total || 0]);
+    await q.goto('http://localhost:' + srv.address().port); await tap('[data-act="mode"]'); await q.waitForFunction(() => G.V && G.active && !G.busy, null, { timeout: 20000 });
+    await q.evaluate(() => { const R = G.run; R.patrons = ['saboteur', 'heavycargo', 'daredevil', 'importer', 'capstone']; R.gold = 60; R.cs = { saboteur: 0.45 }; });
+    await win(12); await tap('#result [data-act="victory"]');
+    ok(await q.locator('[data-act="goinfinite"]').count() === 1 && await q.locator('[data-act="endrun"]').count() === 1, at('win screen offers Infinite and End Run')); await snap('victory'); await fits('win screen', '#overlay *');
+    await q.reload(); await q.waitForTimeout(800); await tap('[data-act="loadsave"]'); await tap('#result [data-act="victory"]'); ok(await q.locator('[data-act="goinfinite"]').count() === 1, at('the choice survives a reload'));
+    await tap('[data-act="goinfinite"]'); ok(await q.evaluate(() => G.run.infinite && G.run.won && G.run.discoveryOffers.length === 3), at('continued: a Discovery pick'));
+    await q.evaluate(() => { G.run.discoveryOffers = ['bodydouble', 'grant', 'recon']; showBossReward(); }); await tap('[data-act="takedisc"][data-id="bodydouble"]');
+    await tap('[data-act="pendlevel"][data-id="saboteur"]'); ok(await q.evaluate(() => G.run.clv.saboteur === 2), at('free crew level'));
+    await tap('[data-act="pendlater"]'); ok((await chips()).length === 1, at('a chip for the waiting Body Double'));
+    await q.reload(); await q.waitForTimeout(800); await tap('[data-act="loadsave"]'); ok((await chips()).length === 1, at('the chip survives a reload'));
+    await tap('[data-act="pendopen"][data-id="double"]'); await tap('[data-act="penddouble"][data-id="saboteur"]'); await tap('[data-act="pendswap"][data-id="capstone"]');
+    ok(await q.evaluate(() => G.run.patrons.includes('saboteur_2') && !G.run.patrons.includes('capstone') && G.run.clv.saboteur_2 === 2 && !G.run.pend), at('Body Double with full crew: one sold, level copied'));
+    ok(/Double/.test(await q.locator('.slots').first().innerText()), at('the double is marked in the crew row')); await snap('double'); await fits('crew row', '.slots, .slots *');
+    await q.evaluate(() => { const R = G.run; R.gold = 60; R.sp.supply[0] = supplyTile('training'); R.sp.supply[1] = supplyTile('tech'); persist('shop'); showShop(); });
+    ok(/Infinite/.test(await q.locator('#overlay').innerText()), at('the Starport says Infinite')); await snap('starport'); await fits('Starport', '#overlay *');
+    await q.evaluate(() => doBuyTile('supply', 0, null)); await q.waitForTimeout(1200); ok(/→/.test(await q.locator('#overlay').innerText()), at('Training shows old and new numbers')); await snap('training'); await fits('Training picker', '#overlay *');
+    await tap('[data-act="packpick"][data-id="saboteur_2"]'); ok(await q.evaluate(() => G.run.clv.saboteur_2 === 3 && G.run.clv.saboteur === 2), at('each copy levels on its own'));
+    await q.evaluate(() => { const R = G.run; grantDiscovery(R, 'grant', 't'); showShop(); }); await tap('[data-act="pendopen"][data-id="grant"]'); await fits('Research Grant', '#overlay *');
+    await tap('[data-act="pendgrant"][data-id="planet"]'); await tap('#overlay [data-act="packpick"]'); ok(await q.evaluate(() => G.run.pend && G.run.pend.length === 1), at('first of two grants used'));
+    await tap('[data-act="pendlater"]'); await tap('[data-act="continue"]'); await q.waitForFunction(() => !G.busy, null, { timeout: 20000 }); await q.waitForTimeout(1500);
+    ok(await q.evaluate(() => G.V.n === 13 && /INFINITE/.test(document.body.innerText) && !/13\/12/.test(document.body.innerText)), at('mission 13 is labelled Infinite'));
+    await q.evaluate(() => { const R = G.run; R.voyage = 23; ensurePlan(R); enterShop(); R.pack = null; showShop(); }); ok(await q.evaluate(() => /Tax Collector/i.test(document.querySelector('#overlay').innerText)), at('mission 24 hazard line has the Tax Collector')); await snap('double_port'); await fits('double hazard Starport', '#overlay *');
+    await tap('[data-act="continue"]'); await q.waitForTimeout(3500); ok(await q.evaluate(() => G.V.n === 24 && G.V.boss.parts.length === 2), at('mission 24 runs two hazards')); await snap('mission24'); await fits('double hazard mission', '#boss, #boss *, #target');
+    // every possible pair on the hazard line stays clear of the top buttons
+    { const hit = await q.evaluate(() => { const bs = document.querySelector('#boss'), keep = bs.innerHTML, out = [], x = document.querySelector('#deckbtn').getBoundingClientRect(); for (const id in BOSS_DEFS) { if (id === 'tax') continue; bs.innerHTML = keep.replace(G.V.boss.name.toUpperCase(), 'TAX COLLECTOR + ' + BOSS_DEFS[id].name.toUpperCase()); if (id !== 'solar' && !bs.textContent.includes(BOSS_DEFS[id].name.toUpperCase())) out.push(id + ' not shown'); const r = document.createRange(); r.selectNodeContents(bs); const t = r.getBoundingClientRect(); if (t.right > x.left + 2 && t.top < x.bottom - 4) out.push(id + ' ' + Math.round(t.right) + '>' + Math.round(x.left)); } bs.innerHTML = keep; return out; }); ok(!hit.length, at('double hazard line runs under the top buttons: ' + hit.join(', '))); }
+    // big numbers: very high planets for millions on the routes, then a result in the billions
+    await q.evaluate(() => { const V = G.V; V.lv = [999, 999, 999, 999]; const nums = V.draw.concat(V.hand).filter(c => !c.w); V.cols = [0, 1, 2, 3].map(ci => nums.filter(c => c.c === ci).sort((a, b) => a.v - b.v)); V.hand = []; render(); }); await snap('bigroutes');
+    await fits('big route scores', '.col *, #target, #scorebar *');
+    await win(36, 48765432100); await q.waitForTimeout(2500); ok(await q.evaluate(() => /48\.77B/.test(document.body.innerText) && !/NaN|Infinity\b/.test(document.querySelector('#result').innerText)), at('billions are written short')); await snap('big'); await fits('big result', '#result *, #bigtotal, #target');
+    await q.evaluate(() => { openBoard(); }); await tap('#lbmode [data-m="inf"]'); ok(/M33/.test(await q.locator('#lbbody').innerText()) && /48\.77T/.test(await q.locator('#lbbody').innerText()), at('Infinite board rows')); await snap('board'); await fits('leaderboard', '#lbp *');
+    await q.evaluate(() => { $('#lbp').style.display = 'none'; G.run.hull = 1; }); await win(37, 1); await tap('#result [data-act="gameover"]');
+    ok(/won this run/i.test(await q.locator('#overlay').innerText()), at('losing in Infinite is not a loss')); await snap('over');
+    ok(!qe.length, at(qe.join('|'))); await cx.close();
+  }
+  // one sheet of the 390x844 shots
+  { const pg = await ctx.newPage(); await pg.setViewportSize({ width: 1590, height: 1700 }); const img = ['victory', 'starport', 'training', 'double', 'mission24', 'big', 'board', 'double_port'].map(x => '<img width=390 height=844 src="data:image/png;base64,' + fs.readFileSync(OUT + '/v12_' + x + '_390.png').toString('base64') + '">').join('');
+    await pg.setContent('<body style="margin:0;display:grid;grid-template-columns:repeat(4,390px);gap:10px;background:#f0f">' + img); await pg.waitForTimeout(500); await pg.screenshot({ path: OUT + '/v012.png' }); await pg.close(); }
   ok(!errs.length, errs.join('|')); console.log('ui tests passed: ' + n);
 } catch (e) { console.log('UI FAIL', e.message, errs.join('|')); await p.screenshot({ path: OUT + '/fail.png' }); process.exitCode = 1; }
 await b.close(); srv.close();

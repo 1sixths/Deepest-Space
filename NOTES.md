@@ -1,5 +1,8 @@
 # Technical notes (read only when a task needs them; grep, don't read whole)
 
+## Previous status (v0.11.18)
+Tech text rewritten (no "On play" / "Mission end"; effects and timing unchanged). Number Discoveries stack as repeated ids in `R.discoveries` (`stack` on the entry: Deep Pockets 2, Long Mission / Quartermaster / Escape Pod / Extra Berth unlimited; `discCount`, `discMax`, `discText`). New hazard Supergiant (`targetMult` 1.4; every target goes through `targetFor(mode,n,boss)`). Leaderboard week = rolling last 7 days (tab "7 DAYS"; param still `week`). Lone Wolf tooltip shows its current Mult (`stat(cs,V,R)`). `tools/export_icons.mjs` writes `icons/` (not served: `.assetsignore`).
+
 ## Previous status (v0.11.17)
 crew text rewritten (no "On play" / "Mission end" in crew text; Tech and planet text keeps it). Reverse Course: equal numbers leave a route's direction open; the first different one sets it (`colDirection`). Solo Engineer +75% (`CN.loneBoost`), Steady Hand pays every run of 4+ (`unbrokenCards`), Tinkerer 0.4, Diplomat per number card, Surveyor pays number cards only, Mirror Pilot 0.3 to the matching routes only, Navigator counts any card and does not echo; Surveyor, Closer, Steady Hand and Diplomat repeat with Echo; Broker only on positive routes; Relay counts the cards on its own route. Crew `tag` in `CREW_TAGS` (7 tags removed from Deep / Wide).
 

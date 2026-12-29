@@ -1,4 +1,4 @@
-# Deepest Space: sim and test tools (updated for v0.11.9)
+# Deepest Space: sim and test tools (updated for v0.12.0)
 
 These scripts run with Node.js 18 or newer and need no packages. They load the game's real rules from the `<script id="logic">` block inside the game's HTML file, so put them next to a copy of the game.
 
@@ -9,10 +9,12 @@ The scripts read `../index.html` (the game at the repo root) by default. To use 
 `logic_test.js` also loads old game versions for the save-migration tests from `tools/old/` (`index.v0.6.html`, `index.v0.7.html`, `index.v0.9.1.html`). Those backups were not saved, so those save-migration tests are retired (they print RETIRED). The harness resets CFG after a failed test so one failure no longer cascades.
 
 ## fuzz_saves.js
-`node fuzz_saves.js [runs=60]`: plays bot runs (odd ones with forced new crew and Discoveries) and saves + parses after every action; exits 1 if any state is unloadable.
+`node fuzz_saves.js [runs=60]`: plays bot runs (odd ones with forced new crew and Discoveries) and saves + parses after every action; exits 1 if any state is unloadable. v0.12.0: a second set (runs/2) continues into Infinite with Body Doubles, crew levels, Research Grants and Training (deep runs are forced by winning the early missions) and also checks that crew order, levels, pending picks and the hazard plan round-trip.
 
 ## ui_test.mjs
 `node ui_test.mjs`: in-browser checks of game screens (steady music, Open Boosters, deck view tabs, The Bosun, hold on the add-Tech screen). `browser_test.mjs` also covers builds/Details, run-log upload, stuck logs and Report a problem (screenshots go to SHOTS). Needs playwright-core and gsap in /tmp/pw.
+
+v0.12.0: the last block runs at 390x844 and 360x640 (win screen Continue / End Run and reload, pending picks and their chips, Body Double with full crew, Training, Research Grant, Infinite labels, the mission 24 double hazard, short big numbers, the Infinite board with a mocked API, sideways fit) and writes the combined sheet `v012.png` to SHOTS.
 
 ## tablet_test.mjs
 `node tablet_test.mjs`: v0.11.10 checks in Chrome (same setup as ux_test). Tablet layout (min-width 600 and min-height 700): column width, hand card size, no horizontal overflow, hand / deck / discard on screen at 744x1133, 810x1080, 1024x1366 and rotated, 390x844 unchanged; every Starport popup and mission tooltip fully on screen with the caret on the tapped tile; a hand-to-route drag at 810x1080; rotating mid-game; title, How to Play, card browser, pack opening and result fit.
@@ -53,6 +55,7 @@ Options:
 - `--noplanet`: the bot never buys Planet Surveys.
 - `--json out.json`: also save the results as JSON.
 - `--quiet`: print less.
+- `--infinite` (v0.12.0, with `--mode turbo`): a run that wins mission 12 continues into Infinite until the hull is gone, buys Training, and the report adds the distribution of the highest mission cleared. Both bots take pending picks (free level, Body Double, Research Grant) in every run. `runOne(seed,{infinite:true})` returns `cleared`.
 - `--bot smart`: use the smart bot (smart10.js) instead of the old one (default `old`, still the one used to fit targets).
 - `--x`: also record final crew counters (growers) and shop offered/bought per item in the result (`A.x`, in the `--json` file).
 

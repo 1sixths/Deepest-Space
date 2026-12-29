@@ -4685,7 +4685,7 @@ function renderTop(pr){
   const V=G.V,R=G.run;
   $('#vname').textContent=["Zeno's Reach",V.attempt>1?'TRY '+V.attempt:''].filter(Boolean).join(' · ');   // v0.10.7: mode tag moved here; mission/sector line and "Next hazard" line removed (the mission tile shows them)
   const bs=$('#boss');
-  if(V.boss){ bs.className='tap'+(V.boss.parts?' two':''); bs.innerHTML=`${V.boss.icon} HAZARD: ${V.boss.name.toUpperCase()}`+(V.attempt>1?' (replay)':''); }
+  if(V.boss){ bs.className='tap'+(V.boss.parts?' two':''); bs.innerHTML=`${V.boss.icon} ${V.boss.parts?'':'HAZARD: '}${V.boss.name.toUpperCase()}`+(V.attempt>1?' (replay)':''); }
   else{ const nb=nextBossInfo(R,V.n);
     bs.className=''; bs.textContent=''; }
   $('#target').textContent=fmtBig(V.target);
@@ -4696,7 +4696,7 @@ function renderTop(pr){
     if(G.phase==='result'){countTo($('#proj'),pr.total,.5);$('#proj').className=pr.total>=V.target?'ok':'low';}
     else{ // v0.10.4: sector / mission / hazard info (design rule: no live or projected mission score anywhere)
       const p=$('#proj'); p._o=null; p.className='info'; p.textContent=V.n>CFG.voyages?'M'+V.n:'S'+sectorOf(V.n)+' · M'+V.n; $('#projlbl').textContent=V.n>CFG.voyages?'INFINITE':'MISSION';
-      $('#projlbl').textContent='MISSION'; $('#infobox').classList.remove('sc');
+      $('#infobox').classList.remove('sc');
       const nb=V.boss?null:nextBossInfo(R,V.n), sub=$('#projsub');
       sub.textContent=V.boss?'Hazard now: '+V.boss.name:(nb?'Hazard: '+nb.boss.name+' (M'+nb.n+')':'');
     }
