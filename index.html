@@ -59,6 +59,13 @@ button{font:inherit;color:inherit}
 .badge .pc.wl{color:#fff;text-shadow:0 1px 2px #000,0 0 3px #000;border-color:#fff;font-size:9px}
 .badge .pc.carto{color:#fff;text-shadow:0 1px 2px #000,0 0 3px #000;border-color:#fff}
 .badge .pc.cnt{background:#aaf5ec;color:#04262a;right:-6px}
+.badge .lvm,.badge .dbm,.tile.slot .lvm,.tile.slot .dbm{position:absolute;font-style:normal;font-weight:900;font-size:8px;line-height:10px;padding:0 3px;border-radius:5px;white-space:nowrap;pointer-events:none;z-index:2}
+.tile.slot .lvm{left:1px;top:1px;background:#7dffa4;color:#04260f}.badge .lvm{left:-4px;top:-4px;background:#7dffa4;color:#04260f}.badge .dbm{left:50%;bottom:-6px;transform:translateX(-50%);background:#c9b6ff;color:#1a0b45}.tile.slot .dbm{right:1px;top:1px;background:#c9b6ff;color:#1a0b45}
+.pends{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin-top:3px}.pchip{font:inherit;font-size:11px;font-weight:900;border-radius:12px;border:1px solid #ffd35a;background:#2a2150;color:#ffd35a;padding:3px 10px;cursor:pointer}.pchip.off{opacity:.45}
+.dcard .dt b.lvup{display:inline;font-size:inherit;color:#7dffa4;letter-spacing:0;white-space:nowrap}.lvup span{color:inherit}
+#boss.two{font-size:9.5px;letter-spacing:0}
+#sheet .box.boss.two .shic{width:64px;gap:2px}#sheet .box.boss.two .shic .ins{width:31px;height:31px;flex:none}
+.dic2{position:relative}.dic2 .lvm,.dic2 .dbm{position:absolute;font-style:normal;font-weight:900;font-size:8px;line-height:10px;padding:0 3px;border-radius:5px;background:#7dffa4;color:#04260f;left:0;top:0}.dic2 .dbm{left:auto;right:0;background:#c9b6ff;color:#1a0b45}
 .badge .pc.used{background:#55607f;color:#c9d2ee}
 .badge .pc.dr.on{background:#7dffa4;color:#04260f;box-shadow:0 0 8px 3px #7dffa4}
 .badge.dglow{box-shadow:0 0 12px 3px rgba(125,255,164,.85)}
@@ -1242,6 +1249,15 @@ function makeDeck(){
 // hand order: colour, then (hidden Nebula cards last, so their position never leaks their number), then value
 function sortHand(h){ return h.slice().sort((a,b)=>a.c-b.c||(!!a.hid-!!b.hid)||a.v-b.v||a.id-b.id); }
 const fmtMult = m => String(Math.round(m*100)/100);
+// big numbers: every digit with commas under 1,000,000, then 1.23M / 4.56B / 7.89T
+function fmtBig(v){
+  const n=Math.round(+v)||0, a=Math.abs(n), sg=n<0?'-':'';
+  if(a<1e6) return sg+String(a).replace(/\B(?=(\d{3})+(?!\d))/g,',');
+  let u=1e6,s='M'; for(const [d,l] of [[1e9,'B'],[1e12,'T']]) if(+(a/u).toFixed(2)>=1000){ u=d; s=l; }
+  return sg+(a/u).toFixed(2)+s;
+}
+const shownMission = (R,n) => R&&R.infinite?Math.max(1,n):Math.min(CFG.voyages,Math.max(1,n));
+const sectorLine = n => n>CFG.voyages?'INFINITE &middot; MISSION '+n:'SECTOR '+sectorOf(n)+' &middot; MISSION '+n+'/'+CFG.voyages;
 const fmtF = m => String(Math.round(m*100)/100); // up to 2 decimals (notes, log)
 
 /* ---------- Tech = card upgrades (data). The Starport's Tech research pack rolls from this table by rarity. ----------
@@ -3170,10 +3186,10 @@ function buildLogText(R,V,dateStr,opt){
   const upS=Object.keys(upc).map(k=>upc[k]+' '+UP_BY_ID[k].name).join(', ')||'no upgrades';
   const won=new Set(log.voyages.filter(v=>v.win).map(v=>v.n)).size;
   const H=[], B=[];
-  H.push('ZENO\'S REACH RUN LOG v'+VERSION+' · '+(dateStr||new Date().toISOString().slice(0,16).replace('T',' '))+' · '+(R.mode==='turbo'?'':'old rules · ')+runStatus(R)+' '+won+'/'+TOT+' cleared'+(R.res&&R.res.total!=null?' (last '+R.res.total+')':''));
+  H.push('ZENO\'S REACH RUN LOG v'+VERSION+' · '+(dateStr||new Date().toISOString().slice(0,16).replace('T',' '))+' · '+(R.mode==='turbo'?'':'old rules · ')+runStatus(R)+' '+(R.infinite?'Infinite, highest mission cleared '+(R.cleared||0)+' ('+won+' cleared)':won+'/'+TOT+' cleared')+(R.res&&R.res.total!=null?' (last '+R.res.total+')':''));
   H.push('Crew: '+((R.patrons||[]).map(k=>crewLogName(R,k)).join(', ')||'none')+' | Disc: '+((countNames((R.discoveries||[]).map(crewFx)).join(', '))||'none'));
   H.push('Planets '+planetsShort(lvs)+(legacy?'':' | Hazard plan: '+bossPlanText(R)+(R.reconUsed?' (Recon used)':'')));
-  H.push('Deck '+R.deck.length+' ('+upS+') | ◈ '+R.gold+' | Hull '+(typeof R.hull==='number'?R.hull:CFG.hull)+'/'+hullMax(R)+' | Best route '+R.bestCol+(legacy?'':' | Next: M'+Math.min(CFG.voyages,R.voyage?nextMissionNo(R):1)+(R.replay?' (HAZARD REPLAY)':'')));
+  H.push('Deck '+R.deck.length+' ('+upS+') | ◈ '+R.gold+' | Hull '+(typeof R.hull==='number'?R.hull:CFG.hull)+'/'+hullMax(R)+' | Best route '+R.bestCol+(legacy?'':' | Next: M'+shownMission(R,R.voyage?nextMissionNo(R):1)+(R.replay?' (HAZARD REPLAY)':'')));
   if(log.legacy) B.push('(Started on an earlier version; earlier missions are not logged.)');
   (log.pre||[]).forEach(t=>B.push('Shop: '+t));
   let prevCrew=null, prevLv=null;
@@ -3559,7 +3575,7 @@ function saveInfo(str){
   try{
     const p=parseSave(str); if(!p||p.legacy||!p.run) return null;
     const n=p.where==='shop'?nextMissionNo(p.run):p.run.voyage;
-    return {mission:Math.min(CFG.voyages,Math.max(1,n)),where:p.where,gold:p.run.gold,at:p.run.savedAt||0,runId:p.run.runId||''};
+    return {mission:shownMission(p.run,n),where:p.where,gold:p.run.gold,at:p.run.savedAt||0,runId:p.run.runId||''};
   }catch(e){ return null; }
 }
 // Decide what to do with the run on this device (local, a string or null) and the run in the account (cloud={rev,data}).
@@ -3587,7 +3603,7 @@ const INS_PAL={
   rare:    {ring:'#c08bff',a:'#8a55e0',b:'#2a1158',s:'#f6eeff',k:'#1f0d45'},
   disc:    {ring:'#ffc53d',a:'#b8860b',b:'#3a2a05',s:'#fff6dc',k:'#2c1f04'},
   boss:    {ring:'#ff5a6e',a:'#a8283a',b:'#2a0810',s:'#fff0f2',k:'#2a0810'}};
-const INS_SUPPAL={s_tech:'uncommon',s_planet:'disc',s_recruit:'common',s_chart:'rare'};
+const INS_SUPPAL={s_tech:'uncommon',s_planet:'disc',s_recruit:'common',s_chart:'rare',s_training:'uncommon'};
 const INS_TINT={cinderrelay:'#ffb59e',glaciarelay:'#a9d2ff',verdantrelay:'#a2f2c6',aurumrelay:'#ffe29a'};
 const insDefs=()=>'<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+Object.keys(INS_PAL).map(k=>`<radialGradient id="ig-${k}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="${INS_PAL[k].a}"/><stop offset="1" stop-color="${INS_PAL[k].b}"/></radialGradient>`).join('')+'</defs></svg>';
 (function(){const d=document.createElement('div');d.innerHTML=insDefs();document.body.insertBefore(d.firstChild,document.body.firstChild);})();
@@ -3731,7 +3747,10 @@ const INS_SYM={
  s_tech:()=>_r(13,13,22,22,4)+[16.5,22.5,28.5].map(x=>_r(x,7.5,3,5.5,1)+_r(x,35,3,5.5,1)+_r(7.5,x,5.5,3,1)+_r(35,x,5.5,3,1)).join('')+_kr(18.5,18.5,11,11,2.5)+_c(24,24,2.6),
  s_planet:()=>`<path d="M4 26A20 5.5 0 0 1 44 26" fill="none" stroke="$K" stroke-width="5" transform="rotate(-22 24 24)"/><path d="M4 26A20 5.5 0 0 1 44 26" fill="none" stroke="$S" stroke-width="2.6" transform="rotate(-22 24 24)"/>`+_c(24,24,12.5)+`<path d="M4 26A20 5.5 0 0 0 44 26" fill="none" stroke="$K" stroke-width="5" transform="rotate(-22 24 24)"/><path d="M4 26A20 5.5 0 0 0 44 26" fill="none" stroke="$S" stroke-width="2.6" transform="rotate(-22 24 24)"/>`,
  s_recruit:()=>_s('M12 22L24 11L36 22',5.4)+_s('M12 35L24 24L36 35',5.4),
- s_chart:()=>_f('M7 14L18 10L30 14L41 10V34L30 38L18 34L7 38Z')+_ks('M18 10V34',2)+_ks('M30 14V38',2)+`<path fill="$K" d="${_star(24,24,5,2,4)}"/>`
+ s_chart:()=>_f('M7 14L18 10L30 14L41 10V34L30 38L18 34L7 38Z')+_ks('M18 10V34',2)+_ks('M30 14V38',2)+`<path fill="$K" d="${_star(24,24,5,2,4)}"/>`,
+ s_training:()=>_c(17,14,5.5)+_f('M8 39V30C8 24 11 22 17 22S26 24 26 30V39Z')+_s('M29 20L35 13L41 20',4)+_s('M29 31L35 24L41 31',4),
+ bodydouble:()=>_c(17,15,6,.55)+_f('M7 39V31C7 25 11 23 17 23S27 25 27 31V39Z')+_c(31,17,6)+_f('M21 41V33C21 27 25 25 31 25S41 27 41 33V41Z')+_ks('M31 29V37',2.4)+_ks('M27 33H35',2.4),
+ grant:()=>_f('M19 9H29V12H28V21L38 35C40 38 38 41 35 41H13C10 41 8 38 10 35L20 21V12H19Z')+_kr(15,31,18,2.6,1.3)+_kc(21,36,2)+_kc(29,35,1.6)
 };
 Object.keys(TECH_SYM).forEach(id=>{ INS_SYM[id]=()=>`<g color="$S" transform="translate(9.6 9.6) scale(1.2)">${TECH_SYM[id]}</g>`; });
 INS_SYM.cinderrelay=INS_SYM.glaciarelay=INS_SYM.verdantrelay=INS_SYM.aurumrelay=_relay;
@@ -4161,15 +4180,15 @@ document.addEventListener('visibilitychange',()=>{
 /* ---------- helpers ---------- */
 const wait=s=>new Promise(r=>gsap.delayedCall(s,r));
 function countTo(el,val,dur=.5,fmt){
-  const f=fmt||(v=>String(Math.round(v)));
-  const o=el._o||(el._o={v:parseFloat(el.textContent)||0});
+  const f=fmt||fmtBig;
+  const o=el._o||(el._o={v:parseFloat(String(el.textContent).replace(/,/g,''))||0});
   gsap.killTweensOf(o);
   gsap.to(o,{v:val,duration:dur,ease:'power2.out',onUpdate:()=>{el.textContent=f(o.v);}});
 }
 function tweenVal(from,to,dur,fn){
   return new Promise(res=>{const o={v:from};gsap.to(o,{v:to,duration:dur,ease:'power1.out',onUpdate:()=>fn(o.v),onComplete:()=>{fn(to);res();}});});
 }
-const signed=v=>{v=Math.round(v);return v>0?'+'+v:v<0?'−'+Math.abs(v):'0';};
+const signed=v=>{v=Math.round(v);return v>0?'+'+fmtBig(v):v<0?'−'+fmtBig(-v):'0';};
 function cardEl(id){return document.querySelector('[data-cid="'+id+'"]');}
 function cstyle(c){const k=COLORS[c];return `--c:${k.hex};--c1:${k.light};--c2:${k.dark};--cr:${k.rgb}`;}
 const CHEV='<svg class="chev" viewBox="0 0 24 30" fill="none" stroke="#ffd35a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12 12 3l9 9"/><path d="M3 20 12 11l9 9"/><path d="M3 28 12 19l9 9" opacity=".55"/></svg>';
@@ -4291,7 +4310,7 @@ function popPlayed(card,ci){
     floatText(pp.t,cx,cy,pp.c,15,fast?20:26,fast?.4:.42,{cls:'sp',in:.1,delay:fast?.05:.14});
     sfx.pop();
     if(col) bump(pp.k==='warp'?col.querySelector('.fm'):col.querySelector('.fs'),pp.k==='warp'?.22:.3);
-    if(pp.pid){ const b=document.querySelector(`#patrons [data-pat="${pp.pid}"]`); if(b){ b.classList.add('bpop'); gsap.fromTo(b,{scale:1.5},{scale:1,duration:.4,ease:'back.out(3)',onComplete:()=>b.classList.remove('bpop')}); } }
+    if(pp.pid) document.querySelectorAll(`#patrons [data-base="${pp.pid}"]`).forEach(b=>{ b.classList.add('bpop'); gsap.fromTo(b,{scale:1.5},{scale:1,duration:.4,ease:'back.out(3)',onComplete:()=>b.classList.remove('bpop')}); });
   };
   const stop=()=>{ clearTimeout(timer); document.removeEventListener('pointerdown',skip,true); };
   const skip=()=>{ if(run!==POPRUN) return stop(); fast=true; stop(); for(;idx<list.length;idx++) fire(list[idx],idx); };
@@ -4615,13 +4634,24 @@ function badgeLive(id){
   if(id==='recon') return !R.reconUsed;
   return false;
 }
+const crewOf = (R,k) => crewObj(k,R&&R.clv&&R.clv[k]);
+const crewTitle = (R,k) => { const p=crewOf(R,k); return p.name+(p.double?' (Double)':'')+(lvOf(R,k)>1?' Lv '+lvOf(R,k):''); };
+const crewMarks = (R,k) => (PATRON_BY_ID[k]&&PATRON_BY_ID[k].double?'<i class="dbm">Double</i>':'')+(lvOf(R,k)>1?'<i class="lvm">Lv '+lvOf(R,k)+'</i>':'');
+// the crew's text at the next level, with every number that changes shown as old → new
+function lvUpText(R,k){
+  const p=crewOf(R,k), q=crewObj(k,lvOf(R,k)+1), re=/(\d+(?:\.\d+)?)/, a=p.desc.split(re), b=q.desc.split(re);
+  const txt=b.map((s,i)=>i%2&&a.length===b.length&&a[i]!==s?'<b class="lvup">'+a[i]+' → '+s+'</b>':s).join('');
+  const d=CREW_CS[p.id]; if(!d) return txt;
+  const cs=R.cs||{}; return txt+'<br><i style="color:#ffd35a">Now '+nOf(crewNow(p,cs))+' → '+nOf(crewNow(q,cs))+'</i>';
+}
+const crewCard = (R,k,act,html,extra) => { const p=crewOf(R,k); return `<button class="dcard cr" data-act="${act}" data-id="${k}"><span class="dic"><span>${p.icon}</span></span><span class="dt"><b>${crewTitle(R,k)} <span class="rar ${p.rarity}" style="display:inline">${RARITY[p.rarity].label}</span>${tagHTML(p)}</b><span>${html==null?descHTML(p):html}</span>${extra||''}</span></button>`; };
 function renderPatrons(){
   const R=G.run; let h='';
   const slots=Math.max(crewSlots(R),R.patrons.length), disc=discGroups(R.discoveries).map(g=>g.id);
   for(let i=0;i<slots;i++){
-    const p=PATRON_BY_ID[R.patrons[i]];
+    const k=R.patrons[i], p=PATRON_BY_ID[k];
     if(!p){h+=`<div class="badge empty"></div>`;continue;}
-    h+=`<button class="badge r-${p.rarity}${badgeLive(p.id)?' live':''}${p.id==='drummer'&&G.where==='voyage'&&G.V&&G.V.tb&&drumPlace(G.V)===CFG.cn.drumEvery?' dglow':''}" data-pat="${p.id}" title="${p.name}">${p.icon}${badgeChip(p.id)}</button>`;
+    h+=`<button class="badge r-${p.rarity}${badgeLive(p.id)?' live':''}${p.id==='drummer'&&G.where==='voyage'&&G.V&&G.V.tb&&drumPlace(G.V)===CFG.cn.drumEvery?' dglow':''}" data-pat="${k}" data-base="${p.id}" title="${crewTitle(R,k)}">${p.icon}${badgeChip(p.id)}${crewMarks(R,k)}</button>`;
   }
   const pt=$('#patrons'); pt.className=slots>7?'sm sm8':(slots>6?'sm':''); pt.innerHTML=h;
   const dr=$('#drow');
@@ -4637,7 +4667,7 @@ function updateGlow(){
   const live=!!V&&G.where==='voyage'&&!G.scoring&&G.phase!=='result'&&G.phase!=='scoring'&&!G.busy;
   const sel=live?selCard():null;
   document.querySelectorAll('#patrons .badge[data-pat],#drow .badge[data-pat]').forEach(b=>{
-    const st=live?abilityState(R,V,b.dataset.pat,sel,true):null;
+    const st=live?abilityState(R,V,b.dataset.base||b.dataset.pat,sel,true):null;
     b.classList.toggle('rdy',st==='ready'); b.classList.toggle('rdy2',st==='pulse');
   });
 }
@@ -4645,17 +4675,17 @@ function renderTop(pr){
   const V=G.V,R=G.run;
   $('#vname').textContent=["Zeno's Reach",V.attempt>1?'TRY '+V.attempt:''].filter(Boolean).join(' · ');   // v0.10.7: mode tag moved here; mission/sector line and "Next hazard" line removed (the mission tile shows them)
   const bs=$('#boss');
-  if(V.boss){ bs.className='tap'; bs.innerHTML=`${V.boss.icon} HAZARD: ${V.boss.name.toUpperCase()}`+(V.attempt>1?' (replay)':''); }
+  if(V.boss){ bs.className='tap'+(V.boss.parts?' two':''); bs.innerHTML=`${V.boss.icon} HAZARD: ${V.boss.name.toUpperCase()}`+(V.attempt>1?' (replay)':''); }
   else{ const nb=nextBossInfo(R,V.n);
     bs.className=''; bs.textContent=''; }
-  $('#target').textContent=V.target;
+  $('#target').textContent=fmtBig(V.target);
   { const d0=V.days0||CFG.days; countTo($('#days'),Math.min(d0,dayNo(V)),.3,v=>Math.round(v)+' / '+d0); const dl=Math.max(0,V.days|0); $('#daysleft').textContent=dl+(dl===1?' day left':' days left'); }
     countTo($('#gold'),R.gold,.5);
   renderHull();
   if(!G.scoring){
     if(G.phase==='result'){countTo($('#proj'),pr.total,.5);$('#proj').className=pr.total>=V.target?'ok':'low';}
     else{ // v0.10.4: sector / mission / hazard info (design rule: no live or projected mission score anywhere)
-      const p=$('#proj'); p._o=null; p.className='info'; p.textContent='S'+sectorOf(V.n)+' · M'+V.n;
+      const p=$('#proj'); p._o=null; p.className='info'; p.textContent=V.n>CFG.voyages?'M'+V.n:'S'+sectorOf(V.n)+' · M'+V.n; $('#projlbl').textContent=V.n>CFG.voyages?'INFINITE':'MISSION';
       $('#projlbl').textContent='MISSION'; $('#infobox').classList.remove('sc');
       const nb=V.boss?null:nextBossInfo(R,V.n), sub=$('#projsub');
       sub.textContent=V.boss?'Hazard now: '+V.boss.name:(nb?'Hazard: '+nb.boss.name+' (M'+nb.n+')':'');
@@ -5310,7 +5340,7 @@ function showStart(){
   const how=`<div class="brow2"><button class="big sec tsm" data-act="howto">HOW TO PLAY</button><button class="big sec tsm" data-act="lb">LEADERBOARD</button></div>`;
   if(sv){
     const n=sv.where==='shop'?nextMissionNo(sv.run):sv.run.voyage;
-    btns=`<button class="big main" data-act="loadsave">CONTINUE<small>${missionLabel(Math.min(CFG.voyages,Math.max(1,n)))} · ${sv.run.gold} ◈${sv.where==='shop'?' · Starport':''}</small></button>
+    btns=`<button class="big main" data-act="loadsave">CONTINUE<small>${missionLabel(shownMission(sv.run,n))} · ${sv.run.gold} ◈${sv.where==='shop'?' · Starport':''}</small></button>
           <div class="brow2 one"><button class="big sec tsm" data-act="modenew">NEW RUN</button></div>${how}`;
   }else if(old){
     notice=`<div class="replay" style="max-width:380px"><b>Welcome back, Commander!</b> Zeno's Reach v${VERSION} changed the run structure (12 missions in 4 sectors, hazard replays, a new Starport, planet levels), so the run you had in progress on v0.8 can't continue. Your sound settings are kept. Copy its log first if you want to keep it, then start a fresh run.</div>`;
@@ -5352,21 +5382,21 @@ function abilityNote(id){
   return '';
 }
 function showTip(btn,pid){
-  const p=PATRON_BY_ID[pid],t=$('#tipl');
+  const own=!!(G.run&&G.run.patrons.includes(pid)), p=own?crewOf(G.run,pid):PATRON_BY_ID[pid],t=$('#tipl');
   const st=abilityNote(pid)||(p.stat?p.stat((G.run&&G.run.cs)||{},G.where==='voyage'?G.V:null,G.run):''), stH=st?`<br><i>${amtHTML(st)}</i>`:'';
   const rl=p.disc?'<span class="rar disc">Discovery</span>':`<span class="rar ${p.rarity}">${RARITY[p.rarity].label}</span>`;
-  tipBox(btn,`<b>${p.icon} ${p.name}</b> &nbsp;${rl}${tagHTML(p)}<br>${descHTML(discOwned(p,(G.run&&G.run.discoveries)||[]))}${stH}<small>tap anywhere to close</small>`,p.disc?' dsc':'','pat:'+pid);
+  tipBox(btn,`<b>${p.icon} ${own?crewTitle(G.run,pid):p.name}</b> &nbsp;${rl}${tagHTML(p)}<br>${descHTML(discOwned(p,(G.run&&G.run.discoveries)||[]))}${stH}<small>tap anywhere to close</small>`,p.disc?' dsc':'','pat:'+pid);
 }
 // the hazard rule: the current hazard during a hazard mission, otherwise the NEXT hazard (shown in advance)
 function showBossTip(btn){
   const V=G.V,R=G.run; if(!V||!R)return;
-  if(V.boss) tipBox(btn,`<b>${V.boss.icon} HAZARD: ${V.boss.name}</b><br>${amtText(bossDesc(V.boss,V.mode))}<small>${missionLabel(V.n)} &middot; target ${V.target}${V.attempt>1?' &middot; replay (try '+V.attempt+')':''} &middot; tap anywhere to close</small>`,' boss','boss');
-  else{ const nb=nextBossInfo(R,V.n); if(nb) tipBox(btn,`<b>${nb.boss.icon} NEXT HAZARD: ${nb.boss.name}</b> (mission ${nb.n})<br>${amtText(bossDesc(nb.boss,R.mode))}<small>${missionLabel(nb.n)} &middot; target ${targetFor(R.mode,nb.n,nb.boss)} &middot; tap anywhere to close</small>`,' boss','boss'); }
+  if(V.boss) tipBox(btn,`<b>${V.boss.icon} HAZARD: ${V.boss.name}</b><br>${amtText(bossDesc(V.boss,V.mode))}<small>${missionLabel(V.n)} &middot; target ${fmtBig(V.target)}${V.attempt>1?' &middot; replay (try '+V.attempt+')':''} &middot; tap anywhere to close</small>`,' boss','boss');
+  else{ const nb=nextBossInfo(R,V.n); if(nb) tipBox(btn,`<b>${nb.boss.icon} NEXT HAZARD: ${nb.boss.name}</b> (mission ${nb.n})<br>${amtText(bossDesc(nb.boss,R.mode))}<small>${missionLabel(nb.n)} &middot; target ${fmtBig(targetFor(R.mode,nb.n,nb.boss))} &middot; tap anywhere to close</small>`,' boss','boss'); }
 }
 function showMissionTip(btn){
   const V=G.V,R=G.run; if(!V||!R)return;
   const nb=V.boss?null:nextBossInfo(R,V.n);
-  let h=`<b>SECTOR ${sectorOf(V.n)} &middot; MISSION ${V.n}/${CFG.voyages}</b><br>Target ${V.target}`;
+  let h=`<b>${sectorLine(V.n)}</b><br>Target ${fmtBig(V.target)}`;
   if(V.boss) h+=`<br><b>${V.boss.icon} Hazard now: ${V.boss.name}</b><br>${amtText(bossDesc(V.boss,V.mode))}`;
   else if(nb) h+=`<br><b>${nb.boss.icon} Next hazard: ${nb.boss.name}</b> (mission ${nb.n})<br>${amtText(bossDesc(nb.boss,R.mode))}`;
   else h+='<br>No hazard ahead.';
@@ -5998,8 +6028,8 @@ function fullLogOf(R,V){ const d=new Date().toISOString().slice(0,16).replace('T
 // queue this run's log (and the new build record) for upload, then try to send what is waiting
 function runLogUpload(R,V,status,rec,opt){
   if(!R||typeof R.runId!=='string'||!R.runId) return;
-  opt=opt||{}; const builds=rec?[rec]:[];
-  if(opt.final){ const sx=starportNote(R); if(sx&&!builds.length) builds.push(Object.assign({v:BUILD_V,gv:VERSION,m:Math.max(1,Math.min(12,nextMissionNo(R))),a:0,fin:1},sx)); }
+  opt=opt||{}; const builds=rec?[rec]:[]; if(R.won) status='won';   // v0.12.0: a run that cleared mission 12 stays won, whatever happens later
+  if(opt.final){ const sx=starportNote(R); if(sx&&!builds.length) builds.push(Object.assign({v:BUILD_V,gv:VERSION,m:shownMission(R,nextMissionNo(R)),a:0,fin:1},sx)); }
   const e={run:R.runId,ver:VERSION,st:status,log:fullLogOf(R,V),builds,ts:Date.now()}; if(opt.rep) e.rep=opt.rep;
   saveRL(rlPut(loadRL(),e)); rlFlush();
 }
@@ -6073,7 +6103,7 @@ bindHold($('#overlay'),'.decklist.pk .card',el=>{ const R=G.run, c=R&&R.deck.fin
 
 /* ---------- v0.10.24: leaderboard "Details" (a build record drawn from the client's own tables; every value is looked up or coerced, then escaped) ---------- */
 const numOf=(x,d)=>{ x=+x; return Number.isFinite(x)?x:(d||0); };
-const fmtN=x=>{ x=numOf(x); return String(Math.round(x*100)/100); };
+const fmtN=x=>{ x=numOf(x); return Math.abs(x)>=1000?fmtBig(x):String(Math.round(x*100)/100); };
 const idOf=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,40}$/.test(x)?x:'';
 const phIcon='<span class="dph" aria-hidden="true">?</span>';
 let DETB=null;   // the build being shown (its planets and crew values feed the tooltips)
@@ -6085,7 +6115,8 @@ function csOf(b,id){
 }
 function iconTile(kind,id,b,n){
   const t=kind==='t'?UP_BY_ID[idOf(id)]:PATRON_BY_ID[idOf(id)], cv=kind==='c'?csOf(b,id):null, chip=cv!=null&&CS_CHIP[baseId(idOf(id))]?`<i class="dcv">${escH(CS_CHIP[baseId(idOf(id))](cv))}</i>`:'';
-  return t?`<span class="dic2" data-hold="${kind}:${escH(idOf(id))}" title="${escH(t.name)}">${t.icon}${chip}<small>${escH(t.name+(n>1?' x'+n:''))}</small></span>`:`<span class="dic2">${phIcon}<small>Unknown</small></span>`;
+  const lv=kind==='c'&&b&&b.cv?numOf(b.cv[idOf(id)]):0, mk=(kind==='c'&&PATRON_BY_ID[idOf(id)]&&PATRON_BY_ID[idOf(id)].double?'<i class="dbm">Double</i>':'')+(lv>1?'<i class="lvm">Lv '+Math.floor(lv)+'</i>':'');
+  return t?`<span class="dic2" data-hold="${kind}:${escH(idOf(id))}" title="${escH(t.name)}">${t.icon}${chip}${mk}<small>${escH(t.name+(n>1?' x'+n:''))}</small></span>`:`<span class="dic2">${phIcon}<small>Unknown</small></span>`;
 }
 // a stored route breakdown -> what routeTipHTML draws (strict: anything off and the route is just not tappable)
 function bdOfRecord(r){
@@ -6105,7 +6136,7 @@ function routeCardHTML(c,ci,i){
 function detailsHTML(d){
   const b=d&&d.build&&typeof d.build==='object'?d.build:{}, rt=Array.isArray(b.rt)?b.rt.slice(0,4):[]; DETB=b;
   const hz=BOSS_DEFS[idOf(b.hz)], top=topRoute({sc:numOf(b.sc),rt:rt.map(r=>({s:numOf(r&&r.s)}))});
-  const crew=(Array.isArray(b.crew)?b.crew:[]).slice(0,12), disc=(Array.isArray(b.disc)?b.disc:[]).slice(0,30), pl=Array.isArray(b.pl)?b.pl:[];
+  const crew=(Array.isArray(b.crew)?b.crew:[]).slice(0,40), disc=(Array.isArray(b.disc)?b.disc:[]).slice(0,200), pl=Array.isArray(b.pl)?b.pl:[];
   const ls=numOf(b.ls)>=2?`<br>Longest streak: ${escH(Math.min(99,numOf(b.ls)|0))}`:'';
   let h=`<div class="dsum"><div class="dnm">${escH(d.name)}</div><div class="dsc2"><b>${escH(fmtN(d.score))}</b> <span>/ ${escH(fmtN(b.tg))}</span> ${numOf(b.cl)?'<em class="ok">CLEARED</em>':'<em class="no">MISSED</em>'}</div>
     <div class="dmeta">Mission ${escH(numOf(d.mission)|0)} · ${hz?hz.icon+' '+hz.name:(b.hz?phIcon+' Unknown hazard':'No hazard')}${b.a>1?' · try '+escH(numOf(b.a)|0):''}<br>v${escH(String(d.version||b.gv||'').slice(0,16))} · Hull ${escH(numOf(b.hu)|0)} · ${escH(numOf(b.cr)|0)} ◈</div>
@@ -6175,7 +6206,7 @@ async function nextVoyage(){
   prepVoyageUI(); render();
   persist('voyage');cloudSync();
   const V=G.V, rp=V.attempt>1&&V.boss;
-  await banner(V.boss?(rp?'HAZARD REPLAY: ':'HAZARD: ')+V.boss.name.toUpperCase():missionLabel(V.n).toUpperCase(), V.boss?amtText(bossDesc(V.boss,V.mode))+'  Target '+V.target:'Target '+V.target, V.boss?'#ff7a45':'#ffd35a', V.boss?1.9:1);
+  await banner(V.boss?(rp?'HAZARD REPLAY: ':'HAZARD: ')+V.boss.name.toUpperCase():missionLabel(V.n).toUpperCase(), V.boss?amtText(bossDesc(V.boss,V.mode))+'  Target '+fmtBig(V.target):'Target '+fmtBig(V.target), V.boss?'#ff7a45':'#ffd35a', V.boss?1.9:1);
   G.busy=false; render();
 }
 // Continue from a saved snapshot
@@ -6197,7 +6228,7 @@ function continueSave(sv){
   $('#handwrap').style.display='none';$('#deck').style.visibility='hidden';$('#scorepanel').style.display='flex';$('#speedhint').style.display='none';
   $('#projlbl').textContent='SCORE';$('#projsub').textContent='';$('#infobox').classList.add('sc'); app.classList.add('res');
   render();G.quietMeters=false;
-  $('#bigtotal').textContent=res.total;$('#proj').textContent=res.total;$('#bar i').style.width=Math.max(0,Math.min(100,res.total/G.V.target*100))+'%';
+  $('#bigtotal').textContent=fmtBig(res.total);$('#proj').textContent=fmtBig(res.total);$('#bar i').style.width=Math.max(0,Math.min(100,res.total/G.V.target*100))+'%';
   if(res.salvage.chips>0)$('#salv').textContent='Salvage +'+res.salvage.chips;
   showResultPanel();
 }
@@ -6539,7 +6570,7 @@ async function startScoring(){
   let total=0,pace=1,stepN=0,passed=false;
   const big=$('#bigtotal'),bar=$('#bar i'),proj=$('#proj');
   const D=x=>x*pace;
-  const setTotal=v=>{const r=Math.round(v);big.textContent=r;proj.textContent=r;proj._o={v};bar.style.width=Math.max(0,Math.min(100,v/V.target*100))+'%';
+  const setTotal=v=>{const r=Math.round(v);big.textContent=fmtBig(r);proj.textContent=fmtBig(r);proj._o={v};bar.style.width=Math.max(0,Math.min(100,v/V.target*100))+'%';
     if(!passed&&v>=V.target){passed=true;celebrate();}};
   const addTotal=(amt,dur)=>{const f=total;total+=amt;return tweenVal(f,total,dur,setTotal);};
   await wait(.4);
@@ -6640,7 +6671,7 @@ async function finishVoyage(res){
   let rec=null; try{ rec=buildRecord(R,V,res,csPre||{}); R.sx=null; }catch(e){}     // v0.10.24: what made this score, taken before anything is reset
   persist('result');
   try{ queueScore(scoreItem(R,V.n,V.attempt||1,r0.total,rec)); }catch(e){}
-  try{ runLogUpload(R,V,r0.over?'lost':'active',rec); }catch(e){}
+  try{ runLogUpload(R,V,r0.over?'lost':r0.win&&r0.last?'won':'active',rec); }catch(e){}
   cloudSync();
   $('#speedhint').style.display='none';
   if(!win){sfx.lose();if(!RM)shake(10);renderHull();}
@@ -6665,12 +6696,12 @@ function showResultPanel(anim){
   const tally=cr&&!(r.over)?tallyHTML(cr):'';
   const bn=V.boss?V.boss.name:'', nb=r.newBest?'<span class="nbest">NEW BEST</span>':'';
   if(r.win){
-    rz.innerHTML=`<h2 style="color:#6dff9c">${V.boss?(r.last?'FINAL HAZARD BEATEN!':'HAZARD BEATEN!'):'TARGET BEATEN!'}</h2><div class="stat">${r.total} / ${V.target}${nb}</div>${tally}<button class="big" data-act="${r.last?'victory':'shop'}">${r.last?'CLAIM VICTORY':((R.discoveryOffers||[]).length?'HAZARD REWARD':'STARPORT')}</button>`;
+    rz.innerHTML=`<h2 style="color:#6dff9c">${V.boss?(r.last?'FINAL HAZARD BEATEN!':'HAZARD BEATEN!'):'TARGET BEATEN!'}</h2><div class="stat">${fmtBig(r.total)} / ${fmtBig(V.target)}${nb}</div>${tally}<button class="big" data-act="${r.last?'victory':'shop'}">${r.last?'CLAIM VICTORY':((R.discoveryOffers||[]).length?'HAZARD REWARD':'STARPORT')}</button>`;
   }else if(r.over){
-    rz.innerHTML=`<h2 style="color:#ff8f7a">FELL SHORT</h2><div class="stat">${r.total} / ${V.target}${nb}<br>Your hull is destroyed.</div>${hullHTML(0,true,hullMax(R))}<button class="big" data-act="gameover">CONTINUE</button>`;
+    rz.innerHTML=`<h2 style="color:#ff8f7a">FELL SHORT</h2><div class="stat">${fmtBig(r.total)} / ${fmtBig(V.target)}${nb}<br>Your hull is destroyed.</div>${hullHTML(0,true,hullMax(R))}<button class="big" data-act="gameover">CONTINUE</button>`;
   }else{
-    rz.innerHTML=`<h2 style="color:#ff8f7a;font-size:17px">FELL SHORT &mdash; &minus;1 HULL (${r.hull} left)</h2><div class="stat">${r.total} / ${V.target}${nb} &nbsp;·&nbsp; no clear bonus<br>${hullHTML(r.hull,true,hullMax(R))}</div>
-      ${r.replay?`<div class="replay">Missed by ${V.target-r.total}: replay the hazard (Hull −1).</div>`:''}${tally}<button class="big" data-act="shop">STARPORT</button>`;
+    rz.innerHTML=`<h2 style="color:#ff8f7a;font-size:17px">FELL SHORT &mdash; &minus;1 HULL (${r.hull} left)</h2><div class="stat">${fmtBig(r.total)} / ${fmtBig(V.target)}${nb} &nbsp;·&nbsp; no clear bonus<br>${hullHTML(r.hull,true,hullMax(R))}</div>
+      ${r.replay?`<div class="replay">Missed by ${fmtBig(V.target-r.total)}: replay the hazard (Hull −1).</div>`:''}${tally}<button class="big" data-act="shop">STARPORT</button>`;
   }
   if(anim)gsap.from(rz,{y:30,opacity:0,duration:.4,ease:'back.out(1.5)'});
   if(tally)revealTally(rz,anim); else if(r.win||!r.over)countTo($('#gold'),R.gold,.8);
@@ -6707,20 +6738,21 @@ function shipHTML(R,hint){
 function enterShop(){
   const R=G.run;
   enterTradingPost(R);   // fresh tiles every visit
-  persist('shop');cloudSync();showShop();
+  persist('shop');cloudSync();showShop();autoPend();
 }
-const SUP_ICON={tech:insignia('s_tech','supply'),planet:insignia('s_planet','supply'),recruit:insignia('s_recruit','supply'),chart:insignia('s_chart','supply')};
+const SUP_ICON={tech:insignia('s_tech','supply'),planet:insignia('s_planet','supply'),recruit:insignia('s_recruit','supply'),chart:insignia('s_chart','supply'),training:insignia('s_training','supply')};
 function supplyDesc(kind,plus){
+  if(kind==='training') return 'Pick one of your crew: +1 level. A level raises its numbers.';
   if(kind==='tech') return `Opens ${plus?CFG.techPlusChoices:CFG.techChoices} random Tech upgrades${plus?' with better Uncommon and Rare odds':''}. Pick 1, then choose which of ${CFG.techCards} deck cards gets it.`;
   if(kind==='planet') return `Opens ${plus?CFG.planetPlusChoices:CFG.planetChoices} random planets. Pick 1: it gains +1 level (${planetLvText}).`;
   if(kind==='recruit') return plus?`Opens ${CFG.recruitPlusChoices} crew with better Uncommon and Rare odds. Pick 1. With full crew slots you pick one of yours to replace (sold for ${CFG.sellValue} ◈), or skip.`:`Opens ${CFG.recruitChoices} crew. Pick 1. With full crew slots you pick one of yours to replace (sold for ${CFG.sellValue} ◈), or skip.`;
   return `Rare. Opens ${CFG.discChoices} random Discoveries: pick 1, a permanent rule change for the rest of the run.`;
 }
-const SUP_ROLE={tech:'Supply: card upgrade',planet:'Supply: planet level',recruit:'Supply: new crew',chart:'Supply: rule change'};
+const SUP_ROLE={tech:'Supply: card upgrade',planet:'Supply: planet level',recruit:'Supply: new crew',chart:'Supply: rule change',training:'Supply: crew level'};
 // what a tile looks like (crew tile, supply tile)
 function tileView(t){
-  if(t.k==='crew'){ const p=PATRON_BY_ID[t.id]; return {icon:p.icon,name:p.name,sub:'',cls:'r-'+p.rarity,rarity:p.rarity,desc:descHTML(p),role:'Crew',plus:false}; }
-  const names={tech:'Tech Crate',planet:'Planet Survey',recruit:'Recruit Call',chart:'Star Chart'};
+  if(t.k==='crew'){ const p=t.own?crewOf(G.run,t.id):PATRON_BY_ID[t.id]; return {icon:p.icon,name:t.own?crewTitle(G.run,t.id):p.name,sub:'',cls:'r-'+p.rarity,rarity:p.rarity,desc:descHTML(p),role:'Crew',plus:false}; }
+  const names=PACK_NAMES;
   return {icon:SUP_ICON[t.kind],name:names[t.kind]+(t.plus?'+':''),sub:'',cls:t.kind==='chart'?'chart r-rare':'r-common'+(t.plus?' plus':''),rarity:t.kind==='chart'?'rare':null,desc:amtText(supplyDesc(t.kind,t.plus))+(t.free?' This one is FREE (Aurum Lv '+CFG.milestoneLv+'): claim it before you launch.':''),role:SUP_ROLE[t.kind],plus:t.plus,free:!!t.free};
 }
 function tileHTML(zone,i,t){
@@ -6733,7 +6765,7 @@ function slotHTML(i){
   const R=G.run, id=R.patrons[i];
   if(!id) return `<div class="tile slot empty" data-zone="slot" data-i="${i}"><span class="emp">+</span></div>`;
   const p=PATRON_BY_ID[id];
-  return `<div class="tile slot r-${p.rarity}" data-zone="slot" data-i="${i}" data-id="${id}"><span class="ti">${p.icon}</span><span class="tn">${p.name}</span></div>`;
+  return `<div class="tile slot r-${p.rarity}" data-zone="slot" data-i="${i}" data-id="${id}"><span class="ti">${p.icon}</span><span class="tn">${p.name}</span>${crewMarks(R,id)}</div>`;
 }
 function pminiHTML(ci,lv){
   const k=COLORS[ci];
@@ -6745,12 +6777,12 @@ function showShop(msg){
   const pkL=packLocked();
   if(!R.sp) { R.sp=rollStarport(R); }
   hideSheet();
-  const nm=Math.min(CFG.voyages,nextMissionNo(R)), nb=nextBossInfo(R), sp=R.sp, rp=rerollPrice(R);
+  const nm=shownMission(R,nextMissionNo(R)), nb=nextBossInfo(R), sp=R.sp, rp=rerollPrice(R);
   const unsold=sp.crew.some(t=>!t.sold);
   const bossLine=nb?`<button class="pboss${nb.replay?' rp':''}" data-act="bosssheet"><span class="pbi">${nb.boss.icon}</span><span class="bt">${nb.replay?'Hazard replay':'Next hazard'} on mission ${nb.n}: <b>${nb.boss.name}</b>. Tap for details.</span></button>`:'<div class="pboss none">No more hazards ahead</div>';
   const o=$('#overlay');
   screen(`<div class="ph"><div class="ph1"><b class="ptitle">STARPORT</b><span class="pgold">&#9672; <b>${R.gold}</b></span></div>
-     <div class="ph2"><button class="phull" data-act="hulltip" aria-label="Hull">${hullHTML(R.hull,false,hullMax(R))}</button><span>Sector ${sectorOf(nm)} &middot; next: Mission ${nm}/${CFG.voyages} &middot; target ${targetFor(R.mode,nm,bossFor(R.bossPlan,nm))}</span></div>${bossLine}</div>
+     <div class="ph2"><button class="phull" data-act="hulltip" aria-label="Hull">${hullHTML(R.hull,false,hullMax(R))}</button><span>${nm>CFG.voyages?'Infinite &middot; next: Mission '+nm:'Sector '+sectorOf(nm)+' &middot; next: Mission '+nm+'/'+CFG.voyages} &middot; target ${fmtBig(targetFor(R.mode,nm,bossFor(R.bossPlan,nm)))}</span></div>${bossLine}${pendChips(R)}</div>
    ${shipHTML(R,'tap for details &middot; swipe a crew down to sell')}
    <div class="psec"><div class="phd">CREW <small>swipe up to buy &middot; tap for details</small><button class="rrb${R.gold<rp?' poor':''}" data-act="reroll"${unsold&&!pkL?'':' disabled'}>&#8635; reroll ${rp} &#9672;</button></div>
      <div class="tiles">${sp.crew.map((t,i)=>tileHTML('crew',i,t)).join('')}</div></div>
@@ -6781,6 +6813,9 @@ function showPack(msg){
     title=pk.free?'DEEP CORE':packName('planet',pk.plus).toUpperCase(); sub=pk.free?`Pick <b>any planet</b>: it gains <b>+1 level</b> now This pick is free.`:`Pick <b>1 of ${pk.opts.length}</b> planets${pk.low!=null?'':': it gains <b>+1 level</b>'}.`;
     const lv=planetLvs(R);
     list=pk.opts.map(i=>{const k=COLORS[i],l=lv[i],pl=PLANETS[i], low=pk.low===i, to=l+planetUp(pk,i), unlock=l<CFG.milestoneLv&&to>=CFG.milestoneLv;return `<button class="dcard pln${low?' lowp':''}" style="${cstyle(i)}" data-act="packpick" data-id="${i}"><span class="dic"><span class="pl${to>=CFG.milestoneLv?' ms':''}">${planetSVG(i)}<span class="moons" data-n="${to}">${moonsHTML(to)}</span></span></span><span class="dt"><b>${k.name} &nbsp;Lv ${l} &rarr; ${to}${low?' <span class="rar rare" style="display:inline">Rare</span>':''}</b><span>${low?'Your lowest planet gains +'+CFG.lowSurveyLevels+' levels.':amtText(planetLvText+'.')}</span><span style="opacity:.75;font-size:11.5px">${unlock?'<b style="color:#ffd35a">Unlocks the Lv '+CFG.milestoneLv+' milestone:</b> ':'At Lv '+CFG.milestoneLv+': '}${amtText(pl.milestone)}</span></span></button>`;}).join('');
+  }else if(pk.kind==='training'){
+    title='TRAINING'; sub='Pick <b>one of your crew</b>: it gains <b>+1 level</b>.';
+    list=pk.opts.map(k=>crewCard(R,k,'packpick',amtHTML(lvUpText(R,k)))).join('');
   }else if(pk.kind==='recruit'){
     title=packName('recruit',pk.plus).toUpperCase(); const full=R.patrons.length>=crewSlots(R), bos=full&&pk.opts.includes('bosun'); sub=`Pick <b>1 of ${pk.opts.length}</b> crew${pk.plus?' (better Uncommon and Rare odds)':''}.`+(full?` <b>Your crew slots are full:</b> after you pick, you choose which of your crew to replace (it is sold for ${CFG.sellValue} ◈), or you can skip and take nothing. The Recruit Call is already paid either way.${bos?' <b>The Bosun</b> brings his own slots, so he replaces no one.':''}`:' They join your crew.');
     list=pk.opts.map(id=>{const p=PATRON_BY_ID[id];return `<button class="dcard cr" data-act="packpick" data-id="${id}"><span class="dic"><span>${p.icon}</span></span><span class="dt"><b>${p.name} <span class="rar ${p.rarity}" style="display:inline">${RARITY[p.rarity].label}</span>${tagHTML(p)}</b>${p.fx&&p.fx!==p.name?`<span style="opacity:.7;font-size:11px">Effect: ${p.fx}</span>`:''}<span>${descHTML(p)}</span>${clashHTML(R,id)}</span></button>`;}).join('');
@@ -6794,15 +6829,49 @@ function showPack(msg){
 function showSwap(id){
   const R=G.run, p=PATRON_BY_ID[id]; G.swapNew=id; G.swapOpen=id; G.packMin=null;
   screen(`<h2>REPLACE WHICH CREW?</h2><div class="stat">Your crew slots are full. <b>${p.icon} ${p.name}</b> <span class="rar ${p.rarity}" style="display:inline">${RARITY[p.rarity].label}</span> takes the slot of the crew you tap, and that crew is <b>sold for ${CFG.sellValue} ◈</b>.<br>${descHTML(p)}${tagHTML(p)}</div>
-    ${R.patrons.map(oid=>{const o=PATRON_BY_ID[oid]; const bh=bosunHolds(R,oid,true); if(bh) return `<div class="dcard cr" style="opacity:.55"><span class="dic"><span>${o.icon}</span></span><span class="dt"><b>${o.name}</b><span style="color:#ff9a86">${bh}</span></span></div>`; return `<button class="dcard cr" data-act="packswap" data-id="${oid}"><span class="dic"><span>${o.icon}</span></span><span class="dt"><b>${o.name} <span class="rar ${o.rarity}" style="display:inline">${RARITY[o.rarity].label}</span>${tagHTML(o)}</b><span>${descHTML(o)}</span><span style="color:#ffd35a">Sell for ${CFG.sellValue} ◈ and replace</span></span></button>`;}).join('')}
+    ${R.patrons.map(oid=>{const o=crewOf(R,oid); const bh=bosunHolds(R,oid,true); if(bh) return `<div class="dcard cr" style="opacity:.55"><span class="dic"><span>${o.icon}</span></span><span class="dt"><b>${o.name}</b><span style="color:#ff9a86">${bh}</span></span></div>`; return `<button class="dcard cr" data-act="packswap" data-id="${oid}"><span class="dic"><span>${o.icon}</span></span><span class="dt"><b>${crewTitle(R,oid)} <span class="rar ${o.rarity}" style="display:inline">${RARITY[o.rarity].label}</span>${tagHTML(o)}</b><span>${descHTML(o)}</span><span style="color:#ffd35a">Sell for ${CFG.sellValue} ◈ and replace</span></span></button>`;}).join('')}
     <div class="pkb"><button class="big sec" data-act="packbackswap">BACK</button><button class="big sec" data-act="packmin">MINIMIZE</button></div><button class="big sec" data-act="packskip">SKIP: TAKE NOTHING (no refund)</button>`);
 }
+/* ---- v0.12.0 pending picks: Body Double, Research Grant, the free crew level. One at a time; LATER leaves it behind a chip in the Starport header ---- */
+const PEND_LABEL={double:'Body Double',grant:'Research Grant',level:'Free crew level'};
+function pendChips(R){
+  const n={}; (R.pend||[]).forEach(p=>{ n[p.k]=(n[p.k]||0)+1; });
+  const ks=PEND_KINDS.filter(k=>n[k]);
+  return ks.length?`<div class="pends">${ks.map(k=>`<button class="pchip${pendUsable(R,k)?'':' off'}" data-act="pendopen" data-id="${k}">${PEND_LABEL[k]}${n[k]>1?' x'+n[k]:''}</button>`).join('')}</div>`:'';
+}
+function showPend(k,msg){
+  const R=G.run; hideSheet(); hideSold();
+  const note=msg?`<div class="stat" style="color:#ff9a86">${msg}</div>`:'', later='<div class="pkb"><button class="big sec" data-act="pendlater">LATER</button></div>';
+  let title,sub,list;
+  if(k==='double'){
+    title='BODY DOUBLE'; sub='Copy <b>one of your crew</b>. The double takes a crew slot and keeps the level and growth so far.';
+    list=copyableKeys(R).map(c=>crewCard(R,c,'penddouble')).join('');
+  }else if(k==='grant'){
+    const n=(R.pend||[]).filter(p=>p.k==='grant').length;
+    title='RESEARCH GRANT'; sub=`<b>${n}</b> free research upgrade${n===1?'':'s'} left. Choose one to open now.`;
+    list=['tech','planet'].map(t=>`<button class="dcard" data-act="pendgrant" data-id="${t}"><span class="dic"><span>${SUP_ICON[t]}</span></span><span class="dt"><b>${PACK_NAMES[t]}</b><span>${amtText(supplyDesc(t,false))}</span></span></button>`).join('');
+  }else{
+    title='FREE CREW LEVEL'; sub='Pick <b>one of your crew</b>: it gains <b>+1 level</b>.';
+    list=levelKeys(R).map(c=>crewCard(R,c,'pendlevel',amtHTML(lvUpText(R,c)))).join('');
+  }
+  screen(`<h2>${title}</h2><div class="stat">${sub}</div>${note}${list}${later}`);
+}
+// Body Double with full crew slots: who makes room?
+function showPendSwap(src){
+  const R=G.run; G.dblSrc=src;
+  screen(`<h2>SELL WHICH CREW?</h2><div class="stat">Your crew slots are full. To copy <b>${crewTitle(R,src)}</b>, sell one other crew for ${CFG.sellValue} ◈.</div>
+    ${R.patrons.filter(k=>k!==src).map(k=>{ const bh=bosunHolds(R,k,true); return bh?'':crewCard(R,k,'pendswap',null,`<span style="color:#ffd35a">Sell for ${CFG.sellValue} ◈</span>`); }).join('')}
+    <div class="pkb"><button class="big sec" data-act="pendlater">LATER</button></div>`);
+}
+// after a pick: back to the Starport, then the next waiting one
+function autoPend(){ const R=G.run; if(!R||R.pack||!R.sp) return; const had=(R.pend||[]).length, p=pendNext(R); if((R.pend||[]).length!==had) persist('shop'); if(p) showPend(p.k); }
+
 /* ---- detail sheet (tap a tile or a hazard line) ---- */
 function hideSheet(){ const s=$('#sheet'); if(s) s.style.display='none'; G.sheet=null; }
 const priceHTML = t => t.free?`<b>FREE</b>`:t.sale?`<s>${t.base}</s> <b>${t.price} ◈</b> <span class="salechip">SALE &minus;${Math.round(CFG.salePct*100)}%</span>`:`<b>${t.price} ◈</b>`;
 function openSheet(zone,i){
   const R=G.run; let v,t=null,sellId=null,rar='common';
-  if(zone==='slot'){ sellId=R.patrons[i]; if(!sellId) return; const p=PATRON_BY_ID[sellId]; v=tileView({k:'crew',id:sellId}); rar=p.rarity; }
+  if(zone==='slot'){ sellId=R.patrons[i]; if(!sellId) return; const p=PATRON_BY_ID[sellId]; v=tileView({k:'crew',id:sellId,own:true}); rar=p.rarity; }
   else{ t=R.sp&&R.sp[zone]&&R.sp[zone][i]; if(!t||t.sold) return; v=tileView(t); rar=v.rarity||'common'; }
   const rl=v.rarity?`<span class="rar ${v.rarity}">${RARITY[v.rarity].label}</span>`:(t&&t.plus?'<span class="rar plus">Plus</span>':'<span class="rar common">Basic</span>');
   let meta, btn;
@@ -6818,7 +6887,7 @@ function openSheet(zone,i){
   }
   const b=$('#sheet .box'); b.className='box r-'+rar+(v.plus?' plus':'');
   b.innerHTML=`<div class="shtop"><div class="shic">${v.icon}</div><div class="shh"><div class="shn">${v.name}</div>${v.sub?`<div class="shs">Effect: ${v.sub}</div>`:''}<div class="shm">${meta}</div></div></div>
-   <div class="shd">${v.desc}${sellId&&PATRON_BY_ID[sellId].stat?(()=>{const st=PATRON_BY_ID[sellId].stat(R.cs||{},null,R);return st?'<br><i style="opacity:.9;color:#ffd35a">'+(st.startsWith('Currently')?'':'Now: ')+amtHTML(st)+'</i>':'';})():''}${!sellId&&zone==='crew'?clashHTML(R,t.id):''}</div>
+   <div class="shd">${v.desc}${sellId&&PATRON_BY_ID[sellId].stat?(()=>{const st=crewOf(R,sellId).stat(R.cs||{},null,R);return st?'<br><i style="opacity:.9;color:#ffd35a">'+(st.startsWith('Currently')?'':'Now: ')+amtHTML(st)+'</i>':'';})():''}${!sellId&&zone==='crew'?clashHTML(R,t.id):''}</div>
    <div class="shb"><button class="big sec" data-sheet="close">CLOSE</button>${btn}</div><i class="car"></i>`;
   b.style.cssText=''; $('#sheet').style.display='block'; G.sheet={zone,i}; G.sheetTs=performance.now(); sfx.select();
   placeSheetNear(b,document.querySelector(`.tile[data-zone="${zone}"][data-i="${i}"]`));
@@ -6838,8 +6907,8 @@ function placeSheetNear(b,el){
 function openBossSheet(){
   const R=G.run, nb=nextBossInfo(R); if(!nb) return;
   const b=nb.boss, recon=(R.discoveries||[]).includes('recon'), ahead=upcomingBosses(R);
-  const bx=$('#sheet .box'); bx.className='box boss'; bx.style.cssText='';
-  bx.innerHTML=`<div class="shtop"><div class="shic">${b.icon}</div><div class="shh"><div class="shn">${nb.replay?'HAZARD REPLAY: ':'Next hazard: '}${b.name}</div><div class="shm">Mission ${nb.n}/${CFG.voyages} &middot; target ${targetFor(R.mode,nb.n,b)}</div></div></div>
+  const bx=$('#sheet .box'); bx.className='box boss'+(b.parts?' two':''); bx.style.cssText='';
+  bx.innerHTML=`<div class="shtop"><div class="shic">${b.icon}</div><div class="shh"><div class="shn">${nb.replay?'HAZARD REPLAY: ':'Next hazard: '}${b.name}</div><div class="shm">${nb.n>CFG.voyages?'Infinite &middot; Mission '+nb.n:'Mission '+nb.n+'/'+CFG.voyages} &middot; target ${fmtBig(targetFor(R.mode,nb.n,b))}</div></div></div>
    <div class="shd">${amtText(bossDesc(b,R.mode))}${nb.replay?'<br><i>Same hazard, same target. Beat it to earn its Discovery.</i>':''}</div>
    ${recon?`<div class="shd" style="opacity:.85">&#x1F4E1; Recon: hazards ahead: ${ahead.map(x=>'M'+x.n+' '+x.boss.name).join(' &middot; ')}</div>`:''}
    <div class="shb"><button class="big sec" data-sheet="close">CLOSE</button>${recon&&!packLocked()?`<button class="big" data-sheet="bossreroll"${canRerollBoss(R)?'':' disabled'}>${R.reconUsed?'REROLL USED':(b.final?'FINAL HAZARD: FIXED':(nb.replay?'CAN\'T REROLL A REPLAY':'REROLL HAZARD'))}</button>`:''}</div>`;
@@ -6860,14 +6929,14 @@ $('#sheet').addEventListener('click',e=>{
 });
 /* ---- sold toast with Undo (6 seconds) ---- */
 function hideSold(){ clearTimeout(G.soldT); G.soldUndo=null; const l=$('#sold'); if(l) l.style.display='none'; }
-function showSold(id,at){
-  clearTimeout(G.soldT); G.soldUndo={id,at};
-  $('#soldtx').innerHTML=`Sold <b>${PATRON_BY_ID[id].name}</b> &middot; +${CFG.sellValue} ◈`; $('#sold').style.display='flex';
+function showSold(id,at,lv){
+  clearTimeout(G.soldT); G.soldUndo={id,at,lv};
+  $('#soldtx').innerHTML=`Sold <b>${PATRON_BY_ID[id].name}${PATRON_BY_ID[id].double?' (Double)':''}</b> &middot; +${CFG.sellValue} ◈`; $('#sold').style.display='flex';
   G.soldT=setTimeout(hideSold,6000);
 }
 $('#undosold').addEventListener('click',()=>{
   const u=G.soldUndo; if(!u||!G.run) return; if(packLocked()){ sfx.err(); return; } hideSold();
-  const r=undoSell(G.run,u.id,u.at);
+  const r=undoSell(G.run,u.id,u.at,u.lv);
   if(r.ok){ sfx.coin(); persist('shop'); showShop(); } else { sfx.err(); toastTop(r.msg); }
 });
 function doSell(i,el){
@@ -6882,7 +6951,7 @@ function doSell(i,el){
     breakFx(rc,cl.cloneNode(true)); gsap.to(cl,{opacity:0,scale:.85,duration:.3,onComplete:()=>cl.remove()});
     floatText('+'+r.value+' ◈',rc.left+rc.width/2,rc.top,'#ffd35a',20,46,.9);
   }
-  showShop(); showSold(id,r.at);
+  showShop(); showSold(id,r.at,r.lv);
 }
 // a clone of the tile flies to a target (a crew slot) or up and away (a supply tile opening its pack)
 function flyClone(el,toRect){
@@ -6978,19 +7047,33 @@ function showGameOver(abandoned){
   const R=G.run,V=G.V; if(abandoned===true){R.log.abandoned=true;} finishRunUI(abandoned===true?'abandoned':'lost');
   const pats=R.patrons.concat(R.discoveries||[]);
   const names=pats.length?countNames(pats.map(id=>PATRON_BY_ID[id].name)).join(', '):'none';
-  screen(`<h1 style="color:#ff8f7a;font-size:34px">${R.log.abandoned?'RUN ABANDONED':'HULL DESTROYED'}</h1>
-   <div class="stat" style="font-size:16px">${R.log.abandoned?`Abandoned during ${missionLabel(Math.max(1,R.voyage))}`:`Reached ${missionLabel(V.n)}${V.boss?' &middot; '+V.boss.name:''}<br>Final score <b>${R.lastTotal}</b> / ${V.target}<br>${hullHTML(R.hull,true,hullMax(R))}`}<br>Best route <b>${R.bestCol}</b><br>Planets: ${planetsText(planetLvs(R))}<br>Crew &amp; discoveries: ${names}<br>Deck: ${R.deck.length} cards</div>
+  const inf=!!R.infinite, head=inf?'RUN ENDED':(R.log.abandoned?'RUN ABANDONED':'HULL DESTROYED');
+  screen(`<h1 style="color:${inf?'#ffd35a':'#ff8f7a'};font-size:34px">${head}</h1>${inf?`<div class="stat">You won this run. Highest mission cleared: <b>${R.cleared||CFG.voyages}</b>.</div>`:''}
+   <div class="stat" style="font-size:16px">${R.log.abandoned?`Abandoned during ${missionLabel(Math.max(1,R.voyage))}`:`Reached ${missionLabel(V.n)}${V.boss?' &middot; '+V.boss.name:''}<br>Final score <b>${fmtBig(R.lastTotal)}</b> / ${fmtBig(V.target)}<br>${hullHTML(R.hull,true,hullMax(R))}`}<br>Best route <b>${fmtBig(R.bestCol)}</b><br>Planets: ${planetsText(planetLvs(R))}<br>Crew &amp; discoveries: ${names}<br>Deck: ${R.deck.length} cards</div>
    <div id="lbprompt" class="lbend" hidden></div>
    <button class="big sec" data-act="copyfull">COPY FULL LOG</button>
    <button class="big sec" data-act="report">REPORT A PROBLEM</button>
    <button class="big sec sendlogbtn" data-act="sendlog"${stuckCount()?'':' hidden'}>SEND LOG</button>
-   <button class="big" data-act="${R.log.abandoned?'menu':'start'}">${R.log.abandoned?'MAIN MENU':'TRY AGAIN'}</button>${R.log.abandoned?'':'\n   <button class="big sec" data-act="menu">MAIN MENU</button>'}`);
+   <button class="big" data-act="${R.log.abandoned?'menu':'start'}">${R.log.abandoned?'MAIN MENU':inf?'PLAY AGAIN':'TRY AGAIN'}</button>${R.log.abandoned?'':'\n   <button class="big sec" data-act="menu">MAIN MENU</button>'}`);
   lbPrompt();
 }
+// Mission 12 cleared: the win is recorded already. CONTINUE: INFINITE keeps the run going; END RUN finishes it. Until then the save stays, so the choice survives a reload.
 function showVictory(){
+  const R=G.run;
+  if(canContinue(R)){
+    screen(`<h1>VICTORY!</h1><div class="stat" style="font-size:16px">All ${CFG.voyages} missions complete, all ${sectorCount()} sectors cleared. The run is won.</div>
+     <div class="stat">Keep going in <b>Infinite</b>: your ship stays as it is (hull is not refilled), with a Discovery and a free crew level. There is no last mission.</div>
+     <div id="lbprompt" class="lbend" hidden></div>
+     <button class="big" data-act="goinfinite">CONTINUE: INFINITE</button>
+     <button class="big sec" data-act="endrun">END RUN</button>`);
+    lbPrompt(); return;
+  }
+  endWonRun();
+}
+function endWonRun(){
   const R=G.run; finishRunUI('won');
   const pats=R.patrons.concat(R.discoveries||[]);
-  screen(`<h1>VICTORY!</h1><div class="stat" style="font-size:16px">All ${CFG.voyages} missions complete, all ${sectorCount()} sectors cleared.<br>Best route <b>${R.bestCol}</b><br>Planets: ${planetsText(planetLvs(R))}<br>Crew &amp; discoveries: ${pats.length?countNames(pats.map(id=>PATRON_BY_ID[id].name)).join(', '):'none'}<br>Deck: ${R.deck.length} cards &middot; Credits ${R.gold} ◈</div>
+  screen(`<h1>VICTORY!</h1><div class="stat" style="font-size:16px">All ${CFG.voyages} missions complete, all ${sectorCount()} sectors cleared.<br>Best route <b>${fmtBig(R.bestCol)}</b><br>Planets: ${planetsText(planetLvs(R))}<br>Crew &amp; discoveries: ${pats.length?countNames(pats.map(id=>PATRON_BY_ID[id].name)).join(', '):'none'}<br>Deck: ${R.deck.length} cards &middot; Credits ${R.gold} ◈</div>
    <div id="lbprompt" class="lbend" hidden></div>
    <button class="big sec" data-act="copyfull">COPY FULL LOG</button>
    <button class="big sec" data-act="report">REPORT A PROBLEM</button>
@@ -7331,6 +7414,8 @@ function onAct(e){
   else if(a==='report')openSendLog();
   else if(a==='abandon')confirmDlg('Abandon this run? Your saved run is deleted and the run ends. You can still copy the run log afterwards.','ABANDON',()=>{closeHelp();showGameOver(true);});
   else if(a==='victory')showVictory();
+  else if(a==='endrun')endWonRun();
+  else if(a==='goinfinite'){ const r=continueInfinite(R); if(!r.ok){ sfx.err(); return; } sfx.win(); persist('result'); runLogUpload(R,G.V,'won'); cloudSync(); if(r.note) toastTop(r.note); showResultPanel(false); if((R.discoveryOffers||[]).length) showBossReward(); else enterShop(); }
   else if(a==='gameover'){showGameOver();}
   else if(a==='copyold'){const o=readLegacy();if(o)copyText(t,o.log);}
   else if(a==='startfresh'){beginNewRun();}
@@ -7341,7 +7426,7 @@ function onAct(e){
   else if(a==='rerollsup'){if(G.pbusy)return;const r=rerollSupply(R);if(r.ok){sfx.coin();persist('shop');showShop();}else denyTile(t,r.msg);}
   else if(a==='packpick'){const id=t.dataset.id,pk=R.pack,pid=pk&&pk.kind==='planet'?+id:id,r=packPick(R,pid);
     if(r.ok){ sfx.gild(); persist('shop');
-      if(r.done){ celebrateSmall(); showShop(pk.kind==='planet'?COLORS[r.planet].name+' is now Lv '+r.level+'.':'Picked.'); } else showPack(); }
+      if(r.done){ celebrateSmall(); showShop(pk.kind==='planet'?COLORS[r.planet].name+' is now Lv '+r.level+'.':pk.kind==='training'?crewTitle(R,r.key)+'.':'Picked.'); if(pk.kind==='chart'||pk.grant) autoPend(); } else showPack(); }
     else if(r.need==='replace'){ sfx.select(); showSwap(id); }
     else{sfx.err();showPack(r.msg);} }
   else if(a==='packswap'){const r=packPick(R,G.swapNew,Math.random,t.dataset.id);
@@ -7349,12 +7434,18 @@ function onAct(e){
     else{ sfx.err(); showPack(r.msg); } }
   else if(a==='packbackswap'){showPack();}
   else if(a==='packcard'){const u=UP_BY_ID[R.pack&&R.pack.tech],r=packApply(R,+t.dataset.cid);
-    if(r.ok){sfx.gild();celebrateSmall();persist('shop');showShop((u?u.name:'Tech')+' applied to '+cardLabel(r.card).replace(/ \[.*$/,'')+'.');}
+    if(r.ok){sfx.gild();celebrateSmall();persist('shop');showShop((u?u.name:'Tech')+' applied to '+cardLabel(r.card).replace(/ \[.*$/,'')+'.'); if((R.pend||[]).length) autoPend();}
     else{sfx.err();showPack(r.msg);}}
   else if(a==='packback'){packBack(R);persist('shop');showPack();}
   else if(a==='packmin'){ if(R.pack){ G.packMin=R.pack; sfx.select(); showShop(); } }
   else if(a==='packreturn'){ if(R.pack){ G.packMin=null; sfx.select(); if(G.swapOpen) showSwap(G.swapOpen); else showPack(); } }
-  else if(a==='packskip'){ if(!packCanSkip(R)){ sfx.err(); return; } packSkip(R);persist('shop');showShop('Pack skipped (no refund).');}
+  else if(a==='packskip'){ if(!packCanSkip(R)){ sfx.err(); return; } const g=R.pack&&R.pack.grant; packSkip(R);persist('shop');showShop('Pack skipped (no refund).'); if(g) autoPend();}
+  else if(a==='pendopen'){ const k=t.dataset.id; if(pendUsable(R,k)){ sfx.select(); showPend(k); } else denyTile(t,k==='double'?'No crew to copy':'No crew can level'); }
+  else if(a==='pendlater'){ sfx.select(); showShop(); }
+  else if(a==='penddouble'){ const r=pendDouble(R,t.dataset.id); if(r.ok){ sfx.gild(); celebrateSmall(); persist('shop'); showShop(crewTitle(R,r.key)+' joins.'); autoPend(); } else if(r.need==='replace'){ sfx.select(); showPendSwap(t.dataset.id); } else { sfx.err(); showPend('double',r.msg); } }
+  else if(a==='pendswap'){ const r=pendDouble(R,G.dblSrc,t.dataset.id); if(r.ok){ sfx.gild(); celebrateSmall(); persist('shop'); showShop(crewTitle(R,r.key)+' joins.'); autoPend(); } else { sfx.err(); showPend('double',r.msg); } }
+  else if(a==='pendlevel'){ const r=pendLevel(R,t.dataset.id); if(r.ok){ sfx.gild(); celebrateSmall(); persist('shop'); showShop(crewTitle(R,r.key)+'.'); autoPend(); } else { sfx.err(); showPend('level',r.msg); } }
+  else if(a==='pendgrant'){ const r=pendGrant(R,t.dataset.id); if(r.ok){ sfx.select(); persist('shop'); showPack(); } else { sfx.err(); showPend('grant',r.msg); } }
   else if(a==='continue'){if(G.pbusy)return;hideSheet();hideSold();leaveTradingPost(R);nextVoyage();}
 }
 $('#overlay').addEventListener('click',onAct);
