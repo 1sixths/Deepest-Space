@@ -193,7 +193,7 @@ const ARCH={
 let CUR=ARCH.generalist;
 /* ============================ shop / rewards ============================ */
 const TECH_PRI=['crossbeam','supernova','gilded','twin','clone','slipstream','overcharged','supplyline','boostercore','beacon','echo','shifter','numberless','wild','tractor'];
-const DISC_PRI=['deeppockets','longvoyage','alignment','bodydouble','grant','quartermaster','escapepod','deepsalvage','forecast','openinv','darkstar','secondwind','recon','berth','cartographer','wormhole','reverse'];
+const DISC_PRI=['deeppockets','longvoyage','alignment','bodydouble','grant','quartermaster','restock','escapepod','deepsalvage','forecast','openinv','darkstar','secondwind','recon','berth','cartographer','wormhole','reverse'];
 function pickBy(opts,pri,rng){ let best=null,bi=1e9; for(const id of opts){ let i=pri.indexOf(id); if(i<0)i=50; i+=rng()*0.9; if(i<bi){bi=i;best=id;} } return best; }
 function rarityRank(id){ const r=L.PATRON_BY_ID[id].rarity; return r==='rare'?3:r==='uncommon'?2:1; }
 function freePlanet(R,rng){ while(R.pack&&R.pack.kind==='planet'&&R.pack.free){ const lv=L.planetLvs(R); let best=R.pack.opts[0],bv=-1; for(const i2 of R.pack.opts){ const v=lv[i2]+rng()*0.9; if(v>bv){bv=v;best=i2;} } if(!L.packPick(R,best,rng).ok) break; } }
@@ -201,6 +201,7 @@ function freePlanet(R,rng){ while(R.pack&&R.pack.kind==='planet'&&R.pack.free){ 
 function pendPicks(R,rng,pick){ let guard=0,p; while(guard++<30&&!R.pack&&(p=L.pendNext(R))){
   if(p.k==='level'){ if(!L.pendLevel(R,pick.level(L.levelKeys(R))).ok) break; }
   else if(p.k==='double'){ const d=pick.double(); if(!d||!L.pendDouble(R,d.src,d.replace,rng).ok) break; }
+  else if(p.k==='aurum'){ if(!L.pendAurum(R,rng).ok) break; pick.open(R.pack.kind); if(R.pack) L.packSkip(R); }
   else { const kind=pick.grant(); if(!L.pendGrant(R,kind,rng).ok) break; pick.open(kind); if(R.pack) L.packSkip(R); } } }
 const bestCrew=keys=>keys.slice().sort((a,b)=>rarityRank(L.baseId(b))-rarityRank(L.baseId(a)))[0];
 function botPend(R,rng,stat){ pendPicks(R,rng,{ level:bestCrew, grant:()=>stat.techPacks<=stat.planetPacks?'tech':'planet', open:kind=>pickPack(R,kind,rng,stat),
@@ -215,7 +216,7 @@ function botShop(R,rng,pol,stat){
     let acted=false;
     botPend(R,rng,stat);
     const crewN=R.patrons.length;
-    const canCrew=idxOf('crew',()=>true);
+    const canCrew=idxOf('crew',t=>t.k==='crew');
     const wantCrew=crewN<pol.crewMin;
     const chooseCrew=()=>{ if(!canCrew.length||R.patrons.length>=slotsOf(R)) return false; const wv=id=>{const i=CUR.wish.indexOf(id);return i>=0?10-i*0.5:0;}; const pick=canCrew.slice().sort((a,b)=>(wv(b.t.id)-wv(a.t.id))+rarityRank(b.t.id)-rarityRank(a.t.id)+(rng()-.5)*.8)[0]; const r=L.buyTile(R,'crew',pick.i,rng); if(r.ok){ stat.crewBought++; return true;} return false; };
     if(CUR.wish.length&&canCrew.some(x=>CUR.wish.includes(x.t.id))&&crewN<slotsOf(R)){ const w=canCrew.filter(x=>CUR.wish.includes(x.t.id)).sort((a,b)=>CUR.wish.indexOf(a.t.id)-CUR.wish.indexOf(b.t.id))[0]; if(L.buyTile(R,'crew',w.i,rng).ok){ stat.crewBought++; acted=true; continue; } }
@@ -229,9 +230,9 @@ function botShop(R,rng,pol,stat){
     let did=false;
     for(const k of order){
       if(k==='planet'&&pol.noPlanet) continue;
-      const c=idxOf('supply',t=>t.kind===k); if(!c.length) continue;
+      const c=idxOf('supply',t=>t.kind===k).concat(idxOf('crew',t=>t.k==='up'&&t.kind===k)); if(!c.length) continue;   // research tiles and the top-row upgrade, cheapest first
       c.sort((a,b)=>a.t.price-b.t.price); const pk=c[0];
-      if(buyAndPick(R,pk.i,rng,stat)){ did=true; break; }
+      if(pk.t.k==='up'?buyUpgrade(R,pk.i,rng,stat):buyAndPick(R,pk.i,rng,stat)){ did=true; break; }
     }
     if(did){ acted=true; continue; }
     if(CUR.only){ const o2=idxOf('supply',t=>t.kind===(CUR.sup==='planet'?'tech':'planet')); if(o2.length&&R.gold>=o2[0].t.price+0&&stat.visits>0&&R.gold>=10&&buyAndPick(R,o2[0].i,rng,stat)){ acted=true; continue; } }
@@ -239,11 +240,32 @@ function botShop(R,rng,pol,stat){
     const sp=idxOf('supply',t=>(t.kind==='recruit'&&R.patrons.length<slotsOf(R))||t.kind==='chart');
     if(sp.length){ if(buyAndPick(R,sp[0].i,rng,stat)){ acted=true; continue; } }
     if(!acted&&R.patrons.includes('dispatcher')&&!R.sp.rerolls&&R.gold>=12&&L.rerollSupply(R,rng).ok) acted=true;   // one Dispatcher reroll with credits to spare
+    if(!acted&&botRestock(R,rng)) acted=true;
     if(!acted) break;
   }
   botPend(R,rng,stat);
   L.leaveTradingPost(R);
   stat.goldOut+=R.gold;
+}
+// Restock: with most of a row bought and credits to spare, reroll to refill it (at most 3 rerolls a visit)
+function botRestock(R,rng){
+  if(!(R.discoveries||[]).includes('restock')||R.sp.rerolls>=3) return false;
+  const spare=R.gold-(L.CFG.rerollCost+L.CFG.rerollStep*R.sp.rerolls), sold=z=>R.sp[z].filter(t=>t.sold).length;
+  if(spare<7) return false;
+  if(R.patrons.includes('dispatcher')&&sold('supply')>=2&&L.rerollSupply(R,rng).ok) return true;
+  return sold('crew')>=1&&L.rerollOffers(R,rng).ok;
+}
+function buyUpgrade(R,i,rng,stat){
+  const t=R.sp.crew[i], kind=t.kind, tech=t.tech;
+  const r=L.buyTile(R,'crew',i,rng); if(!r.ok) return false;
+  if(kind==='planet') stat.planetPacks++; else { stat.techPacks++; pickCard(R,tech,rng,stat); }
+  return true;
+}
+// put a Tech on one of the dealt cards: prefer cards without Tech, in the colour with the highest planet level, mid values
+function pickCard(R,id,rng,stat){
+  const lv=L.planetLvs(R); let best=null,bv=-1e9;
+  for(const c of L.packCards(R)){ const v=(L.upsOf(c).length?-8:0)+lv[c.c]*1.2+(c.v>=4&&c.v<=8?1:0)+(id==='crossbeam'?(10-c.v)*0.6:0)+rng(); /* Crossbeam: a low card lands in a low row, which more routes reach */ if(v>bv){bv=v;best=c;} }
+  L.packApply(R,best.id); stat.techBought[id]=(stat.techBought[id]||0)+1;
 }
 function buyAndPick(R,i,rng,stat){
   const t=R.sp.supply[i], kind=t.kind;
@@ -251,15 +273,12 @@ function buyAndPick(R,i,rng,stat){
   pickPack(R,kind,rng,stat); return true;
 }
 function pickPack(R,kind,rng,stat){
-  if(kind==='training'){ stat.packs++; stat.trainings=(stat.trainings||0)+1; L.packPick(R,bestCrew(R.pack.opts),rng); return; }
+  if(kind==='training'){ stat.packs++; stat.trainings=(stat.trainings||0)+1; while(R.pack&&R.pack.kind==='training'&&L.packPick(R,bestCrew(R.pack.opts),rng).ok); return; }   // Training+: two picks
   if(kind==='tech'){
     stat.techPacks++; stat.packs++;
     const id=pickBy(R.pack.opts,TECH_PRI,rng); const pr=L.packPick(R,id,rng);
     if(!pr.ok){ L.packSkip(R); return; }
-    // choose a card: prefer cards without Tech, in the colour with the highest planet level, mid values
-    const lv=L.planetLvs(R); let best=null,bv=-1e9;
-    for(const c of L.packCards(R)){ const v=(L.upsOf(c).length?-8:0)+lv[c.c]*1.2+(c.v>=4&&c.v<=8?1:0)+(id==='crossbeam'?(10-c.v)*0.6:0)+rng(); /* Crossbeam: a low card lands in a low row, which more routes reach */ if(v>bv){bv=v;best=c;} }
-    L.packApply(R,best.id); stat.techBought[id]=(stat.techBought[id]||0)+1;
+    pickCard(R,id,rng,stat);
   } else if(kind==='planet'){
     stat.planetPacks++; stat.packs++;
     const lv=L.planetLvs(R); let best=R.pack.opts[0],bv=-1; for(const i2 of R.pack.opts){ const v=lv[i2]+(R.pack.low===i2?2:0)+rng()*0.9; if(v>bv){bv=v;best=i2;} }   // the rare +2 option is worth a little more

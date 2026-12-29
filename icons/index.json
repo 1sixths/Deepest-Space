@@ -510,6 +510,12 @@
   "file": "Extra Berth.png"
  },
  {
+  "name": "Restock",
+  "cat": "discovery",
+  "id": "restock",
+  "file": "Restock.png"
+ },
+ {
   "name": "Deep Core",
   "cat": "discovery",
   "id": "deepcore",

@@ -274,11 +274,13 @@ try {
   { const r = await p.evaluate(() => { const o = document.querySelector('#overlay'); o.scrollTop = 1e5; const m = document.querySelector('[data-act="packmin"]').getBoundingClientRect(); return { n: document.querySelectorAll('.dcard.cr').length, bottom: m.bottom, wide: document.documentElement.scrollWidth }; });
     ok(r.n === 4 && r.bottom <= 640 && r.wide <= 360, '4 crew fit or scroll at 360x640 ' + JSON.stringify(r)); }
   for (const [w, h] of [[360, 640], [390, 844], [810, 1080]]) { await p.setViewportSize({ width: w, height: h });
-    await p.evaluate(() => { const R = G.run; R.pack = null; R.patrons = ['dispatcher', 'importer', 'amplifier']; R.gold = 99; R.aurumFree = true; enterShop(); }); await p.waitForTimeout(350);
-    const r = await p.evaluate(() => { const t = [...document.querySelectorAll('.tiles.five .tile')].map(e => ({ r: e.getBoundingClientRect(), o: e.scrollWidth - e.clientWidth, tp: e.querySelector('.tp').getBoundingClientRect() })), l = document.querySelector('[data-act="continue"]').getBoundingClientRect();
-      return { n: t.length, over: Math.max(...t.map(x => x.o)), in: t.every(x => x.r.left >= 0 && x.r.right <= innerWidth && x.tp.bottom <= x.r.bottom + 1), launch: l.bottom <= innerHeight + 1, rr: !!document.querySelector('[data-act="rerollsup"]:not([disabled])') }; });
-    ok(r.n === 5 && r.over <= 1 && r.in && r.launch && r.rr, '5 supply tiles at ' + w + 'x' + h + ': ' + JSON.stringify(r)); }
-  { const g = await p.evaluate(() => G.run.gold); await p.click('[data-act="rerollsup"]'); ok(await p.evaluate(g => G.run.gold === g - 2 && rerollPrice(G.run) === 3 && G.run.sp.supply.length === 5 && G.run.sp.supply[4].free, g), 'Dispatcher reroll'); }
+    await p.evaluate(() => { const R = G.run; R.pack = null; R.patrons = ['dispatcher', 'importer', 'amplifier']; R.gold = 99; enterShop(); }); await p.waitForTimeout(350);
+    for (const five of [false, true]) {   // the normal 4 + 4 grid, then an old save's 5 research tiles
+      if (five) await p.evaluate(() => { G.run.sp.supply.push(supplyTile('tech', false)); showShop(); });
+      const r = await p.evaluate(() => { const rows = [...document.querySelectorAll('#overlay .psec .tiles')], t = rows.flatMap(x => [...x.children]).map(e => ({ r: e.getBoundingClientRect(), o: e.scrollWidth - e.clientWidth, tp: e.querySelector('.tp').getBoundingClientRect() })), l = document.querySelector('[data-act="continue"]').getBoundingClientRect(), sc = document.querySelector('#overlay .sc');
+        return { n: rows.map(x => x.children.length).join(), over: Math.max(...t.map(x => x.o)), in: t.every(x => x.r.left >= 0 && x.r.right <= innerWidth && x.tp.bottom <= x.r.bottom + 1), launch: l.bottom <= innerHeight + 1, side: sc.scrollWidth - sc.clientWidth, rr: !!document.querySelector('[data-act="rerollsup"]:not([disabled])') }; });
+      ok(r.n === (five ? '4,5' : '4,4') && r.over <= 1 && r.in && r.launch && r.side <= 1 && r.rr, 'Starport rows at ' + w + 'x' + h + ': ' + JSON.stringify(r)); } }
+  { const g = await p.evaluate(() => G.run.gold); await p.click('[data-act="rerollsup"]'); ok(await p.evaluate(g => G.run.gold === g - 2 && rerollPrice(G.run) === 3 && G.run.sp.supply.length === 5 && G.run.sp.supply[0].kind === 'tech', g), 'Dispatcher reroll'); }
   ok(await p.evaluate(() => ['dispatcher', 'importer', 'amplifier'].every(id => INS_SYM[id] && PATRON_BY_ID[id].icon.includes('<svg'))), 'insignia for the new crew');
   await p.setViewportSize({ width: 390, height: 780 });
   // v0.11.16: crew tags + clash warnings (Starport tile, buy popup, Recruit Call), Launch Chief's Booster on the board
@@ -362,6 +364,54 @@ try {
   // one sheet of the 390x844 shots
   { const pg = await ctx.newPage(); await pg.setViewportSize({ width: 1590, height: 1700 }); const img = ['victory', 'starport', 'training', 'double', 'mission24', 'big', 'board', 'double_port'].map(x => '<img width=390 height=844 src="data:image/png;base64,' + fs.readFileSync(OUT + '/v12_' + x + '_390.png').toString('base64') + '">').join('');
     await pg.setContent('<body style="margin:0;display:grid;grid-template-columns:repeat(4,390px);gap:10px;background:#f0f">' + img); await pg.waitForTimeout(500); await pg.screenshot({ path: OUT + '/v012.png' }); await pg.close(); }
+  // ---------- v0.12.1: 3 crew + 1 upgrade over 4 research tiles, Training+, the Aurum pick, the Restock card (both phone sizes) -> v0121.png ----------
+  { const shots = [];
+    for (const [W, H] of [[360, 640], [390, 844]]) {
+      const cx = await b.newContext({ viewport: { width: W, height: H }, hasTouch: true, isMobile: true }); await cx.addInitScript('window.__skipTap=1');
+      await cx.route('**/cdnjs.cloudflare.com/**', r => r.fulfill({ contentType: 'application/javascript', body: GSAP })); await cx.route('**/fonts.googleapis.com/**', r => r.abort());
+      const q = await cx.newPage(), qe = []; q.on('pageerror', e => qe.push(e.message)); const at = m => W + 'x' + H + ': ' + m;
+      await q.goto('http://localhost:' + srv.address().port); await q.click('[data-act="mode"]'); await q.waitForFunction(() => G.V && G.active && !G.busy, null, { timeout: 20000 });
+      const snap = async name => { await q.waitForTimeout(500); const data = await q.screenshot(); shots.push({ W, H, data }); fs.writeFileSync(OUT + '/v0121_' + name + '_' + W + '.png', data); };
+      const tap = async sel => { await q.locator(sel).first().click(); await q.waitForTimeout(500); };
+      // every row tile: inside the screen, nothing cut off sideways, the whole name and price visible
+      const fits = async what => { const bad = await q.evaluate(() => { const out = []; document.querySelectorAll('#overlay .psec .tiles .tile:not(.sold)').forEach(e => { const t = e.getBoundingClientRect(), n = e.querySelector('.tn'), pr = e.querySelector('.tp').getBoundingClientRect(), ic = e.querySelector('.ti').getBoundingClientRect();
+          if (ic.top < t.top + 1 || pr.bottom > t.bottom - 1 || t.left < 0 || t.right > innerWidth + .5 || t.bottom > innerHeight || e.scrollWidth > e.clientWidth + 1 || n.scrollWidth > n.clientWidth + 1 || n.scrollHeight > n.clientHeight + 2 || pr.bottom > t.bottom + .5 || pr.left < t.left - .5 || pr.right > t.right + .5) out.push(n.textContent); });
+        const sc = document.querySelector('#overlay .sc'), l = document.querySelector('[data-act="continue"]'); if (sc.scrollWidth > sc.clientWidth + 1) out.push('sideways scroll'); if (l && l.getBoundingClientRect().bottom > innerHeight + 1) out.push('launch off screen'); return out; }); ok(!bad.length, at(what + ': ' + bad.join(', '))); };
+      await q.evaluate(() => { const R = G.run; R.patrons = ['dispatcher', 'afterburn', 'demolition']; R.gold = 40; R.voyage = 3; enterShop();
+        R.sp.crew = ['wingcommander', 'demolition', 'afterburn'].map(id => crewTile(id)).concat(upTile({ kind: 'planet', planet: 1 })); R.planets = [0, 2, 0, 0];
+        R.sp.supply = [supplyTile('tech', false), supplyTile('planet', true), supplyTile('recruit', true), supplyTile('chart')]; R.sp.crew[2].sale = true; R.sp.supply[2].sale = true; repriceTiles(R); persist('shop'); showShop(); });
+      await snap('shop'); await fits('normal shop');
+      ok(await q.evaluate(() => [...document.querySelectorAll('#overlay .psec .tiles.four')].length === 2 && /RESEARCH/.test(document.querySelector('#overlay').innerText)), at('two four-column rows'));
+      // every upgrade name, on sale: fits
+      const bad = await q.evaluate(async () => { const out = []; for (const o of UPGRADES.map(u => ({ kind: 'tech', tech: u.id })).concat([0, 1, 2, 3].map(i => ({ kind: 'planet', planet: i })))) { G.run.sp.crew[3] = upTile(o, true); showShop(); await new Promise(r => setTimeout(r, 0));
+          const e = document.querySelector('.tile.up'), n = e.querySelector('.tn'), t = e.getBoundingClientRect(), pr = e.querySelector('.tp').getBoundingClientRect(); if (n.scrollWidth > n.clientWidth + 1 || n.scrollHeight > n.clientHeight + 2 || pr.bottom > t.bottom + .5) out.push(n.textContent); } return out; });
+      ok(!bad.length, at('upgrade tiles that do not fit: ' + bad.join()));
+      await q.evaluate(() => { G.run.sp.crew[3] = upTile({ kind: 'planet', planet: 1 }); showShop(); openSheet('crew', 3); }); await q.waitForTimeout(400);
+      ok(await q.evaluate(() => /Glacia Lv 2 → 3/.test(document.querySelector('#sheet').innerText) && /Unlocks the Lv 3 milestone/.test(document.querySelector('#sheet').innerText)), at('planet upgrade popup'));
+      await tap('[data-sheet="buy"]'); await q.waitForTimeout(1200); ok(await q.evaluate(() => G.run.planets[1] === 3 && !G.run.pack && G.run.sp.crew[3].sold), at('planet upgrade bought'));
+      await q.evaluate(() => { const R = G.run; R.sp.crew[3] = upTile({ kind: 'tech', tech: 'gilded' }); R.gold = 40; showShop(); doBuyTile('crew', 3, null); }); await q.waitForTimeout(1400);
+      ok(await q.evaluate(() => /APPLY GILDED/.test(document.querySelector('#overlay').innerText) && document.querySelectorAll('#overlay [data-act="packcard"]').length === 5), at('Tech upgrade goes straight to the cards'));
+      await tap('#overlay [data-act="packcard"]'); ok(await q.evaluate(() => !G.run.pack), at('Tech applied'));
+      // Infinite with Training+
+      await q.evaluate(() => { const R = G.run; R.infinite = true; R.voyage = 14; ensurePlan(R); R.patrons = ['saboteur', 'capstone', 'dispatcher']; R.gold = 40; R.pack = null; R.sp.crew = ['wingcommander', 'demolition', 'conductor'].map(id => crewTile(id)).concat(upTile({ kind: 'tech', tech: 'boostercore' }));
+        R.sp.supply = [supplyTile('tech', false), supplyTile('planet', false), supplyTile('training', true), supplyTile('training', false)]; persist('shop'); showShop(); });
+      await snap('training'); await fits('Infinite shop'); ok(await q.evaluate(() => /Training\+/.test(document.querySelector('#overlay').innerText)), at('Training+ tile'));
+      await q.evaluate(() => doBuyTile('supply', 2, null)); await q.waitForTimeout(1200); await tap('[data-act="packpick"][data-id="saboteur"]');
+      ok(await q.evaluate(() => G.run.pack && G.run.pack.got === 'saboteur' && !document.querySelector('[data-act="packpick"][data-id="saboteur"]')), at('second pick must be another crew'));
+      await tap('[data-act="packpick"][data-id="capstone"]'); ok(await q.evaluate(() => !G.run.pack && G.run.clv.saboteur === 2 && G.run.clv.capstone === 2), at('two crew leveled'));
+      // Aurum: the pick opens with the Starport; LATER leaves a chip
+      await q.evaluate(() => { const R = G.run; R.infinite = false; delete R.infinite; R.voyage = 4; R.aurumFree = true; R.pack = null; enterShop(); }); await snap('aurum');
+      ok(await q.evaluate(() => /AURUM BONUS/.test(document.querySelector('#overlay').innerText)), at('the Aurum pick opens by itself'));
+      await tap('[data-act="pendlater"]'); ok(await q.evaluate(() => /Aurum bonus/.test(document.querySelector('.pends').innerText) && G.run.sp.supply.length === 4), at('chip, no extra tile'));
+      await q.reload(); await q.waitForTimeout(800); await tap('[data-act="loadsave"]'); await tap('[data-act="pendopen"][data-id="aurum"]'); await tap('[data-act="pendaurum"]'); ok(await q.evaluate(() => G.run.pack && G.run.pack.aurum && /AURUM BONUS:/.test(document.querySelector('#overlay h2').textContent)), at('Aurum pack'));
+      // the Restock Discovery card
+      await q.evaluate(() => { const R = G.run; R.pack = null; R.discoveryOffers = ['restock', 'grant', 'recon']; showBossReward(); }); await snap('restock');
+      ok(await q.evaluate(() => /Rerolls also refill slots/.test(document.querySelector('#overlay').innerText)), at('Restock card'));
+      ok(!qe.length, at(qe.join('|'))); await cx.close();
+    }
+    const pg = await ctx.newPage(); await pg.setViewportSize({ width: 1590, height: 1500 });
+    await pg.setContent('<body style="margin:0;display:grid;grid-template-columns:repeat(4,390px);gap:10px;background:#f0f;align-items:start">' + shots.map(x => '<img width=' + x.W + ' height=' + x.H + ' src="data:image/png;base64,' + x.data.toString('base64') + '">').join('')); await pg.waitForTimeout(500);
+    await pg.screenshot({ path: OUT + '/v0121.png', fullPage: true }); await pg.close(); }
   ok(!errs.length, errs.join('|')); console.log('ui tests passed: ' + n);
 } catch (e) { console.log('UI FAIL', e.message, errs.join('|')); await p.screenshot({ path: OUT + '/fail.png' }); process.exitCode = 1; }
 await b.close(); srv.close();

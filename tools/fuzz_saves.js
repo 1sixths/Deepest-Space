@@ -5,13 +5,17 @@
 const S=require('./sim10.js'), L=S.L;
 const RUNS=+process.argv[2]||60; const cur={R:null,V:null}; let checks=0, bad=0, first=null;
 const NEW=['researcher','geologist','rationer','bullseye','fullrow','pointpilot','wanderer','drummer','rowmatch','completionist','bosun','oddfleet','evenfleet','burnout'];
-const DISC=['berth','bodydouble','grant','alignment','cartographer','wormhole','darkstar','reverse'];
+const DISC=['restock','berth','bodydouble','grant','alignment','cartographer','wormhole','darkstar','reverse'];
 function check(label,where,R,V){
   if(!R||!V) return; checks++;
   try{ const s=L.serializeSave(R,V,where,false), p=L.parseSave(s); if(!p||p.legacy||!p.run||!p.V||p.where!==where) throw new Error('unloadable');
     if(p.run.deck.length!==R.deck.length) throw new Error('deck changed'); if(p.run.patrons.join()!==R.patrons.join()) throw new Error('crew changed');
     const canon=v=>JSON.stringify(v||null,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.keys(x).sort().reduce((o,k2)=>(o[k2]=x[k2],o),{}):x);
     for(const k of ['clv','pend','infinite','won','cleared']) if(canon(p.run[k])!==canon(R[k])) throw new Error(k+' changed: '+canon(R[k])+' -> '+canon(p.run[k]));
+    // (those three also run outside the Starport, where R.sp is left over from the last visit)
+    if(where==='shop'&&!['pickDiscovery','continueInfinite','levelUp'].includes(label)){ const tiles=sp=>sp&&[sp.crew,sp.supply].map(z=>z.map(t=>[t.k,t.id,t.kind,t.planet,t.tech,!!t.plus,!!t.imp,!!t.sale,!!t.sold,t.price].join()));
+      if(canon(tiles(p.run.sp))!==canon(tiles(R.sp))) throw new Error('Starport tiles changed: '+canon(tiles(R.sp))+' -> '+canon(tiles(p.run.sp)));
+      if(R.sp&&(p.run.sp.imp||0)!==(R.sp.imp||0)) throw new Error('Importer uses changed'); if(canon(p.run.pack)!==canon(R.pack)) throw new Error('pack changed: '+canon(R.pack)+' -> '+canon(p.run.pack)); }
     if(R.infinite&&canon(p.run.bossPlan)!==canon(R.bossPlan)) throw new Error('hazard plan changed: '+canon(R.bossPlan)+' -> '+canon(p.run.bossPlan));
     const s2=L.serializeSave(p.run,p.V,where,false), p2=L.parseSave(s2); if(!p2) throw new Error('second load failed'); }
   catch(e){ bad++; if(!first) first=label+' ('+where+'): '+e.message; }
@@ -19,7 +23,7 @@ function check(label,where,R,V){
 const wrapV=(name)=>{ const f=L[name]; L[name]=function(V){ const r=f.apply(this,arguments); if(cur.R&&V&&V.cols) check(name,'voyage',cur.R,V); return r; }; };
 ['playCard','playFromPile','discardCard','destroyTop','refillHand','drawCard','secondWind','undoLast','placeClone'].forEach(wrapV);
 const wrapR=(name)=>{ const f=L[name]; L[name]=function(R){ const r=f.apply(this,arguments); if(R&&R.deck&&R.sp) check(name,'shop',R,cur.V); return r; }; };
-['buyTile','packPick','packApply','packSkip','sellPatron','rerollOffers','rerollSupply','pickDiscovery','pendDouble','pendLevel','pendGrant','continueInfinite','levelUp'].forEach(wrapR);
+['buyTile','packPick','packApply','packSkip','sellPatron','rerollOffers','rerollSupply','pickDiscovery','pendAurum','pendDouble','pendLevel','pendGrant','continueInfinite','levelUp'].forEach(wrapR);
 { const f=L.startMission; L.startMission=function(R){ const V=f.apply(this,arguments); cur.R=R; cur.V=V; check('startMission','voyage',R,V); return V; }; }
 { const f=L.settleVoyage; L.settleVoyage=function(R,V){ const r=f.apply(this,arguments); check('settleVoyage','result',R,V); return r; }; }
 { const f=L.enterTradingPost; L.enterTradingPost=function(R){ const r=f.apply(this,arguments); check('enterTradingPost','shop',R,cur.V); return r; }; }
@@ -29,6 +33,19 @@ for(let i=0;i<RUNS;i++){
     force.crew=pick(NEW,3); force.disc=pick(DISC,2); force.tech=i%8===5?['supernova','slipstream','supplyline','crossbeam']:i%4===1?['twin','echo']:i%4===3?['clone','wild']:['shifter','boostercore']; }
   S.runOne(1000+i,{mode:'turbo',force,forceAt:i%6===1?3:1});
 }
+// Restock + Dispatcher + Importer: every visit buys tiles (the upgrade first), rerolls both rows and buys again
+let rs=0, ups=0, aur=0;
+{ const enter=L.enterTradingPost;
+  L.enterTradingPost=function(R,rng){ R.aurumFree=R.voyage%3===0; const r=enter.apply(this,arguments); if(R.pend&&R.pend[0].k==='aurum'){ aur++; if(L.pendAurum(R,rng).ok) L.packSkip(R); }
+    const gold=R.gold; R.gold=200;
+    for(let round=0;round<3;round++){ for(const z of ['crew','supply']) for(let i=R.sp[z].length-1;i>=0;i-=1+(round+i)%2){ const t=R.sp[z][i]; if(t.kind==='chart'&&round) continue; if(t.k==='crew'&&R.patrons.length>=3) { t.sold=true; continue; }
+          const b=L.buyTile(R,z,i,rng); if(b.ok&&t.k==='up') ups++; if(R.pack){ if(R.pack.kind==='tech'&&R.pack.stage===2) L.packApply(R,R.pack.cards[0]); else L.packSkip(R); } }
+      if(L.rerollOffers(R,rng).ok) rs++; if(L.rerollSupply(R,rng).ok) rs++; }
+    R.gold=gold; return r; };
+  for(let i=0;i<Math.ceil(RUNS/3);i++) S.runOne(9000+i,{mode:'turbo',force:{crew:['dispatcher','importer'],disc:['restock'],tech:[]}});
+  L.enterTradingPost=enter; }
+console.log('restock fuzz: '+rs+' rerolls, '+ups+' upgrade tiles bought, '+aur+' Aurum picks');
+if(!rs||!ups||!aur){ bad++; if(!first) first='the Restock runs did not reach what they should'; }
 // Infinite: forced crew (so doubles and levels have something to work on), extra Body Double / Grant / free level picks, a huge hull so runs get deep
 let inf=0, deepest=0, dbl=0, lvl=0;
 for(let i=0;i<Math.ceil(RUNS/2);i++){

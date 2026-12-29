@@ -14,7 +14,9 @@ The scripts read `../index.html` (the game at the repo root) by default. To use 
 ## ui_test.mjs
 `node ui_test.mjs`: in-browser checks of game screens (steady music, Open Boosters, deck view tabs, The Bosun, hold on the add-Tech screen). `browser_test.mjs` also covers builds/Details, run-log upload, stuck logs and Report a problem (screenshots go to SHOTS). Needs playwright-core and gsap in /tmp/pw.
 
-v0.12.0: the last block runs at 390x844 and 360x640 (win screen Continue / End Run and reload, pending picks and their chips, Body Double with full crew, Training, Research Grant, Infinite labels, the mission 24 double hazard, short big numbers, the Infinite board with a mocked API, sideways fit) and writes the combined sheet `v012.png` to SHOTS.
+v0.12.1: the last block plays the new Starport at 360x640 and 390x844 (4 + 4 tiles fit, the upgrade tile, Training+, the Aurum pick, the Restock card) and writes `v0121.png` to SHOTS. The fuzz has a third set (RUNS/3) with Restock, The Dispatcher and The Importer that buys and rerolls both rows every visit. Both bots buy the upgrade tile, take the Aurum pick and reroll to refill with Restock (at most 3 rerolls a visit).
+
+v0.12.0: a block runs at 390x844 and 360x640 (win screen Continue / End Run and reload, pending picks and their chips, Body Double with full crew, Training, Research Grant, Infinite labels, the mission 24 double hazard, short big numbers, the Infinite board with a mocked API, sideways fit) and writes the combined sheet `v012.png` to SHOTS.
 
 ## tablet_test.mjs
 `node tablet_test.mjs`: v0.11.10 checks in Chrome (same setup as ux_test). Tablet layout (min-width 600 and min-height 700): column width, hand card size, no horizontal overflow, hand / deck / discard on screen at 744x1133, 810x1080, 1024x1366 and rotated, 390x844 unchanged; every Starport popup and mission tooltip fully on screen with the caret on the tapped tile; a hand-to-route drag at 810x1080; rotating mid-game; title, How to Play, card browser, pack opening and result fit.

@@ -285,7 +285,7 @@ function packEstimate(C,kind,plus,rng){
     v=vs.length>1?(plus?(vs[0]*3+vs[1])/4:(vs[0]*2+vs[1])/3):vs[0]; }   // best of 3 (Plus) or 2 random planets
   else if(kind==='recruit'){ const pool=L.crewPool(R.patrons,R.mode); const opts=L.rollByRarity(pool,plus?CFG.recruitPlusChoices:CFG.recruitChoices,rng,plus?CFG.recruitPlusWeights:CFG.recruitWeights);
     const full=R.patrons.length>=L.crewSlots(R), w=full?worstOwned(C):null; for(const id of opts) v=Math.max(v,C.crewVal(id)-(full?(w?w.v:1e9):0)); }
-  else if(kind==='training'){ for(const k of L.levelKeys(R)) v=Math.max(v,C.levelVal(k)); v=Math.max(v,0.02*C.Sx.S); }
+  else if(kind==='training'){ const vs=L.levelKeys(R).map(k=>C.levelVal(k)).sort((a,b)=>b-a); v=Math.max(0.02*C.Sx.S,(vs[0]||0)+(plus?vs[1]||0:0)); }
   else v=0.02*C.Sx.S;
   return C.cache[key]=v;
 }
@@ -295,29 +295,49 @@ function botShop(R,rng,pol,stat){
   smartFreePlanet(C);
   smartPend(C,rng,stat);
   stat.visits++; stat.goldIn+=R.gold; stat.goldVisits.push(R.gold);
-  for(const t of R.sp.crew) item(stat,'crew:'+t.id).off++;
+  for(const t of R.sp.crew) item(stat,tileKey(t)).off++;
   for(const t of R.sp.supply) item(stat,'supply:'+t.kind+(t.plus?'+':'')).off++;
   const minG=PARAM.minGain*C.Sx.S;
   let guard=0;
   while(guard++<30){
     const offers=[]; const full=R.patrons.length>=L.crewSlots(R); const w=full?worstOwned(C):null;
     R.sp.crew.forEach((t,i)=>{ if(t.sold) return; const c=L.canBuyTile(R,'crew',i); let sell=null;
+      if(t.k==='up'){ if(c.ok) offers.push({zone:'crew',i,t,v:upValue(C,t,rng)}); return; }
       if(!c.ok){ if(!(full&&c.msg&&/slots full/.test(c.msg)&&R.gold>=t.price&&w)) return; sell=w.id; }
       const v=C.crewVal(t.id)-(sell?w.v:0); offers.push({zone:'crew',i,t,v,sell}); });
     R.sp.supply.forEach((t,i)=>{ if(t.sold||!L.canBuyTile(R,'supply',i).ok) return; offers.push({zone:'supply',i,t,v:packEstimate(C,t.kind,t.plus,rng)}); });
-    if(!offers.length) break;
+    if(!offers.length){ if(smartRestock(C,rng)) continue; break; }
     let pick=null;
     if(rng()<PARAM.pRand){ const o=offers.filter(x=>!x.sell); if(o.length) pick=o[Math.floor(rng()*o.length)]; }
-    if(!pick){ const pos=offers.filter(x=>x.v>minG).sort((a,b)=>b.v-a.v).slice(0,3); if(!pos.length) break;
+    if(!pick){ const pos=offers.filter(x=>x.v>minG).sort((a,b)=>b.v-a.v).slice(0,3); if(!pos.length){ if(smartRestock(C,rng)) continue; break; }
       const tau=Math.max(1e-9,PARAM.tau*pos[0].v), ws=pos.map(x=>Math.exp((x.v-pos[0].v)/tau)); let r=rng()*ws.reduce((a,b)=>a+b,0); pick=pos[pos.length-1]; for(let k=0;k<pos.length;k++){ if(r<ws[k]){ pick=pos[k]; break; } r-=ws[k]; } }
     if(pick.sell){ if(!L.sellPatron(R,pick.sell).ok) break; }
     const r=L.buyTile(R,pick.zone,pick.i,rng); if(!r.ok) break;
     C.pids=L.allPids(R); C.cache={}; C.base=C.boards.map(b=>C.evalB(b,C.pids,C.lv));
-    if(pick.zone==='crew'){ stat.crewBought++; item(stat,'crew:'+pick.t.id).buy++; }
+    if(pick.t.k==='up'){ item(stat,tileKey(pick.t)).buy++; if(R.pack) applyBest(C,rng,stat); else stat.planetPacks++; refresh(C); }
+    else if(pick.zone==='crew'){ stat.crewBought++; item(stat,'crew:'+pick.t.id).buy++; }
     else { item(stat,'supply:'+pick.t.kind+(pick.t.plus?'+':'')).buy++; resolvePack(C,rng,stat,pick.t.kind); C.pids=L.allPids(R); C.lv=L.planetLvs(R); for(const k in C.cache) if(k[0]!=='c') delete C.cache[k]; C.base=C.boards.map(b=>C.evalB(b,C.pids,C.lv)); }
   }
   smartPend(C,rng,stat);
   L.leaveTradingPost(R); stat.goldOut+=R.gold;
+}
+const tileKey=t=>t.k==='up'?'up:'+t.kind:'crew:'+t.id;
+function upValue(C,t,rng){
+  if(t.kind==='planet') return C.planetVal(t.planet);
+  const u=L.UP_BY_ID[t.tech]; let v=-1e18; for(const c of L.shuffle(C.R.deck.filter(c=>L.techEligible(u,c)),rng).slice(0,3)) v=Math.max(v,C.techVal(t.tech,c.id)); return v;
+}
+// the upgrade tile's Tech: the best of the dealt cards
+function applyBest(C,rng,stat){ const R=C.R, t=R.pack.tech; let best=null; stat.techPacks++;
+  for(const cid of R.pack.cards){ const v=C.techVal(t,cid); if(!best||v>best.v) best={cid,v}; }
+  L.packApply(R,best.cid); stat.techBought[t]=(stat.techBought[t]||0)+1; }
+// Restock: nothing left worth buying, a row has bought slots and credits to spare -> reroll to refill them (at most 3 rerolls a visit)
+function smartRestock(C,rng){
+  const R=C.R; if(!(R.discoveries||[]).includes('restock')||R.sp.rerolls>=3) return false;
+  const spare=R.gold-(CFG.rerollCost+CFG.rerollStep*R.sp.rerolls), sold=z=>R.sp[z].filter(t=>t.sold).length;
+  if(spare<6) return false;
+  const ok=(R.patrons.includes('dispatcher')&&sold('supply')>=1&&L.rerollSupply(R,rng).ok)||(sold('crew')>=1&&L.rerollOffers(R,rng).ok);
+  if(ok){ for(const k in C.cache) if(k[0]==='e') delete C.cache[k]; }
+  return ok;
 }
 function refresh(C){ const R=C.R; C.pids=L.allPids(R); C.lv=L.planetLvs(R); C.PV.clv=R.clv; C.cache={}; C.base=C.boards.map(b=>C.evalB(b,C.pids,C.lv)); }
 function smartPend(C,rng,stat){ const R=C.R; if(!R.pend) return; refresh(C);
@@ -329,7 +349,7 @@ function smartPend(C,rng,stat){ const R=C.R; if(!R.pend) return; refresh(C);
   refresh(C); }
 function resolvePack(C,rng,stat,kind){
   const R=C.R, pk=R.pack; stat.packs++;
-  if(kind==='training'){ let bk=pk.opts[0],bv=-1e18; for(const k of pk.opts){ const v=C.levelVal(k); if(v>bv){ bv=v; bk=k; } } stat.trainings=(stat.trainings||0)+1; L.packPick(R,bk,rng); C.PV.clv=R.clv; C.cache={}; }
+  if(kind==='training'){ stat.trainings=(stat.trainings||0)+1; while(R.pack&&R.pack.kind==='training'){ let bk=R.pack.opts[0],bv=-1e18; for(const k of R.pack.opts){ const v=C.levelVal(k); if(v>bv){ bv=v; bk=k; } } if(!L.packPick(R,bk,rng).ok) break; C.PV.clv=R.clv; C.cache={}; } }
   else if(kind==='tech'){ stat.techPacks++; let best=null;
     for(const t of pk.opts){ if(!L.packPick(R,t,rng).ok) continue; for(const cid of R.pack.cards){ const v=C.techVal(t,cid)+Math.random()*0; if(!best||v>best.v) best={t,cid,v}; } L.packBack(R); }
     if(!best){ L.packSkip(R); return; }

@@ -1035,12 +1035,12 @@ t('planet milestone, Aurum Lv 3 (v0.10.20): a positive Aurum route gives the nex
   const cr=L.creditBreakdown(2,res,true,V.lv); assert.strictEqual(cr.aurum,0,'no credits any more'); assert.strictEqual(cr.total,4+1+0+2); assert(!cr.lines.some(l=>/Aurum/.test(l)));
   // settle sets the flag; the next Starport has one extra FREE tile
   const R=L.newRun(rng(1)); R.planets=[0,0,0,3]; const M=L.startMission(R,rng(2)); M.cols[3]=[2,3,4,5].map(v=>mk(3,v)); const res2=L.scoreVoyage(M,[]); L.settleVoyage(R,M,res2,rng(3)); assert.strictEqual(R.aurumFree,true);
-  L.enterTradingPost(R,rng(4)); assert.strictEqual(R.sp.supply.length,4); const ft=R.sp.supply[3]; assert(ft.free&&ft.price===0&&!ft.plus&&!ft.sale&&['tech','planet'].includes(ft.kind)); assert.strictEqual(R.sp.supply.filter(t=>t.free).length,1); assert.strictEqual(R.aurumFree,undefined===R.aurumFree?undefined:false);
-  assert(L.tileText(L.tileInfo(ft)).includes('FREE')); const g=R.gold; assert(L.buyTile(R,'supply',3,rng(5)).ok); assert.strictEqual(R.gold,g,'free'); L.packSkip(R);
-  L.enterTradingPost(R,rng(6)); assert.strictEqual(R.sp.supply.length,3,'gone next visit: only 3 supplies'); 
+  L.enterTradingPost(R,rng(4)); assert.strictEqual(R.sp.supply.length,4); assert(!R.sp.supply.some(t=>t.free),'v0.12.1: no free tile'); assert(!R.aurumFree&&R.pend.length===1&&R.pend[0].k==='aurum'&&['tech','planet'].includes(R.pend[0].kind));
+  const g=R.gold, kind=R.pend[0].kind; assert(L.pendAurum(R,rng(5)).ok); assert.strictEqual(R.gold,g,'free'); assert(R.pack.kind===kind&&!R.pack.plus&&R.pack.aurum&&!R.pend); L.packSkip(R);
+  L.enterTradingPost(R,rng(6)); assert(!R.pend,'once');
   const R2=L.newRun(rng(1)); R2.planets=[0,0,0,2]; const M2=L.startMission(R2,rng(2)); M2.cols[3]=[2,3,4,5].map(v=>mk(3,v)); L.settleVoyage(R2,M2,L.scoreVoyage(M2,[]),rng(3)); assert(!R2.aurumFree,'Lv 2: no milestone');
   const R3=L.newRun(rng(1)); R3.planets=[0,0,0,3]; const M3=L.startMission(R3,rng(2)); M3.cols[3]=[mk(3,2)]; L.settleVoyage(R3,M3,L.scoreVoyage(M3,[]),rng(3)); assert(!R3.aurumFree,'a negative Aurum route earns nothing');
-  const R4=L.newRun(rng(1)); R4.planets=[5,5,5,5]; R4.aurumFree=true; L.enterTradingPost(R4,rng(4)); assert(['tech','planet'].includes(R4.sp.supply.find(t=>t.free).kind),'no cap: either free tile');
+  const R4=L.newRun(rng(1)); R4.planets=[5,5,5,5]; R4.aurumFree=true; L.enterTradingPost(R4,rng(4)); assert(['tech','planet'].includes(R4.pend[0].kind),'no cap: either free pack');
   const sv=L.parseSave(L.serializeSave(Object.assign(L.newRun(rng(1)),{aurumFree:true}),L.newVoyage(L.makeDeck(),1,rng(1),[]),'voyage',false)); assert.strictEqual(sv.run.aurumFree,true);
 });
 t('planet milestones unlock at Lv 3 (Cinder, Glacia, Verdant, Aurum); max level is still 5; texts say so',()=>{
@@ -1073,13 +1073,15 @@ t('v0.10 CFG: supply prices 6/5/8, Plus +3, Star Chart 14, reroll 2 (+1), Plus 2
   assert.strictEqual(L.supplyTile('recruit',false).price,8); assert.strictEqual(L.supplyTile('recruit',true).price,11); const ch=L.supplyTile('chart',true); assert.strictEqual(ch.price,14); assert.strictEqual(ch.plus,false,'a Star Chart is never Plus');
   assert.strictEqual(L.crewTile('pathfinder').price,5); assert.strictEqual(L.crewTile('longhaul').price,11);
 });
-t('v0.10 Starport generation: 3 crew tiles + 3 supply tiles, Plus about 25%, Star Chart about 12% and never more than one',()=>{
-  let sup=0,plus=0,chart=0,maxChart=0,N=4000; const kinds={};
-  for(let s=1;s<=N;s++){ const R=L.newRun(); L.enterTradingPost(R,rng2(s)); assert.strictEqual(R.sp.crew.length,3); assert.strictEqual(R.sp.supply.length,3); assert.strictEqual(new Set(R.sp.crew.map(t=>t.id)).size,3);
-    const c=R.sp.supply.filter(t=>t.kind==='chart').length; maxChart=Math.max(maxChart,c); chart+=c?1:0;
-    R.sp.supply.forEach(t=>{ assert(['tech','planet','recruit','chart'].includes(t.kind)); if(t.kind!=='chart'){ sup++; kinds[t.kind]=(kinds[t.kind]||0)+1; if(t.plus) plus++; } else assert.strictEqual(t.plus,false); }); }
-  assert.strictEqual(maxChart,1,'never more than one Star Chart'); assert(chart/N>.095&&chart/N<.145,'Star Chart rate '+chart/N); assert(plus/sup>.22&&plus/sup<.28,'Plus rate '+plus/sup);
-  for(const k of ['tech','planet','recruit']) assert(kinds[k]/sup>.28&&kinds[k]/sup<.38,k+' '+kinds[k]/sup);
+t('v0.12.1 Starport generation: 3 crew + 1 upgrade, 4 research tiles by slot, Plus about 25%, Star Chart about 12% and only in slot 3 or 4',()=>{
+  let sup=0,plus=0,chart=0,maxChart=0,planetUp=0,N=4000; const kinds={};
+  for(let s=1;s<=N;s++){ const R=L.newRun(); L.enterTradingPost(R,rng2(s)); assert.strictEqual(R.sp.crew.length,4); assert.strictEqual(R.sp.supply.length,4); assert.strictEqual(new Set(R.sp.crew.slice(0,3).map(t=>t.id)).size,3);
+    const up=R.sp.crew[3]; assert(up.k==='up'&&!up.plus); if(up.kind==='planet'){ planetUp++; assert(up.base===7&&up.planet>=0&&up.planet<=3); } else assert(up.base===8&&L.UP_BY_ID[up.tech]);
+    const c=R.sp.supply.filter(t=>t.kind==='chart').length; maxChart=Math.max(maxChart,c); chart+=c?1:0; assert(R.sp.supply.filter(t=>t.kind==='recruit').length<=1);
+    if(R.sp.supply[0].kind!=='chart') assert.strictEqual(R.sp.supply[0].kind,'tech'); assert.strictEqual(R.sp.supply[0].kind,'tech'); assert.strictEqual(R.sp.supply[1].kind,'planet');
+    R.sp.supply.forEach((t,i)=>{ assert(['tech','planet','recruit','chart'].includes(t.kind)); if(t.kind==='chart'){ assert(i>=2&&!t.plus); return; } if(t.kind==='recruit'){ assert(t.plus&&t.base===11,'Recruit Calls are always Plus'); } else { sup++; if(t.plus) plus++; } if(i>=2) kinds[t.kind]=(kinds[t.kind]||0)+1; }); }
+  assert.strictEqual(maxChart,1,'never more than one Star Chart'); assert(chart/N>.095&&chart/N<.145,'Star Chart rate '+chart/N); assert(plus/sup>.22&&plus/sup<.28,'Plus rate '+plus/sup); assert(planetUp/N>.47&&planetUp/N<.53,'planet upgrade rate');
+  for(const k of ['tech','planet','recruit']) assert(kinds[k]>0,k);
 });
 t('v0.10 Star Chart is only offered while there is a Discovery left to find; a Planet Survey is not offered when every planet is maxed',()=>{
   const all=L.DISCOVERIES.map(d=>d.id), R=L.newRun(); R.discoveries=all.slice(); R.discoveries.push('deeppockets'); L.DISCOVERIES.filter(d=>d.stack===Infinity).forEach(d=>assert(L.rollDiscoveries(all,rng2(1),30,{patrons:['heavycargo']}).includes(d.id)));
@@ -1091,7 +1093,7 @@ t('v0.10 sale: about 50% of visits, exactly one tile, never a Star Chart, 25% of
   let sales=0,N=4000; const seen=new Set();
   for(let s=1;s<=N;s++){ const R=L.newRun(); L.enterTradingPost(R,rng2(s)); const on=L.allTiles(R).filter(t=>t.sale); assert(on.length<=1,'at most one sale'); if(on.length){ sales++; const t=on[0]; assert(!(t.k==='supply'&&t.kind==='chart')); assert.strictEqual(t.price,Math.floor(t.base*.75)); assert(t.price<t.base); seen.add(t.base+'>'+t.price); }
     L.allTiles(R).filter(t=>!t.sale).forEach(t=>assert.strictEqual(t.price,t.base)); }
-  assert(sales/N>.46&&sales/N<.54,'sale rate '+sales/N); for(const x of ['5>3','6>4','8>6','9>6','11>8']) assert(seen.has(x),'sale price '+x+' seen: '+[...seen]);
+  assert(sales/N>.46&&sales/N<.54,'sale rate '+sales/N); for(const x of ['5>3','6>4','7>5','8>6','9>6','11>8']) assert(seen.has(x),'sale price '+x+' seen: '+[...seen]);
   assert.strictEqual(L.salePrice(7),5); assert.strictEqual(L.salePrice(3),2); assert.strictEqual(L.salePrice(14),10);
 });
 t('v0.10 buying a crew tile: pays its price (sale applies), joins the crew, tile becomes SOLD; full slots, no credits and an open pack block it',()=>{
@@ -1172,18 +1174,18 @@ t('v0.10 reroll: unsold crew tiles only; price 2, 3, 4 (+1 per reroll this visit
   const prices=[0,1,2].map(()=>{ const g=R.gold; assert(L.rerollOffers(R,rng2(g)).ok); return g-R.gold; }); assert.deepStrictEqual(prices,[2,3,4]); assert.strictEqual(L.rerollPrice(R),5);
   assert(R.sp.crew[0].sold&&R.sp.crew[0].id===soldId,'a SOLD tile stays sold'); assert(R.sp.crew[1].sale&&R.sp.crew[1].price===Math.floor(R.sp.crew[1].base*.75),'the sale stays in its slot'); assert(!R.sp.crew[2].sale);
   assert.strictEqual(JSON.stringify(R.sp.supply),supplyBefore,'supplies are never rerolled'); assert(R.sp.crew.every(t=>!R.patrons.includes(t.id)||t.sold));
-  const cv=L.curVisit(R); assert.deepStrictEqual(cv.rerolls.map(r=>r.cost),[2,3,4]); assert.strictEqual(cv.rerolls[0].showed.length,2); assert(cv.acts.some(a=>a.startsWith('Rerolled crew offers (-2 ◈) -> showed ')));
+  const cv=L.curVisit(R); assert.deepStrictEqual(cv.rerolls.map(r=>r.cost),[2,3,4]); assert.strictEqual(cv.rerolls[0].showed.length,3,'two crew + the upgrade'); assert(cv.acts.some(a=>a.startsWith('Rerolled crew offers (-2 ◈) -> showed ')));
   R.gold=3; const bad=L.rerollOffers(R,rng2(1)); assert(!bad.ok&&bad.need===2&&R.gold===3&&R.sp.rerolls===3);
   L.enterTradingPost(R,rng2(6)); assert.strictEqual(L.rerollPrice(R),2); assert.strictEqual(R.sp.rerolls,0);
-  const A=L.newRun(); A.gold=99; L.enterTradingPost(A,rng2(1)); A.sp.crew.forEach((t,i)=>{ A.patrons.length<5&&BP(A,t.id,i); }); assert(!L.rerollOffers(A).ok,'nothing left to reroll when every crew tile is sold');
+  const A=L.newRun(); A.gold=99; L.enterTradingPost(A,rng2(1)); A.sp.crew.forEach((t,i)=>{ if(t.k==='crew'&&A.patrons.length<5) BP(A,t.id,i); else t.sold=true; }); assert(!L.rerollOffers(A).ok,'nothing left to reroll when every crew tile is sold');
 });
 t('v0.10 Starport visit log: every tile (tier, sale, price), Star Chart, buys, sells + undo, swaps, rerolls, packs, credits on leaving',()=>{
   const R=L.newRun(); R.voyage=1; R.gold=60; R.log.voyages.push({n:1,target:60,boss:null,patrons:[],discoveries:[],cols:[],total:0,win:false,post:[],stats:{}}); L.enterTradingPost(R,rng(7));
   R.sp.crew[2]=L.crewTile('pathfinder',true); R.sp.supply[1]=L.supplyTile('tech',true); R.sp.supply[2]=L.supplyTile('chart'); L.curVisit(R).tiles=L.allTiles(R).map(L.tileInfo); L.curVisit(R).chart=true;
-  const cv=L.curVisit(R); assert(cv); assert.strictEqual(cv.after,1); assert.strictEqual(cv.startGold,60); assert.strictEqual(cv.tiles.length,6); assert(cv.tiles.every(t=>t.tier&&t.price>0&&t.name&&t.zone));
+  const cv=L.curVisit(R); assert(cv); assert.strictEqual(cv.after,1); assert.strictEqual(cv.startGold,60); assert.strictEqual(cv.tiles.length,8); assert(cv.tiles.every(t=>t.tier&&t.price>0&&t.name&&t.zone));
   assert.deepStrictEqual(cv.nextBoss,{n:3,name:L.BOSS_DEFS[R.bossPlan[3]].name});
   R.sp.crew[0]=L.crewTile('caravan'); const first=R.sp.crew[0].id; assert(L.buyTile(R,'crew',0).ok);
-  assert(L.rerollOffers(R,rng(9)).ok); assert.strictEqual(cv.rerolls.length,1); assert.strictEqual(cv.rerolls[0].cost,2); assert.strictEqual(cv.rerolls[0].showed.length,2);
+  assert(L.rerollOffers(R,rng(9)).ok); assert.strictEqual(cv.rerolls.length,1); assert.strictEqual(cv.rerolls[0].cost,2); assert.strictEqual(cv.rerolls[0].showed.length,3);
   R.sp.crew[1]=L.crewTile('contractor'); const shown=R.sp.crew[1].id; assert(L.buyTile(R,'crew',1).ok);
   assert(L.buyTile(R,'supply',0,rng(2)).ok); const tid=R.pack.opts[0]; assert(L.packPick(R,tid,rng(3)).ok); const cid=R.pack.cards[0]; assert(L.packApply(R,cid).ok);
   R.sp.supply[1]=L.supplyTile('planet'); assert(L.buyTile(R,'supply',1,rng(2)).ok); const pl=R.pack.opts[0]; assert(L.packPick(R,pl).ok);
@@ -1602,7 +1604,7 @@ t('Per-card crew prices (v0.9.1): each crew carries its own price; v0.10: the wi
   const odd=['dividend','financier','reservetank','investor','salvager','fleetcmd','laststand','saboteur','contractor','tightship','heavycargo','latestart','longhaul','grandtour','researcher','geologist','demolition','importer','launchchief'];
   assert(L.PATRONS.filter(p=>!odd.includes(p.id)).every(p=>p.price===({common:5,uncommon:7,rare:10})[p.rarity]),'every other crew has the rarity default (5 / 7 / 10)');
   const R=L.newRun(); R.gold=99; assert(BP(R,'heavycargo',0).ok&&R.gold===95); assert.strictEqual(L.crewTile('longhaul').price,11,'no +1 per crew bought'); assert(BP(R,'longhaul',1).ok&&R.gold===84); assert.strictEqual(L.crewTile('contractor').price,3);
-  L.enterTradingPost(R,rng2(1)); R.sp.crew.forEach(t=>assert.strictEqual(t.price,t.sale?L.salePrice(L.PATRON_BY_ID[t.id].price):L.PATRON_BY_ID[t.id].price));
+  L.enterTradingPost(R,rng2(1)); R.sp.crew.filter(t=>t.k==='crew').forEach(t=>assert.strictEqual(t.price,t.sale?L.salePrice(L.PATRON_BY_ID[t.id].price):L.PATRON_BY_ID[t.id].price));
 });
 t('Planets (v0.9.1): each level = +5 Points per number card and +0.2 Mult; Glacia Lv 5 milestone uses the new per-level value; Tech Crate 6, Planet Survey 5, no escalation',()=>{
   useShipped(); try{
@@ -2141,7 +2143,7 @@ T2('v0.10.20 P2 crew data: new crew exist with when, rarity, price, text, icon; 
   const b=L.PATRON_BY_ID.burnout; assert(b.rarity==='common'&&b.price===5&&b.desc==="+1.2 Mult to every route. Decreases by 0.1 permanently each time a 2 or 10 scores (minimum 0).");
   assert.strictEqual(L.PATRON_BY_ID.bullseye.desc,'A number card directly between 2 Boosters gets +30 Points.');
   assert.strictEqual(L.PATRON_BY_ID.rowmatch.desc,'Every row with 2+ matching number cards gives those routes +0.3 Mult per matching card.');
-  assert.strictEqual(L.PATRON_BY_ID.researcher.desc,'Tech Crates cost 2 less.'); assert.strictEqual(L.PATRON_BY_ID.geologist.desc,'Planet Surveys cost 2 less.');
+  assert.strictEqual(L.PATRON_BY_ID.researcher.desc,'Tech Crates and Tech upgrades cost 2 less.'); assert.strictEqual(L.PATRON_BY_ID.geologist.desc,'Planet Surveys and planet upgrades cost 2 less.');
   assert.strictEqual(L.PATRON_BY_ID.bosun.desc.slice(0,18),'Gives 2 extra crew'); assert.strictEqual(L.PATRON_BY_ID.completionist.desc.slice(0,60),'Each route has its final Mult multiplied by 1.4. You pay ext');
   for(const id of ['drummer','rationer']) assert(L.PATRON_BY_ID[id].turbo,'multi-action rules only');
   assert(L.crewPool([],'turbo').some(p=>p.id==='wanderer')&&!L.crewPool([],'standard').some(p=>p.id==='drummer'));
@@ -2259,7 +2261,7 @@ T2('v0.10.20 P2 saves: v0.10.19 / part-1 saves load; unknown crew and Discovery 
   const old=OLD('index.v0.10.19.html').match(/<script id="logic">([\s\S]*?)<\/script>/)[1]; const nm=[...old.matchAll(/^(?:function|const)\s+([A-Za-z_]\w*)/gm)].map(m=>m[1]); const O=new Function(old+'\nreturn {'+nm.join(',')+'};')();
   const R0=O.newRun(rng(4),'turbo'); R0.patrons=['oddfleet','burnout','pathfinder']; R0.planets=[3,3,3,3]; const V0=O.startMission(R0,rng(5)); V0.hand.forEach(c=>{ c.up='gilded'; }); const s0=O.serializeSave(R0,V0,'voyage',false);
   const q=L.parseSave(s0); assert(q&&q.where==='voyage'); assert.deepStrictEqual(q.run.patrons,['oddfleet','burnout','pathfinder']); assert(q.V.tb.wlast===-1);
-  const sh=L.newRun(rng(1),'turbo'); sh.gold=40; L.enterTradingPost(sh,rng(2)); sh.aurumFree=true; L.enterTradingPost(sh,rng(3)); assert.strictEqual(sh.sp.supply.length,4); const q2=L.parseSave(L.serializeSave(sh,L.newVoyage(sh.deck,1,rng(1),[],{mode:'turbo'}),'shop',false)); assert.strictEqual(q2.run.sp.supply.length,4); assert(q2.run.sp.supply[3].free&&q2.run.sp.supply[3].price===0);
+  const sh=L.newRun(rng(1),'turbo'); sh.gold=40; L.enterTradingPost(sh,rng(2)); sh.aurumFree=true; L.enterTradingPost(sh,rng(3)); assert.strictEqual(sh.sp.supply.length,4); assert.strictEqual(sh.pend[0].k,'aurum'); const q2=L.parseSave(L.serializeSave(sh,L.newVoyage(sh.deck,1,rng(1),[],{mode:'turbo'}),'shop',false)); assert.strictEqual(q2.run.sp.supply.length,4); assert.deepStrictEqual(q2.run.pend,sh.pend);
 });
 T2('v0.10.20 P2 breakdown sums stay exact with every new effect (400 random boards incl. new crew; unstarted Completionist routes)',()=>{
   const ids=NEWCREW.concat(['oddfleet','evenfleet','burnout']); let paidN=0, n=0;
@@ -2404,9 +2406,9 @@ T2('v0.10.24 build record: taken from the real scoring result, compact, v1, well
   const big=JSON.parse(JSON.stringify(b)); big.rt.forEach(r=>{ r.k=Array.from({length:15},()=>({n:9,u:['gilded','echo','twin','wild'],p:1})); }); assert(JSON.stringify(big).length<12288,JSON.stringify(big).length);
 });
 T2('v0.10.24 build record: Starport crew offered / passed / bought, kept on the record and cleared by the caller',()=>{
-  const R=L.newRun(rng(3),'turbo'); R.gold=60; L.enterTradingPost(R,rng(4)); const offered=R.sp.crew.map(t=>t.id);
+  const R=L.newRun(rng(3),'turbo'); R.gold=60; L.enterTradingPost(R,rng(4)); const offered=R.sp.crew.filter(t=>t.k==='crew').map(t=>t.id);
   assert.deepStrictEqual(R.sx.o,offered); L.rerollOffers(R,rng(9)); assert(R.sx.o.length>3,'rerolled offers are recorded too');
-  const buyId=R.sp.crew.find(t=>!t.sold).id; R.gold=99; R.sp.crew.find(t=>t.id===buyId).price=1; assert(L.buyTile(R,'crew',R.sp.crew.findIndex(t=>t.id===buyId)).ok);
+  const buyId=R.sp.crew.find(t=>t.k==='crew'&&!t.sold).id; R.gold=99; R.sp.crew.find(t=>t.id===buyId).price=1; assert(L.buyTile(R,'crew',R.sp.crew.findIndex(t=>t.id===buyId)).ok);
   const n=L.starportNote(R); assert.deepStrictEqual(n.sb,[buyId]); assert(!n.sp.includes(buyId)&&n.sp.length===n.so.length-1);
   const {V,res}=finishedMission(5); R.patrons=R.patrons.slice(0,6); const b=L.buildRecord(R,V,res); assert.deepStrictEqual(b.sb,[buyId]); assert(b.so.length>=4);
   assert.strictEqual(L.starportNote({}),null); assert.strictEqual(L.starportNote({sx:{o:[],b:[]}}),null);
@@ -2843,23 +2845,15 @@ t('v0.11.14 rare Survey option: chances, target, replacement, +2, logging, save'
   for(const bad of ['1',7,-1,1.5,null,{}]){ const s=JSON.parse(L.serializeSave(R,V,'shop',false,true)); s.run.pack.low=bad; assert.strictEqual(L.parseSave(JSON.stringify(s)).run.pack.low,undefined,'rejects '+JSON.stringify(bad)); }
   { const s=JSON.parse(L.serializeSave(R,V,'shop',false,true)); s.run.planets=[5,5,5,5]; delete s.run.pack.low; assert(L.parseSave(JSON.stringify(s)).run.pack); }
 });
-t('v0.11.14 Dispatcher: rerolls unsold supply tiles on the shared counter; keeps sales, charts and free tiles',()=>{
+t('v0.11.14 Dispatcher: rerolls unsold research tiles on the shared counter; keeps sales, charts and free tiles',()=>{
   const R=L.newRun(); R.gold=99; L.enterTradingPost(R,rng(1)); assert(!L.rerollSupply(R).ok,'needs the crew');
   R.patrons=['dispatcher']; R.sp.supply=[L.supplyTile('tech',false,true),L.supplyTile('chart'),L.supplyTile('recruit'),L.supplyTile('planet')]; R.sp.supply[2].sold=true; R.sp.supply[3].free=true; L.setTilePrice(R.sp.supply[3]);
   const chart=R.sp.supply[1], sold=R.sp.supply[2], free=R.sp.supply[3];
   const g=R.gold; assert(L.rerollOffers(R,rng(2)).price===2); const r=L.rerollSupply(R,rng(3)); assert(r.ok&&r.price===3&&R.gold===g-5); assert.deepStrictEqual(r.idx,[0]); assert.strictEqual(L.rerollPrice(R),4);
   assert(R.sp.supply[0].sale&&R.sp.supply[0].price===L.salePrice(R.sp.supply[0].base)); assert(R.sp.supply[1]===chart&&R.sp.supply[2]===sold&&R.sp.supply[3]===free);
-  const cv=R.log.visits[0]; assert(cv.rerolls[1].kind==='supply'&&cv.acts.some(a=>a.startsWith('Rerolled supply offers (-3 ◈) -> showed '))&&cv.acts.some(a=>a.startsWith('Rerolled crew offers')));
-  for(let s=1;s<=200;s++){ R.gold=999; R.sp.rerolls=0; L.rerollSupply(R,rng2(s)); assert(R.sp.supply[0].kind!=='chart'); }
+  const cv=R.log.visits[0]; assert(cv.rerolls[1].kind==='supply'&&cv.acts.some(a=>a.startsWith('Rerolled research offers (-3 ◈) -> showed '))&&cv.acts.some(a=>a.startsWith('Rerolled crew offers')));
+  for(let s=1;s<=200;s++){ R.gold=999; R.sp.rerolls=0; L.rerollSupply(R,rng2(s)); assert(R.sp.supply[0].kind==='tech'); }
   R.gold=0; assert(L.rerollSupply(R).need>0); R.gold=99; R.sp.supply.forEach(t=>t.sold=true); assert(!L.rerollSupply(R).ok);
-});
-t('v0.11.14 Importer: one extra supply tile, added at once when hired, once per visit, and it saves',()=>{
-  const R=L.newRun(); R.gold=99; L.enterTradingPost(R,rng(4)); assert.strictEqual(R.sp.supply.length,3);
-  assert(BP(R,'importer').ok); assert.strictEqual(R.sp.supply.length,4); assert(['tech','planet','recruit'].includes(R.sp.supply[3].kind)); assert(R.log.visits[0].acts.some(a=>a.startsWith('The Importer added')));
-  L.sellPatron(R,'importer'); assert(BP(R,'importer',1).ok); assert.strictEqual(R.sp.supply.length,4,'no second tile');
-  for(let s=1;s<=100;s++){ R.aurumFree=true; L.enterTradingPost(R,rng2(s)); assert.strictEqual(R.sp.supply.length,5); assert(R.sp.supply[4].free&&R.sp.supply[3].kind!=='chart'&&!R.sp.supply[3].free); }
-  const V=L.newVoyage(R.deck,1,rng(1)), q=L.parseSave(L.serializeSave(R,V,'shop',false,true)); assert.strictEqual(q.run.sp.supply.length,5); assert.strictEqual(q.run.sp.imp,true);
-  const Q=L.newRun(); Q.gold=99; L.enterTradingPost(Q,rng(4)); Q.pack={kind:'recruit',plus:false,stage:1,opts:['importer'],dealt:{},cards:[],ri:-1}; assert(L.packPick(Q,'importer').ok); assert.strictEqual(Q.sp.supply.length,4,'from a Recruit Call too');
 });
 t('v0.11.14 Amplifier: exactly one extra echo, only on cards that already echo; scoring agrees',()=>{
   const P=ids=>L.patObjs(ids), c=ups=>mk(1,6,false,ups), X={lucky:6,cols:[[],[],[],[]],firstNum:undefined};
@@ -3249,12 +3243,115 @@ T('pending picks: one at a time, a full crew sells for the double, grants open f
   const N=L.newRun(); N.patrons=['amplifier']; N.pend=[{k:'level'},{k:'double'}]; assert.strictEqual(L.pendNext(N).k,'double'); assert.strictEqual(N.pend.length,1);
   assert(!L.rollDiscoveries([],rng(1),30,N).includes('grantx')); assert(!L.rollDiscoveries([],rng(1),30,{patrons:['dispatcher']}).includes('bodydouble')); assert(L.rollDiscoveries([],rng(1),30,N).includes('bodydouble'));
 });
-T('Training: only in Infinite with someone to level, price 8, never Plus, +1 level',()=>{
+T('Training: only in Infinite with someone to level, price 8, Plus only with two who can level, +1 level',()=>{
   const R=L.newRun(rng(1),'turbo'); R.patrons=['heavycargo','amplifier']; let seen=0;
   for(let s=1;s<=200;s++){ L.enterTradingPost(R,rng(s)); assert(!R.sp.supply.some(t=>t.kind==='training')); }
-  R.infinite=true; L.ensurePlan(R,rng(1)); for(let s=1;s<=200;s++){ L.enterTradingPost(R,rng(s)); R.sp.supply.filter(t=>t.kind==='training').forEach(t=>{ seen++; assert(!t.plus&&t.base===8); }); } assert(seen>60,seen);
-  R.gold=20; R.sp.supply[0]=L.supplyTile('training',true); assert(!R.sp.supply[0].plus); assert(L.buyTile(R,'supply',0,rng(1)).ok); assert.deepStrictEqual(R.pack.opts,['heavycargo']); assert(L.packCanSkip(R)); assert(L.packPick(R,'heavycargo').ok); assert.strictEqual(R.clv.heavycargo,2); assert.strictEqual(R.gold,12);
+  R.infinite=true; L.ensurePlan(R,rng(1)); for(let s=1;s<=400;s++){ L.enterTradingPost(R,rng2(s)); R.sp.supply.filter(t=>t.kind==='training').forEach(t=>{ seen++; assert(!t.plus&&t.base===8,'one crew can level: never Plus'); }); } assert(seen>60,seen);
+  R.gold=20; R.sp.supply[0]=L.supplyTile('training'); assert(L.buyTile(R,'supply',0,rng(1)).ok); assert.deepStrictEqual(R.pack.opts,['heavycargo']); assert(L.packCanSkip(R)); assert(L.packPick(R,'heavycargo').done); assert.strictEqual(R.clv.heavycargo,2); assert.strictEqual(R.gold,12);
   R.patrons=['amplifier']; for(let s=1;s<=100;s++){ L.enterTradingPost(R,rng(s)); assert(!R.sp.supply.some(t=>t.kind==='training')); }
+});
+}
+
+/* ---------------- v0.12.1: shop overhaul ---------------- */
+{
+const T=(n,f)=>T2('v0.12.1 '+n,f);
+const shop=(seed=1,patrons=[])=>{ const R=L.newRun(rng2(seed),'turbo'); R.patrons=patrons.slice(); R.gold=99; L.enterTradingPost(R,rng2(seed)); return R; };
+const save=(R,where='shop')=>L.parseSave(L.serializeSave(R,L.newVoyage(R.deck,1,rng(1),[],{mode:'turbo'}),where,false));
+const noSale=R=>L.allTiles(R).forEach(t=>{ t.sale=false; L.setTilePrice(t); });
+const up=(o)=>{ const t=Object.assign({k:'up',sale:false,sold:false},o); L.setTilePrice(t); return t; };
+T('1 clear reward: the mission number, at most 12; other credits unchanged; the text shows the real amount',()=>{
+  assert.strictEqual(L.CFG.creditClearCap,12); const V=mkv(null,[],[0,0,0,0],1), res=L.scoreVoyage(V,[]);
+  for(const [n,want] of [[1,1],[11,11],[12,12],[13,12],[40,12]]){ const cr=L.creditBreakdown(n,res,true,V.lv); assert.strictEqual(cr.clear,want); assert(cr.lines.includes('Mission '+n+' cleared → +'+want)); assert.strictEqual(cr.total,L.creditBreakdown(n,res,false,V.lv).total+want); }
+});
+T('2 upgrade tile: a planet level applies at once for 7, no pack',()=>{
+  const R=shop(2); noSale(R); R.planets=[0,2,0,0]; R.sp.crew[3]=up({kind:'planet',planet:1}); const g=R.gold; const r=L.buyTile(R,'crew',3,rng(1)); assert(r.ok&&r.price===7&&r.level===3&&R.gold===g-7&&!R.pack&&R.sp.crew[3].sold); assert.strictEqual(R.planets[1],3);
+  assert(L.curVisit(R).acts.some(a=>a==='Bought Glacia level (Upgrade, -7 ◈): Glacia Lv 2 -> 3 (milestone unlocked)')); assert(!L.buyTile(R,'crew',3).ok);
+});
+T('2 upgrade tile: a named Tech costs 8 and goes straight to 5 eligible cards; skip and back; saves',()=>{
+  const R=shop(3); noSale(R); R.sp.crew[3]=up({kind:'tech',tech:'gilded'}); const g=R.gold; assert(L.buyTile(R,'crew',3,rng(2)).ok&&R.gold===g-8);
+  assert(R.pack.kind==='tech'&&R.pack.stage===2&&R.pack.tech==='gilded'&&R.pack.cards.length===5); assert(!L.packBack(R),'no Tech choice step');
+  const q=save(R); assert.deepStrictEqual(q.run.pack,R.pack); assert(q.run.sp.crew[3].sold&&q.run.sp.crew[3].tech==='gilded');
+  const id=R.pack.cards[0]; assert(L.packApply(R,id).ok&&!R.pack); assert(R.deck.find(c=>c.id===id).ups.includes('gilded'));
+  R.sp.crew[3]=up({kind:'tech',tech:'echo'}); L.buyTile(R,'crew',3,rng(3)); assert(L.packCanSkip(R)&&L.packSkip(R));
+  R.deck.forEach(c=>{ c.ups=['gilded']; }); R.sp.crew[3]=up({kind:'tech',tech:'gilded'}); const g2=R.gold; assert(!L.buyTile(R,'crew',3).ok&&R.gold===g2,'no card can take it: not charged');
+  for(let s=1;s<=300;s++){ const t=L.rollUpTile(R,rng2(s)); assert(t.kind==='planet'||t.tech!=='gilded'); }
+});
+T('2 discounts and sale: Geologist on the planet upgrade, Researcher on the Tech upgrade; the Importer never touches it',()=>{
+  const R=shop(4,['geologist','researcher','importer']); noSale(R); R.sp.crew[3]=up({kind:'planet',planet:0}); L.repriceTiles(R); assert.strictEqual(R.sp.crew[3].price,5);
+  R.sp.crew[3]=up({kind:'tech',tech:'gilded'}); L.repriceTiles(R); assert.strictEqual(R.sp.crew[3].price,6);
+  R.sp.crew[3].sale=true; L.repriceTiles(R); assert.strictEqual(R.sp.crew[3].price,4);
+  let sale=0; for(let s=1;s<=600;s++){ L.enterTradingPost(R,rng2(s)); const t=R.sp.crew[3]; assert(!t.plus&&!t.imp); if(t.sale) sale++; } assert(sale>20,sale);
+});
+T('2 reroll: the upgrade is rerolled with the crew; alone it still rerolls; a bought one stays sold',()=>{
+  const R=shop(5); R.sp.crew.slice(0,3).forEach(t=>t.sold=true); const before=R.sp.crew.slice(0,3); const g=R.gold; const r=L.rerollOffers(R,rng(4)); assert(r.ok&&R.gold===g-2); assert.deepStrictEqual(r.idx,[3]); assert(before.every((t,i)=>R.sp.crew[i]===t));
+  R.sp.crew[3].sold=true; assert(!L.rerollOffers(R).ok&&!L.canRerollTop(R));
+});
+T('3 research reroll keeps the slot rules: Tech, Planet, then random with at most one Recruit Call (sold ones count)',()=>{
+  const R=shop(6,['dispatcher']); let rec=0;
+  for(let s=1;s<=500;s++){ R.gold=999; R.sp.rerolls=0; L.rerollSupply(R,rng2(s)); const k=R.sp.supply.map(t=>t.kind); assert(k[0]==='tech'&&k[1]==='planet'&&k.filter(x=>x==='recruit').length<=1,k.join()); R.sp.supply.forEach(t=>{ if(t.kind==='recruit') { rec++; assert(t.plus); } }); }
+  assert(rec>100);
+  R.sp.supply[2]=L.supplyTile('recruit',true); R.sp.supply[2].sold=true; for(let s=1;s<=200;s++){ R.gold=999; R.sp.rerolls=0; L.rerollSupply(R,rng2(s)); assert(R.sp.supply[3].kind!=='recruit'); }
+});
+T('3 old saves: a basic Recruit Call and a 3+3 Starport still load and work',()=>{
+  const R=shop(7); noSale(R); R.sp.crew=R.sp.crew.slice(0,3); R.sp.supply=[L.supplyTile('recruit'),L.supplyTile('tech'),L.supplyTile('planet')];
+  const q=save(R); assert(q&&q.run.sp.crew.length===3&&q.run.sp.supply.length===3&&!q.run.sp.supply[0].plus&&q.run.sp.supply[0].price===8);
+  assert(L.buyTile(q.run,'supply',0,rng(1)).ok&&q.run.pack.opts.length===3); L.packSkip(q.run); assert(L.rerollOffers(q.run,rng(2)).ok&&q.run.sp.crew.length===3);
+});
+T('4 Restock: defined once, max 1, in the normal pool',()=>{
+  const d=L.PATRON_BY_ID.restock; assert(d.disc&&!d.retired); assert.strictEqual(L.discMax(d),1); assert.strictEqual(d.desc,"Rerolls also refill slots you've already bought from."); assert(L.rollDiscoveries([],rng(1),30).includes('restock')&&!L.rollDiscoveries(['restock'],rng(1),30).includes('restock'));
+});
+T('4 Restock: top row refills bought slots, even with every slot bought; price keeps rising',()=>{
+  const R=shop(8); R.discoveries=['restock']; R.sp.crew.forEach(t=>t.sold=true); assert(L.canRerollTop(R)); const g=R.gold; assert(L.rerollOffers(R,rng(1)).ok&&R.gold===g-2);
+  assert(R.sp.crew.length===4&&R.sp.crew.every(t=>!t.sold)&&R.sp.crew[3].k==='up'); R.sp.crew[0].sold=true; assert.strictEqual(L.rerollPrice(R),3); assert(L.rerollOffers(R,rng(2)).ok&&!R.sp.crew[0].sold);
+});
+T('4 Restock + Dispatcher: bought research slots refill by the slot rules; a bought Star Chart never comes back as one',()=>{
+  const R=shop(9,['dispatcher']); R.discoveries=['restock'];
+  for(let s=1;s<=300;s++){ R.gold=999; R.sp.rerolls=0; R.sp.supply[2]=L.supplyTile('chart'); R.sp.supply.forEach(t=>t.sold=true); assert(L.rerollSupply(R,rng2(s)).ok); assert(R.sp.supply.every(t=>!t.sold)); const k=R.sp.supply.map(t=>t.kind); assert(k[0]==='tech'&&k[1]==='planet'&&k[2]!=='chart'&&k.filter(x=>x==='recruit').length<=1,k.join()); }
+  R.sp.supply[3]=L.supplyTile('chart'); const c=R.sp.supply[3]; L.rerollSupply(R,rng(1)); assert(R.sp.supply[3]===c,'an unsold chart is still left alone');
+});
+T('5 Aurum: pending pick first in line, carries its kind through a save, given once',()=>{
+  const R=L.newRun(rng2(1),'turbo'); R.pend=[{k:'grant'}]; R.aurumFree=true; L.enterTradingPost(R,rng2(2)); assert.strictEqual(L.pendNext(R).k,'aurum'); const kind=R.pend[0].kind;
+  const q=save(R); assert.deepStrictEqual(q.run.pend,R.pend); assert(!q.run.aurumFree);
+  assert(L.pendAurum(q.run,rng(3)).ok); assert.strictEqual(q.run.pack.kind,kind); assert.strictEqual(L.pendNext(q.run).k,'grant'); assert(!L.pendAurum(q.run).ok);
+  assert(save(q.run).run.pack.aurum);
+});
+T('5 Aurum: an old save with the flag, or a free tile in the shop, gives the reward exactly once',()=>{
+  const A=L.newRun(rng2(1),'turbo'); A.aurumFree=true; const q=save(A,'result'); assert(q.run.aurumFree&&!q.run.pend); L.enterTradingPost(q.run,rng(1)); assert.strictEqual(q.run.pend.length,1); L.enterTradingPost(q.run,rng(2)); assert.strictEqual(q.run.pend.length,1);
+  const B=shop(10); const ft=L.supplyTile('planet'); ft.free=true; L.setTilePrice(ft); B.sp.supply.push(ft); const b=save(B); assert(b.run.sp.supply.length===4&&!b.run.sp.supply.some(t=>t.free)); assert.deepStrictEqual(b.run.pend,[{k:'aurum',kind:'planet'}]); assert.deepStrictEqual(save(b.run).run.pend,b.run.pend);
+  ft.sold=true; const c=save(B); assert(!c.run.pend,'already claimed'); ft.sold=false; const d=save(B,'voyage'); assert(!d.run.pend,'a tile left behind after launch is not paid out');
+});
+T('5 Aurum milestone text',()=>{ assert.strictEqual(L.PLANETS[3].milestone,'After a mission where Aurum scores positive, get a free Tech Crate or Planet Survey before the next Starport.'); });
+T('6 Importer: one basic tile becomes a Plus at the basic price; two with a Body Double; nothing without a basic tile',()=>{
+  assert.strictEqual(L.PATRON_BY_ID.importer.desc,'Each Starport, one basic research tile becomes a Plus at no extra cost.');
+  for(let s=1;s<=300;s++){ const R=shop(s,['importer']); const im=R.sp.supply.filter(t=>t.imp); assert.strictEqual(R.sp.supply.length,4); assert(im.length<=1);
+    if(im.length){ assert.strictEqual(R.sp.imp,1); const t=im[0]; assert(t.plus&&t.base===6&&['tech','planet'].includes(t.kind)); assert.strictEqual(t.price,t.sale?L.salePrice(6):6); } else assert(R.sp.supply.every(t=>t.plus||t.kind==='chart'||t.kind==='recruit')); }
+  const R=shop(1,['importer','importer_2']); assert.strictEqual(R.sp.supply.filter(t=>t.imp).length,Math.min(2,R.sp.imp||0)); let two=0; for(let s=1;s<=100;s++){ L.enterTradingPost(R,rng2(s)); if(R.sp.supply.filter(t=>t.imp).length===2) two++; } assert(two>60,two);
+});
+T('6 Importer hired mid-visit, once per copy; sale and discounts apply on the basic price; survives a save',()=>{
+  const R=shop(11); noSale(R); R.sp.supply=[L.supplyTile('tech',false,true),L.supplyTile('planet',true),L.supplyTile('recruit',true),L.supplyTile('recruit',true)];
+  assert(BP(R,'importer').ok); const t=R.sp.supply[0]; assert(t.imp&&t.plus&&t.price===L.salePrice(6)&&R.sp.imp===1&&!R.sp.supply[1].imp); assert(R.log.visits[0].acts.some(a=>a.startsWith('The Importer upgraded Tech Crate+')));
+  L.sellPatron(R,'importer'); R.sp.supply[1]=L.supplyTile('planet'); assert(BP(R,'importer',1).ok); assert(!R.sp.supply[1].imp,'once per visit');
+  R.patrons.push('researcher'); L.repriceTiles(R); assert.strictEqual(R.sp.supply[0].price,L.salePrice(6)-2);
+  const q=save(R); assert(q.run.sp.supply[0].imp&&q.run.sp.supply[0].base===6&&q.run.sp.imp===1);
+  const Q=shop(12); Q.pack={kind:'recruit',plus:true,stage:1,opts:['importer'],dealt:{},cards:[],ri:-1}; assert(L.packPick(Q,'importer').ok); assert.strictEqual(Q.sp.supply.filter(t=>t.imp).length,1,'from a Recruit Call too');
+  const O=shop(13); O.sp.imp=true; assert.strictEqual(save(O).run.sp.imp,1,'an old save: the copy is used');
+});
+T('6 Importer + Dispatcher + Restock: a rerolled upgrade is given again; a bought one is not',()=>{
+  const R=shop(14,['importer','dispatcher']);
+  for(let s=1;s<=300;s++){ R.gold=999; R.sp.rerolls=0; L.rerollSupply(R,rng2(s)); assert(R.sp.supply.filter(t=>t.imp).length<=1&&R.sp.imp<=1); if(R.sp.supply.some(t=>(t.kind==='tech'||t.kind==='planet')&&!t.plus)) assert.strictEqual(R.sp.supply.filter(t=>t.imp).length,1); }
+  let bought=R.sp.supply.find(t=>t.imp); for(let s=1;!bought;s++){ L.rerollSupply(R,rng2(s)); bought=R.sp.supply.find(t=>t.imp); }
+  bought.sold=true; for(let s=1;s<=100;s++){ R.gold=999; L.rerollSupply(R,rng2(s)); assert.strictEqual(R.sp.supply.filter(t=>t.imp&&!t.sold).length,0); }
+  R.discoveries=['restock']; R.gold=999; L.rerollSupply(R,rng(1)); assert(R.sp.supply.every(t=>!t.sold&&!t.imp),'refilled, but the copy was spent on a bought tile');
+});
+T('7 Training+: 13 credits, two different crew, only one if only one can level; skip keeps the first; save mid-pick',()=>{
+  const R=L.newRun(rng(1),'turbo'); R.patrons=['heavycargo','surveyor','amplifier']; R.infinite=true; L.ensurePlan(R,rng(1)); R.gold=99; let plus=0;
+  for(let s=1;s<=600;s++){ L.enterTradingPost(R,rng2(s)); R.sp.supply.filter(t=>t.kind==='training'&&t.plus).forEach(t=>{ plus++; assert.strictEqual(t.base,13); }); } assert(plus>10,plus);
+  noSale(R); R.sp.supply[2]=L.supplyTile('training',true); assert.strictEqual(L.tileName(R.sp.supply[2]),'Training+'); const g=R.gold; assert(L.buyTile(R,'supply',2,rng(1)).ok&&R.gold===g-13&&R.pack.plus);
+  const r=L.packPick(R,'heavycargo'); assert(r.ok&&!r.done&&R.pack); assert.deepStrictEqual(R.pack.opts,['surveyor']); assert(!L.packPick(R,'heavycargo').ok);
+  const q=save(R); assert(q.run.pack.got==='heavycargo'&&q.run.pack.plus&&q.run.sp.supply[2].plus); assert(L.packPick(q.run,'surveyor').done&&!q.run.pack); assert.deepStrictEqual(q.run.clv,{heavycargo:2,surveyor:2});
+  assert(L.packSkip(R)); assert.deepStrictEqual(R.clv,{heavycargo:2});
+  R.patrons=['surveyor','amplifier']; R.sp.supply[2]=L.supplyTile('training',true); assert(L.buyTile(R,'supply',2,rng(1)).ok); assert(L.packPick(R,'surveyor').done);
+  R.patrons=['amplifier','importer','surveyor']; for(let s=1;s<=300;s++){ L.enterTradingPost(R,rng2(s)); assert(!R.sp.supply.some(t=>t.kind==='training'&&t.plus)); }
 });
 }
 
