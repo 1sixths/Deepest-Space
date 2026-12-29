@@ -1,21 +1,25 @@
 'use strict';
 // usage: node fuzz_saves.js [RUNS=60]  -> plays full bot runs (some with forced new crew / Discoveries) and, after EVERY game action
 // (play, discard, refill, destroy, undo, Starport buy / pick / sell / skip, mission settle), saves and parses the state: it must always load.
+// A second set of runs (RUNS/2, smart play by the sim10 bot) continues into Infinite with Body Doubles, crew levels, Research Grants and Training.
 const S=require('./sim10.js'), L=S.L;
 const RUNS=+process.argv[2]||60; const cur={R:null,V:null}; let checks=0, bad=0, first=null;
 const NEW=['researcher','geologist','rationer','bullseye','fullrow','pointpilot','wanderer','drummer','rowmatch','completionist','bosun','oddfleet','evenfleet','burnout'];
-const DISC=['berth','deepcore','alignment','cartographer','wormhole','darkstar','reverse'];
+const DISC=['berth','bodydouble','grant','alignment','cartographer','wormhole','darkstar','reverse'];
 function check(label,where,R,V){
   if(!R||!V) return; checks++;
   try{ const s=L.serializeSave(R,V,where,false), p=L.parseSave(s); if(!p||p.legacy||!p.run||!p.V||p.where!==where) throw new Error('unloadable');
-    if(p.run.deck.length!==R.deck.length) throw new Error('deck changed'); if(p.run.patrons.length!==R.patrons.length) throw new Error('crew changed');
+    if(p.run.deck.length!==R.deck.length) throw new Error('deck changed'); if(p.run.patrons.join()!==R.patrons.join()) throw new Error('crew changed');
+    const canon=v=>JSON.stringify(v||null,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.keys(x).sort().reduce((o,k2)=>(o[k2]=x[k2],o),{}):x);
+    for(const k of ['clv','pend','infinite','won','cleared']) if(canon(p.run[k])!==canon(R[k])) throw new Error(k+' changed: '+canon(R[k])+' -> '+canon(p.run[k]));
+    if(R.infinite&&canon(p.run.bossPlan)!==canon(R.bossPlan)) throw new Error('hazard plan changed: '+canon(R.bossPlan)+' -> '+canon(p.run.bossPlan));
     const s2=L.serializeSave(p.run,p.V,where,false), p2=L.parseSave(s2); if(!p2) throw new Error('second load failed'); }
   catch(e){ bad++; if(!first) first=label+' ('+where+'): '+e.message; }
 }
 const wrapV=(name)=>{ const f=L[name]; L[name]=function(V){ const r=f.apply(this,arguments); if(cur.R&&V&&V.cols) check(name,'voyage',cur.R,V); return r; }; };
 ['playCard','playFromPile','discardCard','destroyTop','refillHand','drawCard','secondWind','undoLast','placeClone'].forEach(wrapV);
 const wrapR=(name)=>{ const f=L[name]; L[name]=function(R){ const r=f.apply(this,arguments); if(R&&R.deck&&R.sp) check(name,'shop',R,cur.V); return r; }; };
-['buyTile','packPick','packApply','packSkip','sellPatron','rerollOffers','rerollSupply','pickDiscovery'].forEach(wrapR);
+['buyTile','packPick','packApply','packSkip','sellPatron','rerollOffers','rerollSupply','pickDiscovery','pendDouble','pendLevel','pendGrant','continueInfinite','levelUp'].forEach(wrapR);
 { const f=L.startMission; L.startMission=function(R){ const V=f.apply(this,arguments); cur.R=R; cur.V=V; check('startMission','voyage',R,V); return V; }; }
 { const f=L.settleVoyage; L.settleVoyage=function(R,V){ const r=f.apply(this,arguments); check('settleVoyage','result',R,V); return r; }; }
 { const f=L.enterTradingPost; L.enterTradingPost=function(R){ const r=f.apply(this,arguments); check('enterTradingPost','shop',R,cur.V); return r; }; }
@@ -25,5 +29,21 @@ for(let i=0;i<RUNS;i++){
     force.crew=pick(NEW,3); force.disc=pick(DISC,2); force.tech=i%8===5?['supernova','slipstream','supplyline','crossbeam']:i%4===1?['twin','echo']:i%4===3?['clone','wild']:['shifter','boostercore']; }
   S.runOne(1000+i,{mode:'turbo',force,forceAt:i%6===1?3:1});
 }
+// Infinite: forced crew (so doubles and levels have something to work on), extra Body Double / Grant / free level picks, a huge hull so runs get deep
+let inf=0, deepest=0, dbl=0, lvl=0;
+for(let i=0;i<Math.ceil(RUNS/2);i++){
+  const crew=[NEW[i%NEW.length],'heavycargo',['investor','saboteur','odometer','longhaul','daredevil','burnout','rationer','chainreaction'][i%8]];
+  const cont=L.continueInfinite;
+  L.continueInfinite=function(R){ const r=cont.apply(this,arguments); if(r.ok){ inf++; R.pend=(R.pend||[]).concat({k:'double'},{k:'grant'},{k:'level'}); R.hull=6; } return r; };
+  const enter=L.enterTradingPost;
+  L.enterTradingPost=function(R){ if(R.infinite&&R.voyage%2===0) (R.pend||(R.pend=[])).push({k:['level','double','grant'][(R.voyage/2)%3]}); const r=enter.apply(this,arguments); return r; };
+  const settle=L.settleVoyage;
+  // every mission up to 12 is won, and the first few Infinite ones, so every run reaches Infinite and its double hazards
+  L.settleVoyage=function(R,V,res){ const n=V.n; if(n<=12||(i%3===0&&n<=27)) res.total=Math.max(res.total,V.target); const r=settle.apply(this,arguments); deepest=Math.max(deepest,R.cleared||0); if(R.patrons.some(k=>k!==L.baseId(k))) dbl++; if(R.clv) lvl++; return r; };
+  S.runOne(5000+i,{mode:'turbo',infinite:true,force:{crew,disc:['bodydouble','grant'],tech:[]}});
+  L.continueInfinite=cont; L.enterTradingPost=enter; L.settleVoyage=settle;
+}
+console.log('infinite fuzz: '+inf+' runs continued, deepest mission cleared '+deepest+', missions with a double '+dbl+', with levels '+lvl);
+if(!inf||!dbl||!lvl||deepest<24){ bad++; if(!first) first='the Infinite runs did not reach what they should'; }
 console.log('save fuzz: '+RUNS+' runs, '+checks+' save+parse checks, '+bad+' failures'+(first?' (first: '+first+')':''));
 process.exit(bad?1:0);
