@@ -987,7 +987,7 @@ t('ready-ability glow state (logic): ready / pulse for the selected card / null 
 
 // ---- planets ----
 t('planet levels: each level = +2 Points per number card and +0.2 Mult (additive) on its route; max 5',()=>{
-  assert.strictEqual(L.CFG.planetMax,5); assert.strictEqual(L.CFG.lvChips,2); assert.strictEqual(L.CFG.lvWarp,.2);
+  assert.strictEqual(L.CFG.planetClamp,999); assert.strictEqual(L.CFG.lvChips,2); assert.strictEqual(L.CFG.lvWarp,.2);
   const cards=[mk(1,0,1),mk(1,3),mk(1,4),mk(1,5)];
   const base=L.scoreColumn(cards,[],10); assert.strictEqual(base.chips,30); assert.strictEqual(base.mult,1.6); assert.strictEqual(base.score,Math.round(20*1.6));
   const l3=L.scoreColumn(cards,[],10,{ci:1,lv:3}); assert.strictEqual(l3.chips,3*16); assert.strictEqual(l3.planetWarp,.6); assert.strictEqual(l3.mult,2.2); assert.strictEqual(l3.score,Math.round((48-10)*2.2)); assert(l3.notes.includes('Glacia Lv 3 +0.6 Mult'));
@@ -996,7 +996,7 @@ t('planet levels: each level = +2 Points per number card and +0.2 Mult (additive
   const lh=L.scoreColumn([2,3,4,5,6,7].map(v=>mk(1,v)),['longhaul'],0,{ci:1,lv:1}); assert.strictEqual(lh.mult,(1+.2)*1.25,'multiplicative stage comes after');
   const neg=L.scoreColumn([mk(1,3)],[],30,{ci:1,lv:4}); assert(neg.neg&&neg.mult===1&&neg.score===Math.round((18-30)),'planet Mult does not multiply a negative route; planet Points still counts');
   const k=L.knownColumn(cards,[],25,{ci:1,lv:3}); assert.strictEqual(k.chips,48); assert.strictEqual(k.planetWarp,.6); assert.strictEqual(k.warp,L.knownColumn(cards,[],25).invMult+.6);
-  const V=mkv(null,[],[0,3,0,0]); V.cols[1]=cards; assert.strictEqual(L.scoreVoyage(V,[]).cols[1].chips,48); assert.strictEqual(L.planetLvs({planets:[9,-1,'2',null]}).join(),'5,0,2,0');
+  const V=mkv(null,[],[0,3,0,0]); V.cols[1]=cards; assert.strictEqual(L.scoreVoyage(V,[]).cols[1].chips,48); assert.strictEqual(L.planetLvs({planets:[9,-1,'2',null]}).join(),'9,0,2,0');
   assert.deepStrictEqual(L.PLANETS.map(p=>p.ci),[0,1,2,3]); assert(L.PLANETS.every(p=>p.milestone.length>20)); assert(L.planetLvText.includes('+3 Points')&&L.planetLvText.includes('+0.2 Mult'),'shipped planet level = +3 Points per number card');
 });
 t('planet milestone, Cinder Lv5: a free temporary Booster already on its route; not part of the deck; not a started route',()=>{
@@ -1040,13 +1040,13 @@ t('planet milestone, Aurum Lv 3 (v0.10.20): a positive Aurum route gives the nex
   L.enterTradingPost(R,rng(6)); assert.strictEqual(R.sp.supply.length,3,'gone next visit: only 3 supplies'); 
   const R2=L.newRun(rng(1)); R2.planets=[0,0,0,2]; const M2=L.startMission(R2,rng(2)); M2.cols[3]=[2,3,4,5].map(v=>mk(3,v)); L.settleVoyage(R2,M2,L.scoreVoyage(M2,[]),rng(3)); assert(!R2.aurumFree,'Lv 2: no milestone');
   const R3=L.newRun(rng(1)); R3.planets=[0,0,0,3]; const M3=L.startMission(R3,rng(2)); M3.cols[3]=[mk(3,2)]; L.settleVoyage(R3,M3,L.scoreVoyage(M3,[]),rng(3)); assert(!R3.aurumFree,'a negative Aurum route earns nothing');
-  const R4=L.newRun(rng(1)); R4.planets=[5,5,5,5]; R4.aurumFree=true; L.enterTradingPost(R4,rng(4)); assert(R4.sp.supply.find(t=>t.free).kind==='tech','every planet maxed: a Tech Crate');
+  const R4=L.newRun(rng(1)); R4.planets=[5,5,5,5]; R4.aurumFree=true; L.enterTradingPost(R4,rng(4)); assert(['tech','planet'].includes(R4.sp.supply.find(t=>t.free).kind),'no cap: either free tile');
   const sv=L.parseSave(L.serializeSave(Object.assign(L.newRun(rng(1)),{aurumFree:true}),L.newVoyage(L.makeDeck(),1,rng(1),[]),'voyage',false)); assert.strictEqual(sv.run.aurumFree,true);
 });
 t('planet milestones unlock at Lv 3 (Cinder, Glacia, Verdant, Aurum); max level is still 5; texts say so',()=>{
   const R=L.newRun(); R.planets=[3,0,0,0]; const V=L.startMission(R,rng(1)); assert.strictEqual(V.cols[0].length,1,'Cinder Lv 3: free Booster'); assert(V.cols[0][0].tmp);
   R.planets=[2,0,0,0]; assert.strictEqual(L.startMission(R,rng(1)).cols[0].length,0);
-  assert.strictEqual(L.deepFrom(2,3),5); assert.strictEqual(L.deepFrom(2,2),7); assert.strictEqual(L.CFG.planetMax,5);
+  assert.strictEqual(L.deepFrom(2,3),5); assert.strictEqual(L.deepFrom(2,2),7); assert.strictEqual(L.CFG.planetMax,undefined);
   const G=mkv(null,[],[0,3,0,0]); G.cols[1]=[mk(1,2),mk(1,3)]; G.cols[2]=[mk(2,3)]; assert.strictEqual(L.scoreVoyage(G,[]).cols[2].extra[0].chips,3,'Glacia Lv 3: its own route is positive: +3 (v0.10.20)');
   assert(L.PLANETS[1].milestone.includes('positive route'));
 });
@@ -1085,7 +1085,7 @@ t('v0.10 Star Chart is only offered while there is a Discovery left to find; a P
   const all=L.DISCOVERIES.map(d=>d.id), R=L.newRun(); R.discoveries=all.slice(); R.discoveries.push('deeppockets'); L.DISCOVERIES.filter(d=>d.stack===Infinity).forEach(d=>assert(L.rollDiscoveries(all,rng2(1),30).includes(d.id)));
   R.discoveries=[]; L.DISCOVERIES.forEach(d=>{ for(let k=0;k<(d.stack===Infinity?1:L.discMax(d));k++) R.discoveries.push(d.id); }); const stk=L.DISCOVERIES.filter(d=>d.stack===Infinity); stk.forEach(d=>{ d.stack=1; }); for(let s=1;s<=400;s++){ L.enterTradingPost(R,rng2(s)); assert(!R.sp.supply.some(t=>t.kind==='chart')); }
   stk.forEach(d=>{ d.stack=Infinity; });
-  const P=L.newRun(); P.planets=[5,5,5,5]; for(let s=1;s<=400;s++){ L.enterTradingPost(P,rng2(s)); assert(!P.sp.supply.some(t=>t.kind==='planet')); }
+  const P=L.newRun(); P.planets=[5,5,5,5]; let seenP=0; for(let s=1;s<=400;s++){ L.enterTradingPost(P,rng2(s)); if(P.sp.supply.some(t=>t.kind==='planet')) seenP++; } assert(seenP>0,'v0.12.0: surveys are still offered above Lv 5');
 });
 t('v0.10 sale: about 50% of visits, exactly one tile, never a Star Chart, 25% off rounded down',()=>{
   let sales=0,N=4000; const seen=new Set();
@@ -1131,11 +1131,11 @@ t('Planet Survey: 2 random planets, pick 1 for +1 level; Plus: 3 planets below m
   const R=L.newRun(); R.gold=30; L.enterTradingPost(R,rng2(1)); const o=OP(R,'planet',rng2(3)); assert(o.ok&&R.pack.opts.length===2&&new Set(R.pack.opts).size===2&&R.gold===25);
   const pick=R.pack.opts[0]; const r=L.packPick(R,pick); assert(r.ok&&r.done&&r.planet===pick&&r.level===1&&R.planets[pick]===1&&R.pack===null);
   const Q=L.newRun(); Q.gold=30; const p2=OP(Q,'planet',rng2(1),true); assert(p2.ok&&p2.price===8&&Q.pack.opts.length===3&&Q.pack.plus===true); delete Q.pack.low; const qp=Q.pack.opts[0]; L.packPick(Q,qp); assert.strictEqual(Q.planets[qp],1);
-  Q.planets=[5,5,3,5]; assert(OP(Q,'planet',rng2(1),true,1).ok&&JSON.stringify(Q.pack.opts)==='[2]','Plus lists only planets below max'); L.packSkip(Q);
-  R.planets=[5,5,5,2]; R.pack=null; assert(OP(R,'planet',rng2(1),false,1).ok&&R.pack.opts.length===1&&R.pack.opts[0]===3);
-  R.pack=null; R.planets=[2,5,5,5]; OP(R,'planet',rng2(1),false,2); assert.deepStrictEqual(R.pack.opts,[0]); L.packPick(R,0); assert.strictEqual(R.planets[0],3); assert(R.log.visits[0].packs[2].picked.includes('Lv 2 -> 3'));
+  Q.planets=[5,5,3,5]; assert(OP(Q,'planet',rng2(1),true,1).ok&&Q.pack.opts.length===3,'no planet is ever at max'); Q.pack=null;
+  R.planets=[5,5,5,2]; R.pack=null; assert(OP(R,'planet',rng2(1),false,1).ok&&R.pack.opts.length===2);
+  R.pack=null; R.planets=[2,5,5,5]; OP(R,'planet',rng2(1),false,2); assert.strictEqual(R.pack.opts.length,2); R.pack.opts=[0,1]; L.packPick(R,0); assert.strictEqual(R.planets[0],3); assert(R.log.visits[0].packs[2].picked.includes('Lv 2 -> 3'));
   assert(R.log.voyages.length===0&&R.log.pre.some(x=>x.includes('milestone unlocked')));
-  R.planets=[5,5,5,5]; R.sp.supply[0]=L.supplyTile('planet'); R.sp.supply[0].sold=false; const c=L.canBuyTile(R,'supply',0); assert(!c.ok&&c.msg.includes('max'));
+  R.planets=[5,5,5,5]; R.sp.supply[0]=L.supplyTile('planet'); R.sp.supply[0].sold=false; R.gold=50; assert(L.canBuyTile(R,'supply',0).ok,'v0.12.0: planets are uncapped');
 });
 t('Recruit Call: 3 crew; Plus: 4 crew with better Uncommon and Rare odds; Star Chart: 3 Discoveries, price 14',()=>{
   const roll=plus=>{ let rare=0,tot=0,commons=0; for(let s=1;s<=400;s++){ const Q=L.newRun(); Q.gold=99; assert(OP(Q,'recruit',rng2(s+1000),plus).ok); assert.strictEqual(Q.pack.opts.length,plus?4:3); assert.strictEqual(Q.gold,99-(plus?11:8)); Q.pack.opts.forEach(id=>{ tot++; const ra=L.PATRON_BY_ID[id].rarity; if(ra==='rare')rare++; if(ra==='common')commons++; }); } return {rare:rare/tot,commons}; };
@@ -1746,7 +1746,7 @@ t('Turbo streak: the nth consecutive play gets +1x(n-1) Points as part of the ca
   L.playCard(V,[],cs[0].id); L.playCard(V,[],cs[1].id); L.playCard(V,[],cs[2].id);
   assert.deepStrictEqual(cs.slice(0,3).map(c=>c.ts),[1,2,3]); assert.strictEqual(V.tb.streak,3);
   const r=L.scoreColumn(V.cols[0],[],0,{ci:0}); assert.strictEqual(r.chips,30+0+1+2); assert.strictEqual(r.steps[1].parts.find(p=>p.label.startsWith('STREAK')).chips,1);
-  L.discardCard(V,cs[5].id,[]); assert.strictEqual(V.tb.streak,0,'discard breaks'); L.playCard(V,[],cs[3].id); assert.strictEqual(cs[3].ts,1);
+  L.discardCard(V,cs[5].id,[]); assert(V.tb.streak>0,'v0.12.0: discard keeps the streak'); const k0=V.tb.streak; L.playCard(V,[],cs[3].id); assert.strictEqual(cs[3].ts,k0+1);
   L.destroyTop(V,[]); assert.strictEqual(V.tb.streak,0,'destroy breaks'); L.playCard(V,[],cs[4].id); assert.strictEqual(cs[4].ts,1);
   V.tb.streak=1; const p=mk(0,9); V.pile.push(p); V.phase='play'; assert(L.playFromPile(V,[],p.id).ok); assert.strictEqual(p.ts,2,'a pile play continues the streak'); 
   const X=TV(); X.hand=[mk(0,2)].concat(X.hand.slice(1)); L.playCard(X,[],X.hand[0].id); assert.strictEqual(X.tb.streak,1); L.refillHand(X,[]); assert.strictEqual(X.tb.streak,0,'refill breaks');
@@ -1769,7 +1769,7 @@ t('Turbo destroy: removes the pile top for this mission only (not from the deck)
 });
 t('v0.10.4 Solar Storm in Turbo: discards are destroyed at once (pile stays empty, streak breaks); Standard keeps the face-down pile',()=>{
   const S=TV([],{boss:L.BOSS_DEFS.solar}); const x=S.hand[0], c1=mk(0,2); S.hand.push(c1); L.playCard(S,[],c1.id); assert.strictEqual(S.tb.streak,1);
-  const f0=S.free; assert(L.discardCard(S,x.id,[]).ok); assert.strictEqual(S.pile.length,0); assert.strictEqual(S.tb.destroyed.length,1); assert.strictEqual(S.tb.destroyed[0].id,x.id); assert.strictEqual(S.free,f0-1); assert.strictEqual(S.tb.streak,0,'discard breaks the streak');
+  const f0=S.free; assert(L.discardCard(S,x.id,[]).ok); assert.strictEqual(S.pile.length,0); assert.strictEqual(S.tb.destroyed.length,1); assert.strictEqual(S.tb.destroyed[0].id,x.id); assert.strictEqual(S.free,f0-1); 
   assert(!L.pileFaceDown(S)); assert.strictEqual(L.bossDesc(L.BOSS_DEFS.solar,'turbo'),'Discards are destroyed immediately.'); assert(L.bossDesc(L.BOSS_DEFS.solar,'standard').includes('face-down'));
   const T=TV([],{boss:L.BOSS_DEFS.solar,mode:'standard'}); const y=T.hand[0]; L.discardCard(T,y.id,[]); assert.strictEqual(T.pile.length,1); assert(L.pileFaceDown(T));
 });
@@ -1898,8 +1898,8 @@ t('v0.10.18 disabled crew are never offered',()=>{
 t('v0.10.18 pack skip rules: every pack can be skipped except a Planet Survey that still has a planet to level (never a soft-lock)',()=>{
   for(const [kind,plus,want] of [['tech',false,true],['tech',true,true],['recruit',false,true],['chart',false,true],['planet',false,false],['planet',true,false]]){
     const R=L.newRun(); R.gold=40; assert(OP(R,kind,rng2(4),plus).ok,kind); assert.strictEqual(L.packCanSkip(R),want,kind+(plus?'+':'')); }
-  const R=L.newRun(); R.gold=40; OP(R,'planet',rng2(4)); assert(R.pack.opts.length>0&&R.pack.opts.every(i=>R.planets[i]<L.CFG.planetMax),'always a pickable planet');
-  R.planets=[5,5,5,5]; assert(L.packCanSkip(R),'nothing left to level: skip allowed'); assert(!L.packCanSkip(L.newRun()),'no pack, no skip');
+  const R=L.newRun(); R.gold=40; OP(R,'planet',rng2(4)); assert(R.pack.opts.length>0&&R.pack.opts.every(i=>i>=0&&i<=3),'always a pickable planet');
+  R.planets=[5,5,5,5]; assert(!L.packCanSkip(R),'there is always a planet to level'); assert(!L.packCanSkip(L.newRun()),'no pack, no skip');
   const T=L.newRun(); T.gold=40; OP(T,'tech',rng2(5)); const id=T.pack.opts[0]; assert(L.packPick(T,id,rng2(6)).ok&&T.pack.stage===2&&L.packCanSkip(T),'tech stage 2 can be skipped'); assert(L.packSkip(T)&&!T.pack);
 });
 t('v0.10.18 not enough credits wording',()=>{
@@ -2242,12 +2242,12 @@ T2('The Researcher / The Geologist: Tech Crates / Planet Surveys cost 2 less (Pl
 });
 T2('Discoveries (v0.10.20): Extra Berth +1 slot; Deep Core: Lv 6 + a free planet pick; Planetary Alignment: every planet +1 (to the max)',()=>{
   for(const id of ['berth','deepcore','alignment']){ const d=L.PATRON_BY_ID[id]; assert(d&&d.disc&&d.short&&d.icon!==undefined,id); assert(L.DISCOVERIES.some(x=>x.id===id)); }
-  assert.strictEqual(L.PATRON_BY_ID.berth.short,'+1 crew slot.'); assert.strictEqual(L.PATRON_BY_ID.deepcore.short,'Planets can reach Lv 6. Pick a planet: it gains a level now.'); assert.strictEqual(L.PATRON_BY_ID.alignment.short,'Your 2 lowest planets gain 1 level.');
-  const R=L.newRun(); R.planets=[0,2,5,5]; L.grantDiscovery(R,'alignment','test'); assert.deepStrictEqual(R.planets,[1,3,5,5],'the 2 lowest'); R.planets=[5,5,5,4]; L.grantDiscovery(R,'alignment','t'); assert.deepStrictEqual(R.planets,[5,5,5,5],'never past the maximum'); R.planets=[0,0,0,0]; L.grantDiscovery(R,'berth','test'); assert.strictEqual(L.crewSlots(R),6);
-  const D=L.newRun(rng(1)); D.planets=[5,5,5,5]; assert(!L.planetsOpen(D)); L.grantDiscovery(D,'deepcore','test'); assert.strictEqual(D.pendingPlanet,1); assert(L.planetsOpen(D)); assert.strictEqual(L.planetMaxFor(D),6); assert(!D.pack);
+  assert.strictEqual(L.PATRON_BY_ID.berth.short,'+1 crew slot.'); assert.strictEqual(L.PATRON_BY_ID.deepcore.short,'Planets no longer have a level cap.'); assert.strictEqual(L.PATRON_BY_ID.alignment.short,'Your 2 lowest planets gain 1 level.');
+  const R=L.newRun(); R.planets=[0,2,5,5]; L.grantDiscovery(R,'alignment','test'); assert.deepStrictEqual(R.planets,[1,3,5,5],'the 2 lowest'); R.planets=[5,5,5,4]; L.grantDiscovery(R,'alignment','t'); assert.strictEqual(R.planets.reduce((a,b)=>a+b),21,'no maximum'); R.planets=[0,0,0,0]; L.grantDiscovery(R,'berth','test'); assert.strictEqual(L.crewSlots(R),6);
+  const D=L.newRun(rng(1)); D.planets=[5,5,5,5]; assert(L.planetsOpen(D)); L.grantDiscovery(D,'deepcore','test'); assert.strictEqual(D.pendingPlanet,1); assert(!D.pack);
   D.gold=50; L.enterTradingPost(D,rng(2)); assert(D.pack&&D.pack.kind==='planet'&&D.pack.free&&D.pack.opts.length===4,'the pick opens with the Starport'); assert(!L.packCanSkip(D)); const g=D.gold; const r=L.packPick(D,2); assert(r.ok&&r.level===6); assert.strictEqual(D.gold,g); assert.strictEqual(D.planets[2],6); assert(!D.pendingPlanet&&!D.pack);
-  D.planets=[6,6,6,6]; assert(!L.planetsOpen(D)); assert.deepStrictEqual(L.planetLvs(D),[6,6,6,6]); const V=L.startMission(D,rng(3)); assert.deepStrictEqual(V.lv,[6,6,6,6]); assert.strictEqual(L.scoreColumn([mk(0,5)],[],25,{ci:0,lv:6}).chips,10+18);
-  const noDC=L.newRun(); noDC.planets=[9,9,9,9]; assert.deepStrictEqual(L.planetLvs(noDC),[5,5,5,5],'Lv 6 only with Deep Core');
+  D.planets=[6,6,6,6]; assert(L.planetsOpen(D)); assert.deepStrictEqual(L.planetLvs(D),[6,6,6,6]); const V=L.startMission(D,rng(3)); assert.deepStrictEqual(V.lv,[6,6,6,6]); assert.strictEqual(L.scoreColumn([mk(0,5)],[],25,{ci:0,lv:6}).chips,10+18);
+  const noDC=L.newRun(); noDC.planets=[12,9,9,9]; assert.deepStrictEqual(L.planetLvs(noDC),[12,9,9,9],'v0.12.0: no cap without Deep Core');
   const C=L.newRun(rng(1)); C.gold=99; L.enterTradingPost(C,rng(2)); C.sp.supply[0]=L.supplyTile('chart'); assert(L.buyTile(C,'supply',0,rng(3)).ok); C.pack.opts=['deepcore']; assert(L.packPick(C,'deepcore').ok); assert(C.pack&&C.pack.free,'from a Star Chart: the pick follows at once'); L.packPick(C,0); assert(!C.pack);
   const sv=L.parseSave(L.serializeSave(D,L.newVoyage(D.deck,1,rng(1),L.allPids(D),{lv:[6,6,6,6]}),'voyage',false)); assert.deepStrictEqual(sv.V.lv,[6,6,6,6]); assert.deepStrictEqual(sv.run.planets,[6,6,6,6]);
   const P2=L.newRun(rng(1)); P2.discoveries=['deepcore']; P2.pendingPlanet=1; P2.planets=[1,1,1,1]; P2.gold=9; L.enterTradingPost(P2,rng(4)); const sv2=L.parseSave(L.serializeSave(P2,L.newVoyage(P2.deck,1,rng(1),L.allPids(P2)),'shop',false)); assert(sv2.run.pack&&sv2.run.pack.free&&sv2.run.pendingPlanet===1);
@@ -2835,13 +2835,13 @@ t('v0.11.14 rare Survey option: chances, target, replacement, +2, logging, save'
   const open=(lv,plus)=>{ const R=L.newRun(); R.planets=lv.slice(); R.gold=99; OP(R,'planet',()=>0,plus); return R; };   // rng 0: the chance always hits
   let R=open([4,1,3,3]); assert.strictEqual(R.pack.low,1); assert(R.pack.opts.includes(1)); assert(R.log.visits[0].packs[0].options.includes('Glacia Lv 1->3'));
   const pr=L.packPick(R,1); assert(pr.ok&&pr.level===3&&R.planets[1]===3); assert(R.log.visits[0].packs[0].picked==='Glacia Lv 1 -> 3'); assert(R.log.pre.some(x=>x.includes('Glacia Lv 1 -> 3 (milestone unlocked)')));
-  R=open([4,4,5,5]); assert.strictEqual(R.pack.low,undefined,'the lowest cannot gain 2 full levels'); R=open([3,3,5,5]); assert(R.pack.low===0||R.pack.low===1); 
+  R=open([4,4,5,5]); assert(R.pack.low===0||R.pack.low===1,'v0.12.0: no cap'); R=open([3,3,5,5]); assert(R.pack.low===0||R.pack.low===1); 
   R=open([2,0,2,2]); const other=R.pack.opts.find(i=>i!==1); L.packPick(R,other); assert.strictEqual(R.planets[other],3,'the other option is still +1');
   const ties=new Set(); for(let s=1;s<=600;s++){ const Q=L.newRun(); Q.gold=99; OP(Q,'planet',rng2(s),true); if(Q.pack.low!=null) ties.add(Q.pack.low); } assert.strictEqual(ties.size,4,'ties are random');
   R=open([1,0,1,1],true); const V=L.newVoyage(R.deck,1,rng(1)); const load=Q=>L.parseSave(L.serializeSave(Q,V,'shop',false,true));
   assert.strictEqual(load(R).run.pack.low,1);
   for(const bad of ['1',7,-1,1.5,null,{}]){ const s=JSON.parse(L.serializeSave(R,V,'shop',false,true)); s.run.pack.low=bad; assert.strictEqual(L.parseSave(JSON.stringify(s)).run.pack.low,undefined,'rejects '+JSON.stringify(bad)); }
-  { const s=JSON.parse(L.serializeSave(R,V,'shop',false,true)); s.run.planets=[5,5,5,5]; assert.strictEqual(L.parseSave(JSON.stringify(s)).run.pack.low,undefined); delete s.run.pack.low; assert(L.parseSave(JSON.stringify(s)).run.pack); }
+  { const s=JSON.parse(L.serializeSave(R,V,'shop',false,true)); s.run.planets=[5,5,5,5]; delete s.run.pack.low; assert(L.parseSave(JSON.stringify(s)).run.pack); }
 });
 t('v0.11.14 Dispatcher: rerolls unsold supply tiles on the shared counter; keeps sales, charts and free tiles',()=>{
   const R=L.newRun(); R.gold=99; L.enterTradingPost(R,rng(1)); assert(!L.rerollSupply(R).ok,'needs the crew');

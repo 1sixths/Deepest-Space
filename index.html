@@ -578,7 +578,7 @@ html,body{background:#02040c}
 .ph2{display:flex;align-items:center;gap:8px;font-size:11.5px;color:#eaf0ff;opacity:.9;white-space:nowrap;overflow:hidden}
 .phull{display:inline-flex;gap:1px;flex:none;background:none;border:none;padding:6px 2px;margin:-6px 0;cursor:pointer}.phull svg{width:14px;height:16px;display:block}
 .pboss{display:flex;align-items:center;gap:6px;width:100%;text-align:left;background:rgba(42,18,8,.72);border:1.5px solid #ff8a5c;border-radius:10px;padding:4px 8px;font-size:11.5px;line-height:1.2;cursor:pointer;overflow:hidden;min-height:28px}
-.pboss .bi{font-size:16px;flex:none}.pboss .bt{flex:1;min-width:0}.pboss b{color:#ff9d78}
+.pboss .pbi{display:flex;gap:3px;flex:none}.pboss .bt{flex:1;min-width:0}.pboss b{color:#ff9d78}
 .pboss.rp{border-color:#ff5a4a;box-shadow:0 0 10px rgba(255,90,74,.5)}.pboss.none{opacity:.6;cursor:default}
 .psec{display:flex;flex-direction:column;gap:4px}
 .phd{display:flex;align-items:center;gap:6px;font-size:10.5px;letter-spacing:.2em;color:#9fe9ff;font-weight:800;min-height:24px}
@@ -679,7 +679,7 @@ html,body{background:#02040c}
 .dcard .dic:has(.ins) span{transform:none;display:block;width:100%;height:100%;font-size:0;line-height:0}
 .tile .ti{display:block;width:36px;height:36px;font-size:0;line-height:0}
 .shic:has(.ins){background:none;border:none;font-size:0}
-.pboss .bi{display:block;width:22px;height:22px}
+.pboss .pbi .ins{display:block;width:24px;height:24px;vertical-align:baseline}
 .nbline .bi{display:inline-block;width:20px;height:20px;vertical-align:middle}
 .card .mnd .ins{width:1.25em;height:1.25em;vertical-align:middle}
 .dm .ins,.tkt .ins{width:1.3em;height:1.3em;vertical-align:middle}
@@ -997,7 +997,7 @@ body{background-color:#03060d;background-image:radial-gradient(1.5px 1.5px at 23
 .ptitle{font-size:calc(16px*var(--k,1))}.pgold{font-size:calc(17px*var(--k,1))}.ph2{font-size:calc(11.5px*var(--k,1))}
 .ph1{min-height:calc(36px*var(--k,1));padding-right:calc(172px*var(--k,1))}
 .phull svg{width:calc(14px*var(--k,1));height:calc(16px*var(--k,1))}
-.pboss{font-size:calc(11.5px*var(--k,1));padding:calc(4px*var(--k,1)) calc(8px*var(--k,1))}.pboss .bi{width:calc(22px*var(--k,1));height:calc(22px*var(--k,1))}
+.pboss{font-size:calc(11.5px*var(--k,1));padding:calc(4px*var(--k,1)) calc(8px*var(--k,1))}.pboss .pbi .ins{width:calc(24px*var(--k,1));height:calc(24px*var(--k,1))}
 .phd{font-size:calc(10.5px*var(--k,1));min-height:calc(24px*var(--k,1))}.phd small{font-size:calc(10px*var(--k,1))}
 .rrb{font-size:calc(12px*var(--k,1));min-height:calc(30px*var(--k,1))}
 .tile .tn{font-size:clamp(12px,1.62vh,calc(14px*var(--k,1)))}
@@ -1148,7 +1148,7 @@ const CFG = {
       loneBoost:0.75, bcast:0.25, afterFuel:10, afterMult:2, wing:0.2, wingAfter:2},
   openDays:2, darkCharges:2, freeDiscards:3, qmFree:2, turnLogMissions:2, hull:3, discChoices:3, lastLightDays:3, sellValue:2,
   // planets: each level = +lvChips Points per number card on that route and +lvWarp Mult (additive stage); Lv 5 = milestone
-  planetMax:5, planetMaxDeep:6, glaciaPer:3, aurumFree:1, lvChips:3, lvWarp:0.2, verdantFrom:5, verdantBase:5, verdantPer:6,
+  planetClamp:999, moonMax:5, glaciaPer:3, aurumFree:1, lvChips:3, lvWarp:0.2, verdantFrom:5, verdantBase:5, verdantPer:6,
   // v0.10 Starport: 3 crew tiles + 3 supply tiles per visit, each tile is a one-shot purchase. Only the reroll climbs within a visit.
   rerollCost:2, rerollStep:1,
   supplyPrice:{tech:6,planet:6,recruit:8}, plusExtra:3, plusChance:0.25, chartPrice:14, chartChance:0.12, saleChance:0.5, salePct:0.25,
@@ -1591,9 +1591,9 @@ const DISCOVERIES = [
   {id:'berth', name:'Extra Berth', icon:'', disc:true, stack:Infinity,
    short:'+1 crew slot.',
    desc:'+1 crew slot.'},
-  {id:'deepcore', name:'Deep Core', icon:'', disc:true,
-   short:'Planets can reach Lv '+CFG.planetMaxDeep+'. Pick a planet: it gains a level now.',
-   desc:'Planets can reach Lv '+CFG.planetMaxDeep+' instead of '+CFG.planetMax+'. When you take it, pick a planet: it gains a level now.'},
+  {id:'deepcore', name:'Deep Core', icon:'', disc:true, retired:true,   // v0.12.0: retired (planets are uncapped). Never offered; old saves, logs and builds still load it
+   short:'Planets no longer have a level cap.',
+   desc:'Planets no longer have a level cap.'},
   {id:'alignment', name:'Planetary Alignment', icon:'', disc:true,
    short:'Your 2 lowest planets gain 1 level.',
    desc:'Your 2 lowest planets each gain 1 level now (ties are random).'}
@@ -1637,8 +1637,7 @@ const PLANETS = [
   {ci:3, milestone:'After a mission where Aurum scores positive, the next Starport has a free Tech Crate or Planet Survey.'}
 ];
 const planetLvText = '+'+CFG.lvChips+' Points per number card and +'+CFG.lvWarp+' Mult on its route';
-const planetMaxFor = R => CFG.planetMax+(((R&&R.discoveries)||[]).includes('deepcore')?CFG.planetMaxDeep-CFG.planetMax:0);   // Deep Core: planets can reach Lv 6
-const planetLvs = R => { const l=(R&&R.planets)||[]; return [0,1,2,3].map(i=>Math.max(0,Math.min(planetMaxFor(R),+l[i]||0))); };
+const planetLvs = R => { const l=(R&&R.planets)||[]; return [0,1,2,3].map(i=>Math.max(0,Math.min(CFG.planetClamp,Math.floor(+l[i])||0))); };
 // crew slots: base 5, +1 Extra Berth, +2 The Bosun
 const crewSlots = R => CFG.maxPatrons+discCount(R&&R.discoveries,'berth')+(((R&&R.patrons)||[]).includes('bosun')?CFG.cn.bosun:0);
 // room for this crew? The Bosun brings his own slots, so he joins even when every slot is full (v0.10.22)
@@ -1733,7 +1732,7 @@ function turboCanAct(V,pids){ return V.hand.length>0||V.pile.length>0||canRefill
 const canRefill = V => isTurbo(V)&&V.phase==='play'&&!V.over&&V.hand.length<V.hs&&V.draw.length>0;
 function newVoyage(deck, n, rng=Math.random, pids=[], opt={}){
   const boss=opt.boss!==undefined?opt.boss:bossFor(null,n);
-  const lv=[0,1,2,3].map(i=>Math.max(0,Math.min(CFG.planetMaxDeep,+((opt.lv||[])[i])||0)));
+  const lv=[0,1,2,3].map(i=>Math.max(0,Math.min(CFG.planetClamp,+((opt.lv||[])[i])||0)));
   const cards=deck.map(c=>{const k=Object.assign({},c); delete k.pc; delete k.pd; delete k.off; delete k.rs; delete k.hid; delete k.sh; delete k.fm; delete k.stash; delete k.ts; delete k.wd; delete k.cp; delete k.dk; delete k.dm; k.ups=upsOf(c).slice(); delete k.up; if(Array.isArray(c.hist))k.hist=c.hist.slice(); return k;});
   const hs=Math.max(1,handSizeFor(pids)-((boss&&boss.handMinus)||0)), free=(boss&&boss.noFree)?0:freeFor(pids), days=daysFor(pids);
   const V={n, mode:opt.mode==='turbo'?'turbo':'standard', tb:tbNew(), attempt:opt.attempt||1, target:targetFor(opt.mode,n,boss), boss:boss||null, bossId:boss?boss.id:null, supply:supplyCostFor(boss), lv,
@@ -2085,7 +2084,7 @@ function discardCard(V, id, pids=[]){
   if(pids.includes('reservetank')&&V.cs) V.cs.reserve=Math.max(0,(V.cs.reserve!=null?V.cs.reserve:CFG.cn.reserve)-CFG.cn.reserveLoss);   // Reserve Tank: -5 permanently per discard
   if(discardsDestroyed(V)){ V.tb.destroyed.push(card); V.stats.destroyed=(V.stats.destroyed||0)+1; V.lastDisc=null; }
   else{ V.pile.push(card); V.lastDisc=card.id; }
-  V.stats.discards++; if(isTurbo(V)) turboBreak(V);
+  V.stats.discards++;   // v0.12.0: a discard keeps the streak (only destroying the pile top and refilling break it)
   if(!tractor){ if(free){ V.free--; V.stats.free++; V.stats.freeDisc++; } else V.stats.paidDisc++; }
   afterAction(V,pids,!free,act0);
   if(V.over) V.lastDisc=null;
@@ -2561,10 +2560,10 @@ function rollByRarity(pool,n,rng=Math.random,weights=null){
 const crewPool = (owned,mode) => PATRONS.filter(p=>!p.disabled&&!owned.includes(p.id)&&(!p.turbo||mode==='turbo'));   // Turbo-only crews are offered in Turbo runs only
 function rollOffers(owned, rng=Math.random, n=CFG.crewTiles, mode='standard'){ return rollByRarity(crewPool(owned,mode),n,rng); }
 function rollDiscoveries(owned, rng=Math.random, n=CFG.discChoices){
-  const pool=DISCOVERIES.filter(p=>discCount(owned,p.id)<discMax(p)&&(!p.requires||owned.includes(p.requires)));   // Wormhole only with Cartographer
+  const pool=DISCOVERIES.filter(p=>!p.retired&&discCount(owned,p.id)<discMax(p)&&(!p.requires||owned.includes(p.requires)));   // Wormhole only with Cartographer
   return shuffle(pool.map(p=>p.id),rng).slice(0,n);
 }
-const planetsOpen = R => planetLvs(R).some(l=>l<planetMaxFor(R));
+const planetsOpen = R => true;   // v0.12.0: planets have no level cap
 function tileBase(t){ return t.k==='crew'?PATRON_BY_ID[t.id].price:(t.kind==='chart'?CFG.chartPrice:CFG.supplyPrice[t.kind]+(t.plus?CFG.plusExtra:0)); }
 function setTilePrice(t){ t.base=tileBase(t); t.price=t.free?0:(t.sale?salePrice(t.base):t.base); return t; }
 // The Researcher / The Geologist: Tech Crates / Planet Surveys cost 2 less (Plus and sale tiles too, minimum 0). Applied to every tile in the shop whenever the crew changes.
@@ -2631,8 +2630,7 @@ function leaveTradingPost(R){
 // Deep Core: the free planet pick (the planet pack UI with no price). Opens when a Starport is open and nothing else is.
 function openFreePlanet(R){
   if(!(R.pendingPlanet>0)||R.pack||!R.sp) return false;
-  const open=[0,1,2,3].filter(i=>planetLvs(R)[i]<planetMaxFor(R));
-  if(!open.length){ R.pendingPlanet=0; return false; }
+  const open=[0,1,2,3];
   R.pack={kind:'planet',plus:true,free:true,stage:1,opts:open,tech:null,dealt:{},cards:[],price:0,ri:-1};
   postLog(R,'Deep Core: pick a planet to gain a level'); return true;
 }
@@ -2640,7 +2638,7 @@ function grantDiscovery(run,id,how,dark){
   (run.discoveries||(run.discoveries=[])).push(id);
   if(id==='darkstar'){ run.darkRoute=(dark>=0&&dark<=3)?dark:(run.darkRoute>=0?run.darkRoute:0); }
   if(id==='escapepod'){ run.hullMax=hullMax(run)+1; run.hull=(typeof run.hull==='number'?run.hull:CFG.hull)+1; }
-  if(id==='alignment'){ const mx=planetMaxFor(run); const lv=planetLvs(run); [0,1,2,3].filter(i=>lv[i]<mx).map(i=>({i,k:lv[i]+Math.random()*.9})).sort((a,b)=>a.k-b.k).slice(0,2).forEach(o=>{lv[o.i]++;}); run.planets=lv;   /* lowest 2, ties random */ }
+  if(id==='alignment'){ const lv=planetLvs(run); [0,1,2,3].map(i=>({i,k:lv[i]+Math.random()*.9})).sort((a,b)=>a.k-b.k).slice(0,2).forEach(o=>{lv[o.i]++;}); run.planets=lv;   /* lowest 2, ties random */ }
   if(id==='deepcore') run.pendingPlanet=(run.pendingPlanet||0)+1;     // Deep Core: a free planet pick, offered as soon as a Starport is open
   postLog(run,how+': discovery '+PATRON_BY_ID[id].name+(id==='darkstar'?': '+darkRouteName(run.darkRoute):''));
 }
@@ -2651,7 +2649,6 @@ function canBuyTile(R,zone,i){
   if(R.pack) return {ok:false,msg:'Finish the open pack first'};
   if(R.gold<t.price) return {ok:false,msg:'Not enough credits',need:t.price-R.gold};
   if(t.k==='crew'&&!crewFits(R,t.id)) return {ok:false,msg:'Crew slots full: sell one first'};
-  if(t.k==='supply'&&t.kind==='planet'&&!planetsOpen(R)) return {ok:false,msg:'Every planet is at max level'};
   return {ok:true,price:t.price};
 }
 // Buy a tile. A crew tile joins the crew at once; a supply tile is paid and opens its pack (R.pack).
@@ -2731,7 +2728,7 @@ const planetUp = (pk,i)=>pk&&pk.low===i?CFG.lowSurveyLevels:1;
 // the planet the rare Survey option would raise, or null: decided when the pack opens
 function rollLowPlanet(R,plus,rng){
   if(!(rng()<(plus?CFG.lowSurveyPlusChance:CFG.lowSurveyChance))) return null;
-  const lv=planetLvs(R), min=Math.min(...lv); if(min+CFG.lowSurveyLevels>planetMaxFor(R)) return null;
+  const lv=planetLvs(R), min=Math.min(...lv);
   const c=[0,1,2,3].filter(i=>lv[i]===min); return c[Math.min(c.length-1,Math.floor(rng()*c.length))];
 }
 function packNames(R,pk){
@@ -2743,7 +2740,7 @@ function startPack(R,kind,plus,price,rng=Math.random,info=null){
   if(R.pack) return {ok:false,msg:'Finish the open pack first'};
   let opts;
   if(kind==='tech') opts=rollByRarity(UPGRADES,plus?CFG.techPlusChoices:CFG.techChoices,rng,plus?CFG.techPlusWeights:CFG.techWeights);
-  else if(kind==='planet'){ const open=[0,1,2,3].filter(i=>planetLvs(R)[i]<planetMaxFor(R)); opts=shuffle(open,rng).slice(0,plus?CFG.planetPlusChoices:CFG.planetChoices); }
+  else if(kind==='planet'){ opts=shuffle([0,1,2,3],rng).slice(0,plus?CFG.planetPlusChoices:CFG.planetChoices); }
   else if(kind==='recruit') opts=rollByRarity(crewPool(R.patrons,R.mode),plus?CFG.recruitPlusChoices:CFG.recruitChoices,rng,plus?CFG.recruitPlusWeights:CFG.recruitWeights);
   else opts=rollDiscoveries(R.discoveries||[],rng);
   if(!opts.length) return {ok:false,msg:'Nothing to offer'};
@@ -2774,7 +2771,7 @@ function packPick(R,id,rng=Math.random,replaceId=null){
     return {ok:true,stage:2};
   }
   if(pk.kind==='planet'){
-    const i=id, before=planetLvs(R)[i]; R.planets=planetLvs(R); R.planets[i]=Math.min(planetMaxFor(R),before+planetUp(pk,i));
+    const i=id, before=planetLvs(R)[i]; R.planets=planetLvs(R); R.planets[i]=Math.min(CFG.planetClamp,before+planetUp(pk,i));
     if(rec) rec.picked=COLORS[i].name+' Lv '+before+' -> '+R.planets[i];
     postLog(R,pl+': '+COLORS[i].name+' Lv '+before+' -> '+R.planets[i]+(R.planets[i]>=CFG.milestoneLv&&before<CFG.milestoneLv?' (milestone unlocked)':''));
     if(pk.free&&R.pendingPlanet>0) R.pendingPlanet--;
@@ -2812,7 +2809,7 @@ function packApply(R,cardId){
 }
 const packBack = R => { if(R.pack&&R.pack.kind==='tech'&&R.pack.stage===2){ R.pack.stage=1; R.pack.tech=null; R.pack.cards=[]; return true; } return false; };
 // UI rule (v0.10.18): every pack can be skipped (no refund) except a Planet Survey that still has a planet to level (there is no reason to skip those)
-const packCanSkip = R => { const pk=R.pack; if(!pk) return false; if(pk.kind!=='planet') return true; return !(pk.opts||[]).some(i=>planetLvs(R)[i]<planetMaxFor(R)); };
+const packCanSkip = R => { const pk=R.pack; if(!pk) return false; if(pk.kind!=='planet') return true; return !(pk.opts||[]).length; };
 function packSkip(R){
   const pk=R.pack; if(!pk) return false;
   const rec=packRec(R); if(rec) rec.skipped=true; postLog(R,'Skipped the '+packName(pk.kind,pk.plus)+' (no refund)');
@@ -3119,7 +3116,7 @@ function parseSave(str,rng=Math.random){
     delete R.offers; delete R.special; delete R.vp;     // the v0.9 Starport state
     { const pk=R.pack; if(pk&&!(['tech','planet','recruit','chart'].includes(pk.kind)&&Array.isArray(pk.opts)&&pk.opts.length&&(pk.stage===1||pk.stage===2))) R.pack=null; else if(!pk) R.pack=null;
       if(R.pack){ if(!R.pack.dealt||typeof R.pack.dealt!=='object') R.pack.dealt={}; if(!Array.isArray(R.pack.cards)) R.pack.cards=[]; if(R.pack.stage===2&&(!UP_BY_ID[R.pack.tech]||!R.pack.cards.length)){ R.pack.stage=1; R.pack.tech=null; R.pack.cards=[]; } } }
-    { const pk=R.pack; if(pk&&pk.low!==undefined){ const i=pk.low; if(!(pk.kind==='planet'&&!pk.free&&Number.isInteger(i)&&i>=0&&i<=3&&pk.opts.includes(i)&&planetLvs(R)[i]+CFG.lowSurveyLevels<=planetMaxFor(R))) delete pk.low; } }
+    { const pk=R.pack; if(pk&&pk.low!==undefined){ const i=pk.low; if(!(pk.kind==='planet'&&!pk.free&&Number.isInteger(i)&&i>=0&&i<=3&&pk.opts.includes(i))) delete pk.low; } }
     // ---- v0.9.1 -> v0.10: the Starport tiles. A save made in the old Starport has no tiles: it is restocked with the new offers (an open pack, already paid, is kept) ----
     R.sp=cleanSp(R.sp); if(R.sp) repriceTiles(R);
     if(R.aurumFree) R.aurumFree=true; else delete R.aurumFree; if(R.pendingPlanet>0) R.pendingPlanet=Math.floor(R.pendingPlanet); else delete R.pendingPlanet;
@@ -4274,7 +4271,7 @@ function applyZoom(){
 }
 const swUsable=()=>!!G.V&&!G.busy&&!G.scoring&&G.phase==='play'&&secondWindAvailable(G.V,PIDS());
 // planet level: one moon per level orbits the planet (small, rotating); Lv 3 adds a golden ring
-function moonsHTML(lv){ let s='', k=window.TABK||1; for(let i=0;i<lv;i++){ const a=Math.round(360*i/lv+(i%2?20:0)), r=(i%2?18:16.5)*k; s+=`<i style="--a:${a}deg;--r:${r}px"></i>`; } return s; }
+function moonsHTML(lv){ let s='', k=window.TABK||1; const n=Math.min(CFG.moonMax,lv); for(let i=0;i<n;i++){ const a=Math.round(360*i/n+(i%2?20:0)), r=(i%2?18:16.5)*k; s+=`<i style="--a:${a}deg;--r:${r}px"></i>`; } return s; }
 function setMoons(pl,lv){ const mo=pl.querySelector('.moons'); const mk=lv+'@'+(window.TABK||1); if(mo&&mo.dataset.n!==mk){ mo.innerHTML=moonsHTML(lv); mo.dataset.n=mk; } pl.classList.toggle('ms',lv>=CFG.milestoneLv); }
 // Hull points as small shield icons (lost ones dimmed)
 function hullHTML(n,big,max){
@@ -4930,7 +4927,7 @@ function howtoHTML(){
   <p><b>BUILD ROUTES</b> Play cards onto the route of their color. Each number must be equal to or higher than the last.</p>
   <p><b>DAYS</b> Playing a card costs a day. Play as many cards as you like, then tap the deck to refill your hand for free.</p>
   <p><b>DISCARDING</b> You can discard cards you don't want, or ones you won't use until later, just be careful not to bury them. Your first ${S.freeDiscards} discards each mission are free, then they cost a day each. You can play the top card of the discard pile as if it's in your hand. You can also destroy it, but that costs 1 day.</p>
-  <p><b>STREAKS</b> Playing multiple cards in a row builds up a streak, granting increasing bonus Points until you perform a different action, like discarding or refilling your hand.</p>
+  <p><b>STREAKS</b> Playing multiple cards in a row builds up a streak, granting increasing bonus Points until you destroy a card or refill your hand. Discarding keeps your streak.</p>
   <p><b>BETWEEN MISSIONS</b> Spend credits on crew, card upgrades and planets.</p>
   <p><b>ACCOUNTS</b> Sign in on the title screen to keep your run on any device and post your best mission to the leaderboard.</p>
   <h3>GLOSSARY</h3>
@@ -4939,7 +4936,7 @@ function howtoHTML(){
   <p class="gl"><b>Mult</b>: Multiplier. At the end of a mission, each route's Points, after Fuel, are multiplied by its Mult.</p>
   <p class="gl"><b>Booster</b>: Cards marked with a "B" and upward arrows. Each one adds +${fmtMult(S.invMult)} Mult to its route for every number card played after it.</p>
   <p class="gl"><b>Deep Space</b>: A bonus of +${S.longBonus} Points for a route with ${S.longLen} or more cards, Boosters included.</p>
-  <p class="gl"><b>Planet levels</b>: Each color's planet can be upgraded to level ${S.planetMax}. Every level gives its route +${S.lvChips} Points per number card and +${fmtMult(S.lvWarp)} Mult. Level ${S.milestoneLv} also unlocks a special bonus.</p>
+  <p class="gl"><b>Planet levels</b>: Each color's planet can be upgraded again and again. Every level gives its route +${S.lvChips} Points per number card and +${fmtMult(S.lvWarp)} Mult. Level ${S.milestoneLv} also unlocks a special bonus.</p>
   <p class="gl"><b>Hull</b>: Your lives. Miss a target and you lose 1.</p>
   <p class="gl"><b>Crew</b>: Characters you hire with credits. Each has its own bonus.</p>
   <p class="gl"><b>Tech</b>: Upgrades you put on a card in your deck.</p>
@@ -5191,7 +5188,7 @@ function showPlanetTip(btn,ci){
   const R=G.run; if(!R)return;
   const lv=(G.V&&G.where==='voyage'?G.V.lv:planetLvs(R))[ci]||0, k=COLORS[ci], pl=PLANETS[ci];
   const dk=(G.V&&G.where==='voyage'&&G.V.dark===ci&&allPids(R).includes('darkstar'))?`<br>${insignia('darkstar','disc')} <b>Dark Star route:</b> ${darkLeft(G.V)} of ${CFG.darkCharges} off-color charges left this mission.`:'';
-  tipBox(btn,`<b style="color:${k.light}">${k.glyph} ${k.name}</b> &nbsp;<span class="rar ${lv>=CFG.milestoneLv?'rare':'common'}">Lv ${lv}/${planetMaxFor(R)}</span><br>${amtHTML(`Each level: ${planetLvText}. Now: +${lv*CFG.lvChips} Points per number card, +${fmtF(lv*CFG.lvWarp)} Mult.`)}<br>${lv>=CFG.milestoneLv?'<b>Milestone unlocked:</b> ':'<i>At Lv '+CFG.milestoneLv+':</i> '}${amtText(pl.milestone)}${dk}<small>tap anywhere to close</small>`,'','planet:'+ci);
+  tipBox(btn,`<b style="color:${k.light}">${k.glyph} ${k.name}</b> &nbsp;<span class="rar ${lv>=CFG.milestoneLv?'rare':'common'}">Lv ${lv}</span><br>${amtHTML(`Each level: ${planetLvText}. Now: +${lv*CFG.lvChips} Points per number card, +${fmtF(lv*CFG.lvWarp)} Mult.`)}<br>${lv>=CFG.milestoneLv?'<b>Milestone unlocked:</b> ':'<i>At Lv '+CFG.milestoneLv+':</i> '}${amtText(pl.milestone)}${dk}<small>tap anywhere to close</small>`,'','planet:'+ci);
 }
 /* ---- route tooltip (v0.10.19): what is inside a route's number. Live = On play effects only; after the mission = everything, ending in Points × Mult = score ---- */
 // Deep Space as it stands on this route (Verdant's milestone changes it)
@@ -5372,7 +5369,7 @@ function browseHTML(tab){
     return group(items,x=>browseItem(`<div class="badge r-${x.p.rarity}">${x.p.icon}</div>`,x.p.name,' '+rar(x.p)+tagHTML(x.p)+` <span class="px">${x.p.price} ◈</span>`,descHTML(x.p),x.own));
   }
   if(tab==='disc'){
-    const owned=(R&&R.discoveries)||[], own=DISCOVERIES.filter(p=>owned.includes(p.id)), rest=DISCOVERIES.filter(p=>!owned.includes(p.id));
+    const owned=(R&&R.discoveries)||[], own=DISCOVERIES.filter(p=>owned.includes(p.id)), rest=DISCOVERIES.filter(p=>!p.retired&&!owned.includes(p.id));
     const row=(p,o)=>browseItem(`<div class="badge disc"><span class="di">${p.icon}</span></div>`,p.name+(o&&discCount(owned,p.id)>1?' x'+discCount(owned,p.id):''),'',amtText(o?discOwned(p,owned).desc:p.desc),o);
     return (own.length?`<h4>OWNED</h4>`+own.map(p=>row(p,true)).join(''):'')+(rest.length?`<h4>${own.length?'NOT YET FOUND':'ALL DISCOVERIES'}</h4>`+rest.map(p=>row(p,false)).join(''):'');
   }
@@ -5914,7 +5911,7 @@ function detailsHTML(d){
     ${top?`<div class="dtop">Top route: ${COLORS[top.i].glyph} ${COLORS[top.i].name}, ${top.pct}% of the score${ls}</div>`:(ls?`<div class="dtop">${ls.slice(4)}</div>`:'')}</div>`;
   h+=`<h4>CREW</h4><div class="dic3">${crew.length?crew.map(id=>iconTile('c',id,b)).join(''):'<span class="dnone">None</span>'}</div>`;
   h+=`<h4>DISCOVERIES</h4><div class="dic3">${disc.length?discGroups(disc.map(idOf)).map(g=>iconTile('c',g.id,null,g.n)).join(''):'<span class="dnone">None</span>'}</div>`;
-  h+=`<h4>PLANETS</h4><div class="dpl">${[0,1,2,3].map(i=>`<span class="dpt" data-hold="p:${i}" style="color:${COLORS[i].light}">${COLORS[i].glyph} ${COLORS[i].name} <b>Lv ${Math.max(0,Math.min(9,numOf(pl[i])|0))}</b></span>`).join('')}</div>`;
+  h+=`<h4>PLANETS</h4><div class="dpl">${[0,1,2,3].map(i=>`<span class="dpt" data-hold="p:${i}" style="color:${COLORS[i].light}">${COLORS[i].glyph} ${COLORS[i].name} <b>Lv ${Math.max(0,Math.min(CFG.planetClamp,numOf(pl[i])|0))}</b></span>`).join('')}</div>`;
   h+=`<h4>ROUTES</h4>`+[0,1,2,3].map(i=>{ const r=rt[i]&&typeof rt[i]==='object'?rt[i]:{}, ks=(Array.isArray(r.k)?r.k:[]).slice(0,60);
     return `<div class="dbr" style="border-color:${COLORS[i].light}"><div class="dbh"><span style="color:${COLORS[i].light}">${COLORS[i].glyph} ${COLORS[i].name}</span>${bdOfRecord(r)?`<b class="dbt" data-rt="${i}">`:'<b>'}${escH(fmtN(r.d))} × ${escH(fmtN(r.w))} = ${escH(fmtN(r.s))}</b></div>${ks.length?`<div class="dcs">${ks.map((c,j)=>routeCardHTML(c,i,i*100+j)).join('')}</div>`:'<div class="dnone">Not started</div>'}</div>`; }).join('');
   if(numOf(b.sv)) h+=`<div class="dnone">Salvage +${escH(numOf(b.sv)|0)}</div>`;
@@ -5922,7 +5919,7 @@ function detailsHTML(d){
 }
 function showDescHold(el){
   const [kind,ids]=String(el.dataset.hold||'').split(':'); let html='';
-  if(kind==='p'){ const i=+ids; if(!(i>=0&&i<=3)||!Number.isInteger(i)) return false; const k=COLORS[i], lv=Math.max(0,Math.min(9,numOf(DETB&&DETB.pl&&DETB.pl[i])|0));
+  if(kind==='p'){ const i=+ids; if(!(i>=0&&i<=3)||!Number.isInteger(i)) return false; const k=COLORS[i], lv=Math.max(0,Math.min(CFG.planetClamp,numOf(DETB&&DETB.pl&&DETB.pl[i])|0));
     html=`<div class="cn" style="color:${k.light}">${k.glyph} ${k.name}</div><div class="cb"><h5>PLANET · LV ${lv}</h5>${amtHTML(`Each level: ${planetLvText}. At this score: +${lv*CFG.lvChips} Points per number card, +${fmtF(lv*CFG.lvWarp)} Mult.`)}<br>${lv>=CFG.milestoneLv?'<b>Milestone unlocked:</b> ':'<i>At Lv '+CFG.milestoneLv+':</i> '}${amtText(PLANETS[i].milestone)}</div>`; }
   else if(kind==='u'){ const us=(ids||'').split(',').map(idOf).filter(x=>UP_BY_ID[x]); if(!us.length) return false; html=`<div class="cb"><h5>${us.length>1?'TECH ('+us.length+')':'TECH'}</h5>${techRows(us)}</div>`; }
   else{
@@ -6549,7 +6546,7 @@ function showShop(msg){
   hideSheet();
   const nm=Math.min(CFG.voyages,nextMissionNo(R)), nb=nextBossInfo(R), sp=R.sp, rp=rerollPrice(R);
   const unsold=sp.crew.some(t=>!t.sold);
-  const bossLine=nb?`<button class="pboss${nb.replay?' rp':''}" data-act="bosssheet"><span class="bi">${nb.boss.icon}</span><span class="bt">${nb.replay?'Hazard replay':'Next hazard'} on mission ${nb.n}: <b>${nb.boss.name}</b>. Tap for details.</span></button>`:'<div class="pboss none">No more hazards ahead</div>';
+  const bossLine=nb?`<button class="pboss${nb.replay?' rp':''}" data-act="bosssheet"><span class="pbi">${nb.boss.icon}</span><span class="bt">${nb.replay?'Hazard replay':'Next hazard'} on mission ${nb.n}: <b>${nb.boss.name}</b>. Tap for details.</span></button>`:'<div class="pboss none">No more hazards ahead</div>';
   const o=$('#overlay');
   screen(`<div class="ph"><div class="ph1"><b class="ptitle">STARPORT</b><span class="pgold">&#9672; <b>${R.gold}</b></span></div>
      <div class="ph2"><button class="phull" data-act="hulltip" aria-label="Hull">${hullHTML(R.hull,false,hullMax(R))}</button><span>Sector ${sectorOf(nm)} &middot; next: Mission ${nm}/${CFG.voyages} &middot; target ${targetFor(R.mode,nm,bossFor(R.bossPlan,nm))}</span></div>${bossLine}</div>
@@ -6580,7 +6577,7 @@ function showPack(msg){
     title=packName('tech',pk.plus).toUpperCase(); sub=`Pick <b>1 of ${pk.opts.length}</b> Tech upgrades${pk.plus?' (better Uncommon and Rare odds)':''}. Next you choose which deck card gets it.`;
     list=pk.opts.map(id=>{const u=UP_BY_ID[id];return `<button class="dcard tc" data-act="packpick" data-id="${id}"><span class="dic"><span>${u.icon}</span></span><span class="dt"><b>${u.name} <span class="rar ${u.rarity}" style="display:inline">${RARITY[u.rarity].label}</span></b><span>${u.desc}</span></span></button>`;}).join('');
   }else if(pk.kind==='planet'){
-    title=pk.free?'DEEP CORE':packName('planet',pk.plus).toUpperCase(); sub=pk.free?`Pick <b>any planet</b>: it gains <b>+1 level</b> now (planets can now reach Lv ${planetMaxFor(R)}). This pick is free.`:`Pick <b>1 of ${pk.opts.length}</b> planets${pk.low!=null?'':': it gains <b>+1 level</b>'}.`;
+    title=pk.free?'DEEP CORE':packName('planet',pk.plus).toUpperCase(); sub=pk.free?`Pick <b>any planet</b>: it gains <b>+1 level</b> now This pick is free.`:`Pick <b>1 of ${pk.opts.length}</b> planets${pk.low!=null?'':': it gains <b>+1 level</b>'}.`;
     const lv=planetLvs(R);
     list=pk.opts.map(i=>{const k=COLORS[i],l=lv[i],pl=PLANETS[i], low=pk.low===i, to=l+planetUp(pk,i), unlock=l<CFG.milestoneLv&&to>=CFG.milestoneLv;return `<button class="dcard pln${low?' lowp':''}" style="${cstyle(i)}" data-act="packpick" data-id="${i}"><span class="dic"><span class="pl${to>=CFG.milestoneLv?' ms':''}">${planetSVG(i)}<span class="moons" data-n="${to}">${moonsHTML(to)}</span></span></span><span class="dt"><b>${k.name} &nbsp;Lv ${l} &rarr; ${to}${low?' <span class="rar rare" style="display:inline">Rare</span>':''}</b><span>${low?'Your lowest planet gains +'+CFG.lowSurveyLevels+' levels.':amtText(planetLvText+'.')}</span><span style="opacity:.75;font-size:11.5px">${unlock?'<b style="color:#ffd35a">Unlocks the Lv '+CFG.milestoneLv+' milestone:</b> ':'At Lv '+CFG.milestoneLv+': '}${amtText(pl.milestone)}</span></span></button>`;}).join('');
   }else if(pk.kind==='recruit'){
