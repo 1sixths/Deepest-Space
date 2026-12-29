@@ -1133,6 +1133,8 @@ const CFG = {
   gildedMult:1, creditClear:1, milestoneLv:3, turboStreak:1, overcharged:30, beacon:2, supernova:2, slipstream:0.3, supplyline:10, supplylineMin:3, crossbeam:0.4, creditBase:4, creditPositive:1, creditDeep:1,
   pathFrom:4, pathMult:0.3, unbrokenFrom:4, unbrokenMult:0.9, sprintMin:3, sprintMax:4, sprintHigh:9,
   // v0.9.1 crew numbers (CFG.cn) -- every crew number lives here so the bot tuning can find it
+  infGrowth:2.5, infSteepFrom:30, infSteep:0.5, infFrac:[0.62,0.71], taxStep:3, targetCap:9e15,   // v0.12.0 Infinite: each sector's hazard target = the last one x infGrowth (+infSteep more per sector past mission infSteepFrom); regular missions = infFrac of it
+  grantPicks:2,
   lvlAdd:0.5, lvlX:0.2, lvlXMin:0.02,   // v0.12.0 crew levels: additive +50% of the base per level; xMult +20% of the part above 1 (at least +0.02)
   cn:{divAmt:1, hrRate:0.35, hrPen:0.15, path:0.5, low:3, lowMax:7, lowMin:4, caravan:0.1, fleetUp:6, fleetDown:5, late:4, odo:0.1, odoGrow:0.05, contractor:2, tight:6,
       sprintFrom:8, sprintDist:2, portfolio:1.15, formation:5, oak:10, heavy:4, heavyFrom:8, survey:3, surveyFrom:6, capstone:8, escort:7, common:0.3, commonMin:3, comet:3, cometMax:4, relay:0.1, stash:3, sabo:0.2, saboGrow:0.1, sabo2:0.25, invest:0.2, investGrow:0.1,
@@ -1152,7 +1154,7 @@ const CFG = {
   planetClamp:999, moonMax:5, glaciaPer:3, aurumFree:1, lvChips:3, lvWarp:0.2, verdantFrom:5, verdantBase:5, verdantPer:6,
   // v0.10 Starport: 3 crew tiles + 3 supply tiles per visit, each tile is a one-shot purchase. Only the reroll climbs within a visit.
   rerollCost:2, rerollStep:1,
-  supplyPrice:{tech:6,planet:6,recruit:8}, plusExtra:3, plusChance:0.25, chartPrice:14, chartChance:0.12, saleChance:0.5, salePct:0.25,
+  supplyPrice:{training:8, tech:6,planet:6,recruit:8}, plusExtra:3, plusChance:0.25, chartPrice:14, chartChance:0.12, saleChance:0.5, salePct:0.25,
   crewTiles:3, supplyTiles:3,
   techChoices:3, techPlusChoices:4, techCards:5, planetChoices:2, recruitChoices:3,
   techWeights:{common:40,uncommon:38,rare:22}, techPlusWeights:{common:25,uncommon:45,rare:30},
@@ -1178,19 +1180,48 @@ const BOSS_POOL = ['solar','nebula','asteroid','blackhole','gravity','meteor','i
 const isBossMission = n => n%CFG.perSector===0;
 const sectorOf = n => Math.ceil(n/CFG.perSector);
 const sectorCount = () => Math.ceil(CFG.voyages/CFG.perSector);
-const missionLabel = n => 'Sector '+sectorOf(n)+' · Mission '+n+'/'+CFG.voyages;
-const defaultBossId = n => n>=CFG.voyages?CFG.finalBoss:BOSS_POOL[(Math.floor(n/CFG.perSector)-1)%BOSS_POOL.length];
+const missionLabel = n => n>CFG.voyages?'Infinite · Mission '+n:'Sector '+sectorOf(n)+' · Mission '+n+'/'+CFG.voyages;
+const isTaxMission = n => n%CFG.voyages===0;   // 12, then every 12th in Infinite
+const defaultBossId = n => { const r=BOSS_POOL[(Math.floor(n/CFG.perSector)-1)%BOSS_POOL.length]; return n===CFG.voyages?CFG.finalBoss:isTaxMission(n)?CFG.finalBoss+'+'+r:r; };
+// a hazard by plan entry: 'solar', or 'tax+solar' (two at once). THE one place where two hazards' flags are merged. n sets the Tax Collector's Fuel: taxStep x (n / 12)
+const BOSS_CACHE=new Map();
+function bossDef(spec,n){
+  if(typeof spec!=='string'||!spec) return null;
+  const ids=spec.split('+'), parts=ids.map(id=>Object.prototype.hasOwnProperty.call(BOSS_DEFS,id)?BOSS_DEFS[id]:null);
+  if(parts.some(p=>!p)||ids.length>2||(ids.length===2&&(ids[0]!=='tax'||ids[1]==='tax'))) return null;
+  const tier=ids[0]==='tax'&&n>CFG.voyages?Math.floor(n/CFG.voyages):1;
+  if(ids.length===1&&tier===1) return parts[0];
+  const key=spec+'@'+tier; let b=BOSS_CACHE.get(key); if(b) return b;
+  const perCard=CFG.taxStep*tier, taxText=tier>1?'Fuel costs '+perCard+' more for each card on the route.':parts[0].desc;
+  b=Object.assign({},...parts.slice().reverse());
+  Object.defineProperties(b,{ id:{value:spec,enumerable:true}, name:{value:parts.map(p=>p.name).join(' + '),enumerable:true}, parts:{value:ids,enumerable:true},
+    icon:{get:()=>parts.map(p=>p.icon).join(''),enumerable:true}, desc:{value:[taxText].concat(parts.slice(1).map(p=>p.desc)).join(' '),enumerable:true} });
+  if(ids[0]==='tax'){ b.perCard=perCard; b.final=tier===1; }
+  BOSS_CACHE.set(key,b); return b;
+}
 function rollBossPlan(rng=Math.random){
   const pool=shuffle(BOSS_POOL.slice(),rng), plan={}; let i=0;
   for(let m=CFG.perSector;m<CFG.voyages;m+=CFG.perSector) plan[m]=pool[i++];
   plan[CFG.voyages]=CFG.finalBoss; return plan;
 }
 // the hazard definition for mission n (null for a normal mission). plan = R.bossPlan ({3:'solar',...}); without a plan a fixed default is used.
-function bossFor(plan,n){ if(!isBossMission(n)&&n!==CFG.voyages) return null; return BOSS_DEFS[(plan&&plan[n])||defaultBossId(n)]||null; }
+function bossFor(plan,n){ if(!isBossMission(n)&&n!==CFG.voyages) return null; return bossDef((plan&&plan[n])||defaultBossId(n),n); }
 // the target of mission n with hazard b (Supergiant raises it): every place that computes or shows a target goes through this
-const targetFor = (mode,n,b) => Math.round(targetsFor(mode)[n-1]*((b&&b.targetMult)||1));
+const sig3 = x => { if(!(x>0)) return 0; const p=Math.pow(10,Math.max(0,Math.floor(Math.log10(x))-2)); return Math.round(x/p)*p; };
+// Infinite: the hazard target of sector mission m (15, 18, ...) before any hazard multiplier, chained from the last target of the normal run
+function infBossBase(mode,m){
+  let t=targetsFor(mode)[CFG.voyages-1];
+  for(let b=CFG.voyages+CFG.perSector;b<=m&&t<CFG.targetCap;b+=CFG.perSector) t*=CFG.infGrowth+CFG.infSteep*Math.max(0,(b-CFG.infSteepFrom)/CFG.perSector);
+  return t;
+}
+function targetFor(mode,n,b){
+  const mult=(b&&b.targetMult)||1;
+  if(n<=CFG.voyages) return Math.round(targetsFor(mode)[n-1]*mult);
+  const m=Math.ceil(n/CFG.perSector)*CFG.perSector, k=(n-1)%CFG.perSector, frac=k<CFG.infFrac.length?CFG.infFrac[k]:1;
+  return Math.min(CFG.targetCap,sig3(infBossBase(mode,m)*frac*mult));
+}
 const SOLAR_OLD_DESC = 'The discard pile is face-down: you can\'t play from it, and taking its top card is a blind take.';   // old Standard runs keep their own text
-const bossDesc = (b,mode) => (b&&b.id==='solar'&&mode==='standard')?SOLAR_OLD_DESC:b.desc;
+const bossDesc = (b,mode) => !b?'':mode!=='standard'?b.desc:b.id==='solar'?SOLAR_OLD_DESC:b.parts?b.desc.replace(BOSS_DEFS.solar.desc,SOLAR_OLD_DESC):b.desc;
 const bossLine = (b,mode) => b.name+' — '+bossDesc(b,mode);
 const RARITY = {
   common:  {id:'common',  label:'Common',   weight:60, price:5, ring:'#9db8d9'},
@@ -1664,6 +1695,10 @@ const DISCOVERIES = [
   {id:'recon', name:'Recon', icon:'', disc:true,
    short:'See every hazard ahead; once per run, reroll the next hazard.',
    desc:'Reveals all the remaining hazards of the run in the Starport. Once per run, in the Starport, you may reroll the next hazard (not the final hazard, and not a hazard you are replaying).'},
+  {id:'bodydouble', name:'Body Double', icon:'', disc:true, stack:Infinity,
+   get short(){return discText('bodydouble');}, get desc(){return discText('bodydouble');}},
+  {id:'grant', name:'Research Grant', icon:'', disc:true, stack:Infinity,
+   get short(){return discText('grant');}, get desc(){return discText('grant');}},
   {id:'berth', name:'Extra Berth', icon:'', disc:true, stack:Infinity,
    short:'+1 crew slot.',
    desc:'+1 crew slot.'},
@@ -1689,6 +1724,8 @@ function discText(id,have,add,long){
   if(id==='quartermaster'){ const b=CFG.qmFree; return '+'+b*add+' free discard'+s(b*add)+' each mission ('+to(CFG.freeDiscards,b)+' instead of '+from(CFG.freeDiscards,b)+').'+(long?' A free discard doesn\'t use a day.':''); }
   if(id==='escapepod') return long?'+'+add+' hull point'+s(add)+', both your maximum and your current hull.':'+'+add+' hull (maximum and current).';
   if(id==='berth') return '+'+add+' crew slot'+s(add)+'.';
+  if(id==='bodydouble') return 'Copy one of your crew.';
+  if(id==='grant') return CFG.grantPicks+' free research upgrades. For each, choose a Tech Crate or a Planet Survey.';
   return '';
 }
 // what an offer says (the next step) and what an owned Discovery says (its total)
@@ -2562,25 +2599,63 @@ function startMission(R,rng=Math.random){
   if(!R.attempts) R.attempts={};
   const attempt=(R.attempts[n]||0)+1; R.attempts[n]=attempt;
   if(!R.cs||typeof R.cs!=='object') R.cs={};
+  if(R.infinite) ensurePlan(R,rng);
   return newVoyage(R.deck,n,rng,allPids(R),{mode:R.mode,boss:bossFor(R.bossPlan,n),lv:planetLvs(R),attempt,dark:R.darkRoute,cs:R.cs,clv:R.clv,gold:R.gold,missing:Math.max(0,hullMax(R)-(typeof R.hull==='number'?R.hull:CFG.hull))});
 }
+/* ---- the hazard plan past mission 12 ----
+ One bag: all of BOSS_POOL appears before any repeats, counting missions 3/6/9 as already drawn. Every 12th mission is 'tax+X', X from the same bag. */
+const planDraw = e => e&&e.includes('+')?e.split('+')[1]:(e===CFG.finalBoss?null:e);
+const planMissions = plan => Object.keys(plan||{}).map(Number).sort((a,b)=>a-b);
+const planDraws = plan => planMissions(plan).map(m=>({m,id:planDraw(plan[m])})).filter(d=>d.id);
+// plan every hazard up to the next Tax Collector mission after the one last started
+function ensurePlan(R,rng=Math.random){
+  const upTo=Math.ceil(((R.voyage||0)+1)/CFG.voyages)*CFG.voyages, plan=R.bossPlan||(R.bossPlan=rollBossPlan(rng));
+  for(let m=CFG.perSector;m<=upTo;m+=CFG.perSector){
+    if(plan[m]) continue;
+    const drawn=planDraws(plan).map(d=>d.id), block=drawn.slice(drawn.length-drawn.length%BOSS_POOL.length), pool=BOSS_POOL.filter(id=>!block.includes(id));
+    const id=pool[Math.min(pool.length-1,Math.floor(rng()*pool.length))];
+    plan[m]=m===CFG.voyages?CFG.finalBoss:isTaxMission(m)?CFG.finalBoss+'+'+id:id;
+  }
+  return plan;
+}
 // hazards ahead (next hazard = the first hazard mission at or after `from`, default the next mission to play)
-function nextBossMission(R,from){ for(let m=from==null?nextMissionNo(R):from;m<=CFG.voyages;m++) if(isBossMission(m)) return m; return null; }
+const lastPlanned = (R,from) => R.infinite?Math.ceil(from/CFG.voyages)*CFG.voyages:CFG.voyages;
+function nextBossMission(R,from){ const a=from==null?nextMissionNo(R):from; for(let m=a;m<=lastPlanned(R,a);m++) if(isBossMission(m)) return m; return null; }
 function nextBossInfo(R,from){ const m=nextBossMission(R,from); return m?{n:m,boss:bossFor(R.bossPlan,m),replay:!!R.replay&&m===R.voyage&&from==null}:null; }
-function upcomingBosses(R){ const out=[]; for(let m=nextMissionNo(R);m<=CFG.voyages;m++) if(isBossMission(m)) out.push({n:m,boss:bossFor(R.bossPlan,m)}); return out; }
-/* Recon: once per run (in the Starport) reroll the next hazard. Not the final hazard, not a hazard you are replaying. */
+function upcomingBosses(R){ const out=[], a=nextMissionNo(R); for(let m=a;m<=lastPlanned(R,a);m++) if(isBossMission(m)) out.push({n:m,boss:bossFor(R.bossPlan,m)}); return out; }
+/* Recon: once per run (in the Starport) reroll the next hazard. Not a Tax Collector mission, not a hazard you are replaying. */
 function canRerollBoss(R){
   if(!(R.discoveries||[]).includes('recon')||R.reconUsed) return false;
-  const nb=nextBossInfo(R); return !!nb&&!nb.boss.final&&!nb.replay;
+  const nb=nextBossInfo(R); return !!nb&&!isTaxMission(nb.n)&&!nb.boss.final&&!nb.replay;
+}
+// what the next hazard may turn into. Past mission 12: nothing already drawn in its bag of 8 (a later planned one is swapped, so the bag stays whole)
+function rerollPool(R,n){
+  if(n<=CFG.voyages){ const taken=Object.values(R.bossPlan).map(planDraw); return BOSS_POOL.filter(id=>!taken.includes(id)); }
+  const draws=planDraws(R.bossPlan), k=draws.findIndex(d=>d.m===n), start=k-k%BOSS_POOL.length, before=draws.slice(start,k).map(d=>d.id);
+  return BOSS_POOL.filter(id=>!before.includes(id)&&id!==R.bossPlan[n]);
 }
 function rerollBoss(R,rng=Math.random){
   if(!canRerollBoss(R)) return {ok:false,msg:'No hazard can be rerolled'};
-  const nb=nextBossInfo(R), taken=Object.values(R.bossPlan), pool=BOSS_POOL.filter(id=>!taken.includes(id));
+  const nb=nextBossInfo(R), pool=rerollPool(R,nb.n);
   if(!pool.length) return {ok:false,msg:'No other hazard to roll'};
   const id=pool[Math.min(pool.length-1,Math.floor(rng()*pool.length))], old=R.bossPlan[nb.n];
+  if(nb.n>CFG.voyages){ const draws=planDraws(R.bossPlan), k=draws.findIndex(d=>d.m===nb.n), end=k-k%BOSS_POOL.length+BOSS_POOL.length, later=draws.slice(k+1,end).find(d=>d.id===id);
+    if(later) R.bossPlan[later.m]=R.bossPlan[later.m].replace(id,old); }
   R.bossPlan[nb.n]=id; R.reconUsed=true;
-  postLog(R,'Recon: rerolled the hazard of mission '+nb.n+' ('+BOSS_DEFS[old].name+' -> '+BOSS_DEFS[id].name+')');
+  postLog(R,'Recon: rerolled the hazard of mission '+nb.n+' ('+bossDef(old).name+' -> '+bossDef(id).name+')');
   return {ok:true,n:nb.n,from:old,to:id};
+}
+/* ---- v0.12.0 Infinite mode ----
+ Clearing mission 12 wins the run (R.won). "Continue: Infinite" keeps everything (hull is not refilled), pays mission 12's hazard reward and one free crew level, and goes on with no last mission. */
+const canContinue = R => !!(R&&!R.infinite&&R.res&&R.res.last&&R.res.win&&R.res.n===CFG.voyages);
+function continueInfinite(R,rng=Math.random){
+  if(!canContinue(R)) return {ok:false,msg:'This run can\'t continue'};
+  R.won=true; R.infinite=true; R.replay=false; R.res.last=false; R.cleared=Math.max(R.cleared||0,CFG.voyages);
+  ensurePlan(R,rng);
+  R.discoveryOffers=rollDiscoveries(R.discoveries||[],rng,CFG.discChoices,R); R.darkOffer=rollDarkRoute(rng);
+  let note=null; if(levelKeys(R).length) addPending(R,'level'); else note='No crew can level: the free crew level is skipped';
+  postLog(R,'Continued into Infinite'+(note?' ('+note+')':''));
+  return {ok:true,note};
 }
 /* Permanent crew counters (R.cs, shared with the mission as V.cs). Updated once per mission, from the finished scoring. */
 function updateCounters(R,V,res,win){
@@ -2603,7 +2678,7 @@ function updateCounters(R,V,res,win){
    Win: (+ hazard discovery offers on a hazard that isn't the final one). Miss: hull -1; the run ends at 0 hull. A MISSED HAZARD is replayed (same hazard, same target,
    after a Starport visit paid with this attempt's credits); a missed normal mission just continues. Beating the final hazard wins the run. */
 function settleVoyage(R,V,res,rng=Math.random){
-  const win=res.total>=V.target, last=V.n>=CFG.voyages, hullBefore=typeof R.hull==='number'?R.hull:CFG.hull;
+  const win=res.total>=V.target, last=V.n===CFG.voyages&&!R.infinite, hullBefore=typeof R.hull==='number'?R.hull:CFG.hull;
   R.bestCol=Math.max(R.bestCol||0,...res.cols.map(c=>c.score)); R.lastTotal=res.total;
   V.stats.deadEnd=deadInHand(V,allPids(R)).length;      // dead cards still in hand when the mission ended
   const cr=creditBreakdown(V.n,res,win,V.lv), reward=cr.total; R.gold+=reward;
@@ -2611,18 +2686,20 @@ function settleVoyage(R,V,res,rng=Math.random){
   if(!win){ R.hull=Math.max(0,hullBefore-1); over=R.hull<=0; replay=!over&&!!V.boss; }
   else R.hull=hullBefore;
   R.replay=replay;
+  if(win){ if(V.n===CFG.voyages) R.won=true; R.cleared=Math.max(R.cleared||0,V.n); }
   R.res={win,total:res.total,reward,credits:cr,last,hullLost:win?0:1,hull:R.hull,over,replay,boss:V.boss?V.boss.name:null,n:V.n,attempt:V.attempt||1};
   logVoyage(R,V,res,win,reward,hullBefore);
   updateCounters(R,V,res,win);
   if(CFG.aurumFree&&(V.lv||[])[3]>=CFG.milestoneLv&&res.cols[3]&&res.cols[3].count>0&&res.cols[3].score>0){ R.aurumFree=true; postLog(R,'Aurum Lv '+V.lv[3]+': the next Starport has a free Tech Crate or Planet Survey'); }
-  if(win&&V.boss&&!last){ R.discoveryOffers=rollDiscoveries(R.discoveries||[],rng); R.darkOffer=rollDarkRoute(rng); }   // hazard reward only when the hazard is beaten; a Dark Star offer names its route
+  if(win&&V.boss&&!last){ R.discoveryOffers=rollDiscoveries(R.discoveries||[],rng,CFG.discChoices,R); R.darkOffer=rollDarkRoute(rng); }   // hazard reward only when the hazard is beaten; a Dark Star offer names its route
+  if(R.infinite&&!over) ensurePlan(R,rng);   // the next hazard is always known
   return R.res;
 }
 
 /* ---------- Starport (v0.10): 3 crew tiles + 3 supply tiles (Tech Crate / Planet Survey / Recruit Call, 25% Plus; 12% one Star Chart); 50% one tile on sale; every tile is a one-shot ---------- */
 /* R.sp = {crew:[tile x3], supply:[tile x3], rerolls}. tile = {k:'crew', id, sale, sold, base, price} | {k:'supply', kind:'tech'|'planet'|'recruit'|'chart', plus, sale, sold, base, price} */
 const rerollPrice = R => CFG.rerollCost+CFG.rerollStep*((R.sp&&R.sp.rerolls)||0);
-const PACK_NAMES = {tech:'Tech Crate',planet:'Planet Survey',recruit:'Recruit Call',chart:'Star Chart'};
+const PACK_NAMES = {tech:'Tech Crate',planet:'Planet Survey',recruit:'Recruit Call',chart:'Star Chart', training:'Training'};
 const packName = (kind,plus) => (PACK_NAMES[kind]||kind)+(plus&&kind!=='chart'?'+':'');
 const salePrice = base => Math.floor(base*(1-CFG.salePct));
 // Rarity-weighted pick of n distinct ids from pool [{id,rarity}] (weights default to RARITY[].weight; a weight of 0 excludes that tier)
@@ -2641,8 +2718,8 @@ function rollByRarity(pool,n,rng=Math.random,weights=null){
 // Crew offers: n distinct crew not in `owned`, each slot picks a rarity tier by weight (Common 60 / Uncommon 30 / Rare 10), then a random crew of that tier.
 const crewPool = (owned,mode) => PATRONS.filter(p=>!p.disabled&&!hasCrew(owned,p.id)&&(!p.turbo||mode==='turbo'));   // Turbo-only crews are offered in Turbo runs only
 function rollOffers(owned, rng=Math.random, n=CFG.crewTiles, mode='standard'){ return rollByRarity(crewPool(owned,mode),n,rng); }
-function rollDiscoveries(owned, rng=Math.random, n=CFG.discChoices){
-  const pool=DISCOVERIES.filter(p=>!p.retired&&discCount(owned,p.id)<discMax(p)&&(!p.requires||owned.includes(p.requires)));   // Wormhole only with Cartographer
+function rollDiscoveries(owned, rng=Math.random, n=CFG.discChoices, R=null){
+  const pool=DISCOVERIES.filter(p=>!p.retired&&discCount(owned,p.id)<discMax(p)&&(!p.requires||owned.includes(p.requires))&&(p.id!=='bodydouble'||copyableKeys(R).length>0));   // Body Double only with a crew it can copy   // Wormhole only with Cartographer
   return shuffle(pool.map(p=>p.id),rng).slice(0,n);
 }
 const planetsOpen = R => true;   // v0.12.0: planets have no level cap
@@ -2652,7 +2729,7 @@ function setTilePrice(t){ t.base=tileBase(t); t.price=t.free?0:(t.sale?salePrice
 const tileOff = (R,t) => (t.k==='supply'&&!t.free)?((t.kind==='tech')?crewSum(copiesOf(R,'researcher'),'researcher','research'):(t.kind==='planet')?crewSum(copiesOf(R,'geologist'),'geologist','geo'):0):0;
 function repriceTiles(R){ allTiles(R).forEach(t=>{ setTilePrice(t); const o=tileOff(R,t); if(o) t.price=Math.max(0,t.price-o); }); return R; }
 const crewTile = (id,sale) => setTilePrice({k:'crew',id,sale:!!sale,sold:false});
-const supplyTile = (kind,plus,sale) => setTilePrice({k:'supply',kind,plus:!!plus&&kind!=='chart',sale:!!sale,sold:false});
+const supplyTile = (kind,plus,sale) => setTilePrice({k:'supply',kind,plus:!!plus&&kind!=='chart'&&kind!=='training',sale:!!sale,sold:false});
 const tileName = t => t.k==='crew'?crewLabelId(t.id):packName(t.kind,t.plus);
 const tileTier = t => t.k==='crew'?RARITY[PATRON_BY_ID[t.id].rarity].label:(t.kind==='chart'?'Star Chart':(t.plus?'Plus':'Basic'));
 const tileInfo = t => ({zone:t.k,name:tileName(t),tier:tileTier(t),base:t.base,price:t.price,sale:!!t.sale,free:!!t.free});
@@ -2660,7 +2737,8 @@ const tileText = i => i.name+' ('+i.tier+', '+(i.free?'FREE':i.sale?i.price+' �
 const allTiles = R => R.sp?R.sp.crew.concat(R.sp.supply):[];
 // Roll one Starport: 3 crew tiles, 3 supply tiles (each 25% Plus), 12% one Star Chart replaces one supply tile, 50% one non-Star-Chart tile on sale
 // one supply tile by the normal kind and Plus odds (never a Star Chart)
-function rollSupplyTile(R,rng){ const kinds=['tech','planet','recruit'].filter(k=>k!=='planet'||planetsOpen(R)); const kind=kinds[Math.floor(rng()*kinds.length)]; return supplyTile(kind,rng()<CFG.plusChance); }
+function rollSupplyTile(R,rng){ const kinds=['tech','planet','recruit'].filter(k=>k!=='planet'||planetsOpen(R)); if(R.infinite&&levelKeys(R).length) kinds.push('training');   // Training: Infinite only, while somebody can level
+  const kind=kinds[Math.floor(rng()*kinds.length)]; return supplyTile(kind,rng()<CFG.plusChance); }
 // The Importer hired during a visit: the extra tile appears at once, at most once per visit (sp.imp)
 function importTile(R,rng=Math.random){
   const want=copiesOf(R,'importer').length, have=R.sp?(R.sp.imp===true?1:(R.sp.imp||0)):0;
@@ -2723,8 +2801,38 @@ function grantDiscovery(run,id,how,dark){
   if(id==='escapepod'){ run.hullMax=hullMax(run)+1; run.hull=(typeof run.hull==='number'?run.hull:CFG.hull)+1; }
   if(id==='alignment'){ const lv=planetLvs(run); [0,1,2,3].map(i=>({i,k:lv[i]+Math.random()*.9})).sort((a,b)=>a.k-b.k).slice(0,2).forEach(o=>{lv[o.i]++;}); run.planets=lv;   /* lowest 2, ties random */ }
   if(id==='deepcore') run.pendingPlanet=(run.pendingPlanet||0)+1;     // Deep Core: a free planet pick, offered as soon as a Starport is open
+  if(id==='bodydouble') addPending(run,'double');
+  if(id==='grant') for(let i=0;i<CFG.grantPicks;i++) addPending(run,'grant');
   postLog(run,how+': discovery '+PATRON_BY_ID[id].name+(id==='darkstar'?': '+darkRouteName(run.darkRoute):''));
 }
+/* ---- v0.12.0 pending picks ----
+ R.pend = [{k:'double'}|{k:'grant'}|{k:'level'}]: a Body Double copy, a Research Grant upgrade, a free crew level. Each opens in the Starport, one at a time, and waits as long as it has to. */
+const PEND_KINDS=['double','grant','level'];
+const addPending = (R,k) => { (R.pend||(R.pend=[])).push({k}); };
+const dropPending = (R,i) => { R.pend.splice(i,1); if(!R.pend.length) delete R.pend; };
+const pendUsable = (R,k) => k==='double'?copyableKeys(R).length>0:k==='level'?levelKeys(R).length>0:true;
+// the first pick that can be taken now ({i,k}) or null. A free level with nobody to level is dropped; a double with nothing to copy waits
+function pendNext(R){
+  for(let i=(R.pend||[]).length-1;i>=0;i--) if(R.pend[i].k==='level'&&!levelKeys(R).length){ dropPending(R,i); postLog(R,'No crew can level: the free crew level is skipped'); }
+  const i=(R.pend||[]).findIndex(p=>pendUsable(R,p.k)); return i<0?null:{i,k:R.pend[i].k};
+}
+const pendAt = (R,k) => (R.pend||[]).findIndex(p=>p.k===k);
+function pendDouble(R,src,replace,rng=Math.random){
+  const i=pendAt(R,'double'); if(i<0) return {ok:false,msg:'No Body Double waiting'};
+  const r=takeDouble(R,src,replace,rng); if(r.ok) dropPending(R,i); return r;
+}
+function pendLevel(R,key){
+  const i=pendAt(R,'level'); if(i<0) return {ok:false,msg:'No free level waiting'};
+  const r=levelUp(R,key); if(r.ok) dropPending(R,i); return r;
+}
+// kind 'tech' | 'planet': opens that basic pack for free
+function pendGrant(R,kind,rng=Math.random){
+  const i=pendAt(R,'grant'); if(i<0) return {ok:false,msg:'No Research Grant waiting'};
+  if(kind!=='tech'&&kind!=='planet') return {ok:false,msg:'Choose a Tech Crate or a Planet Survey'};
+  const r=startPack(R,kind,false,0,rng); if(!r.ok) return r;
+  R.pack.grant=true; dropPending(R,i); return r;
+}
+
 // Can this tile be bought right now? (zone 'crew' | 'supply')
 function canBuyTile(R,zone,i){
   const t=R.sp&&R.sp[zone]&&R.sp[zone][i]; if(!t) return {ok:false,msg:'Not offered'};
@@ -2824,8 +2932,9 @@ function startPack(R,kind,plus,price,rng=Math.random,info=null){
   let opts;
   if(kind==='tech') opts=rollByRarity(UPGRADES,plus?CFG.techPlusChoices:CFG.techChoices,rng,plus?CFG.techPlusWeights:CFG.techWeights);
   else if(kind==='planet'){ opts=shuffle([0,1,2,3],rng).slice(0,plus?CFG.planetPlusChoices:CFG.planetChoices); }
+  else if(kind==='training'){ opts=levelKeys(R); plus=false; }
   else if(kind==='recruit') opts=rollByRarity(crewPool(R.patrons,R.mode),plus?CFG.recruitPlusChoices:CFG.recruitChoices,rng,plus?CFG.recruitPlusWeights:CFG.recruitWeights);
-  else opts=rollDiscoveries(R.discoveries||[],rng);
+  else opts=rollDiscoveries(R.discoveries||[],rng,CFG.discChoices,R);
   if(!opts.length) return {ok:false,msg:'Nothing to offer'};
   const dark=kind==='chart'?rollDarkRoute(rng):null;
   // the rare option takes the place of the same planet's +1, or of a random one
@@ -2859,6 +2968,11 @@ function packPick(R,id,rng=Math.random,replaceId=null){
     postLog(R,pl+': '+COLORS[i].name+' Lv '+before+' -> '+R.planets[i]+(R.planets[i]>=CFG.milestoneLv&&before<CFG.milestoneLv?' (milestone unlocked)':''));
     if(pk.free&&R.pendingPlanet>0) R.pendingPlanet--;
     R.pack=null; return {ok:true,done:true,planet:i,level:R.planets[i]};
+  }
+  if(pk.kind==='training'){
+    const r=levelUp(R,id); if(!r.ok) return r;
+    if(rec) rec.picked=crewLabelId(id)+' -> Lv '+r.level;
+    R.pack=null; return {ok:true,done:true,key:id,level:r.level};
   }
   if(pk.kind==='recruit'){
     const cv=curVisit(R), p=PATRON_BY_ID[id];
@@ -2937,7 +3051,7 @@ function runStatus(R){
   return 'IN PROGRESS';
 }
 const planetsText = lv => COLORS.map((c,i)=>c.name+' Lv '+(lv[i]||0)).join(', ');
-const bossPlanText = R => R.bossPlan?Object.keys(R.bossPlan).map(m=>'M'+m+' '+BOSS_DEFS[R.bossPlan[m]].name).join(', '):'(none)';
+const bossPlanText = R => R.bossPlan?planMissions(R.bossPlan).map(m=>'M'+m+' '+bossDef(R.bossPlan[m],m).name).join(', '):'(none)';
 const loggedAttempt = (log,V) => log.voyages.some(v=>v.n===V.n&&(v.attempt||1)===(V.attempt||1));
 // opt.total: mission count to print (the legacy v0.8 log of a 6-mission run); opt.legacy drops the sector wording
 /* ---------- compact run log (v0.10.17): about half the size of the old text, still complete ---------- */
@@ -3151,10 +3265,10 @@ function cleanLv(m,keys){
 function cleanSp(sp){
   try{
     if(!sp||typeof sp!=='object'||!Array.isArray(sp.crew)||!Array.isArray(sp.supply)||sp.crew.length>CFG.crewTiles||sp.supply.length>CFG.supplyTiles+CFG.cn.importTiles*2+1||!sp.crew.length&&!sp.supply.length) return null;
-    const ok=sp.crew.every(t=>t&&t.k==='crew'&&PATRON_BY_ID[t.id]&&!PATRON_BY_ID[t.id].disc)&&sp.supply.every(t=>t&&t.k==='supply'&&['tech','planet','recruit','chart'].includes(t.kind));
+    const ok=sp.crew.every(t=>t&&t.k==='crew'&&PATRON_BY_ID[t.id]&&!PATRON_BY_ID[t.id].disc)&&sp.supply.every(t=>t&&t.k==='supply'&&['tech','planet','recruit','chart','training'].includes(t.kind));
     if(!ok) return null;
     sp.crew.forEach(t=>{ t.sale=!!t.sale; t.sold=!!t.sold; setTilePrice(t); });
-    sp.supply.forEach((t,i)=>{ t.sale=!!t.sale; t.sold=!!t.sold; t.plus=!!t.plus&&t.kind!=='chart'; t.free=!!t.free&&['tech','planet'].includes(t.kind)&&!t.sale&&!t.plus; setTilePrice(t); });
+    sp.supply.forEach((t,i)=>{ t.sale=!!t.sale; t.sold=!!t.sold; t.plus=!!t.plus&&t.kind!=='chart'&&t.kind!=='training'; t.free=!!t.free&&['tech','planet'].includes(t.kind)&&!t.sale&&!t.plus; setTilePrice(t); });
     sp.rerolls=sp.rerolls>=0?Math.floor(sp.rerolls):0; if(sp.imp) sp.imp=sp.imp===2?2:true; else delete sp.imp; return sp;
   }catch(e){ return null; }
 }
@@ -3193,6 +3307,8 @@ function parseSave(str,rng=Math.random){
     R.patrons=R.patrons.filter((id,i)=>PATRON_BY_ID[id]&&!PATRON_BY_ID[id].disc&&R.patrons.indexOf(id)===i);
     R.discoveries=capDiscs(R.discoveries);
     R.clv=cleanLv(R.clv,R.patrons); if(!R.clv) delete R.clv;
+    R.pend=(Array.isArray(R.pend)?R.pend:[]).filter(p=>p&&PEND_KINDS.includes(p.k)).slice(0,99).map(p=>({k:p.k})); if(!R.pend.length) delete R.pend;
+    { const pk=R.pack; if(pk&&pk.kind==='training'&&Array.isArray(pk.opts)){ pk.opts=pk.opts.filter(k=>R.patrons.includes(k)&&canLevel(k)); if(!pk.opts.length){ R.gold+=pk.price||0; R.pack=null; } } }
     R.discoveryOffers=(Array.isArray(R.discoveryOffers)?R.discoveryOffers:[]).filter((id,i,a)=>PATRON_BY_ID[id]&&PATRON_BY_ID[id].disc&&discCount(R.discoveries,id)<discMax(PATRON_BY_ID[id])&&a.indexOf(id)===i);
     if(typeof R.hull!=='number'||!(R.hull>=0)) R.hull=CFG.hull;
     if(typeof R.hullMax!=='number'||R.hullMax<R.hull) R.hullMax=Math.max(CFG.hull,R.hull);
@@ -3202,9 +3318,11 @@ function parseSave(str,rng=Math.random){
     if(typeof R.runId!=='string'||!R.runId) R.runId=newRunId();      // v0.10.21: older saves get one (the leaderboard dedupes on it)
     if(!R.attempts||typeof R.attempts!=='object'||Array.isArray(R.attempts)) R.attempts={};
     R.planets=planetLvs(R);
-    if(!R.bossPlan||typeof R.bossPlan!=='object'||Array.isArray(R.bossPlan)||!Object.keys(R.bossPlan).every(m=>BOSS_DEFS[R.bossPlan[m]])) R.bossPlan=rollBossPlan(rng);
+    if(!R.bossPlan||typeof R.bossPlan!=='object'||Array.isArray(R.bossPlan)||!Object.keys(R.bossPlan).every(m=>bossDef(R.bossPlan[m],+m))) R.bossPlan=rollBossPlan(rng);
+    R.infinite=!!R.infinite; if(!R.infinite) delete R.infinite; if(!R.won) delete R.won; else R.won=true; if(R.cleared>0) R.cleared=Math.floor(R.cleared); else delete R.cleared;
+    if(R.infinite) ensurePlan(R,rng);
     delete R.offers; delete R.special; delete R.vp;     // the v0.9 Starport state
-    { const pk=R.pack; if(pk&&!(['tech','planet','recruit','chart'].includes(pk.kind)&&Array.isArray(pk.opts)&&pk.opts.length&&(pk.stage===1||pk.stage===2))) R.pack=null; else if(!pk) R.pack=null;
+    { const pk=R.pack; if(pk&&!(['tech','planet','recruit','chart','training'].includes(pk.kind)&&Array.isArray(pk.opts)&&pk.opts.length&&(pk.stage===1||pk.stage===2))) R.pack=null; else if(!pk) R.pack=null;
       if(R.pack){ if(!R.pack.dealt||typeof R.pack.dealt!=='object') R.pack.dealt={}; if(!Array.isArray(R.pack.cards)) R.pack.cards=[]; if(R.pack.stage===2&&(!UP_BY_ID[R.pack.tech]||!R.pack.cards.length)){ R.pack.stage=1; R.pack.tech=null; R.pack.cards=[]; } } }
     { const pk=R.pack; if(pk&&pk.low!==undefined){ const i=pk.low; if(!(pk.kind==='planet'&&!pk.free&&Number.isInteger(i)&&i>=0&&i<=3&&pk.opts.includes(i))) delete pk.low; } }
     // ---- v0.9.1 -> v0.10: the Starport tiles. A save made in the old Starport has no tiles: it is restocked with the new offers (an open pack, already paid, is kept) ----
@@ -3221,7 +3339,7 @@ function parseSave(str,rng=Math.random){
     if(!all.every(validCard)) return null;
     { const tb=V.tb&&V.tb.destroyed; if(Array.isArray(tb)) tb.forEach(c=>{ if(c&&typeof c==='object') migrateCard(c); });
       const u=V.undo; if(u&&typeof u==='object'){ [].concat(u.hand||[],u.pile||[],...(Array.isArray(u.cols)?u.cols:[])).forEach(c=>{ if(c&&typeof c==='object') migrateCard(c); }); } }
-    V.boss=(V.bossId&&BOSS_DEFS[V.bossId])||bossFor(R.bossPlan,V.n); V.bossId=V.boss?V.boss.id:null;
+    V.boss=(V.bossId&&bossDef(V.bossId,V.n))||bossFor(R.bossPlan,V.n); V.bossId=V.boss?V.boss.id:null;
     V.supply=supplyCostFor(V.boss);
     V.lv=planetLvs({planets:V.lv,discoveries:R.discoveries}); V.attempt=V.attempt>=1?V.attempt:1;
     V.clv=cleanLv(V.clv,R.patrons); if(!V.clv) delete V.clv;
@@ -6075,7 +6193,7 @@ function continueSave(sv){
   G.scoring=false;G.phase='result';clearSel();
   const res=scoreVoyage(G.V,PIDS());
   const R0=G.run;
-  if(R0.res&&R0.res.win&&G.V.boss&&!R0.res.last&&!R0.res.rewarded&&!(R0.discoveryOffers||[]).length){R0.discoveryOffers=rollDiscoveries(R0.discoveries||[]);R0.darkOffer=rollDarkRoute();} // hazard reward still owed
+  if(R0.res&&R0.res.win&&G.V.boss&&!R0.res.last&&!R0.res.rewarded&&!(R0.discoveryOffers||[]).length){R0.discoveryOffers=rollDiscoveries(R0.discoveries||[],Math.random,CFG.discChoices,R0);R0.darkOffer=rollDarkRoute();} // hazard reward still owed
   $('#handwrap').style.display='none';$('#deck').style.visibility='hidden';$('#scorepanel').style.display='flex';$('#speedhint').style.display='none';
   $('#projlbl').textContent='SCORE';$('#projsub').textContent='';$('#infobox').classList.add('sc'); app.classList.add('res');
   render();G.quietMeters=false;
@@ -6738,7 +6856,7 @@ $('#sheet').addEventListener('click',e=>{
   if(a==='close') hideSheet();
   else if(a==='buy'&&sh){ const el=document.querySelector(`.tile[data-zone="${sh.zone}"][data-i="${sh.i}"]`); hideSheet(); doBuyTile(sh.zone,sh.i,el); }
   else if(a==='sell'&&sh){ hideSheet(); doSell(sh.i); }
-  else if(a==='bossreroll'){ const r=rerollBoss(R); hideSheet(); if(r.ok){ sfx.gild(); persist('shop'); showShop('Recon: mission '+r.n+' is now '+BOSS_DEFS[r.to].name+' (was '+BOSS_DEFS[r.from].name+').'); } else sfx.err(); }
+  else if(a==='bossreroll'){ const r=rerollBoss(R); hideSheet(); if(r.ok){ sfx.gild(); persist('shop'); showShop('Recon: mission '+r.n+' is now '+bossDef(r.to).name+' (was '+bossDef(r.from).name+').'); } else sfx.err(); }
 });
 /* ---- sold toast with Undo (6 seconds) ---- */
 function hideSold(){ clearTimeout(G.soldT); G.soldUndo=null; const l=$('#sold'); if(l) l.style.display='none'; }

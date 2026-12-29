@@ -1082,7 +1082,7 @@ t('v0.10 Starport generation: 3 crew tiles + 3 supply tiles, Plus about 25%, Sta
   for(const k of ['tech','planet','recruit']) assert(kinds[k]/sup>.28&&kinds[k]/sup<.38,k+' '+kinds[k]/sup);
 });
 t('v0.10 Star Chart is only offered while there is a Discovery left to find; a Planet Survey is not offered when every planet is maxed',()=>{
-  const all=L.DISCOVERIES.map(d=>d.id), R=L.newRun(); R.discoveries=all.slice(); R.discoveries.push('deeppockets'); L.DISCOVERIES.filter(d=>d.stack===Infinity).forEach(d=>assert(L.rollDiscoveries(all,rng2(1),30).includes(d.id)));
+  const all=L.DISCOVERIES.map(d=>d.id), R=L.newRun(); R.discoveries=all.slice(); R.discoveries.push('deeppockets'); L.DISCOVERIES.filter(d=>d.stack===Infinity).forEach(d=>assert(L.rollDiscoveries(all,rng2(1),30,{patrons:['heavycargo']}).includes(d.id)));
   R.discoveries=[]; L.DISCOVERIES.forEach(d=>{ for(let k=0;k<(d.stack===Infinity?1:L.discMax(d));k++) R.discoveries.push(d.id); }); const stk=L.DISCOVERIES.filter(d=>d.stack===Infinity); stk.forEach(d=>{ d.stack=1; }); for(let s=1;s<=400;s++){ L.enterTradingPost(R,rng2(s)); assert(!R.sp.supply.some(t=>t.kind==='chart')); }
   stk.forEach(d=>{ d.stack=Infinity; });
   const P=L.newRun(); P.planets=[5,5,5,5]; let seenP=0; for(let s=1;s<=400;s++){ L.enterTradingPost(P,rng2(s)); if(P.sp.supply.some(t=>t.kind==='planet')) seenP++; } assert(seenP>0,'v0.12.0: surveys are still offered above Lv 5');
@@ -3110,7 +3110,7 @@ t('v0.11.18 stacking Discoveries: copies count, Deep Pockets caps at 2, one offe
   const seen=new Set(); for(let s=1;s<=300;s++){ const o=L.rollDiscoveries(['deeppockets','longvoyage','recon'],rng2(s),3); assert.strictEqual(new Set(o).size,o.length); o.forEach(x=>seen.add(x)); }
   assert(seen.has('deeppockets')&&seen.has('longvoyage')&&!seen.has('recon'));
   for(let s=1;s<=200;s++) assert(!L.rollDiscoveries(two('deeppockets'),rng2(s),30).includes('deeppockets'));
-  assert.deepStrictEqual(L.DISCOVERIES.filter(d=>d.stack).map(d=>d.id).sort(),['berth','deeppockets','escapepod','longvoyage','quartermaster']);
+  assert.deepStrictEqual(L.DISCOVERIES.filter(d=>d.stack).map(d=>d.id).sort(),['berth','bodydouble','deeppockets','escapepod','grant','longvoyage','quartermaster']);
 });
 t('v0.11.18 stacking Discoveries: offer shows the next step, owned shows the total, "1 day"',()=>{
   const P=L.PATRON_BY_ID, C=L.CFG;
@@ -3196,5 +3196,64 @@ T('Body Double: copy level and growth, one double each, sell either, full crew n
   L.sellPatron(R,'saboteur'); assert.strictEqual(L.takeDouble(R,'saboteur_2').key,'saboteur');
   const F=run(['heavycargo','oneofakind','surveyor','capstone','unbroken']); while(F.patrons.length<L.crewSlots(F)) F.patrons.push('caravan');
   assert.strictEqual(L.takeDouble(F,'heavycargo').need,'replace'); assert(!L.takeDouble(F,'heavycargo','heavycargo').ok); const y=L.takeDouble(F,'heavycargo','surveyor'); assert(y.ok&&F.patrons.includes('heavycargo_2')&&!F.patrons.includes('surveyor'));
+});
+}
+
+/* ---------------- v0.12.0: Infinite mode, Research Grant, Training, pending picks ---------------- */
+{
+const T=(n,f)=>t('v0.12.0 '+n,()=>{ useReal(); try{ f(); } finally { useLegacy(); } });
+const atTwelve=(seed=1,crew=['heavycargo','saboteur'])=>{ const R=L.newRun(rng(seed),'turbo'); R.patrons=crew.slice(); R.voyage=11; const V=L.startMission(R,rng(seed+1)); const res=L.scoreVoyage(V,L.allPids(R)); res.total=V.target; L.settleVoyage(R,V,res,rng(seed+2)); return {R,V,res}; };
+const sig=x=>Number(x.toPrecision(3));
+T('targets for missions 13-39: chained sector hazards, steeper after 30, 3 significant digits',()=>{
+  let prev=L.CFG.targetsTurbo[11];
+  for(let m=15;m<=39;m+=3){ const g=m<=30?2.5:2.5+.5*(m-30)/3; prev*=g; assert.strictEqual(L.targetFor('turbo',m,null),sig(prev),'M'+m); assert.strictEqual(L.targetFor('turbo',m-2,null),sig(prev*.62),'M'+(m-2)); assert.strictEqual(L.targetFor('turbo',m-1,null),sig(prev*.71),'M'+(m-1));
+    assert.strictEqual(L.targetFor('turbo',m,L.BOSS_DEFS.supergiant),sig(prev*1.4)); }
+  for(let n=1;n<=12;n++) assert.strictEqual(L.targetFor('turbo',n,null),L.CFG.targetsTurbo[n-1]);
+  assert(Number.isFinite(L.targetFor('turbo',600,null))&&L.targetFor('turbo',600,null)<=9e15);
+});
+T('the hazard bag: all 8 before any repeats, Tax Collector + one more every 12th mission',()=>{
+  for(let s=1;s<=60;s++){ const R=L.newRun(rng(s),'turbo'); R.infinite=true; R.voyage=95; L.ensurePlan(R,rng(s+100));
+    const draws=[]; for(let m=3;m<=96;m+=3){ const e=R.bossPlan[m]; if(m===12){ assert.strictEqual(e,'tax'); continue; } if(m%12===0){ assert(e.startsWith('tax+')); draws.push(e.slice(4)); } else { assert(L.BOSS_POOL.includes(e)); draws.push(e); } }
+    for(let i=0;i+8<=draws.length;i+=8) assert.strictEqual(new Set(draws.slice(i,i+8)).size,8,'seed '+s+' block '+i); }
+});
+T('Tax Collector: the Fuel grows with the mission, both hazards apply, "final" only at 12',()=>{
+  const t12=L.bossFor({12:'tax'},12); assert.strictEqual(t12,L.BOSS_DEFS.tax);
+  const b=L.bossFor({24:'tax+blackhole'},24); assert.strictEqual(b.perCard,6); assert(b.noFree&&!b.final); assert.strictEqual(b.name,'Tax Collector + Black Hole'); assert(b.desc.includes('6 more')&&!b.desc.includes('final'));
+  assert.strictEqual(L.bossFor({36:'tax+supergiant'},36).perCard,9); assert.strictEqual(L.bossFor({36:'tax+supergiant'},36).targetMult,1.4);
+  const R=L.newRun(rng(3),'turbo'); R.infinite=true; R.voyage=23; L.ensurePlan(R,rng(4)); const V=L.startMission(R,rng(5)); assert.strictEqual(V.boss.perCard,6); assert.strictEqual(V.supply,L.supplyCostFor(V.boss));
+});
+T('clearing 12 records the win; Continue keeps the hull, pays the reward and one free level; old runs without a result are not offered it',()=>{
+  const {R}=atTwelve(); assert(R.won&&R.cleared===12&&R.res.last&&L.canContinue(R)); R.hull=1;
+  const x=L.continueInfinite(R,rng(9)); assert(x.ok&&R.infinite&&R.hull===1&&!R.res.last); assert.strictEqual(R.discoveryOffers.length,L.CFG.discChoices); assert.deepStrictEqual(R.pend,[{k:'level'}]); assert(R.bossPlan[24]&&R.bossPlan[15]);
+  assert(!L.continueInfinite(R,rng(9)).ok); assert(!L.canContinue(L.newRun()));
+  assert.strictEqual(L.missionLabel(17),'Infinite · Mission 17'); assert.strictEqual(L.upcomingBosses(R).map(b=>b.n).join(),'15,18,21,24');
+  const N=atTwelve(2,['amplifier']).R; const y=L.continueInfinite(N,rng(1)); assert(y.note&&!N.pend);
+});
+T('Infinite missions: a miss costs hull and a missed hazard is replayed; every beaten hazard gives a Discovery',()=>{
+  const {R}=atTwelve(); L.continueInfinite(R,rng(9)); const hull=R.hull;
+  const play=win=>{ const V=L.startMission(R,rng(R.voyage+20)); const res=L.scoreVoyage(V,L.allPids(R)); res.total=win?V.target:0; R.discoveryOffers=[]; L.settleVoyage(R,V,res,rng(7)); return V; };
+  play(false); assert(R.hull===hull-1&&!R.replay&&R.voyage===13); play(true); const V=play(false); assert(V.boss&&R.replay&&R.voyage===15); play(true); assert(R.discoveryOffers.length&&R.cleared===15&&R.won&&!R.res.last);
+});
+T('save round-trip mid-Infinite with pending picks',()=>{
+  const {R}=atTwelve(); L.continueInfinite(R,rng(9)); L.grantDiscovery(R,'bodydouble','test'); L.grantDiscovery(R,'grant','test'); R.clv={saboteur:3}; R.voyage=23; L.ensurePlan(R,rng(2));
+  const V=L.startMission(R,rng(3)), W=L.parseSave(L.serializeSave(R,V,'voyage'));
+  L.ensurePlan(R,rng(4)); for(const k of ['patrons','clv','pend','bossPlan','discoveries','infinite','won','cleared']) assert.deepStrictEqual(W.run[k],R[k],k);
+  assert.strictEqual(W.V.boss.name,V.boss.name); assert.strictEqual(W.V.boss.perCard,6); assert.strictEqual(W.V.target,V.target);
+});
+T('pending picks: one at a time, a full crew sells for the double, grants open free basic packs, levels drop when nobody can level',()=>{
+  const R=L.newRun(rng(1),'turbo'); R.patrons=['heavycargo','surveyor','capstone','oneofakind','caravan']; while(R.patrons.length<L.crewSlots(R)) R.patrons.push('common');
+  L.grantDiscovery(R,'bodydouble','test'); L.grantDiscovery(R,'grant','test'); assert.strictEqual(R.pend.length,3); assert.strictEqual(L.pendNext(R).k,'double');
+  assert.strictEqual(L.pendDouble(R,'heavycargo').need,'replace'); assert(L.pendDouble(R,'heavycargo','surveyor').ok); assert.strictEqual(L.pendNext(R).k,'grant');
+  const g=R.gold; assert(L.pendGrant(R,'tech',rng(2)).ok&&R.pack.kind==='tech'&&!R.pack.plus&&R.gold===g); assert(!L.pendGrant(R,'planet').ok); L.packSkip(R);
+  assert(L.pendGrant(R,'planet',rng(3)).ok); L.packPick(R,R.pack.opts[0]); assert(!R.pend);
+  const N=L.newRun(); N.patrons=['amplifier']; N.pend=[{k:'level'},{k:'double'}]; assert.strictEqual(L.pendNext(N).k,'double'); assert.strictEqual(N.pend.length,1);
+  assert(!L.rollDiscoveries([],rng(1),30,N).includes('grantx')); assert(!L.rollDiscoveries([],rng(1),30,{patrons:['dispatcher']}).includes('bodydouble')); assert(L.rollDiscoveries([],rng(1),30,N).includes('bodydouble'));
+});
+T('Training: only in Infinite with someone to level, price 8, never Plus, +1 level',()=>{
+  const R=L.newRun(rng(1),'turbo'); R.patrons=['heavycargo','amplifier']; let seen=0;
+  for(let s=1;s<=200;s++){ L.enterTradingPost(R,rng(s)); assert(!R.sp.supply.some(t=>t.kind==='training')); }
+  R.infinite=true; L.ensurePlan(R,rng(1)); for(let s=1;s<=200;s++){ L.enterTradingPost(R,rng(s)); R.sp.supply.filter(t=>t.kind==='training').forEach(t=>{ seen++; assert(!t.plus&&t.base===8); }); } assert(seen>60,seen);
+  R.gold=20; R.sp.supply[0]=L.supplyTile('training',true); assert(!R.sp.supply[0].plus); assert(L.buyTile(R,'supply',0,rng(1)).ok); assert.deepStrictEqual(R.pack.opts,['heavycargo']); assert(L.packCanSkip(R)); assert(L.packPick(R,'heavycargo').ok); assert.strictEqual(R.clv.heavycargo,2); assert.strictEqual(R.gold,12);
+  R.patrons=['amplifier']; for(let s=1;s<=100;s++){ L.enterTradingPost(R,rng(s)); assert(!R.sp.supply.some(t=>t.kind==='training')); }
 });
 }
