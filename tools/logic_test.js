@@ -1832,8 +1832,8 @@ t('Turbo-only crews are never offered or owned in Standard, but do appear in Tur
   let seen=new Set(); for(let s=1;s<=300;s++){ const R=L.newRun(rng2(s),'turbo'); L.enterTradingPost(R,rng2(s)); R.sp.crew.forEach(c=>seen.add(c.id)); } assert(ids.filter(id=>id!=='grandtour'&&id!=='demolition').every(id=>seen.has(id)),'Turbo shop offers them: '+[...seen].filter(i=>ids.includes(i)));
 });
 t('credit and milestone texts (v0.10.3): mission clear credits = the full mission number; Lucky Number / Long-Hauler text',()=>{
-  assert.strictEqual(L.CFG.creditClear,1); useReal(); const V=mkv(null,[],[0,0,0,0],5); const res=L.scoreVoyage(V,[]); const cr=L.creditBreakdown(5,res,true,V.lv); assert.strictEqual(cr.clear,5); assert.strictEqual(L.creditBreakdown(12,res,true,V.lv).clear,12); assert.strictEqual(L.creditBreakdown(5,res,false,V.lv).clear,0); useLegacy();
-  assert(L.PATRON_BY_ID.luckynumber.desc.includes('get +1 Echo')); assert.strictEqual(L.PATRON_BY_ID.longhaul.name,'Long-Hauler'); assert.strictEqual(L.PATRON_BY_ID.lowceiling.desc,"Any route with 4+ number cards and none over 7 gets +3 Mult.");
+  assert.strictEqual(L.CFG.creditClear,1); useReal(); const V=mkv(null,[],[0,0,0,0],5); const res=L.scoreVoyage(V,[]); const cr=L.creditBreakdown(5,res,true,V.lv); assert.strictEqual(cr.clear,5); assert.strictEqual(L.creditBreakdown(12,res,true,V.lv).clear,12); assert.strictEqual(L.creditBreakdown(5,res,false,V.lv).clear,0);
+  assert(L.PATRON_BY_ID.luckynumber.desc.includes('get +1 Echo')); assert.strictEqual(L.PATRON_BY_ID.longhaul.name,'Long-Hauler'); assert.strictEqual(L.PATRON_BY_ID.lowceiling.desc,"Any route with 4+ number cards and none over 7 gets +3 Mult."); useLegacy();
 });
 t('Turbo crew text matches the card sheet and every Turbo crew has an insignia row (checked in the page headless run)',()=>{
   assert.strictEqual(L.PATRON_BY_ID.marathon.desc,"Every 5 cards played without refilling your hand gives every route +0.15 Mult.");
@@ -3133,5 +3133,68 @@ t('v0.11.18 Supergiant: target x1.4 at missions 3, 6, 9 and everywhere a target 
   assert.strictEqual(L.targetFor('turbo',4,null),tg[3]);
   const R=L.newRun(rng2(1),'turbo'); R.bossPlan[3]='supergiant'; R.voyage=2; const V=L.startMission(R,rng(1)); assert.strictEqual(V.target,Math.round(tg[2]*1.4));
   const p=L.parseSave(L.serializeSave(R,V,'voyage',false)); assert.strictEqual(p.V.boss.id,'supergiant'); assert.strictEqual(p.V.target,V.target);
+});
+}
+
+/* ---------------- v0.12.0: crew levels and Body Double ---------------- */
+{
+const T=(n,f)=>t('v0.12.0 '+n,()=>{ useReal(); try{ f(); } finally { useLegacy(); } });
+const crew=()=>L.PATRONS.filter(p=>!p.disabled);
+const NOLEVEL=['afterburn','amplifier','bosun','chainreaction','demolition','dispatcher','encore','importer','launchchief','luckynumber','pointpilot'];
+T('which crew cannot level or be copied',()=>{
+  assert.deepStrictEqual(crew().filter(p=>p.noLevel).map(p=>p.id).sort(),NOLEVEL);
+  assert.deepStrictEqual(crew().filter(p=>p.noCopy).map(p=>p.id).sort(),['bosun','dispatcher']);
+});
+T('levels: every crew has its effective numbers at Lv 2 and 3, penalties and level 1 unchanged',()=>{
+  const EXP={highroller:{hrExtra:[.15,1.5]},divvy:null};
+  for(const p of crew()){
+    for(const n of p.nums) assert.strictEqual(p.v(n),n==='hrExtra'?Math.round((L.CFG.cn.hrRate-L.CFG.invMult)*1e6)/1e6:n==='unbrokenMult'?L.CFG.unbrokenMult:L.CFG.cn[n],p.id+' '+n);
+    if(p.noLevel){ assert.strictEqual(L.crewObj(p.id,3),p,p.id); continue; }
+    assert(p.nums.length,p.id+' has no number'); const a=L.crewObj(p.id,2), b=L.crewObj(p.id,3); assert.notStrictEqual(a.desc,p.desc,p.id);
+    for(const n of p.nums){ const v=p.v(n), v2=a.v(n), v3=b.v(n), k=L.CREW_NUM[n], r=x=>Math.round(x*1e6)/1e6;
+      const step=k==='pts'?Math.max(1,Math.round(v*.5)):k==='x'?Math.max(.02,(v-1)*.2):k==='xg'?Math.max(.02,v*.2):v*.5;
+      assert.strictEqual(v2,r(v+step),p.id+' '+n+' Lv2'); assert.strictEqual(v3,r(v+2*step),p.id+' '+n+' Lv3'); }
+  }
+  assert.strictEqual(L.lvNum(4,2,'pts'),6); assert.strictEqual(L.lvNum(4,3,'pts'),8); assert.strictEqual(L.lvNum(1.5,2,'x'),1.6); assert.strictEqual(L.lvNum(1.5,3,'x'),1.7); assert.strictEqual(L.lvNum(1.15,2,'x'),1.18);
+});
+const run=(pids,clv,cs)=>{ const R=L.newRun(rng(2),'turbo'); R.patrons=pids.slice(); R.clv=clv; R.cs=cs||{}; return R; };
+T('scaling and decaying crew: a level raises the base, growth and losses stay',()=>{
+  const now=(id,lv,cs)=>L.crewNow(L.crewObj(id,lv),cs||{}), B=id=>L.CFG.cn[id], r=x=>Math.round(x*1e6)/1e6;
+  assert.strictEqual(now('saboteur',2),r(B('sabo')*1.5)); assert.strictEqual(L.crewObj('saboteur',2).v('saboGrow'),r(B('saboGrow')*1.5));
+  assert.strictEqual(now('saboteur',2,{saboteur:.4}),r(B('sabo')*1.5+.4));
+  assert.strictEqual(now('odometer',2,{odometer:r(B('odo')+.3)}),r(B('odo')*1.5+.3));
+  assert.strictEqual(now('burnout',2,{burnout:r(B('burn')-.2)}),r(B('burn')*1.5-.2));
+  assert.strictEqual(now('reservetank',2,{reserve:0}),L.lvNum(B('reserve'),2,'pts')-B('reserve'));
+});
+T('doubles: additive numbers add, xMult multiplies, Echo stacks, Lone Wolf and Fleet Commander count doubles',()=>{
+  const cols=()=>[[mk(0,3),mk(0,5),mk(0,8)],[mk(1,3),mk(1,5),mk(1,8)],[],[]];
+  const score=(pids,clv)=>{ const V=L.newVoyage(L.makeDeck(),1,rng(5),pids,{mode:'turbo',cs:{},clv}); const c=cols(); V.cols=c; return L.scoreVoyage(V,pids).cols[0]; };
+  const base=score([]);
+  const one=score(['heavycargo']), two=score(['heavycargo','heavycargo_2']); assert.strictEqual(two.chips-base.chips,2*(one.chips-base.chips));
+  const lv=score(['heavycargo','heavycargo_2'],{heavycargo_2:3}); assert(lv.chips>two.chips);
+  const d1=score(['daredevil']), d2=score(['daredevil','daredevil_2']); assert(Math.abs(d2.mult-d1.mult*L.CFG.cn.dare)<1e-5);
+  const r=(id,pids,clv)=>L.patObjs(pids,clv);
+  assert.strictEqual(L.crewSum(r('x',['conductor','conductor_2']),'conductor','conductor'),2*L.CFG.cn.conductor);
+  const w1=score(['lonewolf','heavycargo']), w2=score(['lonewolf','lonewolf_2']); assert(Math.abs((w2.mult-base.mult)-2*Math.max(0,L.CFG.cn.wolf-L.CFG.cn.wolfLoss))<1e-5);
+  assert(Math.abs((score(['fleetcmd','fleetcmd_2']).mult-base.mult)-2*L.CFG.cn.fleetCmd)<1e-5);
+});
+T('every copyable crew scores and settles doubled and leveled without NaN',()=>{
+  for(const p of crew()){ const R=run([p.id].concat(p.noCopy?[]:[p.id+'_2']),p.noLevel?undefined:{[p.id]:3}); R.gold=20;
+    for(let m=0;m<2;m++){ const V=L.startMission(R,rng(m+3)), pids=L.allPids(R); let n=0;
+      while(!V.over&&n++<200){ const c=V.hand.find(x=>L.legalCols(V,pids,x).length); if(c) L.playCard(V,pids,c.id,L.legalCols(V,pids,c)[0],{}); else if(!L.refillHand(V,pids).ok){ if(V.hand.length) L.discardCard(V,V.hand[0].id,pids); else L.endMissionEarly(V,pids); } if(V.phase==='clone') L.placeClone(V,pids,L.cloneCols(V,pids)[0]); }
+      const res=L.scoreVoyage(V,pids); assert(Number.isFinite(res.total),p.id); L.settleVoyage(R,V,res,rng(9)); R.hull=3; for(const k in R.cs) assert(Number.isFinite(R.cs[k]),p.id+' '+k); } }
+});
+T('Body Double: copy level and growth, one double each, sell either, full crew needs a replacement, saves round-trip',()=>{
+  const R=run(['saboteur','bosun'],{saboteur:2},{saboteur:.4});
+  assert.deepStrictEqual(L.copyableKeys(R),['saboteur']); const x=L.takeDouble(R,'saboteur'); assert.strictEqual(x.key,'saboteur_2');
+  assert.strictEqual(R.clv.saboteur_2,2); assert.strictEqual(R.cs.saboteur_2,.4); assert.deepStrictEqual(L.copyableKeys(R),[]);
+  assert(!L.crewPool(R.patrons,'turbo').some(p=>p.id==='saboteur'));
+  L.levelUp(R,'saboteur_2'); assert.strictEqual(R.clv.saboteur_2,3); assert.strictEqual(R.clv.saboteur,2);
+  const V=L.startMission(R,rng(1)), W=L.parseSave(L.serializeSave(R,V,'voyage')); assert.deepStrictEqual(W.run.patrons,R.patrons); assert.deepStrictEqual(W.run.clv,R.clv); assert.deepStrictEqual(W.V.clv,R.clv);
+  const s=L.sellPatron(R,'saboteur'); assert(s.ok&&s.lv===2); assert(L.hasCrew(R.patrons,'saboteur')); assert(!L.crewPool(R.patrons,'turbo').some(p=>p.id==='saboteur'));
+  L.undoSell(R,'saboteur',s.at,s.lv); assert.strictEqual(R.clv.saboteur,2);
+  L.sellPatron(R,'saboteur'); assert.strictEqual(L.takeDouble(R,'saboteur_2').key,'saboteur');
+  const F=run(['heavycargo','oneofakind','surveyor','capstone','unbroken']); while(F.patrons.length<L.crewSlots(F)) F.patrons.push('caravan');
+  assert.strictEqual(L.takeDouble(F,'heavycargo').need,'replace'); assert(!L.takeDouble(F,'heavycargo','heavycargo').ok); const y=L.takeDouble(F,'heavycargo','surveyor'); assert(y.ok&&F.patrons.includes('heavycargo_2')&&!F.patrons.includes('surveyor'));
 });
 }
