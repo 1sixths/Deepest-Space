@@ -1,5 +1,6 @@
 # Technical notes (read only when a task needs them; grep, don't read whole)
 
+- v0.13.0 balance (supersedes the Part A numbers): System bonus = floor(lowest planet / 2), targetsTurbo 40,60,85,120,165,250,385,520,760,1080,1450,2100, infGrowth 2.8. Lag cause found: `bump()` killed tweens by property, leaving zombie tweens (10 missions: script 40 -> 97 ms/s; after 40 missions on the title 238 ms/s vs 67 fresh; fixed: 6 live tweens, title 38 ms/s).
 ## Previous status (v0.12.1)
 Starport top row = 3 crew + 1 specific upgrade (`k:'up'` in `R.sp.crew`: a planet level `CFG.upPrice.planet` 7 or a named Tech 8, straight to the card pick); research row (header RESEARCH) always 4 tiles: Tech Crate, Planet Survey, 2 random (`rollSupplyTile(R,rng,slot,others)`; at most one Recruit Call, always Plus). Mission-cleared credits are capped at `CFG.creditClearCap` 12. Discovery `restock` (rerolls refill bought slots). Aurum Lv 3 is a pending pick (`R.pend` `{k:'aurum',kind}`), not a tile. The Importer upgrades one basic research tile to Plus at the basic price (`t.imp`, `sp.imp` = uses). Training+ (13, two different crew; `pk.got`). `CFG.targetsTurbo` raised for missions 6-12.
 

@@ -714,18 +714,18 @@ T13('row match: Echo repeats it; leaves with the card (Undo, Second Wind)',()=>{
   const W=mk13([[N(0,5)],[N(1,5)],[],[]]); const rc=()=>L.scoreVoyage(W,[],{live:true}).cols[0].rowChips; put(W,[],N(2,5),2); assert.strictEqual(rc(),10); assert(L.undoLast(W).ok); assert.strictEqual(rc(),0);
   put(W,[],N(2,5),2); W.phase='play'; assert(L.secondWind(W,['secondwind'],2).ok); assert.strictEqual(rc(),0);
 });
-T13('lowest planet bonus: effective level = own + lowest, for Points and planet Mult only',()=>{
-  assert.strictEqual(L.effLv([3,3,3,3],0),6); assert.strictEqual(L.effLv([6,6,0,0],0),6); assert.strictEqual(L.effLv([3,2,4,2],0),5);
+T13('System bonus: effective level = own + half the lowest (rounded down), for Points and planet Mult only',()=>{
+  assert.strictEqual(L.effLv([3,3,3,3],0),4); assert.strictEqual(L.effLv([4,4,4,4],0),6); assert.strictEqual(L.sysLv([3,5,9,7]),1); assert.strictEqual(L.lowLv([3,5,9,7]),3); assert.strictEqual(L.effLv([6,6,0,0],0),6); assert.strictEqual(L.effLv([3,2,4,2],0),4);
   const V=mk13([col(0,[2,3]),col(1,[2,4]),[],[]],[],{lv:[3,2,4,2]}); V.cols[0]=V.cols[0].filter(c=>!c.tmp); const r=L.scoreVoyage(V,[],{live:true});
-  assert.strictEqual(r.cols[0].chips,2*(10+5*L.CFG.lvChips)); assert.strictEqual(r.cols[0].planetWarp,L.r6(5*L.CFG.lvWarp)); assert.deepStrictEqual([r.cols[0].lv,r.cols[0].lvb],[3,2]);
-  assert(r.cols[0].wl.some(w=>w.label==='Cinder Lv 3+2')); assert(L.routeBreakdown(r.cols[0],V.cols[0]).dist.play.some(x=>x.txt.includes('Lv 3+2 +')));
-  const k=L.knownColumn(V.cols[1],[],25,L.colOpts(V,1)); assert.strictEqual(k.chips,2*(10+4*L.CFG.lvChips));
+  assert.strictEqual(r.cols[0].chips,2*(10+4*L.CFG.lvChips)); assert.strictEqual(r.cols[0].planetWarp,L.r6(4*L.CFG.lvWarp)); assert.deepStrictEqual([r.cols[0].lv,r.cols[0].lvb],[3,1]);
+  assert(r.cols[0].wl.some(w=>w.label==='Cinder Lv 3+1')); assert(L.routeBreakdown(r.cols[0],V.cols[0]).dist.play.some(x=>x.txt.includes('Lv 3+1 +')));
+  const k=L.knownColumn(V.cols[1],[],25,L.colOpts(V,1)); assert.strictEqual(k.chips,2*(10+3*L.CFG.lvChips));
   // own level only: milestones (no free Booster at own 2 + lowest 2), Deep Space
   const W=L.newVoyage(L.makeDeck(),1,rng(5),[],{lv:[2,2,2,2]}); assert(!W.cols[0].some(c=>c.tmp)); W.cols[2]=col(2,[2,3,4,5,6]); assert.strictEqual(L.scoreVoyage(W,[]).cols[2].bonus,0,'Verdant Deep Space uses its own level');
   assert.strictEqual(L.scoreVoyage(mk13([col(0,[2])],[],{lv:[2,0,0,0]}),[]).cols[0].lvb,0);
 });
 T13('Meteor Shower: loses the mission number once; keeps planet Points; may go below 0; text shows the number',()=>{
-  const V=mk13([[N(0,2,'echo')]],[],{boss:L.BOSS_DEFS.meteor,n:15,lv:[1,1,1,1]}); const c=L.scoreVoyage(V,[]).cols[0], per=10+2*L.CFG.lvChips; assert.deepStrictEqual(c.steps.map(s=>s.chips),[per-15,per]);
+  const V=mk13([[N(0,2,'echo')]],[],{boss:L.BOSS_DEFS.meteor,n:15,lv:[1,1,1,1]}); const c=L.scoreVoyage(V,[]).cols[0], per=10+L.CFG.lvChips; assert.deepStrictEqual(c.steps.map(s=>s.chips),[per-15,per]);
   assert.strictEqual(c.steps[0].parts.find(p=>p.label==='METEOR SHOWER').chips,-15);
   assert.strictEqual(L.bossDesc(L.BOSS_DEFS.meteor,'turbo'),'The first number card on each route loses Points equal to the mission number.');
   assert.strictEqual(L.bossDesc(L.BOSS_DEFS.meteor,'turbo',3),'The first number card on each route loses 3 Points.');
@@ -3294,7 +3294,7 @@ const atTwelve=(seed=1,crew=['heavycargo','saboteur'])=>{ const R=L.newRun(rng(s
 const sig=x=>Number(x.toPrecision(3));
 T('targets for missions 13-39: chained sector hazards, steeper after 30, 3 significant digits',()=>{
   let prev=L.CFG.targetsTurbo[11];
-  for(let m=15;m<=39;m+=3){ const g=m<=30?2.5:2.5+.5*(m-30)/3; prev*=g; assert.strictEqual(L.targetFor('turbo',m,null),sig(prev),'M'+m); assert.strictEqual(L.targetFor('turbo',m-2,null),sig(prev*.62),'M'+(m-2)); assert.strictEqual(L.targetFor('turbo',m-1,null),sig(prev*.71),'M'+(m-1));
+  for(let m=15;m<=39;m+=3){ const g=m<=30?2.8:2.8+.5*(m-30)/3; prev*=g; assert.strictEqual(L.targetFor('turbo',m,null),sig(prev),'M'+m); assert.strictEqual(L.targetFor('turbo',m-2,null),sig(prev*.62),'M'+(m-2)); assert.strictEqual(L.targetFor('turbo',m-1,null),sig(prev*.71),'M'+(m-1));
     assert.strictEqual(L.targetFor('turbo',m,L.BOSS_DEFS.supergiant),sig(prev*1.4)); }
   for(let n=1;n<=12;n++) assert.strictEqual(L.targetFor('turbo',n,null),L.CFG.targetsTurbo[n-1]);
   assert(Number.isFinite(L.targetFor('turbo',600,null))&&L.targetFor('turbo',600,null)<=9e15);

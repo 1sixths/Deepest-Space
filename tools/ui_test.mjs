@@ -412,6 +412,102 @@ try {
     const pg = await ctx.newPage(); await pg.setViewportSize({ width: 1590, height: 1500 });
     await pg.setContent('<body style="margin:0;display:grid;grid-template-columns:repeat(4,390px);gap:10px;background:#f0f;align-items:start">' + shots.map(x => '<img width=' + x.W + ' height=' + x.H + ' src="data:image/png;base64,' + x.data.toString('base64') + '">').join('')); await pg.waitForTimeout(500);
     await pg.screenshot({ path: OUT + '/v0121.png', fullPage: true }); await pg.close(); }
+  // ---------- v0.13.0: aligned rows, expanded view, row match pops, System bonus, Clone skip, free pick, fitting, lag, title clear ----------
+  { const cx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }); await cx.addInitScript('window.__skipTap=1');
+    await cx.route('**/cdnjs.cloudflare.com/**', r => r.fulfill({ contentType: 'application/javascript', body: GSAP })); await cx.route('**/fonts.googleapis.com/**', r => r.abort());
+    const q = await cx.newPage(), qe = []; q.on('pageerror', e => qe.push(e.message)); const shots = [];
+    const snap = async (name) => shots.push({ name, data: await q.screenshot({ path: OUT + '/v013_' + name + '.png' }) });
+    const start = async () => { await q.evaluate(() => localStorage.clear()); await q.reload(); await q.click('[data-act="mode"]'); await q.waitForFunction(() => G.V && G.active && !G.busy, null, { timeout: 20000 }); await q.waitForTimeout(300); };
+    // board: cols = per route a list of numbers ('B' = Booster) or [number, [tech]]
+    const board = (o) => q.evaluate(o => { const V = G.V; let id = 70000; const mkc = (c, x) => { const [v, ups] = Array.isArray(x) ? x : [x, []]; return { id: id++, c, v: v === 'B' ? 0 : v, w: v === 'B', ups: ups.slice(), hist: [] }; };
+      V.cols = o.cols.map((col, i) => col.map(x => mkc(i, x))); V.hand = (o.hand || []).map(h => mkc(h[0], [h[1], h[2] || []])); V.pile = []; V.clone = null; V.phase = 'play'; G.phase = 'play'; V.over = false; V.undo = null; V.tb.streak = 0; V.days = o.days || 12; if (o.lv) V.lv = o.lv; if (o.target) V.target = o.target; G.busy = false; G.pick = null; clearSel(); clearTargets(); render(); return V.hand.map(c => c.id); }, o);
+    const tapStack = async ci => { const bx = await q.locator('.col[data-ci="' + ci + '"] .stack').boundingBox(); await q.touchscreen.tap(bx.x + bx.width / 2, bx.y + bx.height * .8); };
+    const tapHand = async id => { await q.waitForTimeout(450); await q.locator('#hand .card[data-cid="' + id + '"]').tap({ force: true }); await q.waitForTimeout(150); };
+    await q.goto('http://localhost:' + srv.address().port); await start();
+    const long = { cols: [[2], [2, 3, 4, 5], [2, 3, 'B', 5, 6, [6, ['gilded']], 7, 8, [9, ['echo', 'twin']]], Array.from({ length: 20 }, (_, i) => Math.min(10, 2 + (i >> 1)))], hand: [[0, 5], [1, 'B'], [2, 10, ['gilded']]] };
+    // rows line up
+    for (const [w, h] of [[390, 844], [360, 640], [810, 1080]]) { await q.setViewportSize({ width: w, height: h }); await q.waitForTimeout(400); await board(long);
+      const r = await q.evaluate(() => [...document.querySelectorAll('.col')].map(c => [...c.querySelectorAll('.card.mini')].map(e => [Math.round(e.getBoundingClientRect().top * 2) / 2, Math.round(e.getBoundingClientRect().width)])));
+      ok(r.every(col => col.every((c, i) => c[0] === r[3][i][0] && c[1] === r[3][i][1])), `nth card of every route is level and the same size (${w}x${h})`);
+      const inb = await q.evaluate(() => [...document.querySelectorAll('.col')].every(c => { const l = c.querySelector('.card.mini:last-child'); return !l || l.getBoundingClientRect().bottom <= c.querySelector('.stack').getBoundingClientRect().bottom + 1; }));
+      ok(inb, `the longest route fits (${w}x${h})`); await snap(`long_${w}`); }
+    // narrow cards: Tech badges and Booster values never sit on the number
+    await q.setViewportSize({ width: 360, height: 640 }); await q.waitForTimeout(400);
+    await board({ cols: [[2, 'B', [10, ['gilded', 'echo']], 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10], [3, 'B', 4], [[10, ['supernova']]], []] });
+    ok(await q.evaluate(() => [...document.querySelectorAll('#board .card.mini')].every(el => { const x = el.querySelector('.ubs,.bl.ibon'), n = el.querySelector('.ix b'); if (!x) return true; const a = x.getBoundingClientRect(), b = n.getBoundingClientRect(); return !(a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1); })), 'no badge or Booster value over a number');
+    await snap('narrow');
+    // route score fits its column
+    for (const [w, h] of [[390, 844], [360, 640]]) { await q.setViewportSize({ width: w, height: h }); await q.waitForTimeout(400);
+      for (const t of ['+133.02M', '+999.99T', '−999.99T', '+999,999', '−50 to start', '+5']) { const f = await q.evaluate(async t => { const e = document.querySelector('.col .fs'); e.textContent = t; await new Promise(r => setTimeout(r, 30)); return [e.scrollWidth, e.clientWidth, parseFloat(getComputedStyle(e).fontSize)]; }, t); ok(f[0] <= f[1] && f[2] >= 8, `"${t}" fits (${w}): ${f}`); } }
+    await q.setViewportSize({ width: 390, height: 844 }); await q.waitForTimeout(400);
+    // expanded view
+    await board(long); await tapStack(1); await q.waitForTimeout(250);
+    ok(await q.locator('#xp').isVisible(), 'tapping a route with nothing selected opens the expanded view');
+    { const r = await q.evaluate(() => [...document.querySelectorAll('#xp .xr.row')].map(row => [...row.querySelectorAll('.card')].map(e => Math.round(e.getBoundingClientRect().top))));
+      ok(r.length === 20 && r.every(x => x.every(t => t === x[0])), 'expanded: 20 aligned rows'); }
+    ok(await q.evaluate(() => document.querySelectorAll('#xp .xb .card').length === G.V.cols.flat().length && document.querySelectorAll('#xp .xhand .card').length === 3 && !/total|score/i.test(document.querySelector('#xp').innerText)), 'every card and the hand, no score total');
+    ok(await q.evaluate(() => document.querySelector('#xp .xub svg').getBoundingClientRect().width >= 12), 'Tech icons are readable');
+    await snap('expanded');
+    await q.locator('#xp .xb .xub').first().tap(); await q.waitForTimeout(450); ok(await q.locator('#cardinfo').isVisible() && /Gilded|Echo|TECH/i.test(await q.locator('#cardinfo').innerText()), 'a card opens its details above the view');
+    await q.mouse.click(8, 8); await q.waitForTimeout(250); ok(await q.locator('#cardinfo').isHidden() && await q.locator('#xp').isVisible(), 'closing the details keeps the view');
+    await q.locator('#xp .xhand .card').first().tap(); await q.waitForTimeout(450); ok(await q.locator('#cardinfo').isVisible(), 'a hand card shows its details'); await q.mouse.click(8, 8); await q.waitForTimeout(250);
+    ok(await q.evaluate(() => backAction() === 'closed') && await q.locator('#xp').isHidden(), 'Back closes the view');
+    await tapStack(0); await q.waitForTimeout(150); await q.locator('#xpx').tap(); ok(await q.locator('#xp').isHidden(), 'CLOSE closes it');
+    await tapStack(0); await q.waitForTimeout(150); { const bx = await q.locator('#xp .xb .xr.row .xn').first().boundingBox(); await q.touchscreen.tap(bx.x + 4, bx.y + 4); } ok(await q.locator('#xp').isHidden(), 'a tap on empty space closes it');
+    // with a card selected a tap plays (or deselects), it never opens the view
+    { const ids = await board({ cols: [[2], [], [], []], hand: [[0, 5]] }); await tapHand(ids[0]); await tapStack(2); await q.waitForTimeout(300); ok(await q.locator('#xp').isHidden() && await q.evaluate(() => G.sel == null), 'a tap on a route that does not take the card only deselects');
+      await tapHand(ids[0]); await tapStack(0); await q.waitForTimeout(700); ok(await q.locator('#xp').isHidden() && await q.evaluate(() => G.V.cols[0].length === 2), 'with a card selected a tap plays it'); }
+    // row match: 3 pops +10, the 4th pops all four +15, pairs nothing, no replay on render
+    { await start(); const ids = await board({ cols: [[3], [3], [], []], hand: [[2, 3], [3, 3], [0, 9]] });
+      const pops = () => q.evaluate(() => [...document.querySelectorAll('.float.rmf')].map(e => e.textContent));
+      await tapHand(ids[0]); await tapStack(2); await q.waitForTimeout(330); let t = await pops(); ok(t.length === 3 && t.every(x => x === '+10'), '3-match pops +10 three times: ' + t); await snap('rowmatch'); await q.waitForTimeout(1400);
+      await q.evaluate(() => render()); await q.waitForTimeout(300); ok((await pops()).length === 0, 'no replay on re-render');
+      await tapHand(ids[1]); await tapStack(3); await q.waitForTimeout(420); t = await pops(); ok(t.length === 4 && t.every(x => x === '+15'), '4-match pops +15 four times: ' + t); await q.waitForTimeout(1400);
+      await tapStack(1); await q.waitForTimeout(200); ok(await q.locator('#xp .xc.rm').count() === 4 && (await q.locator('#xp .xrm').first().innerText()) === '+15', 'the match is highlighted in the expanded view'); await snap('expanded_match'); await q.evaluate(() => closeRoutes()); }
+    // System bonus: header, popup, pick note
+    await board({ cols: [[2], [], [], []], lv: [4, 2, 3, 2] });
+    ok(/Lv 4 \+1/.test(await q.locator('.col[data-ci="0"] .cmk').innerText()), 'header shows Lv 4 +1');
+    await q.locator('.col[data-ci="0"] .chead').tap(); await q.waitForTimeout(300);
+    { const t = await q.locator('#tipl').innerText(); for (const l of ['Lv 4 + 1 = 5', 'Own level: 4', 'System bonus: +1 (half your lowest planet, rounded down. Glacia and Aurum are lowest at Lv 2)', 'Now: +' + await q.evaluate(() => 5 * CFG.lvChips) + ' Points per number card', 'The System bonus applies to all four planets.']) ok(t.includes(l), 'planet popup: ' + l + ' in ' + t.replace(/\n/g, ' | ')); }
+    await snap('planet'); await q.mouse.click(5, 800); await q.waitForTimeout(250);
+    ok(await q.evaluate(() => /Raise all four planets to at least Lv 2/.test(sysLine([1, 1, 1, 5])) && /All planets are at least Lv 3/.test(sysLine([3, 3, 3, 3])) && sysNote([2, 2, 2, 1], 3, 1).includes('Also raises') && sysNote([2, 2, 2, 2], 0, 1) === '' && sysNote([1, 1, 1, 0], 3, 1) === ''), 'System bonus texts');
+    // Clone: SKIP and the Cartographer routes
+    { await start(); await q.evaluate(() => { G.run.discoveries = ['cartographer']; });
+      const ids = await board({ cols: [[], [4], [9], []], hand: [[0, 5, ['clone']], [0, 7]] }); await tapHand(ids[0]); await tapStack(0); await q.waitForTimeout(900);
+      ok(await q.evaluate(() => G.phase === 'clone') && await q.locator('#skip').isVisible() && (await q.locator('#skip').boundingBox()).height >= 40, 'SKIP shows in the clone phase');
+      ok(await q.evaluate(() => [...document.querySelectorAll('.col.carto')].map(e => +e.dataset.ci).join() === '2' && /uses Cartographer/.test(document.querySelector('.col.carto .zlbl').innerText)), 'the too-low route glows as a Cartographer route');
+      ok((await q.locator('#hint').innerText()) === 'CLONE: tap a glowing route for the free copy, or Skip', 'clone hint'); await snap('clone');
+      await q.locator('#skip').tap(); await q.waitForTimeout(400); ok(await q.evaluate(() => G.V.phase === 'play' && G.phase === 'play' && !G.V.cols.flat().some(c => c.cc) && !document.querySelector('.col.carto')) && await q.locator('#skip').isHidden(), 'skip ends the clone phase with no copy'); }
+    // free pick instead of a Discovery (hazard reward and Star Chart), at 360x640
+    await q.setViewportSize({ width: 360, height: 640 }); await q.waitForTimeout(300);
+    await q.evaluate(() => { G.run.discoveryOffers = ['restock', 'recon', 'forecast']; showBossReward(); }); await q.waitForTimeout(500);
+    ok(await q.locator('[data-act="takediscalt"]').count() === 2 && /Or take instead:/.test(await q.locator('#overlay').innerText()), 'two alternative buttons');
+    ok(await q.evaluate(() => [...document.querySelectorAll('[data-act="takediscalt"]')].every(e => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && e.scrollWidth <= e.clientWidth + 1; })), 'they fit the width');
+    await q.locator('[data-act="takediscalt"][data-id="planet"]').scrollIntoViewIfNeeded(); await snap('discovery'); await q.locator('[data-act="takediscalt"][data-id="planet"]').tap(); await q.waitForTimeout(600);
+    ok(await q.evaluate(() => !G.run.discoveryOffers.length && G.run.pend.some(x => x.k === 'free' && x.kind === 'planet')), 'taking it adds a free pick');
+    await q.locator('[data-act="pendfree"]').tap(); await q.waitForTimeout(500); ok(await q.evaluate(() => G.run.pack && G.run.pack.alt && G.run.pack.plus && G.run.pack.kind === 'planet'), 'it opens as a free Planet Survey+');
+    await q.evaluate(() => { const R = G.run; R.pack = null; R.pend = []; R.gold = 50; enterShop(); R.pack = { kind: 'chart', plus: false, stage: 1, opts: ['restock', 'recon', 'forecast'], tech: null, dealt: {}, cards: [], price: 0, ri: -1 }; showPack(); }); await q.waitForTimeout(500);
+    await q.locator('[data-act="packalt"][data-id="tech"]').scrollIntoViewIfNeeded(); await q.locator('[data-act="packalt"][data-id="tech"]').tap(); await q.waitForTimeout(500); ok(await q.evaluate(() => G.run.pack && G.run.pack.alt && G.run.pack.kind === 'tech' && G.run.pack.plus), 'Star Chart: the free Tech Crate+ opens at once');
+    await q.setViewportSize({ width: 390, height: 844 }); await q.waitForTimeout(300);
+    // result screen with 9-digit route scores; the view opens there too
+    await start(); await board({ cols: [[2, 3, 4], [2, 3, 4], [5], []], hand: [[3, 2]] });
+    await q.evaluate(() => { window.__sv = scoreVoyage; scoreVoyage = (V, P, o) => { const r = window.__sv(V, P, o); if (!o) { r.cols.forEach((c, i) => c.score = [999999999, 133020000, -999999999, 0][i]); r.total = 999999999; } return r; }; G.phase = 'result'; G.scoring = true; G.where = 'result'; app.classList.add('res'); $('#handwrap').style.display = 'none'; $('#scorepanel').style.display = 'flex'; $('#bigtotal').textContent = fmtBig(999999999); G.run.res = { win: true, total: 999999999 }; showResultPanel(); G.scoring = false; render(); G.scoring = true; }); await q.waitForTimeout(900);
+    ok(/B/.test(await q.locator('.col[data-ci="0"] .fs').innerText()) && /M/.test(await q.locator('.col[data-ci="1"] .fs').innerText()), 'the board shows the 9-digit scores');
+    ok(await q.evaluate(() => [...document.querySelectorAll('.col .fs')].every(e => e.scrollWidth <= e.clientWidth)), '9-digit route scores fit'); await snap('result');
+    await tapStack(0); await q.waitForTimeout(250); ok(await q.locator('#xp').isVisible() && await q.locator('#xp .xhand').count() === 0, 'the expanded view opens on the result screen'); await q.evaluate(() => { closeRoutes(); scoreVoyage = window.__sv; });
+    // LAG (v0.13.0): a tween killed by property before its first tick stayed in gsap forever and was retried every frame
+    await start(); { const left = await q.evaluate(async () => { for (let i = 0; i < 200; i++) { bump(document.querySelector('.col .fs'), .3); bump(document.querySelector('.col .fs'), .3); bump(document.querySelector('.col .fm'), .2); shake(3); shake(3); } await new Promise(r => setTimeout(r, 2000)); return gsap.globalTimeline.getChildren(true, true, true).filter(t => !(t.repeat && t.repeat() === -1)).length; });
+      ok(left <= 5, 'no tweens pile up after many score bumps: ' + left); }
+    // title: the backdrop is cleared even if the phone has thrown the sprite away, and coming back rebuilds it
+    await q.evaluate(() => { showStart(); }); await q.waitForTimeout(500);
+    { const px = await q.evaluate(() => { const c = document.querySelector('#homebg'), x = c.getContext('2d'); HOME.lay.bg = document.createElement('canvas'); HOME.lay.ghost = null; x.fillStyle = '#ff00ff'; x.fillRect(0, 0, c.width, c.height); homeDraw(HOME.t);
+        const d = x.getImageData(0, 0, c.width, c.height).data; let m = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 250 && d[i + 2] > 250 && d[i + 1] < 5) m++; document.dispatchEvent(new Event('visibilitychange')); return [m, HOME.lay.bg.width]; });
+      ok(px[0] === 0 && px[1] > 100, 'no smear without the backdrop sprite, and it is rebuilt on return: ' + px); }
+    ok(!qe.length, 'v0.13.0 page errors: ' + qe.join('|'));
+    const pick = ['long_390', 'rowmatch', 'expanded', 'expanded_match', 'planet', 'clone', 'discovery', 'result', 'long_360', 'narrow'].map(n => shots.find(x => x.name === n)).filter(Boolean);
+    const pg = await cx.newPage(); await pg.setViewportSize({ width: 1990, height: 1800 });
+    await pg.setContent('<body style="margin:0;display:grid;grid-template-columns:repeat(5,390px);gap:10px;background:#f0f;align-items:start">' + pick.map(x => '<img width=390 src="data:image/png;base64,' + x.data.toString('base64') + '">').join('')); await pg.waitForTimeout(300);
+    await pg.screenshot({ path: OUT + '/combined.png', fullPage: true, scale: 'css' }); await cx.close(); }
   ok(!errs.length, errs.join('|')); console.log('ui tests passed: ' + n);
 } catch (e) { console.log('UI FAIL', e.message, errs.join('|')); await p.screenshot({ path: OUT + '/fail.png' }); process.exitCode = 1; }
 await b.close(); srv.close();
