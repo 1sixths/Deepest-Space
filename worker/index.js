@@ -107,6 +107,8 @@ function cleanCard(c) {
   if (c.n !== undefined) { if (!isInt(c.n, 0, 99)) return null; o.n = c.n; } else if (!o.b) return null;
   if (c.c !== undefined) { if (!isInt(c.c, 0, 3)) return null; o.c = c.c; }
   if (c.u !== undefined) { const u = idList(c.u, 12); if (!u) return null; if (u.length) o.u = u; }
+  // v0.14.0: optional growth counts, one per Tech (dropped when bad, never the build)
+  if (o.u && Array.isArray(c.g) && c.g.length === o.u.length && c.g.every(x => isInt(x, 0, 99999))) o.g = c.g.slice();
   if (c.p === 1) o.p = 1; else if (c.p !== undefined) return null;
   return o;
 }

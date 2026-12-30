@@ -426,6 +426,18 @@
   "file": "The Repeater.png"
  },
  {
+  "name": "The Terraformer",
+  "cat": "crew",
+  "id": "terraformer",
+  "file": "The Terraformer.png"
+ },
+ {
+  "name": "The Governor",
+  "cat": "crew",
+  "id": "governor",
+  "file": "The Governor.png"
+ },
+ {
   "name": "The Astronomer",
   "cat": "crew",
   "id": "astronomer",
@@ -538,6 +550,12 @@
   "cat": "discovery",
   "id": "restock",
   "file": "Restock.png"
+ },
+ {
+  "name": "Test Lab",
+  "cat": "discovery",
+  "id": "testlab",
+  "file": "Test Lab.png"
  },
  {
   "name": "Deep Core",

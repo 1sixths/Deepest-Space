@@ -38,7 +38,7 @@ try {
   ok(/BUY/.test(await p.locator('[data-sheet="buy"]').innerText()), 'Bosun buyable'); await p.click('[data-sheet="buy"]'); await p.waitForTimeout(1800);
   ok(await p.evaluate(() => G.run.patrons.length === 6 && document.querySelectorAll('.slots > *').length === 7), '6 crew in 7 slots'); await p.screenshot({ path: OUT + '/bosun.png' });
   // v0.10.24: add-Tech screen: hold a card that has Tech = its Tech names and descriptions (no select, no text selection); tap still picks; no-Tech cards are plain
-  await p.evaluate(() => { const R = G.run; R.gold = 50; enterShop(); const u = UPGRADES.find(x => !x.needs && !EXCL_UPS.includes(x.id)), v = UPGRADES.find(x => x.id !== u.id && !x.needs && !EXCL_UPS.includes(x.id)), w = UPGRADES.find(x => ![u.id, v.id].includes(x.id) && !x.needs && !EXCL_UPS.includes(x.id));
+  await p.evaluate(() => { const R = G.run; R.gold = 50; enterShop(); const u = UPGRADES.find(x => !x.needs && !x.retired&&!TECH_GROUPS.flat().includes(x.id)), v = UPGRADES.find(x => x.id !== u.id && !x.needs && !x.retired&&!TECH_GROUPS.flat().includes(x.id)), w = UPGRADES.find(x => ![u.id, v.id].includes(x.id) && !x.needs && !x.retired&&!TECH_GROUPS.flat().includes(x.id));
     const nums = R.deck.filter(c => !c.w && !c.ups.length).slice(0, 5); nums[0].ups = [v.id, w.id]; window.__t = { u: u.id, v: v.id, w: w.id, a: nums[0].id, b: nums[1].id };
     R.pack = { kind: 'tech', plus: false, stage: 2, opts: [u.id], tech: u.id, dealt: { [u.id]: nums.map(c => c.id) }, cards: nums.map(c => c.id), price: 0, ri: -1 }; showPack(); }); await p.waitForTimeout(500);
   const T = await p.evaluate(() => window.__t), box = async id => p.locator('#overlay .card[data-cid="' + id + '"]').boundingBox();
@@ -526,6 +526,43 @@ try {
     const pg = await cx.newPage(); await pg.setViewportSize({ width: 1990, height: 1800 });
     await pg.setContent('<body style="margin:0;display:grid;grid-template-columns:repeat(5,390px);gap:10px;background:#f0f;align-items:start">' + pick.map(x => '<img width=390 src="data:image/png;base64,' + x.data.toString('base64') + '">').join('')); await pg.waitForTimeout(300);
     await pg.screenshot({ path: OUT + '/combined.png', fullPage: true, scale: 'css' }); await cx.close(); }
+  // v0.14.0 Tech overhaul at 360x740: crate steps, Test Lab rerolls, replace prompts, grown tooltip, The Terraformer's pick, free reroll
+  { const cx = await b.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true }); await cx.addInitScript('window.__skipTap=1');
+    await cx.route('**/cdnjs.cloudflare.com/**', r => r.fulfill({ contentType: 'application/javascript', body: GSAP })); await cx.route('**/fonts.googleapis.com/**', r => r.abort());
+    const q = await cx.newPage(), qe = []; q.on('pageerror', e => qe.push(e.message)); const shots = [], snap = async () => { await q.waitForTimeout(500); shots.push(await q.screenshot()); };
+    await q.goto('http://localhost:' + srv.address().port); await q.click('[data-act="mode"]'); await q.waitForFunction(() => G.V && G.active && !G.busy, null, { timeout: 20000 });
+    const inView = sel => q.evaluate(sel => [...document.querySelectorAll(sel)].every(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth; }), sel);
+    await q.evaluate(() => { const R = G.run; R.gold = 50; R.discoveries = ['testlab']; R.patrons = ['terraformer', 'governor']; enterShop(); startPack(R, 'tech', true, 0); showPack(); }); await snap();
+    ok(await q.locator('#overlay [data-act="packpick"]').count() === 5, 'Tech Crate+ shows 5'); ok(await inView('#overlay [data-act="packpick"], #overlay [data-act="packreroll"], #overlay [data-act="packskip"]'), 'all 5 options and buttons fit 360x740');
+    { const was = await q.evaluate(() => G.run.pack.opts.join()); await q.locator('[data-act="packreroll"]').tap(); await q.waitForTimeout(300); ok(await q.evaluate(() => G.run.pack.opts.join()) !== was && await q.locator('[data-act="packreroll"]').isDisabled(), 'Tech reroll once'); }
+    // card step: dealt cards with chosen Tech on them
+    await q.evaluate(() => { const R = G.run, nums = R.deck.filter(c => !c.w); const a = nums[3], b = nums[12], c = nums[20], d = nums[25], e = nums[30];
+      a.ups = ['gilded']; a.gr = { gilded: 3 }; b.ups = ['wild', 'boostercore', 'beacon', 'supplyline']; b.gr = { supplyline: 2 };
+      window.__c = [a.id, b.id, c.id, d.id, e.id];
+      R.pack = { kind: 'tech', plus: false, stage: 2, opts: ['overcharged'], tech: 'overcharged', dealt: { overcharged: window.__c.slice() }, cards: window.__c.slice(), price: 0, ri: -1 }; showPack(); }); await snap();
+    const id = await q.evaluate(() => window.__c), card = i => q.locator('#overlay .card[data-cid="' + i + '"]');
+    await card(id[0]).tap(); await q.waitForTimeout(300); ok(/already has Gilded\. Replace it with Overcharged\?[\s\S]*Now \+1\.15 Mult \(grown 3 times\)\./.test(await q.locator('#dlgtxt').innerText()), 'group prompt'); ok(await q.locator('#dlgyes').innerText() === 'REPLACE'); await snap();
+    await q.locator('#dlgno').tap(); ok(await q.evaluate(() => G.run.pack.cards.join() === window.__c.join() && G.run.deck.find(c => c.id === window.__c[0]).ups.join() === 'gilded'), 'cancel: same 5 cards, nothing changed');
+    await q.evaluate(() => { const R = G.run; R.pack.tech = 'echo'; R.pack.opts = ['echo']; showPack(); }); await card(id[1]).tap(); await q.waitForTimeout(300);
+    ok(/This card has 4 Tech\. Choose one to replace\./.test(await q.locator('#dlgtxt').innerText()) && await q.locator('.dlgopt').count() === 4 && !await q.locator('#dlgyes').isVisible() && await q.locator('#dlgno').isVisible(), '4 Tech prompt'); ok(await inView('.dlgopt, #dlgno'), 'prompt fits'); await snap();
+    await q.locator('.dlgopt[data-out="beacon"]').tap(); await q.waitForTimeout(600); ok(await q.evaluate(() => G.run.deck.find(c => c.id === window.__c[1]).ups.join() === 'wild,boostercore,supplyline,echo' && !G.run.pack), 'replaced one');
+    await q.evaluate(() => { confirmDlg('x', 'OK', () => {}); }); ok(await q.locator('#dlgyes').isVisible() && await q.locator('.dlgopt').count() === 0, 'the plain dialog is unchanged afterwards'); await q.locator('#dlgno').tap();
+    // grown tooltip
+    await q.evaluate(() => { const c = G.run.deck.find(c => c.id === window.__c[0]); c.ups = ['gilded', 'echo']; showTechHold(c); }); ok(/Now \+1\.15 Mult \(grown 3 times\)\./.test(await q.locator('#cardinfo').innerText()), 'grown tooltip'); await snap();
+    await q.evaluate(() => { document.querySelector('#cardinfo').style.display = 'none'; });
+    // The Terraformer: buying a planet level with 1/2 counted opens the free pick at once
+    await q.evaluate(() => { const R = G.run; R.gold = 50; R.cs.terraformer = 1; R.pack = null; R.pend = []; enterShop(); Object.assign(R.sp.crew[3], { k: 'up', kind: 'planet', planet: 1, price: 7, base: 7, sold: false, sale: false }); showShop(); openSheet('crew', 3); });
+    await q.waitForTimeout(500); await q.locator('[data-sheet="buy"]').tap(); await q.waitForFunction(() => G.run.pack && G.run.pack.terra, null, { timeout: 8000 });
+    await q.waitForTimeout(400); ok(/THE TERRAFORMER: FREE LEVEL/.test(await q.locator('#overlay').innerText()) && await q.locator('#overlay [data-act="packpick"]').count() === 2, 'Terraformer pick'); await snap();
+    await q.locator('#overlay [data-act="packpick"]').first().tap(); await q.waitForTimeout(600); ok(await q.evaluate(() => !G.run.pack && !G.run.pend), 'picked');
+    // free first reroll with Restock
+    await q.evaluate(() => { const R = G.run; R.discoveries = ['testlab', 'restock']; R.gold = 30; enterShop(); }); await q.waitForTimeout(600);
+    ok(/FREE/.test(await q.locator('[data-act="reroll"]').innerText()), 'free reroll'); ok(/0\/2|1\/2/.test(await q.locator('.tile.slot .tfm').first().innerText()), 'Terraformer progress'); await snap();
+    await q.locator('[data-act="reroll"]').tap(); await q.waitForTimeout(400); ok(await q.evaluate(() => G.run.gold === 30) && /2/.test(await q.locator('[data-act="reroll"]').innerText()), 'then 2');
+    ok(!qe.length, 'v0.14.0 page errors: ' + qe.join('|'));
+    const pg = await cx.newPage(); await pg.setViewportSize({ width: 1470, height: 1490 });
+    await pg.setContent('<body style="margin:0;display:grid;grid-template-columns:repeat(4,360px);gap:10px;background:#f0f;align-items:start">' + shots.map(x => '<img width=360 src="data:image/png;base64,' + x.toString('base64') + '">').join('')); await pg.waitForTimeout(400);
+    await pg.screenshot({ path: OUT + '/v0140.png', fullPage: true, scale: 'css' }); await cx.close(); }
   ok(!errs.length, errs.join('|')); console.log('ui tests passed: ' + n);
 } catch (e) { console.log('UI FAIL', e.message, errs.join('|')); await p.screenshot({ path: OUT + '/fail.png' }); process.exitCode = 1; }
 await b.close(); srv.close();

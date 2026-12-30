@@ -81,7 +81,7 @@ try {
       ok(r.sw <= r.iw && !r.bad.length, `${tag}: ${what} fits ${JSON.stringify(r)}`); };
     await fit('title'); await p.evaluate(() => openHelp()); await p.waitForTimeout(300); await fit('How to Play'); await p.evaluate(() => { document.querySelector('#helpclose').click(); });
     await p.click('[data-act="mode"]'); await inRun(p); await p.evaluate(() => openDeck('deck')); await p.waitForTimeout(300); await fit('card browser'); await p.evaluate(() => document.querySelector('#dvclose').click());
-    await p.evaluate(() => { const R = G.run; R.gold = 50; enterShop(); const u = UPGRADES.find(x => !x.needs && !EXCL_UPS.includes(x.id)); const nums = R.deck.filter(c => !c.w && !c.ups.length).slice(0, 5);
+    await p.evaluate(() => { const R = G.run; R.gold = 50; enterShop(); const u = UPGRADES.find(x => !x.needs && !x.retired&&!TECH_GROUPS.flat().includes(x.id)); const nums = R.deck.filter(c => !c.w && !c.ups.length).slice(0, 5);
       R.pack = { kind: 'tech', plus: false, stage: 2, opts: [u.id], tech: u.id, dealt: { [u.id]: nums.map(c => c.id) }, cards: nums.map(c => c.id), price: 0, ri: -1 }; showPack(); }); await p.waitForTimeout(500); await fit('pack opening');
     if (w === 390) { ok(p.errs.length === 0, `${tag}: ${p.errs.join('|')}`); await ctx.close(); continue; }   // the phone result screen is covered by the other suites
     await p.evaluate(() => { G.run.pack = null; showShop(); }); await p.waitForTimeout(300); await p.evaluate(() => { nextVoyage(); }); await inRun(p); await p.waitForTimeout(400);

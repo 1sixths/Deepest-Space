@@ -1,9 +1,22 @@
 # Technical notes (read only when a task needs them; grep, don't read whole)
 
+## v0.14.0 bot results (one pass, no tuning)
+- Generalist (`sim10.js --runs 600 --procs 2`): 15.8% (v0.13.1: 19.5%).
+- `force10.js 500 wide --bot smart`: base 46.6%, Conductor forced 57.6% (v0.13.1: 35.8% / about 67%).
+- Two-route Daredevil (`--arch deep --force crew:daredevil --forceAt 4`, 600 runs): 54.8% (v0.13.1 page: 54.3%).
+- Infinite, highest mission cleared (median / 90th / max), v0.14.0 then v0.13.1: wide + Conductor (smart, 500) 15/30/39 vs 15/21/27; two-route Daredevil (600) 13/15/33 vs 13/15/21.
+- `force10.js 500 generalist --bot smart`, base 46.8%: Governor +34.8, Terraformer +16.6, Tinkerer +4.6, Supply Line +4.8, Gilded +3.2, Overcharged +3.2, Slipstream +0.6.
+- Crewless smart bot (no scoring crew; `crewless` / `wide` options of `runOne`), 600 runs, wide: v0.14.0 18.0% (crew allowed 42.0%), v0.13.1 16.7% (40.7%). Missions 7-12 targets +10/20/30%: crewless 13.0 / 8.3 / 6.3%, crew 32.0 / 25.0 / 20.0%.
+
 ## v0.13.1 bot results (one pass, no tuning)
 - Generalist (`sim10.js --runs 600 --procs 2`, old bot, turbo): 19.5% (v0.13.0 game under its own sim10: 22.7%).
 - `force10.js 500 generalist --bot smart` (from mission 4; win-rate points against base 36.2%): The Astronomer +7.2, The Space Hog +3.4 (the bot never sells it).
 - `force10.js 500 wide --bot smart`, base 35.8%: The Conductor (growth 0.1) +31.0.
+
+## Previous status (v0.13.1)
+System level = the lowest planet's level (`sysLv`; each gives every route +`CFG.sysChips` 1 Point per number card and +`CFG.sysWarp` 0.1 Mult, `sysGain` / `planetGain`; The Astronomer multiplies it, `astroF`; Deep Space and milestones use own level); chip `.syschip` in `#drow`, fifth Starport tile, `SYS_ICON`. Crossbeam: its card is wild for row matches (`rowGroups`; at most one base match per row; Mirror Pilot counts it for one number), no Mult. `conductorGrow` 0.1. New crew `astronomer`, `spacehog` (sell value in `R.cs.spacehog`; every sale goes through `sellOf`, a rehire resets via `hogReset`). Hidden tab: `audioHide` / `audioShow` (fade `OUT`, drop voices, suspend). Infinite board rows open `GET /api/infbuild?id=<rowid>` (worker, no schema change).
+
+UI (v0.13.x): all four route stacks share one layout (nth cards level); tapping a route's cards with nothing selected opens the all-routes view `#xp`; `.fs`/`.fm` shrink to fit (MutationObserver). Lag fix: never `gsap.killTweensOf(el,'prop')` on a tween that may not have ticked (it stays in the timeline for ever and is retried every frame); kill the whole tween. Title canvas: `homeDraw` clears first and `homeRestore` rebuilds sprites on return (phones can drop offscreen canvases).
 
 ## Previous status (v0.13.0)
 Row match (3 routes with the same number in a row: +`CFG.rowMatch3` 10 Points per card; 4 routes: `rowMatch4` 15; `rowMatches`, `rowPay`; pop animation `rowPops`) and the System bonus (every planet gets half the lowest planet's level, rounded down: `sysLv`, `effLv`; `lowLv` is the true lowest; Deep Space and milestones use own level). Meteor Shower: first number card per route loses Points = mission number. Clone can be skipped (SKIP button), Cartographer lets a copy go lower (orange glow, `cloneCartoCols`). Discovery / Star Chart alternative: free Tech Crate+ or Planet Survey+; Research Grant retired. Conductor is rare xMult; new crew `choreographer`, `repeater`. `R.rv=13` marks migrated saves. `CFG.targetsTurbo` = 40,60,85,120,165,250,385,520,760,1080,1450,2100; `CFG.infGrowth` 2.8.

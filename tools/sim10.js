@@ -224,7 +224,13 @@ const ARCH={
 let CUR=ARCH.generalist;
 /* ============================ shop / rewards ============================ */
 const TECH_PRI=['crossbeam','supernova','gilded','twin','clone','slipstream','overcharged','supplyline','boostercore','beacon','echo','shifter','numberless','wild','tractor'];
-const DISC_PRI=['deeppockets','longvoyage','alignment','bodydouble','grant','quartermaster','restock','escapepod','deepsalvage','forecast','openinv','darkstar','secondwind','recon','berth','cartographer','wormhole','reverse'];
+// v0.14.0: how a card takes a Tech: the new ups / growth, and what to replace (a group clash, or the 5th Tech: the weakest one, grown ones last). Older pages have no techResult.
+const grownSum=c=>Object.values((c&&c.gr)||{}).reduce((a,b)=>a+b,0);
+function withTech(card,id){ const u=L.UP_BY_ID[id]; if(!L.techResult) return {ups:L.upsOf(card).concat(id),gr:card.gr,drop:[]};
+  let out, r=L.techResult(card,u);
+  if(!r){ const c=L.techConflict(u,card); const keep=x=>{ const i=TECH_PRI.indexOf(x); return (i<0?-50:-i)+((card.gr&&card.gr[x])||0)*5; }; out=c.mode==='group'?true:c.out.slice().sort((a,b)=>keep(a)-keep(b))[0]; r=L.techResult(card,u,out); }
+  return {ups:r.ups,gr:r.gr,drop:r.drop,out}; }
+const DISC_PRI=['deeppockets','longvoyage','alignment','bodydouble','grant','quartermaster','restock','escapepod','deepsalvage','forecast','testlab','openinv','darkstar','secondwind','recon','berth','cartographer','wormhole','reverse'];
 // v0.13.0: the free Tech Crate+ / Planet Survey+ is worth more than a Discovery this far down the list
 const weakDisc=id=>{ const i=DISC_PRI.indexOf(id); return i<0||i>=DISC_PRI.indexOf('secondwind'); };
 const freeKind=stat=>stat.techPacks<=stat.planetPacks?'tech':'planet';
@@ -239,6 +245,7 @@ function pendPicks(R,rng,pick){ let guard=0,p; while(guard++<30&&!R.pack&&(p=L.p
   if(p.k==='level'){ if(!L.pendLevel(R,pick.level(L.levelKeys(R))).ok) break; }
   else if(p.k==='double'){ const d=pick.double(); if(!d||!L.pendDouble(R,d.src,d.replace,rng).ok) break; }
   else if(p.k==='aurum'){ if(!L.pendAurum(R,rng).ok) break; pick.open(R.pack.kind); if(R.pack) L.packSkip(R); }
+  else if(p.k==='terra'){ if(!L.pendTerra(R,rng).ok) break; pick.open('planet'); if(R.pack) L.packSkip(R); }
   else if(p.k==='free'){ if(!L.pendFree(R,rng).ok) break; pick.open(R.pack.kind); if(R.pack) L.packSkip(R); }
   else { const kind=pick.grant(); if(!L.pendGrant(R,kind,rng).ok) break; pick.open(kind); if(R.pack) L.packSkip(R); } } }
 const bestCrew=keys=>keys.slice().sort((a,b)=>rarityRank(L.baseId(b))-rarityRank(L.baseId(a)))[0];
@@ -288,8 +295,8 @@ function botShop(R,rng,pol,stat){
 // Restock: with most of a row bought and credits to spare, reroll to refill it (at most 3 rerolls a visit)
 function botRestock(R,rng){
   if(!(R.discoveries||[]).includes('restock')||R.sp.rerolls>=3) return false;
-  const spare=R.gold-(L.CFG.rerollCost+L.CFG.rerollStep*R.sp.rerolls), sold=z=>R.sp[z].filter(t=>t.sold).length;
-  if(spare<7) return false;
+  const price=L.rerollPrice?L.rerollPrice(R):L.CFG.rerollCost+L.CFG.rerollStep*R.sp.rerolls, spare=R.gold-price, sold=z=>R.sp[z].filter(t=>t.sold).length;
+  if(spare<(price?7:0)) return false;
   if(R.patrons.includes('dispatcher')&&sold('supply')>=2&&L.rerollSupply(R,rng).ok) return true;
   return sold('crew')>=1&&L.rerollOffers(R,rng).ok;
 }
@@ -302,8 +309,12 @@ function buyUpgrade(R,i,rng,stat){
 // put a Tech on one of the dealt cards: prefer cards without Tech, in the colour with the highest planet level, mid values
 function pickCard(R,id,rng,stat){
   const lv=L.planetLvs(R); let best=null,bv=-1e9;
-  for(const c of L.packCards(R)){ const v=(L.upsOf(c).length?-8:0)+lv[c.c]*1.2+(c.v>=4&&c.v<=8?1:0)+(id==='crossbeam'?(10-c.v)*0.2:0)+rng(); /* Crossbeam: a low card lands in a low row, which more routes reach */ if(v>bv){bv=v;best=c;} }
-  L.packApply(R,best.id); stat.techBought[id]=(stat.techBought[id]||0)+1;
+  for(const c of L.packCards(R)){ const t=withTech(c,id);
+    let v=(L.upsOf(c).length?-8:0)+lv[c.c]*1.2+(c.v>=4&&c.v<=8?1:0)+(id==='crossbeam'?(10-c.v)*0.2:0)+rng(); /* Crossbeam: a low card lands in a low row, which more routes reach */
+    for(const x of t.drop) v-=3+((c.gr&&c.gr[x])||0);                                                  // v0.14.0: replacing loses something, grown values most
+    if(id==='echo'&&L.GROW_TECH&&L.upsOf(c).some(x=>L.GROW_TECH[x])&&!t.drop.length) v+=12+grownSum(c);   // Echo makes a growing Tech count and grow twice
+    if(v>bv){bv=v;best={c,out:t.out};} }
+  L.packApply(R,best.c.id,best.out); stat.techBought[id]=(stat.techBought[id]||0)+1;
 }
 function buyAndPick(R,i,rng,stat){
   const t=R.sp.supply[i], kind=t.kind;
@@ -314,6 +325,7 @@ function pickPack(R,kind,rng,stat){
   if(kind==='training'){ stat.packs++; stat.trainings=(stat.trainings||0)+1; while(R.pack&&R.pack.kind==='training'&&L.packPick(R,bestCrew(R.pack.opts),rng).ok); return; }   // Training+: two picks
   if(kind==='tech'){
     stat.techPacks++; stat.packs++;
+    if(L.canRerollPack&&L.canRerollPack(R,'tech')&&Math.min(...R.pack.opts.map(x=>{ const i=TECH_PRI.indexOf(x); return i<0?50:i; }))>6) L.rerollPack(R,'tech',rng);   // Test Lab: nothing near the top
     const id=pickBy(R.pack.opts,TECH_PRI,rng); const pr=L.packPick(R,id,rng);
     if(!pr.ok){ L.packSkip(R); return; }
     pickCard(R,id,rng,stat);
@@ -341,7 +353,7 @@ function runOne(seed,opt){
   const doForce=()=>{ forced=true; R._forced=(F.crew||[]).slice(); (F.crew||[]).forEach(id=>{ if(!R.patrons.includes(id)) R.patrons.push(id); });
   (F.disc||[]).forEach(id=>{ L.grantDiscovery(R,id,'forced',Math.floor(rng()*4)); });
   (F.tech||[]).forEach(id=>{ const cands=R.deck.filter(c=>L.techEligible(L.UP_BY_ID[id],c)&&!L.upsOf(c).length); const c=cands[Math.floor(rng()*cands.length)]; if(c) c.ups=L.upsOf(c).concat(id); }); };
-  const pol={crewMin:opt.crewMin!=null?opt.crewMin:3,noPlanet:!!opt.noPlanet};
+  const pol={crewMin:opt.crewMin!=null?opt.crewMin:3,noPlanet:!!opt.noPlanet,crewless:!!opt.crewless,wide:!!opt.wide};
   const stat=newStat();
   const res={seed,infinite:!!opt.infinite,cleared:0,won:false,over:false,firstTry:[],attempts:[],crewMax:0,missionReached:0,crewOwned:new Set(),discOwned:new Set(),techOwned:new Set(),stat,hullEnd:0,m8:null,dist:{tot:0,streak:0,chain:0}};
   let guard=0;
@@ -349,6 +361,7 @@ function runOne(seed,opt){
     if(!forced&&(R.voyage||0)+1>=forceAt) doForce();
     const V=L.startMission(R,rng);
     // forced tech on a second card too (2 copies) not needed
+    R._wide=!!opt.wide;
     BI.playMission(R,V,rng,stat);
     const pr=L.scoreVoyage(V,L.allPids(R));
     if(V.mode==='turbo'&&pr.cols) pr.cols.forEach(c=>{ res.dist.tot+=(c.chips||0); res.dist.streak+=(c.streakChips||0); res.dist.chain+=(c.chainChips||0); });
@@ -428,7 +441,7 @@ function clearedReport(cl){
   return 'Infinite: '+n+' winning runs, highest mission cleared: median '+q(.5)+', 75th '+q(.75)+', 90th '+q(.9)+', 99th '+q(.99)+', max '+ks[ks.length-1]+'\n  '+Object.entries(bands).map(([b,c])=>b+': '+(100*c/n).toFixed(1)+'%').join(', ');
 }
 
-module.exports={pendPicks,botClone,BOT,L,runOne,aggregate,merge,report,mulberry,playMission,botShop,newStat,unseenCounts,pickBy,DISC_PRI,freePlanet,slotsOf,counterValue,rowValue,weakDisc,freeKind,planetScore};   // before the CLI block: smart10.js requires this module lazily
+module.exports={pendPicks,botClone,BOT,L,runOne,aggregate,merge,report,mulberry,playMission,botShop,newStat,unseenCounts,pickBy,DISC_PRI,freePlanet,slotsOf,counterValue,rowValue,weakDisc,freeKind,planetScore,withTech,grownSum};   // before the CLI block: smart10.js requires this module lazily
 /* ============================ CLI ============================ */
 function parseArgs(){ const a=process.argv.slice(2),o={}; for(let i=0;i<a.length;i++){ if(a[i].startsWith('--')){ const k=a[i].slice(2); const nx=a[i+1]; if(nx==null||nx.startsWith('--')) o[k]=true; else { o[k]=nx; i++; } } } if(!o.mode) o.mode='turbo'; return o; }   // v0.10.19: Turbo rules are the default (--mode standard still works)
 function applyOverrides(o){
