@@ -3621,21 +3621,21 @@ T('The Terraformer: counts every source, queues picks of 2 planets, never counts
   D.cs.terraformer=1; L.sellPatron(D,'terraformer'); L.enterTradingPost(D,rng(3)); D.gold=99; D.sp.crew[0]=L.crewTile('terraformer'); assert(L.buyTile(D,'crew',0).ok); assert(!D.cs.terraformer,'rehire starts over');
   const E=run1(); E.patrons=['terraformer']; E.cs={terraformer:1}; assert(L.takeDouble(E,'terraformer').ok); assert.strictEqual(E.cs.terraformer,1); assert(!E.cs.terraformer_2,'the double counts for itself');
 });
-T('The Governor: doubles one planet on its own route, ties by length then base, scoring only',()=>{
-  const p=L.PATRON_BY_ID.governor; assert.deepStrictEqual([p.rarity,p.price,p.when,p.tag,!!p.echoable],['rare',10,'end','Deep',false]); assert.strictEqual(p.desc,"Your highest planet's level bonus is doubled. If planets tie, it picks the one with the longest route.");
+T('The Governor: half of one planet bonus again, on its own route, ties by length then base, scoring only',()=>{
+  const p=L.PATRON_BY_ID.governor; assert.deepStrictEqual([p.rarity,p.price,p.when,p.tag,!!p.echoable],['rare',10,'end','Deep',false]); assert.strictEqual(p.desc,"Your highest planet's level bonus is increased by 50%. If planets tie, it picks the one with the longest route.");
   const col=(c,vs)=>vs.map(v=>mk(c,v));
   const go=(lv,cols,pids=['governor'],o)=>{ const V=L.newVoyage(L.makeDeck(),1,rng(1),pids,{lv,cs:{}}); V.cols=cols; V.supply=0; return L.scoreVoyage(V,pids,o); };
   let base=go([3,1,1,1],[col(0,[2,3]),col(1,[2,3,4]),[],[]],[]), r=go([3,1,1,1],[col(0,[2,3]),col(1,[2,3,4]),[],[]]);
-  assert.strictEqual(r.gov,0); assert.strictEqual(r.cols[0].base,base.cols[0].base+3*3*2); assert.strictEqual(r.cols[0].mult,L.r6(base.cols[0].mult+.6)); assert.strictEqual(r.cols[1].score,base.cols[1].score,'System level and other routes unchanged');
-  const bd=L.routeBreakdown(r.cols[0],col(0,[2,3])); assert(bd.dist.end.some(x=>x.txt==='The Governor'&&x.amt===18)&&bd.wl.end.some(x=>x.txt==='The Governor +0.6'));
+  assert.strictEqual(r.gov,0); assert.strictEqual(r.cols[0].base,base.cols[0].base+9); assert.strictEqual(r.cols[0].mult,L.r6(base.cols[0].mult+.3)); assert.strictEqual(r.cols[1].score,base.cols[1].score,'System level and other routes unchanged');
+  const bd=L.routeBreakdown(r.cols[0],col(0,[2,3])); assert(bd.dist.end.some(x=>x.txt==='The Governor'&&x.amt===9)&&bd.wl.end.some(x=>x.txt==='The Governor +0.3'));
   assert.strictEqual(go([2,2,0,0],[col(0,[2,3]),col(1,[2,3,4]),[],[]]).gov,1,'longest');
   assert.strictEqual(go([2,2,0,0],[col(0,[2,3]),col(1,[2,3]),[],[]]).gov,0,'fully tied: the first'); assert.strictEqual(go([2,2,0,0],[col(0,[2,3]),[mk(1,2,0,'echo'),mk(1,3)],[],[]]).gov,1,'same length: the higher base');
   assert.strictEqual(go([0,0,0,0],[col(0,[2]),[],[],[]]).gov,null); assert.strictEqual(go([4,1,0,0],[[],col(1,[2,3]),[],[]]).gov,null,'highest planet has no route');
   const live=go([3,0,0,0],[col(0,[2,3]),[],[],[]],['governor'],{live:true}); assert.strictEqual(live.gov,null); assert(!live.cols[0].extra.length);
-  const two=go([3,0,0,0],[col(0,[2,3]),[],[],[]],['governor','governor_2']); assert(two.cols[0].extra.some(e=>e.chips===3*3*2*2));
-  const lv2=go([1,0,0,0],[col(0,[2]),[],[],[]],[]); const V=L.newVoyage(L.makeDeck(),1,rng(1),['governor'],{lv:[1,0,0,0],cs:{},clv:{governor:2}}); V.cols=[col(0,[2]),[],[],[]]; V.supply=0; assert.strictEqual(L.scoreVoyage(V,['governor']).cols[0].chips+L.scoreVoyage(V,['governor']).cols[0].extra[0].chips,lv2.cols[0].chips+6,'level 2 = x3');
+  const two=go([3,0,0,0],[col(0,[2,3]),[],[],[]],['governor','governor_2']); assert(two.cols[0].extra.some(e=>e.chips===18));
+  const lv2=go([1,0,0,0],[col(0,[2]),[],[],[]],[]); const V=L.newVoyage(L.makeDeck(),1,rng(1),['governor'],{lv:[1,0,0,0],cs:{},clv:{governor:2}}); V.cols=[col(0,[2]),[],[],[]]; V.supply=0; assert.strictEqual(L.scoreVoyage(V,['governor']).cols[0].chips+L.scoreVoyage(V,['governor']).cols[0].extra[0].chips,lv2.cols[0].chips+2,'level 2 = +75%, whole Points');
   const neg=(pids)=>{ const W=L.newVoyage(L.makeDeck(),1,rng(1),pids,{lv:[3,0,0,0],cs:{}}); W.cols=[col(0,[2,3]),[],[],[]]; W.supply=45; return L.scoreVoyage(W,pids).cols[0]; };
-  assert(neg([]).neg&&!neg(['governor']).neg); assert.strictEqual(neg(['governor']).base,11,'counted before the negative check');
+  assert(neg([]).neg&&!neg(['governor']).neg); assert.strictEqual(neg(['governor']).base,2,'counted before the negative check');
 });
 T('Restock prices 0,2,3,4 (without: 2,3,4), shared with the Dispatcher',()=>{
   const R=run1(); R.gold=99; R.patrons=['dispatcher']; L.enterTradingPost(R,rng(1));

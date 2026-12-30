@@ -1157,7 +1157,7 @@ body{background-color:#03060d;background-image:radial-gradient(1.5px 1.5px at 23
 <!-- ===================== PURE GAME LOGIC (no DOM) ===================== -->
 <script id="logic">
 'use strict';
-const VERSION='0.14.0';
+const VERSION='0.14.1';
 const SAVE_GV='0.9';
 const COLORS = [
   {id:'ember', name:'Cinder', hex:'#e4572e', glyph:'▲'},   // red giant
@@ -1209,7 +1209,7 @@ const CFG = {
       // v0.10.4 Turbo-only crews (placeholders for the bot tuning): chainreaction = streak bonus multiplier, marathon = Mult per 5 plays, grandtour/demolition = Points
       chainreaction:2, marathon:0.15, marathonEvery:5, grandtour:7, demolition:10,
       // v0.11.9: matchmaker = Points per route a number is on (matching bonus, crew only), rowmatch = Mult per matching route in a row (Mirror Pilot); v0.13.0: conductor = xMult on every route (+conductorGrow per 3-route row match at mission end, twice that for 4), choreo = The Choreographer's row match multiplier, repeat = The Repeater's Points
-      matchmaker:3, rowmatch:0.3, conductor:1.1, conductorGrow:0.05, terraEvery:2, governor:2, choreo:2, choreoGrow:0.1, repeat:3,
+      matchmaker:3, rowmatch:0.3, conductor:1.1, conductorGrow:0.05, terraEvery:2, governor:0.5, choreo:2, choreoGrow:0.1, repeat:3,
       // v0.13.1: The Astronomer's System level multiplier; The Space Hog's starting sell value and its growth per cleared mission
       astro:2, hog:2, hogGrow:3,
       // The Importer: basic research tiles upgraded to Plus per copy (v0.12.1). v0.11.14: The Amplifier = extra echoes
@@ -1743,7 +1743,7 @@ const PATRONS = [
    get desc(){ return 'Every '+CN.terraEvery+'nd planet level you gain gives you a free one: pick 1 of 2 planets.'; },
    stat(cs){ return 'Planet levels counted: '+((cs&&cs['terraformer'+this.sfx])|0)+'/'+CN.terraEvery; }},
   {id:'governor', when:'end', name:'The Governor', icon:'', rarity:'rare', price:10,
-   get desc(){ const v=this.v('governor'); return 'Your highest planet\'s level bonus is '+(v===2?'doubled':'multiplied by '+nOf(v))+'. If planets tie, it picks the one with the longest route.'; }},
+   get desc(){ return 'Your highest planet\'s level bonus is increased by '+Math.round(this.v('governor')*100)+'%. If planets tie, it picks the one with the longest route.'; }},
   {id:'astronomer', when:'play', name:'The Astronomer', icon:'', rarity:'rare', price:10,
    get desc(){ const v=this.v('astro'); return v===2?'Your System level bonus is doubled.':'Your System level bonus is multiplied by '+nOf(v)+'.'; }},
   {id:'spacehog', when:'end', name:'The Space Hog', icon:'', rarity:'uncommon', price:6,
@@ -2655,12 +2655,12 @@ function scoreVoyage(V, pids, opt){
   const supplyX=c=>tx.supply&&c.length>=CFG.supplylineMin?[{label:'Supply Line',chips:tx.supply,txt:'Supply Line',when:'end'}]:[];
   // pass 1: Points stage of every route -> which route is the best (highest base, ties to the first)
   const pre=V.cols.map((c,ci)=>{ if(!started[ci]) return null; const o=colOpts(V,ci); o.x=x0; o.pre=true; o.live=isLive; o.extra=o.extra.concat(supplyX(c)); return scoreColumn(c,pids,fuel(c),o); });
-  // The Governor (Mission end): the highest planet's own level bonus counts again on its route (tied planets: the longest route, then the higher base). Added before anything compares bases.
+  // The Governor (Mission end): part of the highest planet's own level bonus (CN.governor, whole Points) is added again on its route (tied planets: the longest route, then the higher base). Added before anything compares bases.
   let gov=null;
   if(!isLive&&P.some(p=>p.id==='governor')){
-    const lvs=V.lv||[0,0,0,0], top=Math.max(...[0,1,2,3].map(i=>+lvs[i]||0)), f1=P.reduce((f,p)=>p.id==='governor'?f+p.v('governor')-1:f,0);
+    const lvs=V.lv||[0,0,0,0], top=Math.max(...[0,1,2,3].map(i=>+lvs[i]||0)), f1=P.reduce((f,p)=>p.id==='governor'?f+p.v('governor'):f,0);
     let g=-1; pre.forEach((r,i)=>{ if(!r||!top||(+lvs[i]||0)!==top) return; if(g<0||r.count>pre[g].count||(r.count===pre[g].count&&r.base>pre[g].base)) g=i; });
-    if(g>=0){ gov={ci:g,chips:r6(CFG.lvChips*top*f1*pre[g].steps.length),mult:r6(CFG.lvWarp*top*f1)}; pre[g].base=r6(pre[g].base+gov.chips); }
+    if(g>=0){ gov={ci:g,chips:Math.round(CFG.lvChips*top*f1*pre[g].steps.length),mult:r6(CFG.lvWarp*top*f1)}; pre[g].base=r6(pre[g].base+gov.chips); }
   }
   let best=-1; pre.forEach((r,i)=>{ if(r&&(best<0||r.base>pre[best].base)) best=i; });
   const bx=[]; if(best>=0&&!isLive) for(const p of P) if(p.bestDist){ const d=p.bestDist(x0); if(d) bx.push({label:d.label,chips:d.chips,txt:d.txt||d.label,when:p.when||'end',pid:p.id}); }

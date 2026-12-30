@@ -6,6 +6,7 @@
 - Two-route Daredevil (`--arch deep --force crew:daredevil --forceAt 4`, 600 runs): 54.8% (v0.13.1 page: 54.3%).
 - Infinite, highest mission cleared (median / 90th / max), v0.14.0 then v0.13.1: wide + Conductor (smart, 500) 15/30/39 vs 15/21/27; two-route Daredevil (600) 13/15/33 vs 13/15/21.
 - `force10.js 500 generalist --bot smart`, base 46.8%: Governor +34.8, Terraformer +16.6, Tinkerer +4.6, Supply Line +4.8, Gilded +3.2, Overcharged +3.2, Slipstream +0.6.
+- v0.14.1: The Governor adds 50% (was double). Same test: +18.8 (base 44.0%); The Astronomer +4.4 in the same run.
 - Crewless smart bot (no scoring crew; `crewless` / `wide` options of `runOne`), 600 runs, wide: v0.14.0 18.0% (crew allowed 42.0%), v0.13.1 16.7% (40.7%). Missions 7-12 targets +10/20/30%: crewless 13.0 / 8.3 / 6.3%, crew 32.0 / 25.0 / 20.0%.
 
 ## v0.13.1 bot results (one pass, no tuning)
