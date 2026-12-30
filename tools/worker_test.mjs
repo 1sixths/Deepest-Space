@@ -391,6 +391,26 @@ t('infinite: period and season filters', async () => {
   if (SEASON > 1) assert.equal((await call('GET', '/api/infinite/board?period=all&patch=1')).body.rows.length, 0);
   setNow(base + 9 * 86400000); assert.equal((await call('GET', '/api/infinite/board?period=week&patch=0')).body.rows.length, 0);
 });
+t('infinite: GET /api/infbuild returns the run\'s cleared build of the best mission; no ids leak; hidden and missing are 404', async () => {
+  fresh(); const a = (await newPlayer()).token;
+  await inf(a, [inf1('runinf01', 15, 5000)]);
+  const board = (await call('GET', '/api/infinite/board?period=all')).body.rows; const id = board[0].id; assert.ok(Number.isInteger(id));
+  assert.deepEqual(Object.keys(board[0]).sort(), ['id', 'mission', 'name', 'rank', 'score']);
+  let r = await call('GET', '/api/infbuild?id=' + id); assert.equal(r.status, 404); assert.equal(r.body.msg, 'No build saved for this run');
+  const card = { n: 4 }, rt = { k: [card], d: 1, w: 1, s: 1 };
+  const data = m => JSON.stringify({ v: 1, gv: '0.13.1', m, a: 1, hz: null, sc: 5000, tg: 100, cl: 1, crew: ['spacehog'], disc: [], pl: [1, 2, 3, 4], hu: 2, cr: 3, rt: [rt, rt, rt, rt], sv: 0, so: ['x'], sb: ['x'], sp: [], cs: { spacehog: 11 } });
+  const ins = env.DB.raw.prepare('INSERT INTO mission_builds(run,mission,attempt,player_id,device,version,score,target,cleared,data,created) VALUES(?,?,?,?,?,?,?,?,?,?,?)');
+  ins.run('runinf01', 14, 1, null, 'devicesecret', '0.13.1', 1, 1, 1, data(14), 1);
+  ins.run('runinf01', 15, 1, null, 'devicesecret', '0.13.1', 1, 1, 0, data(15), 1);
+  assert.equal((await call('GET', '/api/infbuild?id=' + id)).status, 404, 'only a cleared build of the board mission');
+  ins.run('runinf01', 15, 2, null, 'devicesecret', '0.13.1', 1, 1, 1, data(15), 1);
+  r = await call('GET', '/api/infbuild?id=' + id); assert.equal(r.status, 200); assert.equal(r.body.mission, 15); assert.equal(r.body.build.m, 15); assert.deepEqual(r.body.build.cs, { spacehog: 11 });
+  const txt = JSON.stringify(r.body); for (const bad of ['devicesecret', 'runinf01', 'player_id', '"so"', '"sb"']) assert.ok(!txt.includes(bad), bad);
+  env.DB.raw.prepare('UPDATE mission_builds SET player_id = 999999').run(); assert.equal((await call('GET', '/api/infbuild?id=' + id)).status, 404, 'another player\'s build is never shown');
+  env.DB.raw.prepare('UPDATE mission_builds SET player_id = NULL').run();
+  env.DB.raw.prepare('UPDATE players SET hidden = 1').run(); assert.equal((await call('GET', '/api/infbuild?id=' + id)).status, 404, 'hidden players have no builds');
+  for (const q of ['99999', 'abc', '1%20OR%201=1', '']) assert.equal((await call('GET', '/api/infbuild?id=' + q)).status, 404);
+});
 t('infinite: without the table the normal board and score posting still work', async () => {
   fresh(); env.DB.raw.exec('DROP TABLE infinite_scores'); const a = (await newPlayer()).token;
   assert.equal((await post(a, [it('r:1:1', 500)])).body.added, 1);

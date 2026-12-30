@@ -1,5 +1,15 @@
 # Technical notes (read only when a task needs them; grep, don't read whole)
 
+## v0.13.1 bot results (one pass, no tuning)
+- Generalist (`sim10.js --runs 600 --procs 2`, old bot, turbo): 19.5% (v0.13.0 game under its own sim10: 22.7%).
+- `force10.js 500 generalist --bot smart` (from mission 4; win-rate points against base 36.2%): The Astronomer +7.2, The Space Hog +3.4 (the bot never sells it).
+- `force10.js 500 wide --bot smart`, base 35.8%: The Conductor (growth 0.1) +31.0.
+
+## Previous status (v0.13.0)
+Row match (3 routes with the same number in a row: +`CFG.rowMatch3` 10 Points per card; 4 routes: `rowMatch4` 15; `rowMatches`, `rowPay`; pop animation `rowPops`) and the System bonus (every planet gets half the lowest planet's level, rounded down: `sysLv`, `effLv`; `lowLv` is the true lowest; Deep Space and milestones use own level). Meteor Shower: first number card per route loses Points = mission number. Clone can be skipped (SKIP button), Cartographer lets a copy go lower (orange glow, `cloneCartoCols`). Discovery / Star Chart alternative: free Tech Crate+ or Planet Survey+; Research Grant retired. Conductor is rare xMult; new crew `choreographer`, `repeater`. `R.rv=13` marks migrated saves. `CFG.targetsTurbo` = 40,60,85,120,165,250,385,520,760,1080,1450,2100; `CFG.infGrowth` 2.8.
+
+UI (v0.13.0): all four route stacks share one layout (nth cards level); tapping a route's cards with nothing selected opens the all-routes view `#xp`; `.fs`/`.fm` shrink to fit (MutationObserver). Lag fix: never `gsap.killTweensOf(el,'prop')` on a tween that may not have ticked (it stays in the timeline for ever and is retried every frame); kill the whole tween. Title canvas: `homeDraw` clears first and `homeRestore` rebuilds sprites on return (phones can drop offscreen canvases).
+
 - v0.13.0 balance (supersedes the Part A numbers): System bonus = floor(lowest planet / 2), targetsTurbo 40,60,85,120,165,250,385,520,760,1080,1450,2100, infGrowth 2.8. Lag cause found: `bump()` killed tweens by property, leaving zombie tweens (10 missions: script 40 -> 97 ms/s; after 40 missions on the title 238 ms/s vs 67 fresh; fixed: 6 live tweens, title 38 ms/s).
 ## Previous status (v0.12.1)
 Starport top row = 3 crew + 1 specific upgrade (`k:'up'` in `R.sp.crew`: a planet level `CFG.upPrice.planet` 7 or a named Tech 8, straight to the card pick); research row (header RESEARCH) always 4 tiles: Tech Crate, Planet Survey, 2 random (`rollSupplyTile(R,rng,slot,others)`; at most one Recruit Call, always Plus). Mission-cleared credits are capped at `CFG.creditClearCap` 12. Discovery `restock` (rerolls refill bought slots). Aurum Lv 3 is a pending pick (`R.pend` `{k:'aurum',kind}`), not a tile. The Importer upgrades one basic research tile to Plus at the basic price (`t.imp`, `sp.imp` = uses). Training+ (13, two different crew; `pk.got`). `CFG.targetsTurbo` raised for missions 6-12.

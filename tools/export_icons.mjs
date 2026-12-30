@@ -30,6 +30,7 @@ const list = await p.evaluate(async SIZE => {
   for (const x of Object.values(BOSS_DEFS)) await add(x.name, 'hazard', x.id, ins(x.id, 'boss'));
   for (const [id, name] of [['s_tech', PACK_NAMES.tech], ['s_planet', PACK_NAMES.planet], ['s_recruit', PACK_NAMES.recruit], ['s_chart', PACK_NAMES.chart]]) await add(name, 'supply', id, ins(id, 'supply'));
   for (let i = 0; i < 4; i++) await add(COLORS[i].name, 'planet', COLORS[i].name.toLowerCase(), png(planetURL(i), 0));
+  await add('System', 'system', 'system', png('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(SYS_ICON.replace('<svg ', `<svg xmlns="http://www.w3.org/2000/svg" width="${SIZE}" height="${SIZE}" `)), 8));
   return out;
 }, SIZE);
 fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });

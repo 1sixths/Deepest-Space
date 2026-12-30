@@ -141,7 +141,7 @@ export function cleanBuild(b, opt = {}) {
   return out;
 }
 // v0.10.26: the scaling crew values at that score: known crew ids -> a finite number (demolition: 4 numbers). Anything off drops the whole field.
-const CS_IDS = ['odometer', 'saboteur', 'investor', 'trophycase', 'reservetank', 'burnout', 'rationer', 'longhaul', 'daredevil', 'conductor', 'choreographer', 'marathon', 'grandtour', 'luckynumber', 'demolition'];
+const CS_IDS = ['odometer', 'saboteur', 'investor', 'trophycase', 'reservetank', 'burnout', 'rationer', 'longhaul', 'daredevil', 'conductor', 'choreographer', 'spacehog', 'marathon', 'grandtour', 'luckynumber', 'demolition'];
 function cleanCs(c) {
   if (!isObj(c)) return null;
   const o = {}; let n = 0;
@@ -291,11 +291,11 @@ async function postInfinite(request, env) {
 }
 async function getInfiniteBoard(request, env, url) {
   const me = await auth(request, env, true), { filt, fb } = boardFilter(url, Date.now());
-  const best = 'SELECT s.player_id AS pid, p.name AS name, s.mission AS mission, s.score AS score, s.created AS created, ROW_NUMBER() OVER (PARTITION BY s.player_id ORDER BY s.mission DESC, s.score DESC, s.created ASC) AS rn FROM infinite_scores s JOIN players p ON p.id = s.player_id WHERE p.hidden = 0 AND' + filt;
+  const best = 'SELECT s.rowid AS sid, s.player_id AS pid, p.name AS name, s.mission AS mission, s.score AS score, s.created AS created, ROW_NUMBER() OVER (PARTITION BY s.player_id ORDER BY s.mission DESC, s.score DESC, s.created ASC) AS rn FROM infinite_scores s JOIN players p ON p.id = s.player_id WHERE p.hidden = 0 AND' + filt;
   try {
-    const top = await env.DB.prepare('SELECT name, mission, score FROM (' + best + ') WHERE rn = 1 ORDER BY mission DESC, score DESC, created ASC, pid ASC LIMIT 50').bind(...fb).all();
+    const top = await env.DB.prepare('SELECT sid, name, mission, score FROM (' + best + ') WHERE rn = 1 ORDER BY mission DESC, score DESC, created ASC, pid ASC LIMIT 50').bind(...fb).all();
     const rows = []; let prev = null, prevRank = 0;
-    (top.results || []).forEach((r, i) => { const k = r.mission + ':' + r.score, rank = k === prev ? prevRank : i + 1; prev = k; prevRank = rank; rows.push({ rank, name: r.name, mission: r.mission, score: r.score }); });
+    (top.results || []).forEach((r, i) => { const k = r.mission + ':' + r.score, rank = k === prev ? prevRank : i + 1; prev = k; prevRank = rank; rows.push({ rank, name: r.name, mission: r.mission, score: r.score, id: r.sid }); });
     let mine = null;
     if (me) {
       const m = await env.DB.prepare('SELECT s.mission AS mission, s.score AS score FROM infinite_scores s WHERE s.player_id = ? AND' + filt + 'ORDER BY s.mission DESC, s.score DESC, s.created ASC LIMIT 1').bind(me.id, ...fb).first();
@@ -306,6 +306,19 @@ async function getInfiniteBoard(request, env, url) {
     }
     return { rows, me: mine, season: SEASON };
   } catch (e) { if (noTable(e)) return { rows: [], me: null, season: SEASON }; throw e; }
+}
+// v0.13.1: the build of an Infinite board row: that run's cleared build on the row's mission (its best). id = the row's rowid; the run id and player id never leave the server.
+async function getInfiniteBuild(env, url) {
+  const id = String(url.searchParams.get('id') || '');
+  if (!/^\d{1,12}$/.test(id)) fail(404, 'nobuild', 'No such build');
+  let r = null;
+  try {
+    r = await env.DB.prepare('SELECT s.mission AS mission, s.score AS score, s.version AS version, s.created AS created, p.name AS name, b.data AS data FROM infinite_scores s JOIN players p ON p.id = s.player_id '
+      + 'JOIN mission_builds b ON b.run = s.run AND b.mission = s.mission AND b.cleared = 1 AND (b.player_id IS NULL OR b.player_id = s.player_id) WHERE s.rowid = ? AND p.hidden = 0 ORDER BY b.attempt DESC LIMIT 1').bind(+id).first();
+  } catch (e) { if (!noTable(e)) throw e; }
+  let build = null; try { build = r && cleanBuild(JSON.parse(r.data)); } catch (e) {}   // no `sx`: the Starport fields are dropped
+  if (!build) fail(404, 'nobuild', 'No build saved for this run');
+  return { id: +id, name: r.name, score: r.score, mission: r.mission, version: r.version, created: r.created, build };
 }
 const HAS_BUILD = '(EXISTS(SELECT 1 FROM score_builds b WHERE b.player_id = s.player_id AND b.key = s.key))';
 // Fewer players than this on a board: it lists every score. From this many on: one row (the best) per player.
@@ -440,6 +453,7 @@ export default {
       else if (path === '/api/scores' && m === 'POST') out = await postScores(request, env);
       else if (path === '/api/infinite' && m === 'POST') out = await postInfinite(request, env);
       else if (path === '/api/infinite/board' && m === 'GET') out = await getInfiniteBoard(request, env, url);
+      else if (path === '/api/infbuild' && m === 'GET') out = await getInfiniteBuild(env, url);
       else if (path === '/api/board' && m === 'GET') out = await getBoard(request, env, url);
       else if (path === '/api/player' && m === 'GET') out = await getPlayer(env, url);
       else if (path === '/api/me' && m === 'GET') out = await getMe(request, env);

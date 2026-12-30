@@ -253,7 +253,7 @@ try {
   await p.evaluate(() => { const R = G.run; R.patrons = ['caravan']; R.discoveries = ['berth']; R.discoveryOffers = ['recon', 'deepcore', 'escapepod']; R.res = { win: true, total: 99, last: false }; G.phase = 'result'; persist('result'); showBossReward(); });
   const offers = await p.evaluate(() => G.run.discoveryOffers.slice());
   await p.click('[data-act="discmin"]'); await p.waitForTimeout(250);
-  ok(await p.locator('[data-act="discreturn"]').isVisible() && await p.locator('[data-act="takedisc"], [data-act="continue"], [data-act="reroll"]').count() === 0 && await p.locator('#overlay .pmini').count() === 4, 'minimized picker');
+  ok(await p.locator('[data-act="discreturn"]').isVisible() && await p.locator('[data-act="takedisc"], [data-act="continue"], [data-act="reroll"]').count() === 0 && await p.locator('#overlay .pmini').count() === 5, 'minimized picker');
   await p.locator('#overlay .tile.slot[data-id="caravan"]').click(); await p.waitForTimeout(250); ok(await p.locator('#sheet').isVisible() && await p.locator('[data-sheet="sell"]').count() === 0, 'crew details, no selling'); await p.evaluate(() => hideSheet());
   await p.locator('#overlay .badge[data-pat="berth"]').click(); await p.waitForTimeout(150); await p.evaluate(() => hideTip());
   await p.locator('#overlay .pmini').first().click(); await p.waitForTimeout(150); await p.evaluate(() => hideTip());
@@ -464,13 +464,31 @@ try {
       await q.evaluate(() => render()); await q.waitForTimeout(300); ok((await pops()).length === 0, 'no replay on re-render');
       await tapHand(ids[1]); await tapStack(3); await q.waitForTimeout(420); t = await pops(); ok(t.length === 4 && t.every(x => x === '+15'), '4-match pops +15 four times: ' + t); await q.waitForTimeout(1400);
       await tapStack(1); await q.waitForTimeout(200); ok(await q.locator('#xp .xc.rm').count() === 4 && (await q.locator('#xp .xrm').first().innerText()) === '+15', 'the match is highlighted in the expanded view'); await snap('expanded_match'); await q.evaluate(() => closeRoutes()); }
-    // System bonus: header, popup, pick note
-    await board({ cols: [[2], [], [], []], lv: [4, 2, 3, 2] });
-    ok(/Lv 4 \+1/.test(await q.locator('.col[data-ci="0"] .cmk').innerText()), 'header shows Lv 4 +1');
+    // System level: chip, header, tooltips, pick note (v0.13.1)
+    await board({ cols: [[2], [], [], []], lv: [5, 3, 4, 4] });
+    ok((await q.locator('.col[data-ci="0"] .cmk').innerText()).trim() === 'Lv 5', 'header shows only the own level');
     await q.locator('.col[data-ci="0"] .chead').tap(); await q.waitForTimeout(300);
-    { const t = await q.locator('#tipl').innerText(); for (const l of ['Lv 4 + 1 = 5', 'Own level: 4', 'System bonus: +1 (half your lowest planet, rounded down. Glacia and Aurum are lowest at Lv 2)', 'Now: +' + await q.evaluate(() => 5 * CFG.lvChips) + ' Points per number card', 'The System bonus applies to all four planets.']) ok(t.includes(l), 'planet popup: ' + l + ' in ' + t.replace(/\n/g, ' | ')); }
+    { const t = await q.locator('#tipl').innerText(); ok(t.includes('Cinder Lv 5: +15 Points per number card and +1 Mult on this route.') && /At Lv 3|Milestone/.test(t) && !/System/.test(t), 'planet popup: ' + t.replace(/\n/g, ' | ')); }
     await snap('planet'); await q.mouse.click(5, 800); await q.waitForTimeout(250);
-    ok(await q.evaluate(() => /Raise all four planets to at least Lv 2/.test(sysLine([1, 1, 1, 5])) && /All planets are at least Lv 3/.test(sysLine([3, 3, 3, 3])) && sysNote([2, 2, 2, 1], 3, 1).includes('Also raises') && sysNote([2, 2, 2, 2], 0, 1) === '' && sysNote([1, 1, 1, 0], 3, 1) === ''), 'System bonus texts');
+    await q.evaluate(() => { G.run.planets = [5, 3, 4, 4]; renderPatrons(); });
+    ok((await q.locator('#drow .syschip').innerText()).trim() === 'Lv 3', 'System chip with no Discoveries');
+    await q.locator('#drow .syschip').tap(); await q.waitForTimeout(300);
+    ok((await q.locator('#tipl').innerText()).includes('System Lv 3 (your lowest planet): every route gets +3 Points per number card and +0.3 Mult.'), 'System popup'); await q.mouse.click(5, 800); await q.waitForTimeout(250);
+    ok(await q.evaluate(() => sysLine([0, 1, 1, 5]) === 'System Lv 0: raise all four planets to Lv 1 to start it.' && sysNote([2, 2, 2, 1], 3, 1).includes('Also raises your System level') && sysNote([2, 2, 2, 2], 0, 1) === '' && sysNote([1, 1, 0, 0], 3, 1) === ''), 'System level texts');
+    ok(await q.evaluate(() => sysLine([1, 1, 1, 1], patObjs(['astronomer'])).includes('+2 Points per number card and +0.2 Mult')), 'the Astronomer shows in the popup');
+    // 8+ Discoveries and the chip fit the row
+    for (const [w, h] of [[390, 844], [360, 640]]) { await q.setViewportSize({ width: w, height: h }); await q.waitForTimeout(300);
+      for (const n of [5, 9, 14]) { const r = await q.evaluate(n => { G.run.discoveries = DISCOVERIES.filter(d => !d.retired).slice(0, n).map(d => d.id); renderPatrons(); const d = document.querySelector('#drow'), c = d.querySelector('.syschip').getBoundingClientRect(), b = [...d.querySelectorAll('.badge.disc')].map(e => e.getBoundingClientRect()); return { n: b.length, sw: d.scrollWidth, cw: d.clientWidth, right: c.right, vw: innerWidth, over: b.filter(x => x.right > c.left + 1).length, min: Math.min(...b.map(x => x.width)) }; }, n);
+        ok(r.n === n && r.sw <= r.cw && r.right <= r.vw && !r.over && r.min >= 14, `drow fits ${n} Discoveries at ${w}: ${JSON.stringify(r)}`); } }
+    await q.evaluate(() => { G.run.discoveries = []; G.run.planets = [0, 0, 0, 0]; renderPatrons(); });
+    await q.setViewportSize({ width: 390, height: 844 }); await q.waitForTimeout(300);
+    // audio: quick hide / show / hide, music on and off
+    { const r = await q.evaluate(async () => { const w = t => new Promise(r => setTimeout(r, t)), out = []; G.gesture = true; ac(); setMusic(true); await w(200);
+        audioHide(); audioShow(); audioHide(); audioShow(); await w(400); out.push(!!M && AC.state === 'running' && !AUDIO_OFF && OUT.gain.value > .9);
+        audioHide(); out.push(ac() === null); await w(500); out.push(!M && AC.state === 'suspended' && OUT.gain.value < .05);
+        audioShow(); await w(500); out.push(!!M && AC.state === 'running' && OUT.gain.value > .9);
+        setMusic(false); audioHide(); await w(400); audioShow(); await w(400); out.push(!M && AC.state === 'running' && OUT.gain.value > .9); window.dispatchEvent(new Event('pagehide')); await w(400); out.push(AC.state === 'suspended'); audioShow(); return out; });
+      ok(r.every(Boolean), 'audio hide/show: ' + r); }
     // Clone: SKIP and the Cartographer routes
     { await start(); await q.evaluate(() => { G.run.discoveries = ['cartographer']; });
       const ids = await board({ cols: [[], [4], [9], []], hand: [[0, 5, ['clone']], [0, 7]] }); await tapHand(ids[0]); await tapStack(0); await q.waitForTimeout(900);

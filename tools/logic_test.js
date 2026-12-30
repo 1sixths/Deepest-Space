@@ -398,7 +398,7 @@ t('Second Wind + Cartographer / direction bookkeeping is recomputed from the col
 t('rarity data: pool, prices (4/6/8), weights (v0.9.1 roster)',()=>{
   const by=r=>L.PATRONS.filter(p=>p.rarity===r).map(p=>p.id).sort();
   assert.deepStrictEqual(by('common'),['burnout','capstone','caravan','contractor','escort','evenfleet','geologist','heavycargo','highroller','latestart','loneboost','lowceiling','luckynumber','oddfleet','odometer','oneofakind','pathfinder','rationer','researcher','surveyor','tightship','dispatcher'].sort());
-  assert.strictEqual(by('uncommon').length,36); assert.deepStrictEqual(by('rare'),['afterburn','amplifier','bosun','broadcaster','completionist','compound','conductor','daredevil','demolition','longhaul','matched','portfolio','rowmatch']); assert.strictEqual(L.PATRONS.length,71);
+  assert.strictEqual(by('uncommon').length,37); assert.deepStrictEqual(by('rare'),['afterburn','amplifier','astronomer','bosun','broadcaster','completionist','compound','conductor','daredevil','demolition','longhaul','matched','portfolio','rowmatch']); assert.strictEqual(L.PATRONS.length,73);
   assert.deepStrictEqual(['trailblazer','sevens','lastlight','momentum'].filter(id=>L.PATRON_BY_ID[id]),[]);
   assert.deepStrictEqual([L.RARITY.common.price,L.RARITY.uncommon.price,L.RARITY.rare.price],[5,7,10]); assert.deepStrictEqual([60,30,10],[L.RARITY.common.weight,L.RARITY.uncommon.weight,L.RARITY.rare.weight]);
   assert(L.PATRONS.every(p=>p.price>0&&p.desc));   // v0.10.3: icons are code-drawn (INS_SYM), no emoji field to check
@@ -684,7 +684,7 @@ t('v0.6 save round-trip keeps hull, counters',()=>{
   assert.strictEqual(p.run.hull,1); assert.strictEqual(p.run.rmCount,2); assert.strictEqual(p.run.dupCount,1);
 });
 
-/* ================= v0.13.0: row match, lowest planet bonus, Conductor / Choreographer / Repeater, Clone skip + Cartographer copy, free picks ================= */
+/* ================= v0.13.0 / v0.13.1: row match, System level, Conductor / Choreographer / Repeater, Clone skip + Cartographer copy, free picks ================= */
 {
 const N=(c,v,up)=>mk(c,v,0,up), B=c=>mk(c,0,1), col=(c,vs)=>vs.map(v=>mk(c,v));
 const mk13=(cols,pids=[],o={})=>{ const V=L.newVoyage(L.makeDeck(),o.n||1,rng(5),pids,{mode:'turbo',boss:o.boss||null,cs:o.cs||{},lv:o.lv}); V.cols=[0,1,2,3].map(i=>cols[i]||[]); V.hand=[]; V.free=0; return V; };
@@ -714,18 +714,51 @@ T13('row match: Echo repeats it; leaves with the card (Undo, Second Wind)',()=>{
   const W=mk13([[N(0,5)],[N(1,5)],[],[]]); const rc=()=>L.scoreVoyage(W,[],{live:true}).cols[0].rowChips; put(W,[],N(2,5),2); assert.strictEqual(rc(),10); assert(L.undoLast(W).ok); assert.strictEqual(rc(),0);
   put(W,[],N(2,5),2); W.phase='play'; assert(L.secondWind(W,['secondwind'],2).ok); assert.strictEqual(rc(),0);
 });
-T13('System bonus: effective level = own + half the lowest (rounded down), for Points and planet Mult only',()=>{
-  assert.strictEqual(L.effLv([3,3,3,3],0),4); assert.strictEqual(L.effLv([4,4,4,4],0),6); assert.strictEqual(L.sysLv([3,5,9,7]),1); assert.strictEqual(L.lowLv([3,5,9,7]),3); assert.strictEqual(L.effLv([6,6,0,0],0),6); assert.strictEqual(L.effLv([3,2,4,2],0),4);
-  const V=mk13([col(0,[2,3]),col(1,[2,4]),[],[]],[],{lv:[3,2,4,2]}); V.cols[0]=V.cols[0].filter(c=>!c.tmp); const r=L.scoreVoyage(V,[],{live:true});
-  assert.strictEqual(r.cols[0].chips,2*(10+4*L.CFG.lvChips)); assert.strictEqual(r.cols[0].planetWarp,L.r6(4*L.CFG.lvWarp)); assert.deepStrictEqual([r.cols[0].lv,r.cols[0].lvb],[3,1]);
-  assert(r.cols[0].wl.some(w=>w.label==='Cinder Lv 3+1')); assert(L.routeBreakdown(r.cols[0],V.cols[0]).dist.play.some(x=>x.txt.includes('Lv 3+1 +')));
-  const k=L.knownColumn(V.cols[1],[],25,L.colOpts(V,1)); assert.strictEqual(k.chips,2*(10+3*L.CFG.lvChips));
-  // own level only: milestones (no free Booster at own 2 + lowest 2), Deep Space
+T13('System level: the lowest planet gives every route +1 Point per number card and +0.1 Mult, separate from the planet level',()=>{
+  assert.strictEqual(L.CFG.sysChips,1); assert.strictEqual(L.CFG.sysWarp,0.1); assert.strictEqual(L.sysLv([3,5,9,7]),3); assert.strictEqual(L.sysLv([5,3,4,4]),3); assert.strictEqual(L.sysLv([0,0,0,0]),0);
+  assert.deepStrictEqual(L.planetGain([0,0,0,0],0,[]),{chips:0,mult:0});
+  assert.deepStrictEqual([0,1].map(i=>L.planetGain([5,3,4,4],i,[])),[{chips:18,mult:1.3},{chips:12,mult:0.9}]);
+  const z=L.scoreVoyage(mk13([col(0,[2])],[],{lv:[0,0,0,0]}),[]).cols[0]; assert.deepStrictEqual([z.chips,z.sys,z.planetWarp],[10,0,0]);
+  const V=mk13([col(0,[2,3]),col(1,[2,4]),[],[]],[],{lv:[5,3,4,4]}); V.cols[0]=V.cols[0].filter(c=>!c.tmp); const r=L.scoreVoyage(V,[],{live:true});
+  assert.strictEqual(r.cols[0].chips,2*(10+18)); assert.strictEqual(r.cols[0].planetWarp,1.3); assert.strictEqual(r.cols[1].chips,2*(10+12)); assert.strictEqual(r.cols[1].planetWarp,0.9);
+  assert.deepStrictEqual([r.cols[0].lv,r.cols[0].sys],[5,3]);
+  assert.deepStrictEqual(r.cols[0].wl.filter(w=>/Lv/.test(w.label)).map(w=>[w.label,w.v]),[['Cinder Lv 5',1],['System Lv 3',0.3]]);
+  const bd=L.routeBreakdown(r.cols[0],V.cols[0]); assert(bd.dist.play.some(x=>/Lv 5 \+15, Sys \+3/.test(x.txt)),JSON.stringify(bd.dist.play));
+  assert(L.compactRoute(V.cols[0],0,r.cols[0]).includes('Lv1 Sys.3'),L.compactRoute(V.cols[0],0,r.cols[0]));
+  const k=L.knownColumn(V.cols[1],[],25,L.colOpts(V,1)); assert.strictEqual(k.chips,2*(10+12)); assert.strictEqual(k.planetWarp,0.9);
+  // own level only: milestones (no free Booster below own 3), Deep Space
   const W=L.newVoyage(L.makeDeck(),1,rng(5),[],{lv:[2,2,2,2]}); assert(!W.cols[0].some(c=>c.tmp)); W.cols[2]=col(2,[2,3,4,5,6]); assert.strictEqual(L.scoreVoyage(W,[]).cols[2].bonus,0,'Verdant Deep Space uses its own level');
-  assert.strictEqual(L.scoreVoyage(mk13([col(0,[2])],[],{lv:[2,0,0,0]}),[]).cols[0].lvb,0);
+});
+T13('The Astronomer: doubles the System level; levels ×2/×3/×4; two add to ×3; live; not the planet level',()=>{
+  const p=L.PATRON_BY_ID.astronomer; assert.deepStrictEqual([p.rarity,p.price,p.when,p.tag],['rare',10,'play','Wide']); assert.strictEqual(p.desc,'Your System bonus is doubled.');
+  const P=a=>L.patObjs(a.map(x=>x[0]),Object.fromEntries(a.filter(x=>x[1]).map(x=>[x[0],x[1]])));
+  assert.strictEqual(L.astroF(P([['astronomer']])),2); assert.strictEqual(L.astroF(P([['astronomer',2]])),3); assert.strictEqual(L.astroF(P([['astronomer',3]])),4);
+  assert.strictEqual(L.astroF(P([['astronomer'],['astronomer_2']])),3); assert.strictEqual(P([['astronomer',2]])[0].desc,'Your System bonus is multiplied by 3.');
+  const V=mk13([col(0,[2]),col(1,[2])],['astronomer'],{lv:[5,3,4,4]}); V.cols[0]=V.cols[0].filter(c=>!c.tmp); const r=L.scoreVoyage(V,['astronomer'],{live:true});
+  assert.deepStrictEqual([r.cols[0].chips,r.cols[0].planetWarp,r.cols[1].chips,r.cols[1].planetWarp],[10+21,1.6,10+15,1.2]);
+  assert.strictEqual(L.knownColumn(V.cols[1],['astronomer'],25,L.colOpts(V,1)).chips,10+15);
+});
+T13('The Space Hog: sells for 2, +3 per cleared mission only; Body Double copies the value; sale, undo, replace, rehire',()=>{
+  const p=L.PATRON_BY_ID.spacehog; assert.deepStrictEqual([p.rarity,p.price,p.tag],['uncommon',6,'Economy']); assert(!L.canLevel('spacehog'));
+  assert.strictEqual(p.desc,'Sells for 2 credits. Its sell value grows by 3 permanently each time you clear a mission.'); assert.strictEqual(p.stat({}),'currently sells for 2');
+  const R=L.newRun(rng(3),'turbo'); R.patrons=['spacehog']; R.cs={}; R.gold=10; const V=mk13([col(0,[2])],R.patrons,{cs:R.cs}), res=L.scoreVoyage(V,R.patrons);
+  L.updateCounters(R,V,res,false); assert.strictEqual(L.sellOf(R,'spacehog'),2,'a missed mission does not count');
+  L.updateCounters(R,V,res,true); L.updateCounters(R,V,res,true); L.updateCounters(R,V,res,true); assert.strictEqual(L.sellOf(R,'spacehog'),11); assert.strictEqual(p.stat(R.cs),'currently sells for 11');
+  assert.strictEqual(L.csCapture(R,V).spacehog,11); assert.strictEqual(L.CS_TBL.spacehog(11),'sells for 11'); assert.strictEqual(L.sellOf(R,'contractor'),L.CFG.sellValue);
+  assert(L.takeDouble(R,'spacehog').ok); assert.strictEqual(L.sellOf(R,'spacehog_2'),11);
+  L.updateCounters(R,V,res,true); assert.deepStrictEqual([L.sellOf(R,'spacehog'),L.sellOf(R,'spacehog_2')],[14,14],'both grow');
+  const s=L.sellPatron(R,'spacehog'); assert.deepStrictEqual([s.value,R.gold],[14,24]); assert.strictEqual(L.sellOf(R,'spacehog_2'),14,'selling one leaves the other');
+  assert(L.undoSell(R,'spacehog',s.at,s.lv).ok); assert.deepStrictEqual([R.gold,L.sellOf(R,'spacehog')],[10,14]);
+  L.sellPatron(R,'spacehog'); assert(BP(R,'spacehog').ok); assert.strictEqual(L.sellOf(R,'spacehog'),2,'bought again: starts over'); assert.strictEqual(L.sellOf(R,'spacehog_2'),14);
+  // replaced by a Recruit Call with full slots
+  const Q=L.newRun(rng(4),'turbo'); Q.patrons=['spacehog','contractor','escort','caravan','oddfleet']; Q.cs={spacehog:9}; Q.gold=0;
+  Q.pack={kind:'recruit',opts:['tightship'],price:0}; const x=L.packPick(Q,'tightship',Math.random,'spacehog'); assert(x.ok,x.msg); assert.strictEqual(Q.gold,11); assert.strictEqual(x.value,11);
+  Q.pack={kind:'recruit',opts:['spacehog'],price:0}; assert(L.packPick(Q,'spacehog',Math.random,'escort').ok); assert.strictEqual(L.sellOf(Q,'spacehog'),2);
+  // Body Double with full slots sells at the Hog's value
+  const D=L.newRun(rng(5),'turbo'); D.patrons=['spacehog','contractor','escort','caravan','oddfleet']; D.cs={spacehog:3}; D.gold=0; assert(L.takeDouble(D,'contractor','spacehog').ok); assert.strictEqual(D.gold,5);
 });
 T13('Meteor Shower: loses the mission number once; keeps planet Points; may go below 0; text shows the number',()=>{
-  const V=mk13([[N(0,2,'echo')]],[],{boss:L.BOSS_DEFS.meteor,n:15,lv:[1,1,1,1]}); const c=L.scoreVoyage(V,[]).cols[0], per=10+L.CFG.lvChips; assert.deepStrictEqual(c.steps.map(s=>s.chips),[per-15,per]);
+  const V=mk13([[N(0,2,'echo')]],[],{boss:L.BOSS_DEFS.meteor,n:15,lv:[1,1,1,1]}); const c=L.scoreVoyage(V,[]).cols[0], per=10+L.CFG.lvChips+L.CFG.sysChips; assert.deepStrictEqual(c.steps.map(s=>s.chips),[per-15,per]);
   assert.strictEqual(c.steps[0].parts.find(p=>p.label==='METEOR SHOWER').chips,-15);
   assert.strictEqual(L.bossDesc(L.BOSS_DEFS.meteor,'turbo'),'The first number card on each route loses Points equal to the mission number.');
   assert.strictEqual(L.bossDesc(L.BOSS_DEFS.meteor,'turbo',3),'The first number card on each route loses 3 Points.');
@@ -1697,7 +1730,7 @@ t('Per-card crew prices (v0.9.1): each crew carries its own price; v0.10: the wi
   const want={contractor:3,tightship:3,heavycargo:4,latestart:4,luckynumber:5,highroller:5,pathfinder:5,lowceiling:5,caravan:5,oddfleet:5,evenfleet:5,odometer:5,surveyor:5,oneofakind:5,capstone:5,escort:5,loneboost:5,
     dividend:4,financier:5,reservetank:5,investor:5,salvager:5,fleetcmd:8,laststand:8,saboteur:8,longhaul:11,compound:10,portfolio:10,matched:10,daredevil:10};
   for(const id in want) assert.strictEqual(L.PATRON_BY_ID[id].price,want[id],id);
-  const odd=['dividend','financier','reservetank','investor','salvager','fleetcmd','laststand','saboteur','contractor','tightship','heavycargo','latestart','longhaul','grandtour','researcher','geologist','demolition','importer','launchchief','repeater'];
+  const odd=['dividend','financier','reservetank','investor','salvager','fleetcmd','laststand','saboteur','contractor','tightship','heavycargo','latestart','longhaul','grandtour','researcher','geologist','demolition','importer','launchchief','repeater','spacehog'];
   assert(L.PATRONS.filter(p=>!odd.includes(p.id)).every(p=>p.price===({common:5,uncommon:7,rare:10})[p.rarity]),'every other crew has the rarity default (5 / 7 / 10)');
   const R=L.newRun(); R.gold=99; assert(BP(R,'heavycargo',0).ok&&R.gold===95); assert.strictEqual(L.crewTile('longhaul').price,11,'no +1 per crew bought'); assert(BP(R,'longhaul',1).ok&&R.gold===84); assert.strictEqual(L.crewTile('contractor').price,3);
   L.enterTradingPost(R,rng2(1)); R.sp.crew.filter(t=>t.k==='crew').forEach(t=>assert.strictEqual(t.price,t.sale?L.salePrice(L.PATRON_BY_ID[t.id].price):L.PATRON_BY_ID[t.id].price));
@@ -2608,8 +2641,8 @@ const mkT=(cols,pids=[],o={})=>{ const V=L.newVoyage(L.makeDeck(),o.n||1,rng(5),
 const partSum=(res,ci,id,label)=>res.cols[ci].steps.filter(s=>s.id===id).reduce((a,s)=>a+s.parts.filter(p=>p.label===label).reduce((b,p)=>b+p.chips,0),0);
 const warpOf=(res,ci,label)=>{ const w=res.cols[ci].wl.find(x=>x.label===label); return w?w.v:0; };
 
-t('v0.11.9 shipped numbers: Matchmaker 3 Points, Mirror Pilot 0.15 Mult, Conductor x1.2 +0.15, Broker 1.15; no baseline match config',()=>{
-  assert.strictEqual(SHIPPED_CN.portfolio,1.15); assert.strictEqual(SHIPPED_CN.matchmaker,3); assert.strictEqual(SHIPPED_CN.rowmatch,0.3); assert.strictEqual(SHIPPED_CN.conductor,1.2); assert.strictEqual(SHIPPED_CN.conductorGrow,0.15);
+t('v0.11.9 shipped numbers: Matchmaker 3 Points, Mirror Pilot 0.15 Mult, Conductor x1.2 +0.1, Broker 1.15; no baseline match config',()=>{
+  assert.strictEqual(SHIPPED_CN.portfolio,1.15); assert.strictEqual(SHIPPED_CN.matchmaker,3); assert.strictEqual(SHIPPED_CN.rowmatch,0.3); assert.strictEqual(SHIPPED_CN.conductor,1.2); assert.strictEqual(SHIPPED_CN.conductorGrow,0.1);
   assert(!/\n\s*match:1, rowMatch/.test(html)); assert.strictEqual(L.CFG.match,undefined); assert.strictEqual(L.CFG.rowMatch,undefined);
 });
 const MM=['matchmaker'], RMC=['rowmatch'], BOTHC=['matchmaker','rowmatch'];
@@ -2680,17 +2713,17 @@ t('v0.11.9 both crew together add up (Points from the Matchmaker, Mult from Mirr
   const big=seq(0,[5,6,7]), g=N8(1,5); V=mkT([big,[g]],BOTHC); r=L.scoreVoyage(V,BOTHC); assert(r.cols[0].base>0&&r.cols[0].mult>1); assert(Math.abs(r.cols[0].score-r.cols[0].base*r.cols[0].mult)<1,'Mult multiplies a positive route (rounded)');
 });
 t('v0.13.0 The Conductor: xMult on every route, grows per 3-route row match, twice for 4; win or miss; counter and stat text',()=>base8(()=>{
-  const p=L.PATRON_BY_ID.conductor; assert(p&&p.rarity==='rare'&&p.price===10&&p.when==='end'&&p.tag==='Wide'&&!p.echoable); assert.strictEqual(p.desc,"Each route's final Mult is multiplied by 1.2. Increases by 0.15 permanently for each 3-route row match at mission end, and by twice that for each 4-route match.");
+  const p=L.PATRON_BY_ID.conductor; assert(p&&p.rarity==='rare'&&p.price===10&&p.when==='end'&&p.tag==='Wide'&&!p.echoable); assert.strictEqual(p.desc,"Each route's final Mult is multiplied by 1.2. Increases by 0.1 permanently for each 3-route row match at mission end, and by twice that for each 4-route match.");
   const R=L.newRun(rng(2),'turbo'); R.patrons=['conductor']; R.cs={};
   const V=mkT([seq(0,[2,3]),seq(1,[2,4]),seq(2,[2,3]),seq(3,[2,3])],['conductor'],{V:{cs:R.cs}}); V.cs=R.cs;   // row 0: four 2s, row 1: three 3s
   let res=L.scoreVoyage(V,['conductor']); for(const c of res.cols) assert.strictEqual(c.wl.find(w=>w.id==='conductor').v,1.2);
   assert(!L.scoreVoyage(V,['conductor'],{live:true}).cols[0].wl.some(w=>w.id==='conductor'),'hidden in the live view');
   assert.strictEqual(L.csCapture(R,V).conductor,1.2);
-  L.updateCounters(R,V,res,false); assert.strictEqual(R.cs.conductor,r6(0.15*3),'3 (one 3-match) + 2 x (one 4-match), missed mission too');
-  assert.strictEqual(L.scoreVoyage(V,['conductor']).cols[1].wl.find(w=>w.id==='conductor').v,1.65); assert(/×1\.65/.test(p.stat(R.cs)));
-  const V2=mkT([seq(0,[2,3,4,5,6]),seq(1,[2,3,4,5,6]),[],[]],['conductor']); V2.cs=R.cs; L.updateCounters(R,V2,L.scoreVoyage(V2,['conductor']),true); assert.strictEqual(R.cs.conductor,0.45,'a pair is no row match');
-  assert.strictEqual(L.scoreVoyage(V2,['conductor']).cols[0].wl.find(w=>w.id==='conductor').v,1.65,'applies with any number of routes');
-  assert(L.CS_KEYS.includes('conductor')&&L.CS_TBL.conductor(1.65)==='×1.65 on every route');
+  L.updateCounters(R,V,res,false); assert.strictEqual(R.cs.conductor,r6(0.1*3),'3 (one 3-match) + 2 x (one 4-match), missed mission too');
+  assert.strictEqual(L.scoreVoyage(V,['conductor']).cols[1].wl.find(w=>w.id==='conductor').v,1.5); assert(/×1\.5/.test(p.stat(R.cs)));
+  const V2=mkT([seq(0,[2,3,4,5,6]),seq(1,[2,3,4,5,6]),[],[]],['conductor']); V2.cs=R.cs; L.updateCounters(R,V2,L.scoreVoyage(V2,['conductor']),true); assert.strictEqual(R.cs.conductor,0.3,'a pair is no row match');
+  assert.strictEqual(L.scoreVoyage(V2,['conductor']).cols[0].wl.find(w=>w.id==='conductor').v,1.5,'applies with any number of routes');
+  assert(L.CS_KEYS.includes('conductor')&&L.CS_TBL.conductor(1.5)==='×1.5 on every route');
 }));
 t('v0.11.8 The Broadcaster: Boosters give EVERY route +0.25 per filled row after their row; nothing on their own route from later cards; Ion Storm halves; High Roller rate; Solo Engineer',()=>{
   const p=L.PATRON_BY_ID.broadcaster; assert(p&&p.rarity==='rare'&&p.price===10&&p.when==='play');
@@ -2968,9 +3001,9 @@ const run=(cols,pids=[],o={})=>{ const V=board(cols,pids,o); return L.scoreVoyag
 const mults=r=>r.cols.map(c=>c.count?c.mult:0), bases=r=>r.cols.map(c=>c.base);
 const noMul=(r)=>assert(r.cols.every(c=>c.wl.every(w=>w.k!=='mul')),'a Tech produced a multiply line');
 const T=(n,f)=>t('v0.11.15 '+n,()=>{ useReal(); try{ f(); } finally { useLegacy(); } });
-T('shipped numbers',()=>{ assert.deepStrictEqual([L.CFG.supernova,L.CFG.slipstream,L.CFG.supplyline,L.CFG.supplylineMin,L.CFG.crossbeam],[2,.3,10,3,.4]);
-  const U=L.UP_BY_ID; assert.deepStrictEqual(['slipstream','supplyline','crossbeam'].map(i=>[U[i].rarity,U[i].when,U[i].tl,!!U[i].echoable]),[['common','end','p',true],['common','end','u',true],['uncommon','end','x',true]]);
-  assert.strictEqual(U.slipstream.desc,'Card scores +0.3 Mult to EVERY positive route.'); assert.strictEqual(U.supplyline.desc,'Card scores +10 Points to EVERY route that has 3 or more cards.'); assert.strictEqual(U.crossbeam.desc,"Card scores +0.4 Mult to EVERY route that has a card in the same row as this card.");
+T('shipped numbers',()=>{ assert.deepStrictEqual([L.CFG.supernova,L.CFG.slipstream,L.CFG.supplyline,L.CFG.supplylineMin,L.CFG.crossbeam],[2,.3,10,3,undefined]);
+  const U=L.UP_BY_ID; assert.deepStrictEqual(['slipstream','supplyline','crossbeam'].map(i=>[U[i].rarity,U[i].when,U[i].tl,!!U[i].echoable]),[['common','end','p',true],['common','end','u',true],['uncommon','play','x',false]]);
+  assert.strictEqual(U.slipstream.desc,'Card scores +0.3 Mult to EVERY positive route.'); assert.strictEqual(U.supplyline.desc,'Card scores +10 Points to EVERY route that has 3 or more cards.'); assert.strictEqual(U.crossbeam.desc,"Card counts as any number for row matches.");
   const tls=L.UPGRADES.map(u=>u.tl); assert.strictEqual(new Set(tls).size,tls.length,'log letters are unique');
   assert(L.UPGRADES.filter(u=>['slipstream','supplyline','crossbeam'].includes(u.id)).every(u=>!L.techEligible(u,B())&&L.techEligible(u,N(5))));
 });
@@ -3010,17 +3043,34 @@ T('Supply Line: 3 or more cards (Boosters count), before Fuel, can turn a route 
   r=run([[N(2),N(3),N(4)],[N(9,null,1),N(10,null,1),N(10,'supplyline',1),N(10,null,1)]],['reservetank'],{supply:0}); assert.strictEqual(r.best,1);
   const bd=L.routeBreakdown(run([[N(2,'supplyline'),N(3),N(4)]]).cols[0],[]); assert(bd.dist.end.some(x=>x.txt==='Supply Line'&&x.amt===10));
 });
-T('Crossbeam: the row of the card, routes of unequal length, Boosters in the row count, stacks; negative and Completionist',()=>{
-  const mkc=up=>[[N(2),N(3),N(4,up)],[N(2,null,1),N(3,null,1),B(1),N(5,null,1)],[N(2,null,2),N(3,null,2)],[B(3),B(3),B(3)]];
-  let r=run(mkc('crossbeam')); assert.deepStrictEqual(r.cols.map(c=>L.r6(c.mult-L.scoreVoyage(board(mkc()),[]).cols[r.cols.indexOf(c)].mult)),[.4,.4,0,.4]); noMul(r);
-  const d=(cols,o)=>{ const a=run(cols(['crossbeam','echo']),[],o), b=run(cols('echo'),[],o); return a.cols.map((c,i)=>L.r6(c.mult-b.cols[i].mult)); };
-  assert.deepStrictEqual(d(mkc),[.8,.8,0,.8]);
-  const two=mkc('crossbeam'); two[0][0].ups=['crossbeam']; assert.deepStrictEqual(run(two).cols.map((c,i)=>L.r6(c.mult-run(mkc()).cols[i].mult)),[.8,.8,.4,.8]);
-  const cp=mkc('crossbeam'); cp[2].push(Object.assign({},cp[0][2],{id:++nid,cp:true})); assert.deepStrictEqual(run(cp).cols.map((c,i)=>L.r6(c.mult-run(mkc()).cols[i].mult)),[.8,.8,.8,.8],'the copy sits in row 3 of its route, which now reaches that row too');
-  assert.deepStrictEqual(mults(run(mkc('crossbeam'),[],{live:true})),mults(run(mkc(),[],{live:true})));
-  const neg=run([[N(2,'crossbeam')],[N(3,null,1)]],[],{supply:25}); assert(neg.cols.slice(0,2).every(c=>c.neg&&c.mult===1&&!c.wl.length));
-  const comp=run([[N(2,'crossbeam')],[N(3,null,1)]],['completionist'],{supply:25}); assert(comp.cols[1].wl.some(w=>w.label==='Crossbeam'));
-  const free=run([[B(0)],[N(3,'crossbeam',1)]],['completionist'],{supply:25}); if(free.cols[0].count===0) assert(!free.cols[0].wl.some(w=>w.label==='Crossbeam'),'a route that is not started has no rows');
+T('Crossbeam: no Mult any more; the card is wild for the row match and gets its Points (live, Echo, negative, Boosters and Numberless)',()=>{
+  const cb='crossbeam', rm=(cols)=>L.rowMatches(cols).map(m=>[m.row,m.v,m.routes]);
+  assert.deepStrictEqual(rm([[N(5)],[N(5,null,1)],[N(9,cb,2)],[]]),[[0,5,[0,1,2]]],'2 numbers + 1 wild');
+  assert.deepStrictEqual(rm([[N(5)],[N(9,null,1)],[N(2,cb,2)],[]]),[],'1 + 1 + wild is only 2');
+  assert.deepStrictEqual(rm([[N(3)],[N(3,null,1)],[N(8,null,2)],[N(8,cb,3)]]),[[0,3,[0,1,3]]],'the number on the most routes: here 3 (tie would be higher)');
+  assert.deepStrictEqual(rm([[N(8)],[N(3,null,1)],[N(9,null,2)],[N(2,cb,3)]]),[],'three singles');
+  assert.deepStrictEqual(L.rowMatchInfo([[N(3)],[N(3,null,1)],[N(8,null,2)],[N(8,null,3)]]).map(x=>[x.v,x.m]),[[3,2],[8,2]]);
+  assert.deepStrictEqual(L.rowMatches([[N(8)],[N(8,null,1)],[N(3,cb,2)],[N(3,null,3)]]).map(m=>[m.v,m.routes]),[[8,[0,1,2]]],'most routes wins');
+  assert.deepStrictEqual(rm([[N(5,['numberless',cb])],[N(5,null,1)],[N(5,null,2)],[]]),[[0,5,[0,1,2]]],'a Numberless Crossbeam card is wild');
+  assert.deepStrictEqual(rm([[N(5,'numberless')],[N(5,null,1)],[N(5,null,2)],[]]),[],'Numberless alone never matches');
+  assert.deepStrictEqual(rm([[N(2,cb)],[N(7,cb,1)],[N(4,cb,2)],[]]),[[0,0,[0,1,2]]],'3 wilds');
+  assert.deepStrictEqual(rm([[N(2,cb)],[N(7,cb,1)],[N(4,cb,2)],[N(9,cb,3)]]),[[0,0,[0,1,2,3]]],'4 wilds');
+  assert.deepStrictEqual(rm([[B(0)],[B(1)],[N(5,cb,2)],[N(5,null,3)]]),[],'Boosters never match');
+  // two competing pairs + a wild: one base match, the higher number; Mirror Pilot keeps both pairs, the wild joins one only
+  const two=[[N(3)],[N(3,null,1)],[N(8,null,2)],[N(8,null,3)]];
+  assert.deepStrictEqual(L.rowMatches(two),[]);
+  const comp=[[N(3),N(3)],[N(3,null,1),N(3,null,1)],[N(8,null,2),N(8,null,2)],[N(2,cb,3),N(8,null,3)]];
+  assert.deepStrictEqual(rm(comp),[[0,3,[0,1,3]]].concat([]),'row 0 joins 3 (two routes against one)');
+  const tie=[[N(3)],[N(8,null,1)],[N(2,cb,2)],[]]; assert.deepStrictEqual(L.rowMatchInfo(tie).map(x=>[x.v,x.m]),[[8,2]],'tie: the higher number');
+  const mp=[[N(3)],[N(3,null,1)],[N(8,null,2)],[N(8,null,3)]]; mp[0].push(N(2,cb)); assert.strictEqual(L.rowMatchWarp(mp,0,0.3),0.6);
+  const mp2=[[N(3)],[N(8,null,1)],[N(2,cb,2)],[]]; assert.deepStrictEqual([0,1,2].map(i=>L.rowMatchWarp(mp2,i,0.3)),[0,0.6,0.6],'Mirror Pilot: the wild joins one number');
+  // Points: the wild card is paid like the others, live, Echo repeats it; no Mult from the Tech
+  const cols=[[N(5)],[N(5,null,1)],[N(9,cb,2)],[]], r=run(cols,[],{live:true}); assert.deepStrictEqual(r.cols.slice(0,3).map(c=>c.rowChips),[10,10,10]); assert(r.cols.slice(0,3).every(c=>c.mult===1&&!c.wl.length));
+  assert.strictEqual(run([[N(5)],[N(5,null,1)],[N(9,[cb,'echo'],2)],[]]).cols[2].rowChips,20);
+  assert(L.routeBreakdown(r.cols[2],[]).dist.play.some(x=>x.txt.includes('Row Match +10')));
+  // Conductor, Choreographer count a wild match; Matchmaker and The Repeater ignore wildness
+  const R=L.newRun(rng(2),'turbo'); R.patrons=['conductor','choreographer']; R.cs={}; const V=board(cols); V.cs=R.cs; L.updateCounters(R,V,L.scoreVoyage(V,R.patrons),false); assert.deepStrictEqual([R.cs.conductor,R.cs.choreographer],[0.1,0.1]);
+  assert.strictEqual(L.matchCounts(cols)[5],2,'Matchmaker counts real numbers only');
 });
 T('The Gambler, Point Pilot and The Amplifier repeat the cross-route Tech',()=>{
   const cols=()=>[[N(7,['slipstream','echo'])],[N(3,null,1)]];
@@ -3033,7 +3083,7 @@ T('Tinkerer counts them; log, build record and save round trip',()=>{
   assert.strictEqual(run(cols,['techlover']).cols[0].wl.find(w=>w.id==='techlover').v,L.r6(3*L.CFG.cn.techLover));
   const R=L.newRun(rng(2),'turbo'); ['slipstream','supplyline','crossbeam','supernova'].forEach((id,i)=>{ R.deck.filter(c=>!c.w)[i].ups=[id]; });
   const V=board(cols); const res=L.scoreVoyage(V,[]); const rec=L.buildRecord(R,V,res,{}); const we=rec.rt[0].bd.we;
-  assert(we.some(w=>w[0]==='a'&&w[1]==='Slipstream +0.3')&&we.some(w=>w[0]==='a'&&w[1]==='Crossbeam +0.4'),JSON.stringify(we)); assert(rec.rt[0].bd.de.some(x=>x[1]==='Supply Line'));
+  assert(we.some(w=>w[0]==='a'&&w[1]==='Slipstream +0.3')&&!we.some(w=>/Crossbeam/.test(w[1])),JSON.stringify(we)); assert(rec.rt[0].bd.de.some(x=>x[1]==='Supply Line'));
   assert(rec.rt.every(e=>!e.bd||e.bd.wp.concat(e.bd.we).every(w=>w[0]==='a')));
   const line=L.compactRoute(V.cols[0],0,res.cols[0]); assert(/5p 6u 7x/.test(line)&&line.includes('+SL10'),line); assert(L.compactRoute(V.cols[1],1,res.cols[1]).includes('Sup+2'));
   const leg=L.logLegend(line).join(' '); assert(leg.includes('SL = Supply Line')&&leg.includes('p Slipstream')&&leg.includes('D = Points')&&leg.includes('× = Mult')&&leg.includes('added amount'),leg);
@@ -3125,7 +3175,7 @@ T('new crew data, echo texts and tags',()=>{
   assert.deepStrictEqual(d('afterburn'),['rare',10,'play',"Boosters give double their normal Mult but cost 10 Fuel each.",'Deep',false]);
   assert.deepStrictEqual(d('wingcommander'),['uncommon',7,'end',"Every route that has a Booster and 2+ number cards after it gives all routes +0.2 Mult.",'Wide',false]);
   assert.strictEqual(L.PATRON_BY_ID.amplifier.desc,"Any card that Echoes does it 1 more time."); assert(L.PATRON_BY_ID.amplifier.makesEcho);
-  const n={}; L.PATRONS.forEach(p=>{ if(p.tag) n[p.tag]=(n[p.tag]||0)+1; }); assert.deepStrictEqual(n,{Wide:17,Deep:8,Economy:6,Scaling:3,Tech:3}); assert(!L.PATRON_BY_ID.lonewolf.tag);
+  const n={}; L.PATRONS.forEach(p=>{ if(p.tag) n[p.tag]=(n[p.tag]||0)+1; }); assert.deepStrictEqual(n,{Wide:18,Deep:8,Economy:7,Scaling:3,Tech:3}); assert(!L.PATRON_BY_ID.lonewolf.tag);
 });
 const colS=(cards,pids)=>L.scoreColumn(cards,pids,0,{});
 T('v0.11.17 Reverse Course: equal numbers leave the direction open; the first different one sets it',()=>{
@@ -3165,7 +3215,7 @@ T('v0.11.17 crew tags and amount colors',()=>{
   const h=id=>L.amtText(L.PATRON_BY_ID[id].desc);
   assert(h('compound').includes('multiplied by <span class="am-x">1.5</span>'));
   assert(h('longhaul').includes('Increases by <span class="am-x">0.1</span>')&&h('daredevil').includes('Increases by <span class="am-x">0.1</span>'));
-  assert(h('conductor').includes('Increases by <span class="am-x">0.15</span>')&&h('burnout').includes('Decreases by <span class="am-m">0.1</span>'));
+  assert(h('conductor').includes('Increases by <span class="am-x">0.1</span>')&&h('burnout').includes('Decreases by <span class="am-m">0.1</span>'));
   assert(h('reservetank').includes('Decreases by <span class="am-p">2</span>')&&h('trophycase').includes('Grows by <span class="am-p">10</span>'));
   assert(h('loneboost').includes('by <span class="am-m">75%</span>'));
 });
@@ -3228,7 +3278,7 @@ t('v0.11.18 Supergiant: target x1.4 at missions 3, 6, 9 and everywhere a target 
 {
 const T=(n,f)=>t('v0.12.0 '+n,()=>{ useReal(); try{ f(); } finally { useLegacy(); } });
 const crew=()=>L.PATRONS.filter(p=>!p.disabled);
-const NOLEVEL=['afterburn','amplifier','bosun','chainreaction','demolition','dispatcher','encore','importer','launchchief','luckynumber','pointpilot'];
+const NOLEVEL=['afterburn','amplifier','bosun','spacehog','chainreaction','demolition','dispatcher','encore','importer','launchchief','luckynumber','pointpilot'].sort();
 T('which crew cannot level or be copied',()=>{
   assert.deepStrictEqual(crew().filter(p=>p.noLevel).map(p=>p.id).sort(),NOLEVEL);
   assert.deepStrictEqual(crew().filter(p=>p.noCopy).map(p=>p.id).sort(),['bosun','dispatcher']);

@@ -655,7 +655,7 @@ html,body{background:#02040c}
 .drow2{display:flex;align-items:center;gap:8px;min-height:32px}.drow2 .dl{font-size:9px;letter-spacing:.16em;color:#9fe9ff;opacity:.8;flex:none}.drow2 .dbs{display:flex;align-items:center;gap:2px;flex-wrap:nowrap;overflow:hidden}.drow2 i{font-size:11px;opacity:.5}
 .drow2 .badge.disc{width:22px;height:22px;margin:0 6px;flex:none}.drow2 .dbs.many .badge.disc{width:18px;height:18px;margin:0 4px}.drow2 .dbs.many .badge.disc .di{font-size:11px}.drow2 .badge.disc .di{font-size:13px}
 .drow2 .dbs{padding:5px 2px;margin:-5px -2px}.drow2 .badge .pc{opacity:1;font-size:10px}   /* the x2 count chip hangs below its badge: not clipped, not dimmed like the 'none yet' text */
-.pminis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.pminis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
 .pmini{display:flex;align-items:center;justify-content:center;gap:4px;height:clamp(40px,5.4vh,48px);min-width:0;padding:0 2px;background:rgba(8,16,52,.74);border:1.5px solid rgba(var(--cr),.6);border-radius:10px;cursor:pointer;font:inherit;color:inherit}
 .pmini .pl{margin:0 2px;flex:none}.pmini small{font-size:11px;font-weight:800;white-space:nowrap;color:var(--c1)}
 .big.launch{width:100%;min-height:52px;padding:10px 8px;font-size:17px;letter-spacing:.06em;white-space:nowrap}
@@ -787,7 +787,7 @@ html,body{background:#02040c}
 .tile.slot .ti{width:calc(var(--sh)*.5);height:calc(var(--sh)*.5);max-width:42px;max-height:42px}
 .tile.slot .tn{font-size:clamp(9.5px,1.2vh,10.5px);line-height:1.05;font-weight:800;letter-spacing:-.01em}
 .pmini{height:clamp(44px,6vh,54px)}
-.pmini .pl{transform:scale(1.3);margin:0 8px 0 6px}.pmini small{font-size:13px}
+.pmini{gap:2px;padding:0}.pmini .pl{transform:scale(1.1);margin:0 3px 0 2px}.pmini small{font-size:12px}
 .pkb{display:flex;gap:10px;width:100%}.pkb .big{flex:1;min-width:0;padding:12px 6px;font-size:15px;letter-spacing:.02em}
 .big.launch.ret{background:linear-gradient(#ffd35a,#f08a1a);color:#2a1200;box-shadow:0 5px 0 #8a4a08,0 0 18px rgba(255,170,60,.6);animation:retp 1.6s ease-in-out infinite}
 @keyframes retp{50%{box-shadow:0 5px 0 #8a4a08,0 0 28px rgba(255,200,90,.95)}}
@@ -1033,8 +1033,13 @@ body{background-color:#03060d;background-image:radial-gradient(1.5px 1.5px at 23
 .col.legal.carto .zlbl{border-color:#ffb98a;color:#ffd2ae;white-space:normal;width:max-content;max-width:100%;text-align:center;line-height:1.25}
 #skip{display:none;flex:none;height:40px;margin:-5px 0;min-width:72px;padding:0 16px;border:2px solid #ffd35a;border-radius:20px;background:#2a1d05;color:#ffe9a8;font-family:var(--disp);font-size:12px;font-weight:800;letter-spacing:.08em;cursor:pointer;position:relative;z-index:6}
 #skip.on{display:block}
-.lvs{color:#8dffb0;font-style:normal;margin-left:2px}
-.pmini small{line-height:1.1;text-align:center}.pmini small .lvs{display:block;margin:0;font-size:.82em}
+.pmini small{line-height:1.1;text-align:center}
+.sysic{width:1em;height:1em;flex:none;vertical-align:-.12em}
+.pmini.systile{--cr:170,190,240;gap:4px}.pmini.systile .sysic{width:calc(24px*var(--k,1));height:calc(24px*var(--k,1))}.pmini.systile small{color:#e6eeff}.pmini.systile.z{opacity:.45}
+.syschip{flex:none;margin-left:auto;display:flex;align-items:center;gap:4px;min-height:26px;padding:0 7px;border-radius:13px;border:1.5px solid rgba(170,190,240,.55);background:rgba(8,16,52,.74);color:#e6eeff;font:inherit;font-size:calc(11px*var(--k,1));font-weight:800;white-space:nowrap;cursor:pointer}
+.syschip .sysic{width:calc(15px*var(--k,1));height:calc(15px*var(--k,1))}
+#drow.many .drl{display:none}#drow.many .dwrap .badge.disc,#drow.sm.many .dwrap .badge.disc:has(.ins){margin:0 1px}
+#drow .dwrap{display:flex;align-items:center;flex:1;min-width:0;gap:inherit}#drow .dwrap .badge.disc{flex:0 1 auto;min-width:0}
 .alt{margin-top:4px;width:100%;max-width:380px}
 .alt .al{font-size:12px;opacity:.8;text-align:center;margin:2px 0 4px}
 .alt .ab{display:flex;gap:8px}
@@ -1146,7 +1151,7 @@ body{background-color:#03060d;background-image:radial-gradient(1.5px 1.5px at 23
 <!-- ===================== PURE GAME LOGIC (no DOM) ===================== -->
 <script id="logic">
 'use strict';
-const VERSION='0.13.0';
+const VERSION='0.13.1';
 const SAVE_GV='0.9';
 const COLORS = [
   {id:'ember', name:'Cinder', hex:'#e4572e', glyph:'▲'},   // red giant
@@ -1184,7 +1189,7 @@ const CFG = {
   // v0.9.1 targets (retuned with the sim9 bot: first-try clear ~96% at M1 falling to ~59% at the final hazard, bot win rate ~44%): index = mission number - 1
   targets:[45,65,65,145,205,210,395,520,585,1055,1320,1340],   // v0.10.3 Standard fit (tune10 generalist, 6 rounds x 600)
   targetsTurbo:[40,60,85,120,165,250,385,520,760,1080,1450,2100],   // v0.12.1: missions 6-12 raised for the stronger shop (generalist bot about 21%). v0.12.0 [40,60,85,120,160,225,340,440,615,860,1115,1560]: each hazard is about 1.4x the mission before it (generalist bot about 16%); before: [40,60,80,130,180,200,385,500,570,975,1275,1310]. v0.11.9: matching and row match are crew-only now. The generalist bot wins about 40% on the v0.10.4-v0.11.7 list [35,58,50,118,155,165,310,392,438,735,945,935] and about 15-17% on this one; deliberately harder from mission 3. v0.11.8 (with the baseline bonuses) used [58,88,85,175,225,252,400,495,538,875,1115,1135]
-  gildedMult:1, creditClear:1, milestoneLv:3, turboStreak:1, overcharged:30, beacon:2, supernova:2, slipstream:0.3, supplyline:10, supplylineMin:3, crossbeam:0.4, creditBase:4, creditPositive:1, creditDeep:1,
+  gildedMult:1, creditClear:1, milestoneLv:3, turboStreak:1, overcharged:30, beacon:2, supernova:2, slipstream:0.3, supplyline:10, supplylineMin:3, creditBase:4, creditPositive:1, creditDeep:1,
   pathFrom:4, pathMult:0.3, unbrokenFrom:4, unbrokenMult:0.9, sprintMin:3, sprintMax:4, sprintHigh:9,
   // v0.9.1 crew numbers (CFG.cn) -- every crew number lives here so the bot tuning can find it
   infGrowth:2.8, infSteepFrom:30, infSteep:0.5, infFrac:[0.62,0.71], taxStep:3, targetCap:9e15,   // v0.12.0 Infinite: each sector's hazard target = the last one x infGrowth (+infSteep more per sector past mission infSteepFrom); regular missions = infFrac of it
@@ -1198,7 +1203,9 @@ const CFG = {
       // v0.10.4 Turbo-only crews (placeholders for the bot tuning): chainreaction = streak bonus multiplier, marathon = Mult per 5 plays, grandtour/demolition = Points
       chainreaction:2, marathon:0.15, marathonEvery:5, grandtour:7, demolition:10,
       // v0.11.9: matchmaker = Points per route a number is on (matching bonus, crew only), rowmatch = Mult per matching route in a row (Mirror Pilot); v0.13.0: conductor = xMult on every route (+conductorGrow per 3-route row match at mission end, twice that for 4), choreo = The Choreographer's row match multiplier, repeat = The Repeater's Points
-      matchmaker:3, rowmatch:0.3, conductor:1.2, conductorGrow:0.15, choreo:2, choreoGrow:0.1, repeat:3,
+      matchmaker:3, rowmatch:0.3, conductor:1.2, conductorGrow:0.1, choreo:2, choreoGrow:0.1, repeat:3,
+      // v0.13.1: The Astronomer's System level multiplier; The Space Hog's starting sell value and its growth per cleared mission
+      astro:2, hog:2, hogGrow:3,
       // The Importer: basic research tiles upgraded to Plus per copy (v0.12.1). v0.11.14: The Amplifier = extra echoes
       importTiles:1, amplify:1,
       // v0.11.16: The Broadcaster's per-row Mult, Afterburn Engineer (Fuel per Booster, Booster Mult factor), Wing Commander
@@ -1206,7 +1213,7 @@ const CFG = {
   rowMatch3:10, rowMatch4:15,   // v0.13.0 ROW MATCH (base rule): the same number in the same row on 3 / 4 routes = +Points on each of those cards
   openDays:2, darkCharges:2, freeDiscards:3, qmFree:2, turnLogMissions:2, hull:3, discChoices:3, lastLightDays:3, sellValue:2,
   // planets: each level = +lvChips Points per number card on that route and +lvWarp Mult (additive stage); Lv 5 = milestone
-  planetClamp:999, moonMax:5, glaciaPer:3, aurumFree:1, lvChips:3, lvWarp:0.2, verdantFrom:5, verdantBase:5, verdantPer:6,
+  planetClamp:999, moonMax:5, glaciaPer:3, aurumFree:1, lvChips:3, lvWarp:0.2, sysChips:1, sysWarp:0.1, verdantFrom:5, verdantBase:5, verdantPer:6,
   // v0.12.1 Starport: top row 3 crew + 1 specific upgrade (planet level or named Tech), research row 4 tiles; each tile is a one-shot purchase. Only the reroll climbs within a visit.
   upPrice:{planet:7,tech:8}, upPlanetChance:0.5, trainPlusExtra:5, creditClearCap:12,
   rerollCost:2, rerollStep:1,
@@ -1324,7 +1331,7 @@ const UPGRADES = [
   {id:'supernova', name:'Supernova',   icon:'', mark:'S',  tl:'s', when:'end', rarity:'rare',     desc:'Card scores +'+CFG.supernova+' Mult.'},
   {id:'slipstream',name:'Slipstream',  icon:'', mark:'Sl', tl:'p', when:'end', rarity:'common',   desc:'Card scores +'+CFG.slipstream+' Mult to EVERY positive route.'},
   {id:'supplyline',name:'Supply Line', icon:'', mark:'Su', tl:'u', when:'end', rarity:'common',   desc:'Card scores +'+CFG.supplyline+' Points to EVERY route that has '+CFG.supplylineMin+' or more cards.'},
-  {id:'crossbeam', name:'Crossbeam',   icon:'', mark:'X',  tl:'x', when:'end', rarity:'uncommon', desc:'Card scores +'+CFG.crossbeam+' Mult to EVERY route that has a card in the same row as this card.'},
+  {id:'crossbeam', name:'Crossbeam',   icon:'', mark:'X',  tl:'x', when:'play', rarity:'uncommon', desc:'Card counts as any number for row matches.'},
   {id:'twin',      name:'Twin',        icon:'', mark:'×2', tl:'t', when:'play', rarity:'rare',     desc:'When you play this card a temporary copy of it is added to the route.'},
   {id:'clone',     name:'Clone',       icon:'', mark:'Cl', tl:'l', when:'play', rarity:'rare',     desc:'When you play this card choose a different valid route to play a temporary wild copy.',
    needs:c=>!c.w},
@@ -1411,7 +1418,7 @@ const CN = CFG.cn;
  patObjs(keys, clv) gives one crew object per copy; object.v('name') is that copy's effective number. At level 1 with no double it IS the PATRONS entry and v() returns CFG.cn unchanged. */
 const DBL='_2';
 const baseId = k => { k=String(k); return k.endsWith(DBL)?k.slice(0,-DBL.length):k; };
-const CREW_NUM={hrExtra:'mult',path:'mult',low:'mult',caravan:'mult',late:'mult',odo:'mult',odoGrow:'mult',contractor:'pts',tight:'pts',formation:'pts',oak:'pts',heavy:'pts',survey:'pts',capstone:'pts',escort:'pts',common:'mult',comet:'mult',relay:'mult',stash:'pts',sabo:'mult',saboGrow:'mult',invest:'mult',investGrow:'mult',trophy:'pts',trophyGrow:'pts',techLover:'mult',fleetCmd:'mult',wolf:'mult',reserve:'pts',finance:'pts',divAmt:'pts',compound:'x',burn:'mult',stand:'mult',odd:'pts',even:'mult',bull:'pts',fullrow:'mult',wander:'pts',drum:'pts',ration:'mult',complete:'x',research:'pts',geo:'pts',longhaul:'x',lhGrow:'xg',dare:'x',dareGrow:'xg',matched:'x',matchmaker:'pts',rowmatch:'mult',conductor:'x',conductorGrow:'xg',choreo:'x',choreoGrow:'xg',repeat:'pts',unbrokenMult:'mult',marathon:'mult',grandtour:'pts',loneBoost:'mult',bcast:'mult',wing:'mult',portfolio:'x'};
+const CREW_NUM={hrExtra:'mult',path:'mult',low:'mult',caravan:'mult',late:'mult',odo:'mult',odoGrow:'mult',contractor:'pts',tight:'pts',formation:'pts',oak:'pts',heavy:'pts',survey:'pts',capstone:'pts',escort:'pts',common:'mult',comet:'mult',relay:'mult',stash:'pts',sabo:'mult',saboGrow:'mult',invest:'mult',investGrow:'mult',trophy:'pts',trophyGrow:'pts',techLover:'mult',fleetCmd:'mult',wolf:'mult',reserve:'pts',finance:'pts',divAmt:'pts',compound:'x',burn:'mult',stand:'mult',odd:'pts',even:'mult',bull:'pts',fullrow:'mult',wander:'pts',drum:'pts',ration:'mult',complete:'x',research:'pts',geo:'pts',longhaul:'x',lhGrow:'xg',dare:'x',dareGrow:'xg',matched:'x',matchmaker:'pts',rowmatch:'mult',conductor:'x',conductorGrow:'xg',choreo:'x',choreoGrow:'xg',repeat:'pts',astro:'mult',hog:'pts',hogGrow:'pts',unbrokenMult:'mult',marathon:'mult',grandtour:'pts',loneBoost:'mult',bcast:'mult',wing:'mult',portfolio:'x'};
 function lvNum(base,lv,type){
   if(!(lv>1)) return base; const n=lv-1;
   if(type==='pts') return base+n*Math.max(1,Math.round(base*CFG.lvlAdd));
@@ -1423,7 +1430,7 @@ const crewBase = name => name==='hrExtra'?r6(CN.hrRate-CFG.invMult):name==='unbr
 // scaling and decaying crew: the counter in R.cs and the base number it goes with. `cur` = the counter holds the CURRENT value (base included), else only the growth
 const CREW_CS={odometer:{key:'odometer',base:'odo',cur:true}, saboteur:{key:'saboteur',base:'sabo'}, investor:{key:'investor',base:'invest'}, trophycase:{key:'trophyGrow',base:'trophy'},
   reservetank:{key:'reserve',base:'reserve',cur:true}, burnout:{key:'burnout',base:'burn',cur:true}, rationer:{key:'rationer',base:'ration',cur:true}, longhaul:{key:'longhaul',base:'longhaul'},
-  daredevil:{key:'daredevil',base:'dare'}, conductor:{key:'conductor',base:'conductor'}, choreographer:{key:'choreographer',base:'choreo'}};
+  daredevil:{key:'daredevil',base:'dare'}, conductor:{key:'conductor',base:'conductor'}, choreographer:{key:'choreographer',base:'choreo'}, spacehog:{key:'spacehog',base:'hog'}};
 // the current value of one scaling / decaying copy. A level raises the base; growth and losses so far stay as they were
 function crewNow(p,cs){
   const d=CREW_CS[p.id], s=cs?cs[d.key+p.sfx]:undefined, b=p.v(d.base);
@@ -1449,6 +1456,11 @@ function levelUp(R,key){
   if(!R.clv) R.clv={}; const to=Math.min(999,lvOf(R,key)+1); R.clv[key]=to;
   postLog(R,crewLabelId(key)+' is now Lv '+to); repriceTiles(R); return {ok:true,key,level:to};
 }
+// what a crew sells for: CFG.sellValue, except The Space Hog, whose value (and each copy's) is kept in R.cs
+const sellOf = (R,key) => baseId(key)==='spacehog'?crewNow(PATRON_BY_ID[key],(R&&R.cs)||{}):CFG.sellValue;
+// a newly hired crew starts over (a sold Space Hog keeps its value only so the sale can be undone)
+const hogReset = (R,key) => { if(baseId(key)==='spacehog'&&R.cs) delete R.cs[CREW_CS.spacehog.key+PATRON_BY_ID[key].sfx]; };
+const sellWord = R => ((R&&R.patrons)||[]).some(k=>baseId(k)==='spacehog')?'sold for its sell value':'sold for '+CFG.sellValue+' ◈';
 const dropLv = (R,key) => { const lv=lvOf(R,key); if(R.clv){ delete R.clv[key]; if(!Object.keys(R.clv).length) delete R.clv; } return lv; };
 // Body Double: the key a copy of `src` would take, or null when it can't be copied (no copy of it, at most one double)
 function copyKey(R,src){
@@ -1467,7 +1479,7 @@ function takeDouble(R,src,replace,rng=Math.random){
     const bh=bosunHolds(R,replace,true); if(bh) return {ok:false,msg:bh};
   }
   const lv=lvOf(R,src), cs=R.cs||(R.cs={}), b=baseId(src), d=CREW_CS[b];
-  if(at>=0){ R.gold+=CFG.sellValue; dropLv(R,replace); postLog(R,'Sold '+crewLabelId(replace)+' (+'+CFG.sellValue+' ◈) to make room'); R.patrons[at]=key; }
+  if(at>=0){ const sv=sellOf(R,replace); R.gold+=sv; dropLv(R,replace); postLog(R,'Sold '+crewLabelId(replace)+' (+'+sv+' ◈) to make room'); R.patrons[at]=key; }
   else R.patrons.push(key);
   if(d){ const from=d.key+PATRON_BY_ID[src].sfx, to=d.key+PATRON_BY_ID[key].sfx; if(cs[from]===undefined) delete cs[to]; else cs[to]=cs[from]; }   // the growth so far
   dropLv(R,key); if(lv>1){ if(!R.clv) R.clv={}; R.clv[key]=lv; }
@@ -1692,11 +1704,17 @@ const PATRONS = [
    stat(cs){ return 'currently ×'+nOf(crewNow(this,cs))+' on row match bonuses'; }},
   {id:'repeater', when:'play', name:'The Repeater', icon:'', rarity:'uncommon', price:6,
    get desc(){ return 'Playing the same number as your last number card gives +'+this.v('repeat')+' Points, stacking. A different number resets it.'; },
-   cardDist(c){ return c.rp?{chips:this.v('repeat')*c.rp,label:'THE REPEATER ×'+c.rp}:null; }}
+   cardDist(c){ return c.rp?{chips:this.v('repeat')*c.rp,label:'THE REPEATER ×'+c.rp}:null; }},
+  /* ---------- v0.13.1 crew ---------- */
+  {id:'astronomer', when:'play', name:'The Astronomer', icon:'', rarity:'rare', price:10,
+   get desc(){ const v=this.v('astro'); return v===2?'Your System bonus is doubled.':'Your System bonus is multiplied by '+nOf(v)+'.'; }},
+  {id:'spacehog', when:'end', name:'The Space Hog', icon:'', rarity:'uncommon', price:6,
+   get desc(){ return 'Sells for '+CN.hog+' credits. Its sell value grows by '+CN.hogGrow+' permanently each time you clear a mission.'; },
+   stat(cs){ return 'currently sells for '+nOf(crewNow(this,cs)); }}
 ];
 PATRONS.forEach(p=>{ if(!(p.price>0)) p.price=RARITY[p.rarity].price; });   // safety net only: every crew row carries its own price
 // v0.12.0: which crew can't level (no scalable number) and can't be copied (a second one would do nothing)
-const NO_LEVEL=['luckynumber','pointpilot','amplifier','demolition','bosun','encore','launchchief','dispatcher','importer','chainreaction','afterburn'];
+const NO_LEVEL=['luckynumber','pointpilot','amplifier','demolition','bosun','encore','launchchief','dispatcher','importer','chainreaction','afterburn','spacehog'];
 const NO_COPY=['bosun','dispatcher'];
 PATRONS.forEach(p=>{ p.noLevel=!!p.disabled||NO_LEVEL.includes(p.id); p.noCopy=!!p.disabled||NO_COPY.includes(p.id); p.lv=1; p.sfx=''; p.key=p.id; p.v=function(name){ return lvNum(crewBase(name),this.lv,CREW_NUM[name]); };
   // the numbers a level changes, read from the crew's own code (for the training picker's old -> new)
@@ -1704,13 +1722,13 @@ PATRONS.forEach(p=>{ p.noLevel=!!p.disabled||NO_LEVEL.includes(p.id); p.noCopy=!
   p.nums=[...new Set((src.match(/this\.v\('\w+'\)/g)||[]).map(m=>m.slice(8,-2)))]; });
 /* v0.11.11 echo: `echoable` = this effect repeats when the card is echoed (logic_test compares it with real scoring); `makesEcho` = it causes echoes */
 ['heavycargo','oneofakind','escort','sprinter','formation','cinderrelay','glaciarelay','verdantrelay','aurumrelay','stash','techlover','chainreaction','matchmaker','bullseye','wanderer','drummer','burnout','surveyor','capstone','unbroken','commonground','repeater'].forEach(id=>{ PATRONS.find(p=>p.id===id).echoable=true; });
-['gilded','overcharged','beacon','supernova','slipstream','supplyline','crossbeam'].forEach(id=>{ UP_BY_ID[id].echoable=true; });
+['gilded','overcharged','beacon','supernova','slipstream','supplyline'].forEach(id=>{ UP_BY_ID[id].echoable=true; });
 UP_BY_ID.echo.makesEcho=true; PATRONS.filter(p=>p.id==='luckynumber'||p.id==='pointpilot'||p.id==='amplifier').forEach(p=>{ p.makesEcho=true; });
 /* v0.11.16 crew tags: one word shown as a pill wherever crew text shows (crew not listed have none) */
 const CREW_TAGS={
-  Wide:['caravan','commonground','cinderrelay','glaciarelay','verdantrelay','aurumrelay','portfolio','matched','grandtour','fullrow','rowmatch','completionist','matchmaker','conductor','broadcaster','wingcommander','choreographer'],
+  Wide:['caravan','commonground','cinderrelay','glaciarelay','verdantrelay','aurumrelay','portfolio','matched','grandtour','fullrow','rowmatch','completionist','matchmaker','conductor','broadcaster','wingcommander','choreographer','astronomer'],
   Deep:['pathfinder','surveyor','capstone','trophycase','compound','longhaul','daredevil','afterburn'],
-  Economy:['contractor','tightship','financier','dividend','dispatcher','importer'],
+  Economy:['contractor','tightship','financier','dividend','dispatcher','importer','spacehog'],
   Scaling:['odometer','saboteur','investor'],
   Tech:['techlover','researcher','amplifier']
 };
@@ -1826,10 +1844,14 @@ const PLANETS = [
   {ci:3, milestone:'After a mission where Aurum scores positive, get a free Tech Crate or Planet Survey before the next Starport.'}
 ];
 const planetLvText = '+'+CFG.lvChips+' Points per number card and +'+CFG.lvWarp+' Mult on its route';
-// v0.13.0 SYSTEM BONUS (base rule): Points per number card and planet Mult use own level + half the lowest of all four, rounded down. Everything else (milestones, prices, moons) uses own levels.
+/* v0.13.1 SYSTEM LEVEL (base rule): the lowest planet's level. Each one gives EVERY route +sysChips Points per number card and +sysWarp Mult, on top of its own planet level
+   (The Astronomer multiplies it). Milestones, Deep Space, prices and moons use a planet's own level. */
 const lowLv = lvs => Math.min(...[0,1,2,3].map(i=>(lvs&&+lvs[i])||0));
-const sysLv = lvs => Math.floor(lowLv(lvs)/2);
-const effLv = (lvs,ci) => ((lvs&&+lvs[ci])||0)+sysLv(lvs);
+const sysLv = lowLv;
+const astroF = P => r6((P||[]).reduce((f,p)=>p.id==='astronomer'?f+p.v('astro')-1:f,1));   // two Astronomers add: ×3
+const sysGain = (sys,f) => ({chips:r6(CFG.sysChips*sys*f), mult:r6(CFG.sysWarp*sys*f)});
+// what route ci gets from the planets: {chips: Points per number card, mult}
+const planetGain = (lvs,ci,P) => { const lv=(lvs&&+lvs[ci])||0, g=sysGain(sysLv(lvs),astroF(P)); return {chips:r6(CFG.lvChips*lv+g.chips), mult:r6(CFG.lvWarp*lv+g.mult)}; };
 const planetLvs = R => { const l=(R&&R.planets)||[]; return [0,1,2,3].map(i=>Math.max(0,Math.min(CFG.planetClamp,Math.floor(+l[i])||0))); };
 // crew slots: base 5, +1 Extra Berth, +2 The Bosun
 const crewSlots = R => CFG.maxPatrons+discCount(R&&R.discoveries,'berth')+(((R&&R.patrons)||[]).includes('bosun')?CFG.cn.bosun:0);
@@ -1907,23 +1929,30 @@ function matchCounts(cols){
 const matchOf = (c,cnt,P) => { if(!c||c.tmp||!hasVal(c)) return 0; const f=matchF(P); if(!f) return 0; const k=cnt[ev(c)]|0; return k>=2?r6(k*f):0; };
 // every card id -> its matching bonus (only cards that have one); cols = the live route lists
 function matchMap(cols,P){ if(!matchF(P)) return {}; const cnt=matchCounts(cols), o={}; (cols||[]).forEach(col=>(col||[]).forEach(c=>{ const m=matchOf(c,cnt,P); if(m) o[c.id]=m; })); return o; }
-// the row matches: [{row,v,m}] (Mirror Pilot only: its addMult calls rowMatchWarp)
+/* v0.13.1 CROSSBEAM: in a row its card is wild. All wild cards of a row join the number on the most routes (tie: the higher number); with no number there they match each other (v 0).
+   -> {value:[ci]} for one row. Boosters and temporary cards never match; Numberless matches only as a Crossbeam card. */
+function rowGroups(cols,row){
+  const by={}, wild=[]; (cols||[]).forEach((col,ci)=>{ const c=col&&col[row]; if(!c||c.w||c.tmp) return; if(hasUp(c,'crossbeam')) wild.push(ci); else if(hasVal(c)) (by[ev(c)]||(by[ev(c)]=[])).push(ci); });
+  if(wild.length){ let v=0; for(const k in by) if(!v||by[k].length>by[v].length||(by[k].length===by[v].length&&+k>v)) v=+k; by[v]=(by[v]||[]).concat(wild).sort((a,b)=>a-b); }
+  return by;
+}
+// the row matches of 2+ (Mirror Pilot only: its addMult calls rowMatchWarp): [{row,v,m,routes}]
 function rowMatchInfo(cols){
   const out=[], n=Math.max(0,...(cols||[]).map(c=>(c||[]).length));
-  for(let row=0;row<n;row++){ const cnt={}; (cols||[]).forEach(col=>{ const c=col&&col[row]; if(c&&!c.tmp&&hasVal(c)) cnt[ev(c)]=(cnt[ev(c)]||0)+1; }); Object.keys(cnt).forEach(v=>{ if(cnt[v]>=2) out.push({row,v:+v,m:cnt[v]}); }); }
+  for(let row=0;row<n;row++){ const by=rowGroups(cols,row); for(const v in by) if(by[v].length>=2) out.push({row,v:+v,m:by[v].length,routes:by[v]}); }
   return out;
 }
-/* v0.13.0 ROW MATCH (base rule): a number in the same row (index in the route; Boosters take up a row) on 3 or 4 routes. [{row,v,routes:[ci]}], 3+ only. */
+/* v0.13.0 ROW MATCH (base rule): a number in the same row (index in the route; Boosters take up a row) on 3 or 4 routes. [{row,v,routes:[ci]}], 3+ only: at most one per row. */
 function rowMatches(cols){
   const out=[], n=Math.max(0,...(cols||[]).map(c=>(c||[]).length));
-  for(let row=0;row<n;row++){ const by={}; (cols||[]).forEach((col,ci)=>{ const c=col&&col[row]; if(c&&!c.tmp&&hasVal(c)) (by[ev(c)]||(by[ev(c)]=[])).push(ci); }); for(const v in by) if(by[v].length>=3) out.push({row,v:+v,routes:by[v]}); }
+  for(let row=0;row<n;row++){ const by=rowGroups(cols,row); for(const v in by) if(by[v].length>=3) out.push({row,v:+v,routes:by[v]}); }
   return out;
 }
 const choreoF = (P,cs) => (P||[]).reduce((m,p)=>p.id==='choreographer'?m*crewNow(p,cs):m,1);
 // Points each card of a row match on n routes gets (P = the crew objects, cs = their counters)
 const rowPay = (n,P,cs) => Math.round((n>=4?CFG.rowMatch4:CFG.rowMatch3)*choreoF(P,cs));
 // route ci's Mirror Pilot Mult: only the rows where ITS card is one of the matching ones
-const rowMatchWarp = (cols,ci,rate=CFG.cn.rowmatch) => r6(rate*rowMatchInfo(cols).reduce((s,x)=>{ const c=cols[ci]&&cols[ci][x.row]; return s+((c&&!c.tmp&&hasVal(c)&&ev(c)===x.v)?x.m:0); },0));
+const rowMatchWarp = (cols,ci,rate=CFG.cn.rowmatch) => r6(rate*rowMatchInfo(cols).reduce((s,x)=>s+(x.routes.includes(ci)?x.m:0),0));
 function turboPlayed(V,card,ci,pids){
   const t=V.tb; t.streak++; card.ts=t.streak;
   t.plays++; if(t.plays%CFG.cn.marathonEvery===0&&hasCrew(pids,'marathon')) t.marathon++;
@@ -2430,9 +2459,9 @@ function abilityState(R,V,id,sel,inMission=true){
  route score = round((Points + extra Points + Deep Space bonus - Fuel) * Mult)
  POINTS stage  per number card: CFG.cardChips + CFG.lvChips x planet level (0 for the first number card of a route under Meteor Shower);
                  retriggers (Echo, crew `retriggers`) repeat that amount. Then extra Points (Glacia Lv 5, see colOpts), the Deep Space bonus (deepBonus), minus Fuel.
- MULT additive   1 + Boosters (halved by Ion Storm) + Gilded + Supernova + Slipstream / Crossbeam + planet level Mult + crew `addMult`
+ MULT additive   1 + Boosters (halved by Ion Storm) + Gilded + Supernova + Slipstream + planet and System level Mult + crew `addMult`
  MULT multiply   CREW ONLY: Compound Interest, crew `timesMult`  (Diversified Portfolio is a mission-level pass in scoreVoyage)
- Cross-route Tech (scoreVoyage): each time a card with Slipstream / Supply Line / Crossbeam scores (retriggers included) it triggers once.
+ Cross-route Tech (scoreVoyage): each time a card with Slipstream / Supply Line scores (retriggers included) it triggers once.
  Negative route  (base < 0): NO Mult at all (v0.10.19): score = base.
  PART B HOOK: new Tech / crew effects plug into the stages above inside scoreColumn (cards.forEach = Points, the addMult / timesMult loops = Mult).
  The Booster part of a column's Mult ONLY (no crew / Tech / planet effects): additive 1 + sum of bonuses, or with Compound Interest the product of the factors.
@@ -2457,30 +2486,30 @@ function investInfo(cards, P, boss, cols){
 }
 // per-route scoring context: planet level, hazard, and the extra Points this route receives from the Glacia Lv 5 milestone
 function colOpts(V,ci){
-  const lv=V.lv||[0,0,0,0], o={ci,lv:lv[ci]||0,lvb:sysLv(lv),n:V.n||0,boss:V.boss||null,extra:[],clv:V.clv};
+  const lv=V.lv||[0,0,0,0], o={ci,lv:lv[ci]||0,sys:sysLv(lv),n:V.n||0,boss:V.boss||null,extra:[],clv:V.clv};
   return o;
 }
 // What the player may know DURING play: plain Points (10 per number card + planet level), Deep Space bonus, Fuel, Booster + planet Mult. Nothing else.
 function knownColumn(cards, pids, supply, opts={}){
-  const ii=investInfo(cards,patObjs(pids,opts.clv),opts.boss), nums=cards.filter(c=>!c.w).length, lv=opts.lv||0, elv=lv+(opts.lvb||0);
-  const per=CFG.cardChips+CFG.lvChips*elv;
+  const P=patObjs(pids,opts.clv), ii=investInfo(cards,P,opts.boss), nums=cards.filter(c=>!c.w).length, lv=opts.lv||0, sg=sysGain(opts.sys||0,astroF(P));
+  const per=CFG.cardChips+CFG.lvChips*lv+sg.chips;
   const chips=nums*per-((opts.boss&&opts.boss.meteor&&nums>0)?(opts.n||0):0), bonus=deepBonus(opts.ci,lv,cards.length), extra=(opts.extra||[]).reduce((s,e)=>s+e.chips,0);
-  const pw=Math.round(elv*CFG.lvWarp*1e6)/1e6, warp=Math.round((ii.add+pw)*ii.factor*1e6)/1e6;
+  const pw=r6(lv*CFG.lvWarp+sg.mult), warp=Math.round((ii.add+pw)*ii.factor*1e6)/1e6;
   return {count:cards.length,nums,chips,bonus,extra,supply,base:chips+bonus+extra-supply,invMult:ii.mult,planetWarp:pw,warp,invs:ii.invs,compound:ii.compound,rate:ii.rate,long:cards.length>=deepFrom(opts.ci,lv)};
 }
 /* scoreColumn(cards,pids,supply,opts): opts = {ci, lv, boss, extra:[{label,chips,txt}], x: scoring context X (see crew), pre: stop after the Points stage}.
    steps[] = one entry per time a number card scores: {id, chips, parts:[{chips,label}], retrig, label, gild, nova, warp:[{label,amount}], cred}.
  opts.add = [{id,label,amount}] extra additive Mult at Mission end (cross-route Tech). */
 function scoreColumn(cards, pids, supply, opts={}){
-  const P=patObjs(pids,opts.clv), lv=opts.lv||0, lvb=opts.lvb||0, elv=lv+lvb, mn=opts.n||0, boss=opts.boss||null, ci=opts.ci, live=!!opts.live;
+  const P=patObjs(pids,opts.clv), lv=opts.lv||0, sys=opts.sys||0, mn=opts.n||0, boss=opts.boss||null, ci=opts.ci, live=!!opts.live;
   const Pu=live?P.filter(p=>p.when!=='end'):P;                       // v0.10.19: the live view counts On play effects only (Mission end effects are revealed at scoring)
   const X=Object.assign({ci,P,cs:{},cols:(ci!=null?[0,1,2,3].map(i=>i===ci?cards:[]):[]),started:[],pos:[],npos:0,lucky:0,days0:CFG.days,missing:0,gold:0},opts.x||{},{ci,P,boss,live});
   X.dir=colDirection(cards,P)||'asc';
-  const r={steps:[],chips:0,bonus:0,extra:[],supply:0,base:0,wagers:0,gilded:0,nova:0,mult:1,planetWarp:0,lv,lvb,notes:[],wl:[],score:0,count:cards.length,invs:[],compound:false,neg:false,invMult:1,credits:[],hits:0,scoreWarp:0,streakChips:0,matchChips:0,rowChips:0,chainChips:0,drumChips:0,gildedEnd:0,live,negWarp:false,paid:false};
+  const r={steps:[],chips:0,bonus:0,extra:[],supply:0,base:0,wagers:0,gilded:0,nova:0,mult:1,planetWarp:0,lv,sys,sysChips:0,notes:[],wl:[],score:0,count:cards.length,invs:[],compound:false,neg:false,invMult:1,credits:[],hits:0,scoreWarp:0,streakChips:0,matchChips:0,rowChips:0,chainChips:0,drumChips:0,gildedEnd:0,live,negWarp:false,paid:false};
   if(opts.paid){ r.paid=true; }
   if(!cards.length&&!opts.paid) return r;
   const ii=investInfo(cards,Pu,boss,X.cols), compound=ii.compound; r.compound=compound; r.invRate=ii.rate; r.invs=ii.invs; r.invMult=ii.mult; r.wagers=ii.invs.length;
-  const per=CFG.cardChips+CFG.lvChips*elv; let firstNum=true; const swBy={}; const mcnt=matchCounts(X.cols);
+  const sg=sysGain(sys,astroF(Pu)), per=CFG.cardChips+CFG.lvChips*lv+sg.chips; r.sysChips=sg.chips; let firstNum=true; const swBy={}; const mcnt=matchCounts(X.cols);
   const rows=(ci!=null&&X.cols&&X.cols.length===4)?rowMatches(X.cols).filter(m=>m.routes.includes(ci)):[];
   cards.forEach((c,i)=>{                                              // ---- POINTS stage (every effect fires once per scoring of the card) ----
     if(c.w) return;
@@ -2517,12 +2546,14 @@ function scoreColumn(cards, pids, supply, opts={}){
   const W=(k,label,v,when,id)=>r.wl.push({k,label,v,when:when||'play',id});
   if(ii.invs.length&&!(ii.bcast&&r6(ii.add-1)===0)) W('add','Boosters',r6(ii.add-1),'play');
   mult+=(r.gilded+r.gildedEnd)*CFG.gildedMult; if(r.gilded) W('add','Gilded',r6(r.gilded*CFG.gildedMult),'play'); if(r.gildedEnd) W('add','Gilded',r6(r.gildedEnd*CFG.gildedMult),'end');
-  if(elv>0&&ci!=null){ r.planetWarp=Math.round(elv*CFG.lvWarp*1e6)/1e6; mult+=r.planetWarp; r.notes.push(COLORS[ci].name+' Lv '+elv+' +'+fmtF(r.planetWarp)+' Mult'); W('add',COLORS[ci].name+' Lv '+lvName(lv,lvb),r.planetWarp,'play'); }
+  if(ci!=null&&(lv>0||sg.mult)){ const own=r6(lv*CFG.lvWarp); r.planetWarp=r6(own+sg.mult); mult+=r.planetWarp;   // planet level and System level stay separate lines
+    if(own){ r.notes.push(COLORS[ci].name+' Lv '+lv+' +'+fmtF(own)+' Mult'); W('add',COLORS[ci].name+' Lv '+lv,own,'play'); }
+    if(sg.mult){ r.notes.push('System Lv '+sys+' +'+fmtF(sg.mult)+' Mult'); W('add','System Lv '+sys,sg.mult,'play'); } }
   if(ii.bcast&&cards.length&&X.cols&&X.cols.length===4){ let bw=0; X.cols.forEach(col=>{ if(col.length) bw+=investInfo(col,Pu,boss,X.cols).bcTotal; }); bw=r6(bw); if(bw){ const bp=Pu.find(p=>p.broadcast); mult+=bw; r.notes.push('The Broadcaster +'+fmtF(bw)+' Mult'); W('add',bp.fx||bp.name,bw,'play',bp.id); } }
   for(const p of Pu) if(p.addMult){const m=p.addMult(cards,X); if(m){mult+=m.amount; r.notes.push(m.note); W('add',p.fx||p.name,m.amount,p.when,p.id);}}
   if(r.scoreWarp){ mult+=r.scoreWarp; r.notes.push('Score effects +'+fmtF(r.scoreWarp)+' Mult'); for(const key of Object.keys(swBy)){ const e=key.endsWith('|e'), id=e?key.slice(0,-2):key, p=PATRON_BY_ID[id]; W('add',p.fx||p.name,swBy[key],e?'end':p.when,id); } }
   if(r.nova){ const v=r6(r.nova*CFG.supernova); mult+=v; W('add','Supernova',v,'end'); }
-  if(!live) for(const a of (opts.add||[])){ mult+=a.amount; r.notes.push(a.label+' +'+fmtF(a.amount)+' Mult'); W('add',a.label,a.amount,'end',a.id); }   // Slipstream / Crossbeam (gathered by scoreVoyage across all routes)
+  if(!live) for(const a of (opts.add||[])){ mult+=a.amount; r.notes.push(a.label+' +'+fmtF(a.amount)+' Mult'); W('add',a.label,a.amount,'end',a.id); }   // Slipstream (gathered by scoreVoyage across all routes)
   // ---- MULT multiplicative stage: crew only (no Tech multiplies) ----
   if(compound&&ii.factor!==1){ const pc=P.find(p=>p.investCompound); mult*=ii.factor; r.notes.push(pc.fx+' ×'+fmtF(ii.factor)); W('mul',pc.fx,ii.factor,pc.when,pc.id); }
   for(const p of Pu) if(p.timesMult){const m=p.timesMult(cards,X); if(m){mult*=m.factor; r.notes.push(m.note); W('mul',p.fx||p.name,m.factor,p.when,p.id);}}
@@ -2542,13 +2573,13 @@ function scoreColumn(cards, pids, supply, opts={}){
 // Fuel a route pays: the mission's base + The Completionist's extra (completeFuel x mission number, v0.11.12) + Tax Collector's per card (Boosters and Copies count, the free Cinder Booster doesn't) + Afterburn Engineer's per Booster (every Booster, the free ones too)
 const routeFuel = (V,P,cards) => V.supply+CFG.cn.completeFuel*(V.n||0)*Math.min(P.filter(p=>p.payAll).length,cards.length?9:1)+   // two Completionists: extra Fuel per copy, an unstarted route pays it once
   ((V.boss&&V.boss.perCard)||0)*cards.filter(c=>!c.tmp).length+CFG.cn.afterFuel*P.filter(p=>p.afterburn).length*cards.filter(isBoost).length;
-// How often each cross-route Tech triggers on this board: {slip, supply, beam:{row:count}}
+// How often each cross-route Tech triggers on this board: {slip, supply}
 function techTriggers(cols,started,x0){
-  const t={slip:0,supply:0,beam:{}};
-  cols.forEach((col,ci)=>{ if(!started[ci]) return; col.forEach((c,row)=>{ if(c.w) return;
-    const sl=hasUp(c,'slipstream'), su=hasUp(c,'supplyline'), cb=hasUp(c,'crossbeam'); if(!sl&&!su&&!cb) return;
+  const t={slip:0,supply:0};
+  cols.forEach((col,ci)=>{ if(!started[ci]) return; col.forEach(c=>{ if(c.w) return;
+    const sl=hasUp(c,'slipstream'), su=hasUp(c,'supplyline'); if(!sl&&!su) return;
     const n=1+retrigInfo(c,x0.P,Object.assign({},x0,{ci})).length;
-    if(sl) t.slip+=n; if(su) t.supply+=n; if(cb) t.beam[row]=(t.beam[row]||0)+n; }); });
+    if(sl) t.slip+=n; if(su) t.supply+=n; }); });
   return t;
 }
 function scoreVoyage(V, pids, opt){
@@ -2558,7 +2589,7 @@ function scoreVoyage(V, pids, opt){
   const x0={P,cs,cols:live,started,pos:[false,false,false,false],npos:0,lucky:V.lucky||0,days0:V.days0||CFG.days,missing:V.missing||0,gold:V.gold||0,bestCi:-1,tb:V.tb||null,firstCol:V.firstCol,firstNum:V.firstNum,firstNums:V.firstNums};
   const full=c=>routeFuel(V,P,c), fuel=(c)=>(sp&&sprintOK(c))?Math.ceil(full(c)/2):full(c);
   // Cross-route Tech (Mission end, so never live): one trigger per time the card scores. Supply Line pays Points, so it must be known before pass 1.
-  const tx=isLive?{slip:0,supply:0,beam:{}}:techTriggers(V.cols,started,x0);
+  const tx=isLive?{slip:0,supply:0}:techTriggers(V.cols,started,x0);
   const supplyX=c=>tx.supply&&c.length>=CFG.supplylineMin?[{label:'Supply Line',chips:tx.supply*CFG.supplyline,txt:'Supply Line',when:'end'}]:[];
   // pass 1: Points stage of every route -> which route is the best (highest base, ties to the first)
   const pre=V.cols.map((c,ci)=>{ if(!started[ci]) return null; const o=colOpts(V,ci); o.x=x0; o.pre=true; o.live=isLive; o.extra=o.extra.concat(supplyX(c)); return scoreColumn(c,pids,fuel(c),o); });
@@ -2570,12 +2601,8 @@ function scoreVoyage(V, pids, opt){
   const bxChips=bx.reduce((s,e)=>s+e.chips,0), lxChips=lx.reduce((s,e)=>s+e.chips,0);
   const pos=pre.map((r,i)=>!!r&&(r.base+(i===best?bxChips:0)+(i===longest?lxChips:0))>0), npos=pos.filter(Boolean).length;
   const x1=Object.assign({},x0,{pos,npos,bestCi:best});
-  // Slipstream (positive routes) and Crossbeam (routes with a card in that row): additive Mult for route ci
-  const techAdd=ci=>{ const out=[], n=live[ci].length;   // an unstarted route (only the free Cinder Booster) has no rows
-    if(tx.slip&&pos[ci]) out.push({id:'slipstream',label:'Slipstream',amount:r6(tx.slip*CFG.slipstream)});
-    let b=0; for(const row in tx.beam) if(+row<n) b+=tx.beam[row];
-    if(b) out.push({id:'crossbeam',label:'Crossbeam',amount:r6(b*CFG.crossbeam)});
-    return out; };
+  // Slipstream (positive routes): additive Mult for route ci
+  const techAdd=ci=>tx.slip&&pos[ci]?[{id:'slipstream',label:'Slipstream',amount:r6(tx.slip*CFG.slipstream)}]:[];
   // pass 2: the full route scores
   const cols=V.cols.map((c,ci)=>{
     if(!started[ci]){                                                    // nothing but the free Cinder Booster: not a started route
@@ -2624,7 +2651,7 @@ function routeBreakdown(r, cards, opt){
   r.steps.forEach(st=>{
     const pl=st.parts.filter(p=>p.when!=='end'), en=st.parts.filter(p=>p.when==='end');
     const why=pl.filter(p=>p.label).map(p=>/^STREAK/.test(p.label)?'streak '+sgn(p.chips):prettyLabel(p.label)+' '+sgn(p.chips));
-    { const e=(r.lv||0)+(r.lvb||0), lvA=(e>0&&pl.length&&pl[0].label===''&&pl[0].chips>0)?CFG.lvChips*e:0; if(lvA) why.unshift('Lv '+lvName(r.lv,r.lvb)+' '+sgn(lvA)); }   // v0.10.20: name the planet-level Points
+    if(pl.length&&pl[0].label===''&&pl[0].chips>0){ if(r.sysChips) why.unshift('Sys '+sgn(r.sysChips)); if(r.lv>0) why.unshift('Lv '+r.lv+' '+sgn(CFG.lvChips*r.lv)); }   // v0.10.20: name the planet-level Points
     if(st.retrig) why.unshift('again');
     if(!(st.retrig&&!pl.length)) D.play.push({amt:pl.reduce((s,p)=>s+p.chips,0),txt:nm(st.id)+(why.length?' ('+why.join(', ')+')':'')});   // a Mission end retrigger has no On play line
     en.forEach(p=>{ const k=prettyLabel(p.label); const e=endAgg[k]||(endAgg[k]={amt:0,n:0,txt:k}); e.amt+=p.chips; e.n++; });
@@ -2778,6 +2805,7 @@ function updateCounters(R,V,res,win){
   each('burnout',p=>{ if(!res.hits) return; crewShift(p,cs,-N.burnLoss*res.hits); log(p,'Burnt-out Veteran lost '+nOf(N.burnLoss*res.hits)+' (now +'+nOf(crewNow(p,cs))+')'); });
   each('longhaul',p=>{ const n=started.filter(c=>c.count>=8).length; if(n){ grow(p,p.v('lhGrow')*n); log(p,'Long-Hauler now ×'+nOf(crewNow(p,cs))); } });
   const rm=rowMatches(V.cols.map(liveCards)), rm4=rm.filter(m=>m.routes.length>=4).length;   // the final board's row matches, win or miss
+  each('spacehog',p=>{ if(!win) return; grow(p,p.v('hogGrow')); log(p,'The Space Hog now sells for '+nOf(crewNow(p,cs))+' ◈'); });
   each('conductor',p=>{ if(!rm.length) return; grow(p,p.v('conductorGrow')*(rm.length+rm4)); log(p,'The Conductor now ×'+nOf(crewNow(p,cs))); });
   each('choreographer',p=>{ if(!rm.length) return; grow(p,p.v('choreoGrow')*rm.length); log(p,'The Choreographer now ×'+nOf(crewNow(p,cs))); });
   each('daredevil',p=>{ if(!win||started.length>2) return; grow(p,p.v('dareGrow')); log(p,'Daredevil now ×'+nOf(crewNow(p,cs))); });
@@ -3032,7 +3060,7 @@ function buyTile(R,zone,i,rng=Math.random){
   const t=R.sp[zone][i], info=tileInfo(t);
   if(t.k==='up') return Object.assign(buyUpTile(R,t,rng),{zone,i});
   if(t.k==='crew'){
-    R.gold-=t.price; dropLv(R,t.id); R.patrons.push(t.id); t.sold=true; sxAdd(R,'b',[t.id]);
+    R.gold-=t.price; dropLv(R,t.id); hogReset(R,t.id); R.patrons.push(t.id); t.sold=true; sxAdd(R,'b',[t.id]);
     { const cv=curVisit(R); if(cv) cv.bought.push(t.id); }
     postLog(R,'Bought '+info.name+' ('+info.tier+', -'+t.price+' ◈'+(t.sale?', SALE from '+t.base:'')+')');
     repriceTiles(R); importTile(R,rng);
@@ -3044,16 +3072,16 @@ function buyTile(R,zone,i,rng=Math.random){
 function sellPatron(run,id){
   const at=run.patrons.indexOf(id); if(at<0) return {ok:false};
   { const bh=bosunHolds(run,id,false); if(bh) return {ok:false,msg:bh}; }
-  run.patrons.splice(at,1); run.gold+=CFG.sellValue; const lv=dropLv(run,id);
-  postLog(run,'Sold '+crewLabelId(id)+' (+'+CFG.sellValue+' ◈)'); repriceTiles(run); return {ok:true,id,at,value:CFG.sellValue,lv};
+  const sv=sellOf(run,id); run.patrons.splice(at,1); run.gold+=sv; const lv=dropLv(run,id);
+  postLog(run,'Sold '+crewLabelId(id)+' (+'+sv+' ◈)'); repriceTiles(run); return {ok:true,id,at,value:sv,lv};
 }
 // Undo a sale (the 3-second toast): the crew returns to its old slot and the credits are taken back
 function undoSell(run,id,at,lv){
   if(run.patrons.includes(id)) return {ok:false,msg:'Already back'};
   if(!crewFits(run,id)) return {ok:false,msg:'Crew slots full'};
-  if(run.gold<CFG.sellValue) return {ok:false,msg:'Not enough credits'};
-  run.gold-=CFG.sellValue; run.patrons.splice(Math.max(0,Math.min(at|0,run.patrons.length)),0,id); if(lv>1){ if(!run.clv) run.clv={}; run.clv[id]=lv; }
-  postLog(run,'Undid the sale of '+crewLabelId(id)+' (-'+CFG.sellValue+' ◈)'); repriceTiles(run); return {ok:true};
+  const sv=sellOf(run,id); if(run.gold<sv) return {ok:false,msg:'Not enough credits'};
+  run.gold-=sv; run.patrons.splice(Math.max(0,Math.min(at|0,run.patrons.length)),0,id); if(lv>1){ if(!run.clv) run.clv={}; run.clv[id]=lv; }
+  postLog(run,'Undid the sale of '+crewLabelId(id)+' (-'+sv+' ◈)'); repriceTiles(run); return {ok:true};
 }
 // Hazard reward: take one discovery for free (permanent for the run).
 function pickDiscovery(run,id){
@@ -3177,12 +3205,12 @@ function packPick(R,id,rng=Math.random,replaceId=null){
       if(!replaceId) return {ok:false,need:'replace',msg:'Crew slots full: choose a crew to replace, or skip'};
       const at=R.patrons.indexOf(replaceId); if(at<0) return {ok:false,msg:'Not one of your crew'};
       { const bh=bosunHolds(R,replaceId,true); if(bh) return {ok:false,msg:bh}; }
-      R.gold+=CFG.sellValue; dropLv(R,replaceId); dropLv(R,id); R.patrons[at]=id; sxAdd(R,'b',[id]); if(cv) cv.bought.push(id);
+      const sv=sellOf(R,replaceId); R.gold+=sv; dropLv(R,replaceId); dropLv(R,id); hogReset(R,id); R.patrons[at]=id; sxAdd(R,'b',[id]); if(cv) cv.bought.push(id);
       if(rec) rec.picked=crewLabel(p)+' (replaced '+crewLabelId(replaceId)+')';
-      postLog(R,pl+': swapped '+crewLabelId(replaceId)+' (sold +'+CFG.sellValue+' ◈) for '+crewLabel(p)+' ('+RARITY[p.rarity].label+')');
-      R.pack=null; repriceTiles(R); importTile(R,rng); return {ok:true,done:true,swapped:replaceId,at};
+      postLog(R,pl+': swapped '+crewLabelId(replaceId)+' (sold +'+sv+' ◈) for '+crewLabel(p)+' ('+RARITY[p.rarity].label+')');
+      R.pack=null; repriceTiles(R); importTile(R,rng); return {ok:true,done:true,swapped:replaceId,at,value:sv};
     }
-    dropLv(R,id); R.patrons.push(id); sxAdd(R,'b',[id]); if(cv) cv.bought.push(id);
+    dropLv(R,id); hogReset(R,id); R.patrons.push(id); sxAdd(R,'b',[id]); if(cv) cv.bought.push(id);
     if(rec) rec.picked=crewLabel(p); postLog(R,pl+': chose '+crewLabel(p)+' ('+RARITY[p.rarity].label+')');
     R.pack=null; repriceTiles(R); importTile(R,rng); return {ok:true,done:true};
   }
@@ -3262,7 +3290,7 @@ function lcard(c){
 }
 const zf = n => fmtF(n).replace(/^(-?)0\./,'$1.');
 // Short names for crew / effects in the log. Deterministic (built from the crew list), so the legend can be rebuilt from the text alone.
-const LOG_EXTRA_NAMES=['Score effects','Glacia','The Closer','The Surveyor','The Collector','Financier','Fuel Officer','The Tour Guide','Demolitions Expert','Salvage','Slipstream','Supply Line','Crossbeam'];
+const LOG_EXTRA_NAMES=['Score effects','Glacia','The Closer','The Surveyor','The Collector','Financier','Fuel Officer','The Tour Guide','Demolitions Expert','Salvage','Slipstream','Supply Line'];
 let _abbr=null;
 function logAbbrTable(){
   if(_abbr) return _abbr;
@@ -3296,7 +3324,8 @@ function compactRoute(cards,ci,cs){
     if(cs.nova) w.push('Sup+'+zf(r6(cs.nova*CFG.supernova)));
     (cs.notes||[]).forEach(n=>{
       let m;
-      if((m=n.match(/^\w+ Lv \d+ \+([\d.]+) Mult$/))) w.push('Lv'+zf(+m[1]));
+      if((m=n.match(/^System Lv \d+ \+([\d.]+) Mult$/))) w.push('Sys'+zf(+m[1]));
+      else if((m=n.match(/^\w+ Lv \d+ \+([\d.]+) Mult$/))) w.push('Lv'+zf(+m[1]));
       else if((m=n.match(/^(.*?) \+([\d.]+) Mult(?: \(.*\))?$/))) w.push(logAbbr(m[1])+zf(+m[2]));
       else if((m=n.match(/^(.*?) ×([\d.]+)$/))) w.push(logAbbr(m[1])+'×'+m[2]);
       else if(/^Hotshot Pilot:/.test(n)) w.push('HP:halfF');
@@ -3352,10 +3381,9 @@ function shopCompact(post){
 }
 const crewFx = id => { const p=PATRON_BY_ID[id]; return p?(p.disc?p.name:(p.fx||p.name)):String(id); };
 const crewLogName = (R,k) => crewLabelId(k)+(lvOf(R,k)>1?' Lv'+lvOf(R,k):'');
-const lvName = (lv,lvb) => (lv||0)+(lvb?'+'+lvb:'');
 const planetsShort = lv => COLORS.map((c,i)=>CLET[i]+(lv[i]||0)).join(' ');
 function logLegend(text){
-  const L=['Legend: C/G/V/A = Cinder/Glacia/Verdant/Aurum; B = Booster (Bf = free Cinder Lv3 Booster); ◈ = credits; D = Points; S = streak bonus; CR = doubled streak bonus (The Firestarter); DS = Deep Space bonus; F = Fuel; × = Mult; Lv = planet-level Mult; Gld = Gilded Mult; Sup = Supernova (an added amount); RM = row match Points; Matching = matching bonus from The Matchmaker (Points per route a number is on, per card); MP = Mirror Pilot crew (Mult when the same number sits in the same row on 2+ routes); neg: no Mult = negative route (no Mult applies, score = base).',
+  const L=['Legend: C/G/V/A = Cinder/Glacia/Verdant/Aurum; B = Booster (Bf = free Cinder Lv3 Booster); ◈ = credits; D = Points; S = streak bonus; CR = doubled streak bonus (The Firestarter); DS = Deep Space bonus; F = Fuel; × = Mult; Lv = planet-level Mult; Sys = System-level Mult; Gld = Gilded Mult; Sup = Supernova (an added amount); RM = row match Points; Matching = matching bonus from The Matchmaker (Points per route a number is on, per card); MP = Mirror Pilot crew (Mult when the same number sits in the same row on 2+ routes); neg: no Mult = negative route (no Mult applies, score = base).',
     'Cards (each Tech on a card adds its code, e.g. 7ge = Gilded + Echo): g Gilded, e Echo, o Overcharged, b Beacon, w Wild, h Shifter (shows n), k Booster Core, s Supernova, p Slipstream, u Supply Line, x Crossbeam, t Twin, l Clone (its free copy is marked * and counts as the color of the route it joins), r Recyclable, ∅ Numberless; c = Copy; (oc) = off-course; (dk) = off-color Dark Star card. Actions: dpile = discard pile, takes = cards taken from the dpile into hand, free = free actions. M = mission (r2 = replay try 2), D = day.'];
   const t=logAbbrTable(), used=Object.keys(t.by).filter(a=>new RegExp('(^|[ (+])'+a.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?=[\\d.×+ )−-])').test(text)).sort();
   if(used.length) L.push('Names: '+used.map(a=>a+' = '+t.by[a]).join(', ')+'.');
@@ -3658,20 +3686,20 @@ function buildCard(c,ci){
    MUST be taken BEFORE settleVoyage, which grows the counters (updateCounters). The client writes the words from its own table (CS_TBL). */
 function csCapture(R,V){
   const cs=(R&&R.cs)||{}, tb=(V&&V.tb)||null, o={}, each=(id,fn)=>copiesOf(R,id).forEach(p=>{ o[p.key]=fn(p); });
-  for(const id of ['odometer','saboteur','investor','trophycase','reservetank','burnout','rationer','longhaul','daredevil','conductor','choreographer']) each(id,p=>r3(crewNow(p,cs)));
+  for(const id of ['odometer','saboteur','investor','trophycase','reservetank','burnout','rationer','longhaul','daredevil','conductor','choreographer','spacehog']) each(id,p=>r3(crewNow(p,cs)));
   if(tb) each('marathon',()=>tb.marathon|0);
   if(tb) each('grandtour',()=>tb.grand|0);
   if(V&&V.lucky) each('luckynumber',()=>V.lucky|0);
   return o;
 }
-const CS_KEYS=['odometer','saboteur','investor','trophycase','reservetank','burnout','rationer','longhaul','daredevil','conductor','choreographer','marathon','grandtour','luckynumber','demolition'];
+const CS_KEYS=['odometer','saboteur','investor','trophycase','reservetank','burnout','rationer','longhaul','daredevil','conductor','choreographer','spacehog','marathon','grandtour','luckynumber','demolition'];
 // the words for a stored value, from the client's own tables (nothing from the record is shown as text)
 const CS_TBL={
   odometer:v=>'+'+nOf(v)+' Mult per route', saboteur:v=>'+'+nOf(v)+' Mult per route', investor:v=>'+'+nOf(v)+' Mult per route', burnout:v=>'+'+nOf(v)+' Mult per route', rationer:v=>'+'+nOf(v)+' Mult per route',
-  trophycase:v=>'+'+nOf(v)+' Points to the longest route', reservetank:v=>'+'+nOf(v)+' Points', longhaul:v=>'×'+nOf(v)+' on routes of 6+ cards', daredevil:v=>'×'+nOf(v)+' on every route', conductor:v=>'×'+nOf(v)+' on every route', choreographer:v=>'×'+nOf(v)+' on row match bonuses',
+  trophycase:v=>'+'+nOf(v)+' Points to the longest route', reservetank:v=>'+'+nOf(v)+' Points', longhaul:v=>'×'+nOf(v)+' on routes of 6+ cards', daredevil:v=>'×'+nOf(v)+' on every route', conductor:v=>'×'+nOf(v)+' on every route', choreographer:v=>'×'+nOf(v)+' on row match bonuses', spacehog:v=>'sells for '+nOf(v),
   marathon:v=>nOf(v)+' bonus'+(v===1?'':'es')+' this mission (+'+nOf(r6(v*CFG.cn.marathon))+' Mult per route)', grandtour:v=>nOf(v)+' tour'+(v===1?'':'s')+' done this mission', luckynumber:v=>'number '+nOf(v)+' this mission',
   demolition:v=>Array.isArray(v)?'banked '+v.map((d,i)=>COLORS[i].name+' +'+nOf(d)).join(', '):''};
-const CS_CHIP={odometer:v=>'+'+nOf(v),saboteur:v=>'+'+nOf(v),investor:v=>'+'+nOf(v),burnout:v=>'+'+nOf(v),rationer:v=>'+'+nOf(v),trophycase:v=>'+'+nOf(v),reservetank:v=>'+'+nOf(v),longhaul:v=>'×'+nOf(v),daredevil:v=>'×'+nOf(v),conductor:v=>'×'+nOf(v),choreographer:v=>'×'+nOf(v),marathon:v=>nOf(v),grandtour:v=>nOf(v),luckynumber:v=>nOf(v)};
+const CS_CHIP={odometer:v=>'+'+nOf(v),saboteur:v=>'+'+nOf(v),investor:v=>'+'+nOf(v),burnout:v=>'+'+nOf(v),rationer:v=>'+'+nOf(v),trophycase:v=>'+'+nOf(v),reservetank:v=>'+'+nOf(v),longhaul:v=>'×'+nOf(v),daredevil:v=>'×'+nOf(v),conductor:v=>'×'+nOf(v),choreographer:v=>'×'+nOf(v),spacehog:v=>nOf(v)+'◈',marathon:v=>nOf(v),grandtour:v=>nOf(v),luckynumber:v=>nOf(v)};
 // one route's final breakdown, compact: dp/de = [[amount,text]] Points On play / Mission end, wp/we = [[k,text,value]] Mult (k 'a' add, 'm' multiply), ng/nw = negative route flags
 const BD_MAX_LINES=64;
 const bdTxt=t=>String(t==null?'':t).replace(/[^A-Za-z0-9 (),+−×.’':\/%!?;=*#-]/g,'').slice(0,80);
@@ -3853,6 +3881,8 @@ const INS_SYM={
  loneboost:()=>_f('M24 8L37 22H29V39H19V22H11Z'),
  latestart:()=>_ring(24,24,16,12)+_f('M24 14A10 10 0 0 1 24 34Z'),
  odometer:()=>_f('M8 33A16 16 0 0 1 40 33Z')+_r(7,34.5,34,4,2)+_ks('M24 32L33 20',3.6)+_kc(24,32,3.4),
+ astronomer:()=>'<g transform="rotate(-30 23 19)">'+_r(9,15,23,8,2.5)+_r(33,12.5,7,13,2)+_r(5,16.5,3,5,1)+'</g>'+_s('M22 24L15 40M22 24L29 40M22 24V37',3)+_f('M36 28L38 33L43 35L38 37L36 42L34 37L29 35L34 33Z'),
+ spacehog:()=>_f('M9 27C9 20 15 16 22 16C25 16 27 16.5 29 17.5L35 11.5L36 20C37.5 21.5 38 22 38.5 23H42V31H38C37 33 35.5 34.5 34 35.5V40H28V37.5C24 38.5 20 38.5 17 37.5V40H11V34C9.8 32 9 30 9 27Z')+_s('M9.5 24C5 24 5 18.5 9 19.5',2.2)+_kr(16,20,11,3,1.5)+_kc(31.5,24,2)+_kc(39.5,27,1.2),
  contractor:()=>_f('M10 30A14 14 0 0 1 38 30Z')+_r(7,30,34,6,3)+_kr(22,15,4,14,1.5),
  tightship:()=>_s('M24 9.5a3.4 3.4 0 1 0 .01 0',3.6)+_s('M24 17V37',4)+_s('M17 22H31',4)+_s('M10.5 28C11.5 35 17 37.5 24 37.5C31 37.5 36.5 35 37.5 28',4),
  unbroken:()=>[5,16.5,28].map(x=>`<rect x="${x+1.8}" y="18.8" width="13.4" height="10.4" rx="5.2" fill="none" stroke="$S" stroke-width="3.6"/>`).join(''),
@@ -3995,7 +4025,9 @@ function readLegacy(){const s=readAnySave();return s&&s.legacy?s:null;}    // a 
 
 /* ---------- audio: sci-fi SFX + generated ambient music (WebAudio only, no audio files) ---------- */
 let AC=null,SFXBUS=null,NBUF=null;
-function ac(){ if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}} if(AC&&AC.state==='suspended')AC.resume(); return AC; }
+// v0.13.1: while the page is hidden no sound is made and nothing wakes the AudioContext
+let AUDIO_OFF=false;
+function ac(){ if(AUDIO_OFF) return null; if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}} if(AC&&AC.state==='suspended')AC.resume(); return AC; }
 function sfxOut(a){ if(!SFXBUS){SFXBUS=a.createGain();SFXBUS.gain.value=sfxBusGain();SFXBUS.connect(master(a));} return SFXBUS; }
 function noiseBuf(a){ if(!NBUF||NBUF.sampleRate!==a.sampleRate){NBUF=a.createBuffer(1,a.sampleRate*2,a.sampleRate);const d=NBUF.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;} return NBUF; }
 function tone(f,d,type='sine',vol=.1,slide=null,delay=0,det=0){
@@ -4057,8 +4089,27 @@ function loadSettings(){
   else{ const sv=readAnySave()||{}, mk=lsGet(MUSIC_KEY); ST.sfxMute=lsGet(MUTE_KEY)==='1'||sv.mute===true; ST.musicMute=mk==='0'?true:mk==='1'?false:sv.music===false; }
   G.mute=ST.sfxMute; G.music=!ST.musicMute;
 }
-let MASTER=null,MUSBUS=null;
-function master(a){ if(!MASTER){ MASTER=a.createWaveShaper(); MASTER.oversample='4x'; const n=1024,c=new Float32Array(n); for(let i=0;i<n;i++){ const x=i/(n-1)*2-1; c[i]=Math.tanh(x*1.22); } MASTER.curve=c; MASTER.connect(a.destination); } return MASTER; }   // v0.10.15: a cheap soft limiter (slope 1.22 = the old compressor's makeup gain) instead of the DynamicsCompressor
+let MASTER=null,MUSBUS=null,OUT=null,HIDE_T=0;
+// ramp the output (everything goes through OUT) to `to`, dropping whatever was scheduled
+function outRamp(to,sec){ if(!AC||!OUT)return; try{ const g=OUT.gain,t=AC.currentTime,v=g.value; g.cancelScheduledValues(t); g.setValueAtTime(v,t); g.linearRampToValueAtTime(to,t+sec); }catch(e){} }
+/* v0.13.1 stuck note: on hide fade the output out, then drop every voice (music engine and queued effects) and only then suspend. On return resume and fade back in. */
+function audioHide(){
+  AUDIO_OFF=true; clearTimeout(HIDE_T); if(!AC)return;
+  outRamp(0,.1);
+  HIDE_T=setTimeout(()=>{ if(!AUDIO_OFF)return; musicKill(); if(SFXBUS){ try{SFXBUS.disconnect();}catch(e){} SFXBUS=null; } try{AC.suspend();}catch(e){} },130);
+}
+function audioShow(){
+  if(!AUDIO_OFF)return; AUDIO_OFF=false; clearTimeout(HIDE_T); if(!AC||!G.gesture)return;
+  try{ const p=AC.resume(); if(p&&p.catch)p.catch(()=>{}); }catch(e){}
+  if(G.music&&ST.musicVol>0) musicStart();   // does nothing if the engine was never dropped
+  outRamp(1,.12);
+}
+// stop the music engine at once (musicStop fades and tidies up on a timer)
+function musicKill(){
+  if(!M)return; const m=M; M=null; m.dead=true; clearTimeout(m.timer);
+  m.pad.forEach(v=>{try{v.o.stop();}catch(e){}}); try{ixKill(m);}catch(e){} [m.fade,m.bus,m.rev,m.dl].forEach(n=>{try{n.disconnect();}catch(e){}});
+}
+function master(a){ if(!MASTER){ MASTER=a.createWaveShaper(); MASTER.oversample='4x'; const n=1024,c=new Float32Array(n); for(let i=0;i<n;i++){ const x=i/(n-1)*2-1; c[i]=Math.tanh(x*1.22); } MASTER.curve=c; OUT=a.createGain(); MASTER.connect(OUT); OUT.connect(a.destination); } return MASTER; }   // v0.10.15: a cheap soft limiter (slope 1.22 = the old compressor's makeup gain) instead of the DynamicsCompressor
 function musBus(a){ if(!MUSBUS){ MUSBUS=a.createGain(); MUSBUS.gain.value=MUSIC_CFG.base*volGain(ST.musicVol); MUSBUS.connect(master(a)); } return MUSBUS; }
 function applyVolumes(){ if(!AC)return; if(ST.musicVol<=0&&M)musicStop(); else if(ST.musicVol>0&&!M&&G.music&&G.gesture)musicStart();   // volume 0 = no music engine running
   const t=AC.currentTime; if(SFXBUS)SFXBUS.gain.setTargetAtTime(sfxBusGain(),t,.03); if(MUSBUS)MUSBUS.gain.setTargetAtTime(MUSIC_CFG.base*volGain(ST.musicVol),t,.03); }
@@ -4375,9 +4426,11 @@ function starsInit(){
   window.addEventListener('resize',()=>{starsBuild();starsDraw(performance.now(),0);});
 }
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){ starsStop(); try{if(AC&&AC.state==='running')AC.suspend();}catch(e){} }
-  else{ starsStart(); try{if(AC&&G.gesture)AC.resume();}catch(e){} }
+  if(document.hidden){ starsStop(); audioHide(); }
+  else{ starsStart(); audioShow(); }
 });
+window.addEventListener('pagehide',audioHide);
+window.addEventListener('pageshow',()=>{ if(!document.hidden) audioShow(); });
 
 /* ---------- helpers ---------- */
 const wait=s=>new Promise(r=>gsap.delayedCall(s,r));
@@ -4503,7 +4556,7 @@ function rowPops(bef,V,P){
   if(!bef||!bef.rm) return;
   const Po=patObjs(P,V.clv), cs=colOpts(V,0).cs;
   rowMatches(V.cols).forEach(m=>{
-    const old=bef.rm.find(x=>x.row===m.row&&x.v===m.v); if(old&&old.routes.length>=m.routes.length) return;
+    const old=bef.rm.find(x=>x.row===m.row); if(old&&old.routes.length>=m.routes.length) return;
     const pay=rowPay(m.routes.length,Po,cs);
     m.routes.forEach((ci,i)=>setTimeout(()=>{
       if(G.V!==V||G.scoring) return; const c=V.cols[ci][m.row], el=c&&cardEl(c.id); if(!el) return; const r=el.getBoundingClientRect(); if(!r.width) return;
@@ -4722,7 +4775,8 @@ function hullHTML(n,big,max){
   let h=''; const mx=max||hullMax(G.run)||CFG.hull; for(let i=0;i<mx;i++)h+=sh(i<n);
   return big?`<span class="hullrow">${h}</span>`:h;
 }
-const sysTag = lvs => sysLv(lvs)?` <i class="lvs">+${sysLv(lvs)}</i>`:'';
+// the System level icon: four linked dots in the planet colours
+const SYS_ICON='<svg class="sysic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7H17V17H7Z" fill="none" stroke="#dfe8ff" stroke-opacity=".65" stroke-width="1.6"/>'+[[7,7],[17,7],[7,17],[17,17]].map((q,i)=>'<circle cx="'+q[0]+'" cy="'+q[1]+'" r="4.4" fill="'+COLORS[i].hex+'"/>').join('')+'</svg>';
 // narrow cards: the number and the Booster value must stay readable, so hide the suit when something runs into it, then shrink the badges / value
 function fitMinis(st){
   const hit=(a,b)=>a.left<b.right-.5&&b.left<a.right-.5&&a.top<b.bottom-.5&&b.top<a.bottom-.5;
@@ -4763,7 +4817,7 @@ function renderColumns(){
     // planet header: level + moons (+ direction arrow under Reverse Course)
     setMoons(colEl.querySelector('.pl'),lv);
     const mk=colEl.querySelector('.cmk'), dir=colDirection(cards,Po);
-    mk.innerHTML=`<span class="lvl${lv||sysLv(V.lv)?'':' z'}${lv>=CFG.milestoneLv?' m':''}" title="Planet level">Lv ${lv}${sysTag(V.lv)}</span>`+((P.includes('reverse')&&dir)?`<span class="dm" title="${dir==='desc'?'descending':'ascending'}">${dir==='desc'?'↓':'↑'}</span>`:'')
+    mk.innerHTML=`<span class="lvl${lv?'':' z'}${lv>=CFG.milestoneLv?' m':''}" title="Planet level">Lv ${lv}</span>`+((P.includes('reverse')&&dir)?`<span class="dm" title="${dir==='desc'?'descending':'ascending'}">${dir==='desc'?'↓':'↑'}</span>`:'')
       +((V.dark===ci&&P.includes('darkstar'))?`<span class="dm" title="Dark Star: ${darkLeft(V)} off-color charges left">${insignia('darkstar','disc')}${darkLeft(V)}</span>`:'');
     // a long level text ("Lv 999 +499") is scaled down to stay in the header
     mk.style.zoom=''; { const room=colEl.querySelector('.chead').getBoundingClientRect().right-mk.getBoundingClientRect().left-1, used=[...mk.children].reduce((t,e)=>t+e.getBoundingClientRect().width+parseFloat(getComputedStyle(e).marginRight),0); if(room>0&&used>room) mk.style.zoom=(room/used).toFixed(3); }
@@ -4899,10 +4953,11 @@ function renderPatrons(){
     h+=`<button class="badge r-${p.rarity}${badgeLive(p.id)?' live':''}${p.id==='drummer'&&G.where==='voyage'&&G.V&&G.V.tb&&drumPlace(G.V)===CFG.cn.drumEvery?' dglow':''}" data-pat="${k}" data-base="${p.id}" title="${crewTitle(R,k)}">${p.icon}${badgeChip(p.id)}${crewMarks(R,k)}</button>`;
   }
   const pt=$('#patrons'); pt.className=slots>7?'sm sm8':(slots>6?'sm':''); pt.innerHTML=h;
-  const dr=$('#drow');
-  if(disc.length){
-    dr.style.display='flex'; dr.className=disc.length>7?'sm':'';
-    dr.innerHTML=`<span class="drl">${disc.length<=4?'DISCOVERIES':'DISC.'}</span>`+disc.map(id=>{const p=PATRON_BY_ID[id];return `<button class="badge disc${badgeLive(id)?' live':''}" data-pat="${p.id}" title="${p.name}"><span class="di">${p.icon}</span>${badgeChip(id)}</button>`;}).join('');
+  const dr=$('#drow'), sys=sysLv(G.V&&G.where==='voyage'?G.V.lv:planetLvs(R));
+  if(disc.length||sys){
+    dr.style.display='flex'; dr.className=disc.length>10?'sm many':disc.length>7?'sm':'';
+    dr.innerHTML=(disc.length?`<span class="drl">${disc.length<=4?'DISCOVERIES':'DISC.'}</span><span class="dwrap">`+disc.map(id=>{const p=PATRON_BY_ID[id];return `<button class="badge disc${badgeLive(id)?' live':''}" data-pat="${p.id}" title="${p.name}"><span class="di">${p.icon}</span>${badgeChip(id)}</button>`;}).join('')+'</span>':'')
+      +(sys?`<button class="syschip" data-sys="1" title="System level">${SYS_ICON}Lv ${sys}</button>`:'');
   }else{ dr.style.display='none'; dr.innerHTML=''; }
   updateGlow();
 }
@@ -5416,8 +5471,8 @@ function howtoHTML(){
   <p class="gl"><b>Booster</b>: Cards marked with a "B" and upward arrows. Each one adds +${fmtMult(S.invMult)} Mult to its route for every number card played after it.</p>
   <p class="gl"><b>Deep Space</b>: A bonus of +${S.longBonus} Points for a route with ${S.longLen} or more cards, Boosters included.</p>
   <p class="gl"><b>Planet levels</b>: Each color's planet can be upgraded again and again. Every level gives its route +${S.lvChips} Points per number card and +${fmtMult(S.lvWarp)} Mult. Level ${S.milestoneLv} also unlocks a special bonus.</p>
-  <p class="gl"><b>System bonus</b>: Every planet also gets half your lowest planet's level, rounded down, for Points and Mult.</p>
-  <p class="gl"><b>Row match</b>: The same number in the same row on 3 routes gives each of those cards +${S.rowMatch3} Points. On all 4 routes, +${S.rowMatch4} each.</p>
+  <p class="gl"><b>System level</b>: Your lowest planet's level. Each one gives every route +${S.sysChips} Point per number card and +${fmtMult(S.sysWarp)} Mult.</p>
+  <p class="gl"><b>Row match</b>: The same number in the same row on 3 routes gives each of those cards +${S.rowMatch3} Points. On all 4 routes, +${S.rowMatch4} each. A Crossbeam card counts as any number.</p>
   <p class="gl"><b>Hull</b>: Your lives. Miss a target and you lose 1.</p>
   <p class="gl"><b>Crew</b>: Characters you hire with credits. Each has its own bonus.</p>
   <p class="gl"><b>Tech</b>: Upgrades you put on a card in your deck.</p>
@@ -5669,22 +5724,26 @@ function showHullTip(btn){
   const R=G.run; if(!R)return;
   tipBox(btn,`<b>HULL ${R.hull}/${hullMax(R)}</b> ${hullHTML(R.hull,true,hullMax(R))}<br>Missing a mission target costs 1 hull (no clear bonus). Missing a hazard also costs 1 hull and you replay that hazard. At 0 hull the run ends.<small>tap anywhere to close</small>`,'','hull');
 }
-// the System bonus line: half the lowest planet, rounded down
-function sysLine(lvs){
-  const sys=sysLv(lvs), low=lowLv(lvs), who=[0,1,2,3].filter(i=>(+lvs[i]||0)===low).map(i=>COLORS[i].name);
-  if(!sys) return 'System bonus: +0. Raise all four planets to at least Lv 2 to get it.';
-  const t=who.length===4?'All planets are at least Lv '+low:who.length===1?who[0]+' is lowest at Lv '+low:who.slice(0,-1).join(', ')+' and '+who[who.length-1]+' are lowest at Lv '+low;
-  return 'System bonus: +'+sys+' (half your lowest planet, rounded down. '+t+')';
+// the System level sentence (P = the owned crew objects: The Astronomer multiplies)
+function sysLine(lvs,P){
+  const sys=sysLv(lvs), g=sysGain(sys,astroF(P));
+  if(!sys) return 'System Lv 0: raise all four planets to Lv 1 to start it.';
+  return 'System Lv '+sys+' (your lowest planet): every route gets +'+fmtF(g.chips)+' Points per number card and +'+fmtF(g.mult)+' Mult.';
+}
+const planetLine = (name,lv) => name+' Lv '+lv+': +'+lv*CFG.lvChips+' Points per number card and +'+fmtF(lv*CFG.lvWarp)+' Mult on this route.';
+function showSysTip(btn){
+  const R=G.run; if(!R)return;
+  const voy=G.V&&G.where==='voyage';
+  tipBox(btn,`${SYS_ICON} ${amtHTML(sysLine(voy?G.V.lv:planetLvs(R),patObjs(R.patrons,voy?G.V.clv:R.clv)))}<small>tap anywhere to close</small>`,'','system');
 }
 function showPlanetTip(btn,ci){
   const R=G.run; if(!R)return;
-  const lvs=(G.V&&G.where==='voyage'?G.V.lv:planetLvs(R)), lv=lvs[ci]||0, sys=sysLv(lvs), e=effLv(lvs,ci), k=COLORS[ci], pl=PLANETS[ci];
+  const lvs=(G.V&&G.where==='voyage'?G.V.lv:planetLvs(R)), lv=lvs[ci]||0, k=COLORS[ci], pl=PLANETS[ci];
   const dk=(G.V&&G.where==='voyage'&&G.V.dark===ci&&allPids(R).includes('darkstar'))?`<br>${insignia('darkstar','disc')} <b>Dark Star route:</b> ${darkLeft(G.V)} of ${CFG.darkCharges} off-color charges left this mission.`:'';
-  const lines=['Lv '+lv+' + '+sys+' = '+e, 'Own level: '+lv, sysLine(lvs), 'Now: +'+e*CFG.lvChips+' Points per number card, +'+fmtF(e*CFG.lvWarp)+' Mult', 'The System bonus applies to all four planets.'];
-  tipBox(btn,`<b style="color:${k.light}">${k.glyph} ${k.name}</b> &nbsp;<span class="rar ${lv>=CFG.milestoneLv?'rare':'common'}">Lv ${lv}</span><br>${lines.map(amtHTML).join('<br>')}<br>${lv>=CFG.milestoneLv?'<b>Milestone unlocked:</b> ':'<i>At Lv '+CFG.milestoneLv+':</i> '}${amtText(pl.milestone)}${dk}<small>tap anywhere to close</small>`,'','planet:'+ci);
+  tipBox(btn,`<b style="color:${k.light}">${k.glyph} ${k.name} Lv ${lv}</b>${amtHTML(planetLine(k.name,lv).slice((k.name+' Lv '+lv).length))}<br>${lv>=CFG.milestoneLv?'<b>Milestone unlocked:</b> ':'<i>At Lv '+CFG.milestoneLv+':</i> '}${amtText(pl.milestone)}${dk}<small>tap anywhere to close</small>`,'','planet:'+ci);
 }
-// shown on a planet pick only when it would raise the System bonus
-const sysNote = (lvs,ci,up) => sysLv(lvs.map((v,i)=>i===ci?(+v||0)+up:v))>sysLv(lvs)?' <b style="color:#8dffb0">Also raises all four planets.</b>':'';
+// shown on a planet pick only when it would raise the System level
+const sysNote = (lvs,ci,up) => sysLv(lvs.map((v,i)=>i===ci?(+v||0)+up:v))>sysLv(lvs)?' <b style="color:#8dffb0">Also raises your System level.</b>':'';
 /* ---- route tooltip (v0.10.19): what is inside a route's number. Live = On play effects only; after the mission = everything, ending in Points × Mult = score ---- */
 // Deep Space as it stands on this route (Verdant's milestone changes it)
 const deepLine = (ci,lv) => (ci===2&&lv>=CFG.milestoneLv)?'Deep Space: +'+CFG.verdantBase+' at '+CFG.verdantFrom+' cards, +'+CFG.verdantPer+' per card after (Verdant Lv '+lv+').':'Deep Space: '+CFG.longLen+' or more cards, Boosters included, gets +'+CFG.longBonus+' Points.';
@@ -5749,7 +5808,7 @@ function openRoutes(){
   x.classList.add('on');
   const W=Math.min(app.clientWidth,640), cw=Math.max(40,Math.min(96,Math.floor((W-16-18-24)/4))), ch=Math.round(cw*1.3), fs=Math.round(cw*.23);
   const rows=rowMatches(V.cols), pay=m=>rowPay(m.routes.length,Po,colOpts(V,0).cs), n=Math.max(0,...V.cols.map(c=>c.length));
-  const head=COLORS.map((k,ci)=>`<div class="xph" data-xplanet="${ci}" style="color:${k.light}">${planetSVG(ci)}<span>${k.name}</span><span class="lvl">Lv ${(V.lv||[])[ci]||0}${sysTag(V.lv||[0,0,0,0])}</span></div>`).join('');
+  const head=COLORS.map((k,ci)=>`<div class="xph" data-xplanet="${ci}" style="color:${k.light}">${planetSVG(ci)}<span>${k.name}</span><span class="lvl">Lv ${(V.lv||[])[ci]||0}</span></div>`).join('');
   const firstNum=V.cols.map(col=>(V.boss&&V.boss.meteor)?(col.find(c=>!c.w)||{}).id:null);
   let body='';
   for(let row=0;row<n;row++){
@@ -6280,7 +6339,7 @@ async function loadBoard(){
   if(!r.ok||!Array.isArray(r.data.rows)){ body.innerHTML=r.net?offlineHTML():'<div class="lbmsg">Something went wrong. Try again in a bit.</div>'; me.innerHTML=CL.acct?'':'<button data-lb="signin">Sign in to get on the board</button>'; return; }
   const mine=CL.acct&&CL.acct.name; $('#lbsub').textContent=inf?'Highest Infinite mission cleared':r.data.all?'All high scores':'Best single mission';
   if(inf){
-    body.innerHTML=r.data.rows.length?r.data.rows.map(x=>`<div class="lbr${x.name===mine?' me':''}"><div class="lbrow"><span class="rk">${escH(x.rank)}</span><span class="nm">${escH(x.name)}<small>${escH(fmtBig(x.score))} on that mission</small></span><b>M${escH(x.mission)}</b></div></div>`).join(''):'<div class="lbmsg">No Infinite runs yet. Clear mission 13 to get on this board.</div>';
+    body.innerHTML=r.data.rows.length?r.data.rows.map(x=>`<div class="lbr${x.name===mine?' me':''}"><button class="lbrow" data-inf="${escH(x.id)}"><span class="rk">${escH(x.rank)}</span><span class="nm">${escH(x.name)}<small>${escH(fmtBig(x.score))} on that mission</small></span><b>M${escH(x.mission)}</b></button></div>`).join(''):'<div class="lbmsg">No Infinite runs yet. Clear mission 13 to get on this board.</div>';
     if(!CL.acct) me.innerHTML='<button data-lb="signin">Sign in to get on the board</button>';
     else me.textContent=r.data.me?`You: #${r.data.me.rank} · Mission ${r.data.me.mission} · ${fmtBig(r.data.me.score)}`:'No Infinite mission cleared yet';
     return;
@@ -6308,6 +6367,7 @@ function closeTop5(){ LB.t5++; $('#lbt5').style.display='none'; }
 $('#lbtop5').addEventListener('click',()=>showTop5('YOUR TOP 5','','/api/me'));
 $('#lbt5').addEventListener('click',e=>{ const d=e.target.closest('.lbd'); if(d) openDetails(d.dataset.did); });
 $('#lbbody').addEventListener('click',e=>{ const d=e.target.closest('.lbd'); if(d){ openDetails(d.dataset.did); return; } const b=e.target.closest('.lbrow'); if(!b)return;
+  if(b.dataset.inf!==undefined){ openDetails(b.dataset.inf,true); return; }
   showTop5(b.dataset.n+' · TOP 5',{day:'Today',week:'Last 7 days',all:'All-time'}[LB.p]+(LB.patch?', latest patch only':''),'/api/player?name='+encodeURIComponent(b.dataset.n)+'&'+boardQuery()); });
 
 /* ---------- v0.10.24: automatic run logs. Fire-and-forget: nothing here ever blocks or slows play, and every failure is swallowed ---------- */
@@ -6452,16 +6512,19 @@ function detailsHTML(d){
     ${top?`<div class="dtop">Top route: ${COLORS[top.i].glyph} ${COLORS[top.i].name}, ${top.pct}% of the score${ls}</div>`:(ls?`<div class="dtop">${ls.slice(4)}</div>`:'')}</div>`;
   h+=`<h4>CREW</h4><div class="dic3">${crew.length?crew.map(id=>iconTile('c',id,b)).join(''):'<span class="dnone">None</span>'}</div>`;
   h+=`<h4>DISCOVERIES</h4><div class="dic3">${disc.length?discGroups(disc.map(idOf)).map(g=>iconTile('c',g.id,null,g.n)).join(''):'<span class="dnone">None</span>'}</div>`;
-  h+=`<h4>PLANETS</h4><div class="dpl">${[0,1,2,3].map(i=>`<span class="dpt" data-hold="p:${i}" style="color:${COLORS[i].light}">${COLORS[i].glyph} ${COLORS[i].name} <b>Lv ${Math.max(0,Math.min(CFG.planetClamp,numOf(pl[i])|0))}</b></span>`).join('')}</div>`;
+  h+=`<h4>PLANETS</h4><div class="dpl">${[0,1,2,3].map(i=>`<span class="dpt" data-hold="p:${i}" style="color:${COLORS[i].light}">${COLORS[i].glyph} ${COLORS[i].name} <b>Lv ${Math.max(0,Math.min(CFG.planetClamp,numOf(pl[i])|0))}</b></span>`).join('')}<span class="dpt" data-hold="sys:0">${SYS_ICON} System <b>Lv ${sysLv(pl.map(x=>Math.max(0,numOf(x)|0)))}</b></span></div>`;
   h+=`<h4>ROUTES</h4>`+[0,1,2,3].map(i=>{ const r=rt[i]&&typeof rt[i]==='object'?rt[i]:{}, ks=(Array.isArray(r.k)?r.k:[]).slice(0,60);
     return `<div class="dbr" style="border-color:${COLORS[i].light}"><div class="dbh"><span style="color:${COLORS[i].light}">${COLORS[i].glyph} ${COLORS[i].name}</span>${bdOfRecord(r)?`<b class="dbt" data-rt="${i}">`:'<b>'}${escH(fmtN(r.d))} × ${escH(fmtN(r.w))} = ${escH(fmtN(r.s))}</b></div>${ks.length?`<div class="dcs">${ks.map((c,j)=>routeCardHTML(c,i,i*100+j)).join('')}</div>`:'<div class="dnone">Not started</div>'}</div>`; }).join('');
   if(numOf(b.sv)) h+=`<div class="dnone">Salvage +${escH(numOf(b.sv)|0)}</div>`;
   return h;
 }
+const detPlanets = () => (DETB&&Array.isArray(DETB.pl)?DETB.pl:[]).map(x=>numOf(x)|0);
 function showDescHold(el){
   const [kind,ids]=String(el.dataset.hold||'').split(':'); let html='';
   if(kind==='p'){ const i=+ids; if(!(i>=0&&i<=3)||!Number.isInteger(i)) return false; const k=COLORS[i], lv=Math.max(0,Math.min(CFG.planetClamp,numOf(DETB&&DETB.pl&&DETB.pl[i])|0));
-    html=`<div class="cn" style="color:${k.light}">${k.glyph} ${k.name}</div><div class="cb"><h5>PLANET · LV ${lv}</h5>${amtHTML(`Each level: ${planetLvText}. At this score: +${effLv(DETB&&DETB.pl&&DETB.pl.map(x=>numOf(x)|0),i)*CFG.lvChips} Points per number card, +${fmtF(effLv(DETB&&DETB.pl&&DETB.pl.map(x=>numOf(x)|0),i)*CFG.lvWarp)} Mult.`)}<br>${lv>=CFG.milestoneLv?'<b>Milestone unlocked:</b> ':'<i>At Lv '+CFG.milestoneLv+':</i> '}${amtText(PLANETS[i].milestone)}</div>`; }
+    html=`<div class="cn" style="color:${k.light}">${k.glyph} ${k.name}</div><div class="cb"><h5>PLANET · LV ${lv}</h5>${amtHTML(planetLine(k.name,lv))}<br>${lv>=CFG.milestoneLv?'<b>Milestone unlocked:</b> ':'<i>At Lv '+CFG.milestoneLv+':</i> '}${amtText(PLANETS[i].milestone)}</div>`; }
+  else if(kind==='sys'){ const crew=(DETB&&Array.isArray(DETB.crew)?DETB.crew:[]).map(idOf).filter(x=>PATRON_BY_ID[x]&&!PATRON_BY_ID[x].disc);
+    html=`<div class="cn">${SYS_ICON} System</div><div class="cb">${amtHTML(sysLine(detPlanets(),patObjs(crew,DETB&&DETB.cv)))}</div>`; }
   else if(kind==='u'){ const us=(ids||'').split(',').map(idOf).filter(x=>UP_BY_ID[x]); if(!us.length) return false; html=`<div class="cb"><h5>${us.length>1?'TECH ('+us.length+')':'TECH'}</h5>${techRows(us)}</div>`; }
   else{
     const id=idOf(ids), p=kind==='t'?UP_BY_ID[id]:PATRON_BY_ID[id]; if(!p) return false;
@@ -6481,12 +6544,13 @@ $('#detbody').addEventListener('click',e=>{
   const el=e.target.closest('[data-hold]'); if(el) showDescHold(el);
 });
 let DET=0;
-async function openDetails(id){
+// inf: an Infinite board row (the build of that run's best Infinite mission)
+async function openDetails(id,inf){
   const my=++DET, body=$('#detbody'); $('#detp').style.display='flex'; body.innerHTML='<div class="lbmsg">Loading…</div>'; body.scrollTop=0;
-  const r=await api('GET','/api/build?id='+encodeURIComponent(id),undefined,{noauth:true});
+  const r=await api('GET',(inf?'/api/infbuild?id=':'/api/build?id=')+encodeURIComponent(id),undefined,{noauth:true});
   if(my!==DET)return;
-  if(!r.ok||!r.data||!r.data.build){ body.innerHTML=r.net?offlineHTML():'<div class="lbmsg">No details for this score.</div>'; return; }
-  try{ body.innerHTML=detailsHTML(r.data); }catch(e){ body.innerHTML='<div class="lbmsg">Could not show this build.</div>'; }
+  if(!r.ok||!r.data||!r.data.build){ body.innerHTML=r.net?offlineHTML():'<div class="lbmsg">'+(inf?'No build saved for this run':'No details for this score.')+'</div>'; return; }
+  try{ body.innerHTML=detailsHTML(inf?Object.assign({},r.data,{name:r.data.name+' · Mission '+(r.data.mission|0)}):r.data); }catch(e){ body.innerHTML='<div class="lbmsg">Could not show this build.</div>'; }
 }
 $('#detx').addEventListener('click',()=>{ DET++; $('#detp').style.display='none'; });
 
@@ -7054,7 +7118,7 @@ function shipHTML(R,hint){
   return `<div class="psec ship"><div class="phd">YOUR SHIP <small>${hint}</small></div>
      <div class="slots${crewSlots(R)>5?' many':''}" style="grid-template-columns:repeat(${crewSlots(R)},1fr)">${Array.from({length:crewSlots(R)},(_,i)=>i).map(slotHTML).join('')}</div>
      <div class="drow2"><span class="dl">DISCOVERIES</span><span class="dbs${groups.length>6?' many':''}">${discs||'<i>none yet</i>'}</span></div>
-     <div class="pminis">${[0,1,2,3].map(i=>pminiHTML(i,lv[i])).join('')}</div></div>`;
+     <div class="pminis">${[0,1,2,3].map(i=>pminiHTML(i,lv[i])).join('')}<button class="pmini systile${sysLv(lv)?'':' z'}" data-act="systip" title="System level">${SYS_ICON}<small>Lv ${sysLv(lv)}</small></button></div></div>`;
 }
 function enterShop(){
   const R=G.run;
@@ -7066,7 +7130,7 @@ function supplyDesc(kind,plus){
   if(kind==='training') return plus?'Pick 2 different crew: +1 level each.':'Pick one of your crew: +1 level. A level raises its numbers.';
   if(kind==='tech') return `Opens ${plus?CFG.techPlusChoices:CFG.techChoices} random Tech upgrades${plus?' with better Uncommon and Rare odds':''}. Pick 1, then choose which of ${CFG.techCards} deck cards gets it.`;
   if(kind==='planet') return `Opens ${plus?CFG.planetPlusChoices:CFG.planetChoices} random planets. Pick 1: it gains +1 level (${planetLvText}).`;
-  if(kind==='recruit') return plus?`Opens ${CFG.recruitPlusChoices} crew with better Uncommon and Rare odds. Pick 1. With full crew slots you pick one of yours to replace (sold for ${CFG.sellValue} ◈), or skip.`:`Opens ${CFG.recruitChoices} crew. Pick 1. With full crew slots you pick one of yours to replace (sold for ${CFG.sellValue} ◈), or skip.`;
+  if(kind==='recruit') return plus?`Opens ${CFG.recruitPlusChoices} crew with better Uncommon and Rare odds. Pick 1. With full crew slots you pick one of yours to replace (${sellWord(G.run)}), or skip.`:`Opens ${CFG.recruitChoices} crew. Pick 1. With full crew slots you pick one of yours to replace (${sellWord(G.run)}), or skip.`;
   return `Rare. Opens ${CFG.discChoices} random Discoveries: pick 1, a permanent rule change for the rest of the run.`;
 }
 const SUP_ROLE={tech:'Research: card upgrade',planet:'Research: planet level',recruit:'Research: new crew',chart:'Research: rule change',training:'Research: crew level'};
@@ -7097,7 +7161,7 @@ function slotHTML(i){
 }
 function pminiHTML(ci,lv){
   const k=COLORS[ci];
-  return `<button class="pmini${lv>=CFG.milestoneLv?' mx':''}" data-act="planettip" data-planet="${ci}" style="${cstyle(ci)}"><span class="pl${lv>=CFG.milestoneLv?' ms':''}">${planetSVG(ci)}<span class="moons" data-n="${lv}">${moonsHTML(lv)}</span></span><small>Lv ${lv}${sysTag(planetLvs(G.run))}</small></button>`;
+  return `<button class="pmini${lv>=CFG.milestoneLv?' mx':''}" data-act="planettip" data-planet="${ci}" style="${cstyle(ci)}"><span class="pl${lv>=CFG.milestoneLv?' ms':''}">${planetSVG(ci)}<span class="moons" data-n="${lv}">${moonsHTML(lv)}</span></span><small>Lv ${lv}</small></button>`;
 }
 function showShop(msg){
   const R=G.run; updCheck(20000,2000);
@@ -7145,7 +7209,7 @@ function showPack(msg){
     title=packName('training',pk.plus).toUpperCase(); sub=!pk.plus?'Pick <b>one of your crew</b>: it gains <b>+1 level</b>.':pk.got?'<b>'+crewTitle(R,pk.got)+'</b> leveled up. Pick <b>1 more</b>, a different crew.':'Pick <b>2 different crew</b>: <b>+1 level</b> each.';
     list=pk.opts.map(k=>crewCard(R,k,'packpick',amtHTML(lvUpText(R,k)))).join('');
   }else if(pk.kind==='recruit'){
-    title=packName('recruit',pk.plus).toUpperCase(); const full=R.patrons.length>=crewSlots(R), bos=full&&pk.opts.includes('bosun'); sub=`Pick <b>1 of ${pk.opts.length}</b> crew${pk.plus?' (better Uncommon and Rare odds)':''}.`+(full?` <b>Your crew slots are full:</b> after you pick, you choose which of your crew to replace (it is sold for ${CFG.sellValue} ◈), or you can skip and take nothing. The Recruit Call is already paid either way.${bos?' <b>The Bosun</b> brings his own slots, so he replaces no one.':''}`:' They join your crew.');
+    title=packName('recruit',pk.plus).toUpperCase(); const full=R.patrons.length>=crewSlots(R), bos=full&&pk.opts.includes('bosun'); sub=`Pick <b>1 of ${pk.opts.length}</b> crew${pk.plus?' (better Uncommon and Rare odds)':''}.`+(full?` <b>Your crew slots are full:</b> after you pick, you choose which of your crew to replace (it is ${sellWord(R)}), or you can skip and take nothing. The Recruit Call is already paid either way.${bos?' <b>The Bosun</b> brings his own slots, so he replaces no one.':''}`:' They join your crew.');
     list=pk.opts.map(id=>{const p=PATRON_BY_ID[id];return `<button class="dcard cr" data-act="packpick" data-id="${id}"><span class="dic"><span>${p.icon}</span></span><span class="dt"><b>${p.name} <span class="rar ${p.rarity}" style="display:inline">${RARITY[p.rarity].label}</span>${tagHTML(p)}</b>${p.fx&&p.fx!==p.name?`<span style="opacity:.7;font-size:11px">Effect: ${p.fx}</span>`:''}<span>${descHTML(p)}</span>${clashHTML(R,id)}</span></button>`;}).join('');
   }else{
     title='STAR CHART'; sub=`Pick <b>1 of ${pk.opts.length}</b> Discoveries: a permanent rule change for the rest of the run.`;
@@ -7157,8 +7221,8 @@ function showPack(msg){
 // Recruit Call with full crew slots: which of your crew does the new one replace?
 function showSwap(id){
   const R=G.run, p=PATRON_BY_ID[id]; G.swapNew=id; G.swapOpen=id; G.packMin=null;
-  screen(`<h2>REPLACE WHICH CREW?</h2><div class="stat">Your crew slots are full. <b>${p.icon} ${p.name}</b> <span class="rar ${p.rarity}" style="display:inline">${RARITY[p.rarity].label}</span> takes the slot of the crew you tap, and that crew is <b>sold for ${CFG.sellValue} ◈</b>.<br>${descHTML(p)}${tagHTML(p)}</div>
-    ${R.patrons.map(oid=>{const o=crewOf(R,oid); const bh=bosunHolds(R,oid,true); if(bh) return `<div class="dcard cr" style="opacity:.55"><span class="dic"><span>${o.icon}</span></span><span class="dt"><b>${o.name}</b><span style="color:#ff9a86">${bh}</span></span></div>`; return `<button class="dcard cr" data-act="packswap" data-id="${oid}"><span class="dic"><span>${o.icon}</span></span><span class="dt"><b>${crewTitle(R,oid)} <span class="rar ${o.rarity}" style="display:inline">${RARITY[o.rarity].label}</span>${tagHTML(o)}</b><span>${descHTML(o)}</span><span style="color:#ffd35a">Sell for ${CFG.sellValue} ◈ and replace</span></span></button>`;}).join('')}
+  screen(`<h2>REPLACE WHICH CREW?</h2><div class="stat">Your crew slots are full. <b>${p.icon} ${p.name}</b> <span class="rar ${p.rarity}" style="display:inline">${RARITY[p.rarity].label}</span> takes the slot of the crew you tap, and that crew is <b>${sellWord(R)}</b>.<br>${descHTML(p)}${tagHTML(p)}</div>
+    ${R.patrons.map(oid=>{const o=crewOf(R,oid); const bh=bosunHolds(R,oid,true); if(bh) return `<div class="dcard cr" style="opacity:.55"><span class="dic"><span>${o.icon}</span></span><span class="dt"><b>${o.name}</b><span style="color:#ff9a86">${bh}</span></span></div>`; return `<button class="dcard cr" data-act="packswap" data-id="${oid}"><span class="dic"><span>${o.icon}</span></span><span class="dt"><b>${crewTitle(R,oid)} <span class="rar ${o.rarity}" style="display:inline">${RARITY[o.rarity].label}</span>${tagHTML(o)}</b><span>${descHTML(o)}</span><span style="color:#ffd35a">Sell for ${sellOf(R,oid)} ◈ and replace</span></span></button>`;}).join('')}
     <div class="pkb"><button class="big sec" data-act="packbackswap">BACK</button><button class="big sec" data-act="packmin">MINIMIZE</button></div><button class="big sec" data-act="packskip">SKIP: TAKE NOTHING (no refund)</button>`);
 }
 /* ---- v0.12.0 pending picks: Body Double, Research Grant, the free crew level. One at a time; LATER leaves it behind a chip in the Starport header ---- */
@@ -7196,8 +7260,8 @@ function showPend(k,msg){
 // Body Double with full crew slots: who makes room?
 function showPendSwap(src){
   const R=G.run; G.dblSrc=src;
-  screen(`<h2>SELL WHICH CREW?</h2><div class="stat">Your crew slots are full. To copy <b>${crewTitle(R,src)}</b>, sell one other crew for ${CFG.sellValue} ◈.</div>
-    ${R.patrons.filter(k=>k!==src).map(k=>{ const bh=bosunHolds(R,k,true); return bh?'':crewCard(R,k,'pendswap',null,`<span style="color:#ffd35a">Sell for ${CFG.sellValue} ◈</span>`); }).join('')}
+  screen(`<h2>SELL WHICH CREW?</h2><div class="stat">Your crew slots are full. To copy <b>${crewTitle(R,src)}</b>, sell one other crew.</div>
+    ${R.patrons.filter(k=>k!==src).map(k=>{ const bh=bosunHolds(R,k,true); return bh?'':crewCard(R,k,'pendswap',null,`<span style="color:#ffd35a">Sell for ${sellOf(R,k)} ◈</span>`); }).join('')}
     <div class="pkb"><button class="big sec" data-act="pendlater">LATER</button></div>`);
 }
 // after a pick: back to the Starport, then the next waiting one
@@ -7215,7 +7279,7 @@ function openSheet(zone,i){
   if(sellId){
     meta=`${rl}${tagHTML(PATRON_BY_ID[sellId])} &middot; Crew &middot; in your ship`;
     const bh=bosunHolds(R,sellId,false);
-    btn=packLocked()?'':(bh?`<button class="big sell" data-sheet="sell" disabled>BOSUN HOLDS SLOTS</button>`:`<button class="big sell" data-sheet="sell">SELL &middot; +${CFG.sellValue} ◈</button>`);
+    btn=packLocked()?'':(bh?`<button class="big sell" data-sheet="sell" disabled>BOSUN HOLDS SLOTS</button>`:`<button class="big sell" data-sheet="sell">SELL &middot; +${sellOf(R,sellId)} ◈</button>`);
     if(bh) meta+=`<br><span style="color:#ff9a86">${bh}</span>`;
   }else{
     const c=canBuyTile(R,zone,i);
@@ -7224,7 +7288,7 @@ function openSheet(zone,i){
   }
   const b=$('#sheet .box'); b.className='box r-'+rar+(v.plus?' plus':'');
   b.innerHTML=`<div class="shtop"><div class="shic">${v.icon}</div><div class="shh"><div class="shn">${v.full||v.name}</div>${v.sub?`<div class="shs">Effect: ${v.sub}</div>`:''}<div class="shm">${meta}</div></div></div>
-   <div class="shd">${v.desc}${sellId&&PATRON_BY_ID[sellId].stat?(()=>{const st=crewOf(R,sellId).stat(R.cs||{},null,R);return st?'<br><i style="opacity:.9;color:#ffd35a">'+(st.startsWith('Currently')?'':'Now: ')+amtHTML(st)+'</i>':'';})():''}${!sellId&&t.k==='crew'?clashHTML(R,t.id):''}</div>
+   <div class="shd">${v.desc}${sellId&&PATRON_BY_ID[sellId].stat?(()=>{const st=crewOf(R,sellId).stat(R.cs||{},null,R);return st?'<br><i style="opacity:.9;color:#ffd35a">'+(/^(Currently|currently sells)/.test(st)?'':'Now: ')+amtHTML(st)+'</i>':'';})():''}${!sellId&&t.k==='crew'?clashHTML(R,t.id):''}</div>
    <div class="shb"><button class="big sec" data-sheet="close">CLOSE</button>${btn}</div><i class="car"></i>`;
   b.style.cssText=''; $('#sheet').style.display='block'; G.sheet={zone,i}; G.sheetTs=performance.now(); sfx.select();
   placeSheetNear(b,document.querySelector(`.tile[data-zone="${zone}"][data-i="${i}"]`));
@@ -7351,7 +7415,7 @@ $('#overlay').addEventListener('pointermove',e=>{
   let ov=TG.el.querySelector('.sellov');
   if(z==='slot'){   // v0.10.8: red tint + "Sell: +N ◈" while armed
     TG.el.classList.toggle('arm',arm); TG.el.classList.toggle('sellarm',arm);
-    if(arm&&!ov){ ov=document.createElement('div'); ov.className='sellov'; ov.textContent='Sell: +'+CFG.sellValue+' ◈'; TG.el.appendChild(ov); }
+    if(arm&&!ov){ ov=document.createElement('div'); ov.className='sellov'; ov.textContent='Sell: +'+sellOf(G.run,G.run.patrons[+TG.el.dataset.i])+' ◈'; TG.el.appendChild(ov); }
     else if(!arm&&ov) ov.remove();
   }else{   // v0.10.15: green tint + "Buy: −N ◈" while armed (red "Not enough credits" when it can't be bought)
     const c=arm?canBuyTile(G.run,z,+TG.el.dataset.i):null, ok=!!(c&&c.ok);
@@ -7693,6 +7757,7 @@ $('#patrons').addEventListener('click',e=>{
   showTip(b,b.dataset.pat);
 });
 $('#drow').addEventListener('click',e=>{
+  const sy=e.target.closest('[data-sys]'); if(sy){ showSysTip(sy); return; }
   const b=e.target.closest('[data-pat]'); if(!b)return;
   if(secondWindTap(b))return;
   showTip(b,b.dataset.pat);
@@ -7731,7 +7796,7 @@ function onAct(e){
   { const bp=e.currentTarget&&e.currentTarget.id==='overlay'&&e.target.closest('.badge[data-pat]'); if(bp){ showTip(bp,bp.dataset.pat); return; } }
   const t=e.target.closest('[data-act]');if(!t||t.disabled)return;
   const a=t.dataset.act,R=G.run;
-  if(packLocked()&&!['packreturn','discreturn','planettip','bosssheet','hulltip'].includes(a)){ sfx.err(); return; }
+  if(packLocked()&&!['packreturn','discreturn','planettip','systip','bosssheet','hulltip'].includes(a)){ sfx.err(); return; }
   if(a==='start'){
     if(readSave())confirmDlg('Start a new run? Your saved run will be erased.','ERASE & START',()=>{showModePick();});
     else showModePick();
@@ -7763,6 +7828,7 @@ function onAct(e){
   else if(a==='copyold'){const o=readLegacy();if(o)copyText(t,o.log);}
   else if(a==='startfresh'){beginNewRun();}
   else if(a==='planettip')showPlanetTip(t,+t.dataset.planet);
+  else if(a==='systip')showSysTip(t);
   else if(a==='bosssheet')openBossSheet();
   else if(a==='hulltip')showHullTip(t);
   else if(a==='reroll'){if(G.pbusy)return;const r=rerollOffers(R);if(r.ok){sfx.coin();persist('shop');showShop();}else denyTile(t,r.msg);}
@@ -7773,7 +7839,7 @@ function onAct(e){
     else if(r.need==='replace'){ sfx.select(); showSwap(id); }
     else{sfx.err();showPack(r.msg);} }
   else if(a==='packswap'){const r=packPick(R,G.swapNew,Math.random,t.dataset.id);
-    if(r.ok){ sfx.gild(); celebrateSmall(); persist('shop'); showShop(PATRON_BY_ID[G.swapNew].name+' joins; '+PATRON_BY_ID[r.swapped].name+' sold (+'+CFG.sellValue+' ◈).'); }
+    if(r.ok){ sfx.gild(); celebrateSmall(); persist('shop'); showShop(PATRON_BY_ID[G.swapNew].name+' joins; '+PATRON_BY_ID[r.swapped].name+' sold (+'+r.value+' ◈).'); }
     else{ sfx.err(); showPack(r.msg); } }
   else if(a==='packbackswap'){showPack();}
   else if(a==='packcard'){const u=UP_BY_ID[R.pack&&R.pack.tech],r=packApply(R,+t.dataset.cid);

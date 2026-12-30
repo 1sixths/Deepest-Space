@@ -255,6 +255,17 @@ async function scenario2(W, H) {
   await A.waitForTimeout(300); ok(evil.imgs === 0 && await A.evaluate(() => window.__x === 0) && evil.ph >= 2, 'hostile build is inert ' + JSON.stringify(evil)); await A.evaluate(() => document.querySelector('#evilbox').remove());
   await A.click('#detx'); ok(await A.locator('#detp').isHidden(), 'details close');
   await A.click('#lbx');
+  // ---- v0.13.1 Infinite board: a row opens that run's best Infinite build
+  { const me = env.DB.raw.prepare('SELECT id FROM players WHERE name = ?').get(nm).id, b = JSON.parse(env.DB.raw.prepare('SELECT data FROM score_builds').get().data);
+    env.DB.raw.prepare('INSERT INTO infinite_scores(player_id,run,mission,score,season,version,created) VALUES(?,?,?,?,?,?,?)').run(me, 'runinfbrowser', 17, 9000, SEASON, '0.13.1', Date.now());
+    env.DB.raw.prepare('INSERT INTO infinite_scores(player_id,run,mission,score,season,version,created) VALUES(?,?,?,?,?,?,?)').run(500, 'runnobuild01', 14, 50, SEASON, '0.13.1', Date.now());
+    env.DB.raw.prepare('INSERT INTO mission_builds(run,mission,attempt,player_id,device,version,score,target,cleared,data,created) VALUES(?,?,?,?,?,?,?,?,?,?,?)').run('runinfbrowser', 17, 1, me, 'dev', '0.13.1', 9000, 100, 1, JSON.stringify({ ...b, m: 17, sc: 9000 }), Date.now());
+    await A.click('[data-act="lb"]'); await A.click('#lbmode [data-m="inf"]'); await A.waitForSelector('#lbbody button.lbrow[data-inf]');
+    await A.locator('#lbbody .lbrow').first().click(); await A.waitForSelector('#detbody .dbr', { timeout: 10000 });
+    ok((await A.locator('#detbody .dnm').innerText()) === nm + ' · Mission 17', 'Infinite title'); ok(await A.locator('#detbody .dbr').count() === 4, 'Infinite build routes'); ok(await A.locator('#lbt5').isHidden(), 'no top 5 panel');
+    await layoutOk(A, '#detp', tag + ' infinite build'); await A.evaluate(() => { document.querySelector('#detbody').scrollTop = 0; }); await snap('infbuild'); await A.screenshot({ path: OUT + '/v0131_inf_' + W + '.png' }); await A.click('#detx');
+    await A.locator('#lbbody .lbrow').nth(1).click(); await A.waitForFunction(() => /No build saved for this run/.test(document.querySelector('#detbody').textContent)); await A.click('#detx');
+    await A.click('#lbmode [data-m="norm"], #lbmode button:not([data-m="inf"])'); await A.click('#lbx'); env.DB.raw.exec('DELETE FROM infinite_scores; DELETE FROM mission_builds'); }
   // ---- no build = no button; a missing /api/build is handled
   env.DB.raw.exec('DELETE FROM score_builds'); await A.click('[data-act="lb"]'); await A.waitForSelector('.lbrow'); ok(await A.locator('#lbbody .lbd').count() === 0 && await A.locator('#lbbody .lbrow').count() === 1, 'no build, no DETAILS button'); await A.click('#lbx');
   // ---- offline: logs stay on the phone, SEND LOG appears, retry on the online event

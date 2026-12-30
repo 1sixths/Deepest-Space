@@ -18,7 +18,7 @@ const mulberry=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+M
 const BOT={capK:1.0,pDraw:0.33,startPen:0};
 function unseenCounts(V){ const u=[0,1,2,3].map(()=>new Array(12).fill(0)); for(const c of V.draw) if(!c.w) u[c.c][c.v]++; return u; }
 function routeEst(V,pids,ci,cards,top,excl,ctx){
-  const lv=(V.lv||[])[ci]||0, elv=L.effLv(V.lv,ci), per=L.CFG.cardChips+L.CFG.lvChips*elv;
+  const lv=(V.lv||[])[ci]||0, pg=L.planetGain(V.lv,ci,L.patObjs(pids,V.clv)), per=L.CFG.cardChips+pg.chips;
   let nums=0; for(const c of cards) if(!c.w) nums++;
   let later=0, sumAfter=0, B=0;
   for(let i=cards.length-1;i>=0;i--){ const c=cards[i]; if(L.isBoost(c)){ B++; sumAfter+=later; } if(!c.w) later++; }
@@ -32,9 +32,9 @@ function routeEst(V,pids,ci,cards,top,excl,ctx){
   if(pids.includes('oddfleet')&&cF%2===1) base+=CNn.odd;                        // The Oddball: the bot aims for an odd card count
   const rate=ctx.rate;
   const bw=rate*(sumAfter+B*A);
-  let warp=base>=0?(1+elv*L.CFG.lvWarp+bw):Math.max(0.3,1+bw);
+  let warp=base>=0?(1+pg.mult+bw):Math.max(0.3,1+bw);
   if(pids.includes('evenfleet')&&cF>0&&cF%2===0) warp+=CNn.even;               // The Even-Keel: +1 Warp on an even card count
-  if(pids.includes('completionist')&&base<0) warp=1+elv*L.CFG.lvWarp+bw;           // Warp applies to negative routes too
+  if(pids.includes('completionist')&&base<0) warp=1+pg.mult+bw;           // Warp applies to negative routes too
   return base*warp;
 }
 // v0.11.8 Clone: the bot puts the free copy on the legal route where the finished board scores most (real scoring). v0.13.0: it never spends Cartographer on a copy,
@@ -56,7 +56,7 @@ function botClone(V,pids){
 function rowValue(V,pids,P,card,ci,val){
   const col=V.cols[ci], row=col.length;
   const numAt=(i,r)=>{ const c=V.cols[i][r]; return c&&L.hasVal(c)?L.ev(c):null; };
-  const mult=(1+L.effLv(V.lv,ci)*L.CFG.lvWarp)*(pids.includes('conductor')||pids.includes('choreographer')?1.4:1);
+  const mult=(1+L.planetGain(V.lv,ci,L.patObjs(pids,V.clv)).mult)*(pids.includes('conductor')||pids.includes('choreographer')?1.4:1);
   const pay=n=>L.rowPay(n,P,V.cs), others=[0,1,2,3].filter(i=>i!==ci);
   // hand cards (not this one) that could still fill row r of route i with number v
   const fits=(i,r,v)=>V.cols[i].length<=r&&V.hand.some(h=>h!==card&&!h.hid&&L.hasVal(h)&&h.v===v&&(h.c===i||L.hasUp(h,'wild'))&&v>=L.colTop(V.cols[i]));
@@ -302,7 +302,7 @@ function buyUpgrade(R,i,rng,stat){
 // put a Tech on one of the dealt cards: prefer cards without Tech, in the colour with the highest planet level, mid values
 function pickCard(R,id,rng,stat){
   const lv=L.planetLvs(R); let best=null,bv=-1e9;
-  for(const c of L.packCards(R)){ const v=(L.upsOf(c).length?-8:0)+lv[c.c]*1.2+(c.v>=4&&c.v<=8?1:0)+(id==='crossbeam'?(10-c.v)*0.6:0)+rng(); /* Crossbeam: a low card lands in a low row, which more routes reach */ if(v>bv){bv=v;best=c;} }
+  for(const c of L.packCards(R)){ const v=(L.upsOf(c).length?-8:0)+lv[c.c]*1.2+(c.v>=4&&c.v<=8?1:0)+(id==='crossbeam'?(10-c.v)*0.2:0)+rng(); /* Crossbeam: a low card lands in a low row, which more routes reach */ if(v>bv){bv=v;best=c;} }
   L.packApply(R,best.id); stat.techBought[id]=(stat.techBought[id]||0)+1;
 }
 function buyAndPick(R,i,rng,stat){

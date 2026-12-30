@@ -426,6 +426,18 @@
   "file": "The Repeater.png"
  },
  {
+  "name": "The Astronomer",
+  "cat": "crew",
+  "id": "astronomer",
+  "file": "The Astronomer.png"
+ },
+ {
+  "name": "The Space Hog",
+  "cat": "crew",
+  "id": "spacehog",
+  "file": "The Space Hog.png"
+ },
+ {
   "name": "Reverse Course",
   "cat": "discovery",
   "id": "reverse",
@@ -730,5 +742,11 @@
   "cat": "planet",
   "id": "aurum",
   "file": "Aurum.png"
+ },
+ {
+  "name": "System",
+  "cat": "system",
+  "id": "system",
+  "file": "System.png"
  }
 ]
