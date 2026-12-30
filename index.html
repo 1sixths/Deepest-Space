@@ -1707,7 +1707,7 @@ const PATRONS = [
    cardDist(c){ return c.rp?{chips:this.v('repeat')*c.rp,label:'THE REPEATER ×'+c.rp}:null; }},
   /* ---------- v0.13.1 crew ---------- */
   {id:'astronomer', when:'play', name:'The Astronomer', icon:'', rarity:'rare', price:10,
-   get desc(){ const v=this.v('astro'); return v===2?'Your System bonus is doubled.':'Your System bonus is multiplied by '+nOf(v)+'.'; }},
+   get desc(){ const v=this.v('astro'); return v===2?'Your System level bonus is doubled.':'Your System level bonus is multiplied by '+nOf(v)+'.'; }},
   {id:'spacehog', when:'end', name:'The Space Hog', icon:'', rarity:'uncommon', price:6,
    get desc(){ return 'Sells for '+CN.hog+' credits. Its sell value grows by '+CN.hogGrow+' permanently each time you clear a mission.'; },
    stat(cs){ return 'currently sells for '+nOf(crewNow(this,cs)); }}

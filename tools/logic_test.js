@@ -730,10 +730,10 @@ T13('System level: the lowest planet gives every route +1 Point per number card 
   const W=L.newVoyage(L.makeDeck(),1,rng(5),[],{lv:[2,2,2,2]}); assert(!W.cols[0].some(c=>c.tmp)); W.cols[2]=col(2,[2,3,4,5,6]); assert.strictEqual(L.scoreVoyage(W,[]).cols[2].bonus,0,'Verdant Deep Space uses its own level');
 });
 T13('The Astronomer: doubles the System level; levels ×2/×3/×4; two add to ×3; live; not the planet level',()=>{
-  const p=L.PATRON_BY_ID.astronomer; assert.deepStrictEqual([p.rarity,p.price,p.when,p.tag],['rare',10,'play','Wide']); assert.strictEqual(p.desc,'Your System bonus is doubled.');
+  const p=L.PATRON_BY_ID.astronomer; assert.deepStrictEqual([p.rarity,p.price,p.when,p.tag],['rare',10,'play','Wide']); assert.strictEqual(p.desc,'Your System level bonus is doubled.');
   const P=a=>L.patObjs(a.map(x=>x[0]),Object.fromEntries(a.filter(x=>x[1]).map(x=>[x[0],x[1]])));
   assert.strictEqual(L.astroF(P([['astronomer']])),2); assert.strictEqual(L.astroF(P([['astronomer',2]])),3); assert.strictEqual(L.astroF(P([['astronomer',3]])),4);
-  assert.strictEqual(L.astroF(P([['astronomer'],['astronomer_2']])),3); assert.strictEqual(P([['astronomer',2]])[0].desc,'Your System bonus is multiplied by 3.');
+  assert.strictEqual(L.astroF(P([['astronomer'],['astronomer_2']])),3); assert.strictEqual(P([['astronomer',2]])[0].desc,'Your System level bonus is multiplied by 3.');
   const V=mk13([col(0,[2]),col(1,[2])],['astronomer'],{lv:[5,3,4,4]}); V.cols[0]=V.cols[0].filter(c=>!c.tmp); const r=L.scoreVoyage(V,['astronomer'],{live:true});
   assert.deepStrictEqual([r.cols[0].chips,r.cols[0].planetWarp,r.cols[1].chips,r.cols[1].planetWarp],[10+21,1.6,10+15,1.2]);
   assert.strictEqual(L.knownColumn(V.cols[1],['astronomer'],25,L.colOpts(V,1)).chips,10+15);
