@@ -4,7 +4,7 @@
 // A second set of runs (RUNS/2, smart play by the sim10 bot) continues into Infinite with Body Doubles, crew levels, Research Grants and Training.
 const S=require('./sim10.js'), L=S.L;
 const RUNS=+process.argv[2]||60; const cur={R:null,V:null}; let checks=0, bad=0, first=null;
-const NEW=['researcher','geologist','rationer','bullseye','fullrow','pointpilot','wanderer','drummer','rowmatch','completionist','bosun','oddfleet','evenfleet','burnout'];
+const NEW=['choreographer','repeater','conductor','researcher','geologist','rationer','bullseye','fullrow','pointpilot','wanderer','drummer','rowmatch','completionist','bosun','oddfleet','evenfleet','burnout'];
 const DISC=['restock','berth','bodydouble','grant','alignment','cartographer','wormhole','darkstar','reverse'];
 function check(label,where,R,V){
   if(!R||!V) return; checks++;
@@ -13,7 +13,7 @@ function check(label,where,R,V){
     const canon=v=>JSON.stringify(v||null,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.keys(x).sort().reduce((o,k2)=>(o[k2]=x[k2],o),{}):x);
     for(const k of ['clv','pend','infinite','won','cleared']) if(canon(p.run[k])!==canon(R[k])) throw new Error(k+' changed: '+canon(R[k])+' -> '+canon(p.run[k]));
     // (those three also run outside the Starport, where R.sp is left over from the last visit)
-    if(where==='shop'&&!['pickDiscovery','continueInfinite','levelUp'].includes(label)){ const tiles=sp=>sp&&[sp.crew,sp.supply].map(z=>z.map(t=>[t.k,t.id,t.kind,t.planet,t.tech,!!t.plus,!!t.imp,!!t.sale,!!t.sold,t.price].join()));
+    if(where==='shop'&&!['pickDiscovery','pickDiscoveryAlt','continueInfinite','levelUp'].includes(label)){ const tiles=sp=>sp&&[sp.crew,sp.supply].map(z=>z.map(t=>[t.k,t.id,t.kind,t.planet,t.tech,!!t.plus,!!t.imp,!!t.sale,!!t.sold,t.price].join()));
       if(canon(tiles(p.run.sp))!==canon(tiles(R.sp))) throw new Error('Starport tiles changed: '+canon(tiles(R.sp))+' -> '+canon(tiles(p.run.sp)));
       if(R.sp&&(p.run.sp.imp||0)!==(R.sp.imp||0)) throw new Error('Importer uses changed'); if(canon(p.run.pack)!==canon(R.pack)) throw new Error('pack changed: '+canon(R.pack)+' -> '+canon(p.run.pack)); }
     if(R.infinite&&canon(p.run.bossPlan)!==canon(R.bossPlan)) throw new Error('hazard plan changed: '+canon(R.bossPlan)+' -> '+canon(p.run.bossPlan));
@@ -21,9 +21,9 @@ function check(label,where,R,V){
   catch(e){ bad++; if(!first) first=label+' ('+where+'): '+e.message; }
 }
 const wrapV=(name)=>{ const f=L[name]; L[name]=function(V){ const r=f.apply(this,arguments); if(cur.R&&V&&V.cols) check(name,'voyage',cur.R,V); return r; }; };
-['playCard','playFromPile','discardCard','destroyTop','refillHand','drawCard','secondWind','undoLast','placeClone'].forEach(wrapV);
+['playCard','playFromPile','discardCard','destroyTop','refillHand','drawCard','secondWind','undoLast','placeClone','skipClone'].forEach(wrapV);
 const wrapR=(name)=>{ const f=L[name]; L[name]=function(R){ const r=f.apply(this,arguments); if(R&&R.deck&&R.sp) check(name,'shop',R,cur.V); return r; }; };
-['buyTile','packPick','packApply','packSkip','sellPatron','rerollOffers','rerollSupply','pickDiscovery','pendAurum','pendDouble','pendLevel','pendGrant','continueInfinite','levelUp'].forEach(wrapR);
+['buyTile','packPick','packApply','packSkip','sellPatron','rerollOffers','rerollSupply','pickDiscovery','pendAurum','pendDouble','pendLevel','pendGrant','continueInfinite','levelUp','pickDiscoveryAlt','packPickAlt','pendFree'].forEach(wrapR);
 { const f=L.startMission; L.startMission=function(R){ const V=f.apply(this,arguments); cur.R=R; cur.V=V; check('startMission','voyage',R,V); return V; }; }
 { const f=L.settleVoyage; L.settleVoyage=function(R,V){ const r=f.apply(this,arguments); check('settleVoyage','result',R,V); return r; }; }
 { const f=L.enterTradingPost; L.enterTradingPost=function(R){ const r=f.apply(this,arguments); check('enterTradingPost','shop',R,cur.V); return r; }; }

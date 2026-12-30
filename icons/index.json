@@ -252,12 +252,6 @@
   "file": "The Matchmaker.png"
  },
  {
-  "name": "The Conductor",
-  "cat": "crew",
-  "id": "conductor",
-  "file": "The Conductor.png"
- },
- {
   "name": "Endurance Pilot",
   "cat": "crew",
   "id": "marathon",
@@ -322,6 +316,12 @@
   "cat": "crew",
   "id": "drummer",
   "file": "The Drummer.png"
+ },
+ {
+  "name": "The Conductor",
+  "cat": "crew",
+  "id": "conductor",
+  "file": "The Conductor.png"
  },
  {
   "name": "Mirror Pilot",
@@ -412,6 +412,18 @@
   "cat": "crew",
   "id": "wingcommander",
   "file": "Wing Commander.png"
+ },
+ {
+  "name": "The Choreographer",
+  "cat": "crew",
+  "id": "choreographer",
+  "file": "The Choreographer.png"
+ },
+ {
+  "name": "The Repeater",
+  "cat": "crew",
+  "id": "repeater",
+  "file": "The Repeater.png"
  },
  {
   "name": "Reverse Course",

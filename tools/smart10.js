@@ -10,7 +10,7 @@
 // finish is safely past the target; then growth (permanent crew counters) takes over. See GROWTH below.
 // SHOP: each offer is valued on the last missions' final boards re-scored with the offer applied (+ growth), picked with a softmax and ~10% random buys.
 const S=require('./sim10.js'); const L=S.L, CFG=L.CFG, CN=CFG.cn;
-const PARAM=Object.assign({q:0.75,reserve:0.1,runLen:4,W:3,sig:0.15,sigAdd:8,kS:0.4,gDisc:0.5,bias:1.0,pRand:0.1,tau:0.35,minGain:0.0005,boards:2,
+const PARAM=Object.assign({q:0.75,reserve:0.1,runLen:4,W:3,sig:0.15,sigAdd:8,kS:0.4,gDisc:0.5,bias:1.0,pRand:0.1,tau:0.35,minGain:0.0005,boards:2,rowPull:0.3,
   bPlay:0.3,bRefill:0.2,bFree:0.1,presence:0.45,n8mid:7.0,n8w:0.8,gN8:1,lLin:0.3,lCap:8,lKeep:100},process.env.SMART?JSON.parse(process.env.SMART):{});
 const mulberry=S.mulberry, hasUp=L.hasUp, ev=L.ev;
 const clamp=(x,a,b)=>x<a?a:x>b?b:x;
@@ -23,6 +23,8 @@ const endOf=(R,n)=>R&&R.infinite?n+6:CFG.voyages;   // Infinite: value things ov
         pileB: Boosters in the discard pile at mission end (not destroyed), negN: routes scoring negative, n8: routes of 8+ cards, f6: share of score on 6+ card routes,
         hits: scored 2s/10s, started: routes started, p: chance to clear, cs: counters}                                                                                                     */
 const GROW={
+  conductor:    c=>CN.conductorGrow*(c.rm3+2*c.rm4)*c.S/(CN.conductor+(c.cs.conductor||0)),   // row matches on the final board
+  choreographer:c=>CN.choreoGrow*(c.rm3+c.rm4)*(3*CFG.rowMatch3*c.rm3+4*CFG.rowMatch4*c.rm4)*c.chipV,
   investor:  c=>CN.investGrow*c.pileB*c.wv*c.clean/4,                           // Boosters in the pile whose route is positive with no Booster on it (share of colors)
   saboteur:  c=>(CN.saboGrow!=null?CN.saboGrow:CN.sabo)*c.negN*c.wv,                                      // routes that score negative
   trophycase:c=>CN.trophyGrow*c.n7*c.chipV,                               // routes of CN.trophyFrom+ cards
@@ -42,7 +44,8 @@ function growth(M,res,pileB,p,cs,cs0,Sx,soft){
   for(const c of res.cols){ if(c.count>0){ if(c.score>0&&!(c.invs&&c.invs.length)) clean++; if(soft) n7+=PARAM.gN8/(1+Math.exp(-(c.count-(PARAM.n8mid-1))/PARAM.n8w)); else if(c.count>=(CN.trophyFrom||8)) n7++; } }
   for(const c of res.cols){ if(c.count<=0) continue; started++; if(c.base>0) sb+=c.base; if(c.score>0) sp+=c.score; if(c.score<0) neg++; if(soft){ n8+=PARAM.gN8/(1+Math.exp(-(c.count-PARAM.n8mid)/PARAM.n8w)); } else if(c.count>=8) n8++; if(c.count>=6&&c.score>0) n6+=c.score; }
   const Mp=sb>0?clamp(sp/sb,1,8):1.5;
-  const c={S:Sx.S,left:Sx.left,wv:Sx.S/Mp,chipV:Mp*Sx.left,pileB,negN:neg,n8,n7,clean,f6:sp>0?n6/sp:0,hits:res.hits,started,p,cs,cs0};
+  const rm=L.rowMatches((M?M.PV.cols:Sx.cols)||[]), rm4=rm.filter(x=>x.routes.length>=4).length, rm3=rm.length-rm4;
+  const c={rm3,rm4,S:Sx.S,left:Sx.left,wv:Sx.S/Mp,chipV:Mp*Sx.left,pileB,negN:neg,n8,n7,clean,f6:sp>0?n6/sp:0,hits:res.hits,started,p,cs,cs0};
   let g=0; for(const id in Sx.own) if(GROW[id]) g+=GROW[id](c);
   return g*PARAM.gDisc;
 }
@@ -148,6 +151,7 @@ function hypoPlay(M,cols,card,ci,d,st){
   if(hasUp(k,'wild')) k.pc=ci; else if(ci!==k.c){ if(V.dark===ci&&!(k.w&&L.hasOpenInv(M.P))) k.dk=true; else k.pc=ci; }
   k.pd=V.days; if(hasUp(k,'shifter')&&!k.w&&d!=null) k.sh=Math.min(10,Math.max(1,k.v+d));
   k.ts=st.streak+1;
+  if(pids.includes('repeater')&&!k.w&&L.hasVal(k)&&V.repV===ev(k)) k.rp=(V.repN||0)+1;
   if(pids.includes('formation')&&!k.w&&L.hasVal(k)){ const top=L.highestNum(V,card); if(top>0&&ev(k)===top) k.fm=true; }
   if(pids.includes('stash')&&st.pileSet.has(card)) k.stash=(V.streak||0)+1;
   if(pids.includes('wanderer')&&V.tb&&V.tb.wlast>=0&&V.tb.wlast!==ci&&!k.w){ const wn=(V.tb.wn||0)+CN.wander; k.wd=Math.round(wn); }
@@ -185,7 +189,8 @@ function decide(M){
         let j=-1e18; const pl=bp.plan.includes(ci)?[bp.plan]:[bp.plan,bp.plan.concat([ci]).sort()];
         for(const p of pl){ j=Math.max(j,evalPlan(M,cols2,st1,p)); }
         if(bp.dump!=null&&bp.dump!==ci){ j=Math.max(j,evalPlan(M,cols2,st1,bp.plan.concat([bp.dump]),bp.dump)); }
-        consider({kind:fromPile?'pile':'play',card,ci,sh:d==null?undefined:d,J:j+PARAM.bPlay-(d?0.02:0)});
+        const pull=S.rowValue(V,pids,M.P,card,ci,(card.w||hasUp(card,'numberless'))?null:(d==null?card.v:Math.min(10,Math.max(1,card.v+d)))).pull;   // the Points are in the projection; this is only the set-up pull
+        consider({kind:fromPile?'pile':'play',card,ci,sh:d==null?undefined:d,J:j+PARAM.bPlay-(d?0.02:0)+PARAM.rowPull*pull});
       }
     }
   }
@@ -249,7 +254,7 @@ function shopCtx(R){
   const PV={clv:R.clv,n:0,cols:null,supply:25,lv:null,boss:null,cs:R.cs,tb:null,firstCol:null,lucky:0,gold:R.gold,missing,days0:CFG.days,pile:[]};
   const C={R,Sx,boards,PV,cache:{}};
   C.evalB=(b,pids,lv,cols)=>{ PV.cols=cols||b.cols; PV.supply=b.supply; PV.n=b.n; PV.lv=lv; PV.tb=b.tb; PV.firstCol=b.firstCol; PV.firstNums=L.firstNumsFrom(PV.cols,null,b.firstNums); PV.lucky=b.lucky; PV.days0=b.days0; const res=L.scoreVoyage(PV,pids);
-    const sx=Object.assign({},Sx,{own:{}}); for(const id of pids) sx.own[id]=true;
+    const sx=Object.assign({},Sx,{own:{},cols:PV.cols}); for(const id of pids) sx.own[id]=true;
     return {t:res.total,g:growth(null,res,b.pileB,0.7,R.cs,R.cs,sx)}; };
   C.pids=L.allPids(R); C.lv=L.planetLvs(R);
   C.base=boards.map(b=>C.evalB(b,C.pids,C.lv));
@@ -360,6 +365,7 @@ function resolvePack(C,rng,stat,kind){
     let bi=null,bv=-1e18; for(const id of pk.opts){ const v=C.crewVal(id); if(v>bv){ bv=v; bi=id; } }
     if(full&&!L.crewFits(R,bi)){ if(w&&bv-w.v>PARAM.minGain*C.Sx.S&&L.packPick(R,bi,rng,w.id).ok){ stat.crewBought++; item(stat,'crew:'+bi).buy++; } else L.packSkip(R); }
     else if(L.packPick(R,bi,rng).ok){ stat.crewBought++; item(stat,'crew:'+bi).buy++; } else L.packSkip(R); }
-  else { stat.chartPacks++; const id=S.pickBy(pk.opts,S.DISC_PRI,rng); L.packPick(R,id,rng); smartFreePlanet(C); }
+  else { stat.chartPacks++; const id=S.pickBy(pk.opts,S.DISC_PRI,rng);
+    if(S.weakDisc(id)&&L.packPickAlt(R,S.freeKind(stat),rng).ok) resolvePack(C,rng,stat,R.pack.kind); else { L.packPick(R,id,rng); smartFreePlanet(C); } }
 }
 module.exports={TRACE,playMission,botShop,PARAM,GROW,futS,growth,unseen,decide,newMission};

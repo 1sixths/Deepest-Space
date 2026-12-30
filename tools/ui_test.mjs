@@ -300,7 +300,7 @@ try {
     ok(!bad.length, 'crew tiles that do not fit at ' + w + 'x' + h + ': ' + bad.join()); }
   await p.evaluate(() => { G.run.sp.crew = ['conductor', 'compound', 'afterburn'].map(id => crewTile(id)); G.run.sp.crew[2].sale = true; setTilePrice(G.run.sp.crew[2]); showShop(); }); await p.waitForTimeout(400); await shot('v16_port');
   await p.evaluate(() => openSheet('crew', 0)); await p.waitForTimeout(500);
-  { const t = await p.locator('#sheet').innerText(); ok(/wide/i.test(t) && /Clash: The Conductor needs all 4 routes, but Daredevil resets at 3\./.test(t), 'clash line in the buy popup: ' + t); }
+  { const t = await p.locator('#sheet').innerText(); ok(/wide/i.test(t) && /Clash: The Conductor needs 3 or more routes, but Daredevil resets at 3\./.test(t), 'clash line in the buy popup: ' + t); }
   await shot('v16_sheet');
   await p.evaluate(() => { hideSheet(); const R = G.run; startPack(R, 'recruit', false, 0); R.pack.opts = ['compound', 'caravan', 'wingcommander']; showPack(); }); await p.waitForTimeout(600);
   { const t = await p.locator('#overlay').innerText(); ok(await p.locator('.dcard.cr .ctag').count() === 3 && /Clash: The Accountant needs 2 Boosters on a route, but Solo Engineer needs exactly 1\./.test(t) && await p.locator('.dcard.cr .clash').count() === 1, 'tags and one clash line in the Recruit Call: ' + t); }

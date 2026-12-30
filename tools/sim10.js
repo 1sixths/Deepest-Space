@@ -18,7 +18,7 @@ const mulberry=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+M
 const BOT={capK:1.0,pDraw:0.33,startPen:0};
 function unseenCounts(V){ const u=[0,1,2,3].map(()=>new Array(12).fill(0)); for(const c of V.draw) if(!c.w) u[c.c][c.v]++; return u; }
 function routeEst(V,pids,ci,cards,top,excl,ctx){
-  const lv=(V.lv||[])[ci]||0, per=L.CFG.cardChips+L.CFG.lvChips*lv;
+  const lv=(V.lv||[])[ci]||0, elv=L.effLv(V.lv,ci), per=L.CFG.cardChips+L.CFG.lvChips*elv;
   let nums=0; for(const c of cards) if(!c.w) nums++;
   let later=0, sumAfter=0, B=0;
   for(let i=cards.length-1;i>=0;i--){ const c=cards[i]; if(L.isBoost(c)){ B++; sumAfter+=later; } if(!c.w) later++; }
@@ -28,21 +28,49 @@ function routeEst(V,pids,ci,cards,top,excl,ctx){
   const A=Math.min(h+ctx.pDraw*u,cap,11-nums);
   const cnt=cards.length+A, deep=L.deepBonus(ci,lv,Math.round(cnt));
   const cF=Math.round(cnt), CNn=L.CFG.cn;
-  let base=per*(nums+A)+deep-V.supply-((V.boss&&V.boss.perCard)||0)*cF-(pids.includes('completionist')?(L.CFG.cn.completeFuel||0)*(V.n||0):0);
+  let base=per*(nums+A)+deep-V.supply-((V.boss&&V.boss.perCard)||0)*cF-(pids.includes('completionist')?(L.CFG.cn.completeFuel||0)*(V.n||0):0)-(V.boss&&V.boss.meteor&&nums+A>0?V.n:0);
   if(pids.includes('oddfleet')&&cF%2===1) base+=CNn.odd;                        // The Oddball: the bot aims for an odd card count
   const rate=ctx.rate;
   const bw=rate*(sumAfter+B*A);
-  let warp=base>=0?(1+lv*L.CFG.lvWarp+bw):Math.max(0.3,1+bw);
+  let warp=base>=0?(1+elv*L.CFG.lvWarp+bw):Math.max(0.3,1+bw);
   if(pids.includes('evenfleet')&&cF>0&&cF%2===0) warp+=CNn.even;               // The Even-Keel: +1 Warp on an even card count
-  if(pids.includes('completionist')&&base<0) warp=1+lv*L.CFG.lvWarp+bw;           // Warp applies to negative routes too
+  if(pids.includes('completionist')&&base<0) warp=1+elv*L.CFG.lvWarp+bw;           // Warp applies to negative routes too
   return base*warp;
 }
-// v0.11.8 Clone: the bot puts the free copy on the legal route where the finished board scores most (real scoring)
+// v0.11.8 Clone: the bot puts the free copy on the legal route where the finished board scores most (real scoring). v0.13.0: it never spends Cartographer on a copy,
+// and skips when the copy would hurt (a 3rd route with Daredevil, a new route that can't get positive in the days left, or a worse final board on the last day).
 function botClone(V,pids){
-  const cols=L.cloneCols(V,pids); if(!cols.length) return {ok:false};
-  const orig=V.cols[V.clone.from].find(c=>c.id===V.clone.id), cid=V.cid; let best=cols[0], bv=-1e18;
-  for(const ci of cols){ const k=L.cloneCopy(V,orig,ci), cs2=V.cols.map((c,i)=>i===ci?c.concat([k]):c), v=L.scoreVoyage(Object.assign({},V,{cols:cs2}),pids).total+(L.isStarted(V.cols[ci])?0:-0.5); if(v>bv){ bv=v; best=ci; } }
-  V.cid=cid; return L.placeClone(V,pids,best);
+  const all=L.cloneCols(V,pids), carto=L.cloneCartoCols(V,pids); if(!all.length) return {ok:false};
+  const orig=V.cols[V.clone.from].find(c=>c.id===V.clone.id), cid=V.cid, open=V.cols.filter(L.isStarted).length;
+  const ctx={unseen:unseenCounts(V),rate:L.CFG.invMult,open,capK:BOT.capK,pDraw:BOT.pDraw};
+  let best=null, bv=-1e18;
+  for(const ci of all){ if(carto.includes(ci)) continue;
+    const k=L.cloneCopy(V,orig,ci), started=L.isStarted(V.cols[ci]);
+    if(!started&&((pids.includes('daredevil')&&open>=2)||routeEst(V,pids,ci,[k],L.ev(k),null,ctx)<=0)) continue;
+    const cs2=V.cols.map((c,i)=>i===ci?c.concat([k]):c), v=L.scoreVoyage(Object.assign({},V,{cols:cs2}),pids).total+(started?0:-0.5); if(v>bv){ bv=v; best=ci; } }
+  V.cid=cid;
+  if(best==null||(V.days<=0&&bv<L.scoreVoyage(V,pids).total)) return L.skipClone(V,pids);
+  return L.placeClone(V,pids,best);
+}
+// v0.13.0 ROW MATCH: `now` = Points this placement wins at once (a match of 3 or 4), `pull` = a small value for setting one up with the cards in hand (also by padding a short route)
+function rowValue(V,pids,P,card,ci,val){
+  const col=V.cols[ci], row=col.length;
+  const numAt=(i,r)=>{ const c=V.cols[i][r]; return c&&L.hasVal(c)?L.ev(c):null; };
+  const mult=(1+L.effLv(V.lv,ci)*L.CFG.lvWarp)*(pids.includes('conductor')||pids.includes('choreographer')?1.4:1);
+  const pay=n=>L.rowPay(n,P,V.cs), others=[0,1,2,3].filter(i=>i!==ci);
+  // hand cards (not this one) that could still fill row r of route i with number v
+  const fits=(i,r,v)=>V.cols[i].length<=r&&V.hand.some(h=>h!==card&&!h.hid&&L.hasVal(h)&&h.v===v&&(h.c===i||L.hasUp(h,'wild'))&&v>=L.colTop(V.cols[i]));
+  let now=0, pull=0;
+  if(val!=null){
+    const have=others.filter(i=>numAt(i,row)===val).length;
+    if(have===2) now=3*pay(3); else if(have===3) now=4*pay(4)-3*pay(3);
+    if(have<3){ const can=others.filter(i=>fits(i,row,val)).length;
+      if(have+can>=2) pull+=(have===2?0.3:have===1?0.4:0.15)*pay(3)*Math.min(2,can);
+      else if(have===1&&others.some(i=>V.cols[i].length<=row)) pull+=0.1*pay(3); }
+  }
+  // padding: this card moves route ci's next row to row+1; is there a match waiting there for a card in hand?
+  for(const h of V.hand){ if(h===card||h.hid||!L.hasVal(h)||h.c!==ci||(val!=null&&h.v<val)) continue; if(others.filter(i=>numAt(i,row+1)===h.v).length>=2){ pull+=0.5*pay(3); break; } }
+  return {now:now*mult,pull:pull*mult};
 }
 function playValue(V,pids,P,card,ci,ctx,shiftV){
   const col=V.cols[ci], started=L.isStarted(col), top=L.colTop(col);
@@ -53,6 +81,8 @@ function playValue(V,pids,P,card,ci,ctx,shiftV){
   else { const v=shiftV!=null?shiftV:card.v; after=routeEst(V,pids,ci,col.concat([{w:false,v,ups:L.upsOf(card).slice(),c:ci}]),Math.max(top,v),card,ctx); }
   let val=after-before;
   if(L.upsOf(card).length&&!card.w) val+=L.upsOf(card).length;                          // upgrades want to be scored
+  { const rv=rowValue(V,pids,P,card,ci,(card.w||L.hasUp(card,'numberless'))?null:(shiftV!=null?shiftV:card.v)); val+=rv.now+rv.pull; }
+  if(pids.includes('repeater')&&!card.w&&V.repV!=null&&!L.hasUp(card,'numberless')&&(shiftV!=null?shiftV:card.v)===V.repV) val+=L.CFG.cn.repeat*((V.repN||0)+1);
   if(!started) val-=BOT.startPen;
   if(pids.includes('wanderer')&&V.tb&&V.tb.wlast>=0){ const wn=V.tb.wn||0; val+=ci!==V.tb.wlast?(wn+L.CFG.cn.wander):-wn*0.5; }   // The Wanderer: alternate routes (the bonus grows)
   const rt=CUR.route;
@@ -101,6 +131,7 @@ function playMission(R,V,rng,stats){
   const pids=L.allPids(R), P=L.patObjs(pids); let guard=0;
   const rate=pids.includes('highroller')?0.28:L.CFG.invMult;
   while(!V.over&&guard++<200){
+    if(V.phase==='clone'){ if(!botClone(V,pids).ok) break; continue; }
     const ctx={unseen:unseenCounts(V),rate,open:V.cols.filter(L.isStarted).length,capK:BOT.capK,pDraw:BOT.pDraw}; let advC=null; ctx.adv=()=>{ if(advC==null){ ctx.inAdv=true; advC=avgDrawValue(V,pids,P,ctx); ctx.inAdv=false; } return advC; };
     if(V.phase==='play'){
       const a=botTurnPlay(V,R,pids,P,ctx);
@@ -183,7 +214,7 @@ function playMissionTurbo(R,V,rng,stats){
 const ARCH={
   generalist:{wish:[],route:'none'},
   deep:{wish:['longhaul','pathfinder','surveyor','trophycase','unbroken'],route:'deep',maxR:2,sup:'planet'},
-  wide:{wish:['caravan','portfolio','tightship','commonground','formation'],route:'wide'},
+  wide:{wish:['conductor','choreographer','caravan','portfolio','tightship','commonground','formation'],route:'wide'},
   balanced:{wish:['formation','matched','oneofakind','odometer'],route:'balanced'},
   planet:{wish:[],route:'none',sup:'planet'},
   tech:{wish:['techlover'],route:'none',sup:'tech'},
@@ -194,14 +225,21 @@ let CUR=ARCH.generalist;
 /* ============================ shop / rewards ============================ */
 const TECH_PRI=['crossbeam','supernova','gilded','twin','clone','slipstream','overcharged','supplyline','boostercore','beacon','echo','shifter','numberless','wild','tractor'];
 const DISC_PRI=['deeppockets','longvoyage','alignment','bodydouble','grant','quartermaster','restock','escapepod','deepsalvage','forecast','openinv','darkstar','secondwind','recon','berth','cartographer','wormhole','reverse'];
+// v0.13.0: the free Tech Crate+ / Planet Survey+ is worth more than a Discovery this far down the list
+const weakDisc=id=>{ const i=DISC_PRI.indexOf(id); return i<0||i>=DISC_PRI.indexOf('secondwind'); };
+const freeKind=stat=>stat.techPacks<=stat.planetPacks?'tech':'planet';
 function pickBy(opts,pri,rng){ let best=null,bi=1e9; for(const id of opts){ let i=pri.indexOf(id); if(i<0)i=50; i+=rng()*0.9; if(i<bi){bi=i;best=id;} } return best; }
 function rarityRank(id){ const r=L.PATRON_BY_ID[id].rarity; return r==='rare'?3:r==='uncommon'?2:1; }
-function freePlanet(R,rng){ while(R.pack&&R.pack.kind==='planet'&&R.pack.free){ const lv=L.planetLvs(R); let best=R.pack.opts[0],bv=-1; for(const i2 of R.pack.opts){ const v=lv[i2]+rng()*0.9; if(v>bv){bv=v;best=i2;} } if(!L.packPick(R,best,rng).ok) break; } }
+// which planet the bot prefers: the highest (focus), or the lowest when it plays wide; raising the only lowest planet also raises all four
+function planetScore(lv,i){ const min=Math.min(...lv), wide=CUR.route==='wide'||CUR.route==='balanced';
+  return (wide?-lv[i]:lv[i])+(lv[i]===min&&lv.filter(x=>x===min).length===1?2.5:0); }
+function freePlanet(R,rng){ while(R.pack&&R.pack.kind==='planet'&&R.pack.free){ const lv=L.planetLvs(R); let best=R.pack.opts[0],bv=-1e9; for(const i2 of R.pack.opts){ const v=planetScore(lv,i2)+rng()*0.9; if(v>bv){bv=v;best=i2;} } if(!L.packPick(R,best,rng).ok) break; } }
 // v0.12.0 pending picks (free crew level, Body Double, Research Grant): taken in the Starport, with each bot's own choices
 function pendPicks(R,rng,pick){ let guard=0,p; while(guard++<30&&!R.pack&&(p=L.pendNext(R))){
   if(p.k==='level'){ if(!L.pendLevel(R,pick.level(L.levelKeys(R))).ok) break; }
   else if(p.k==='double'){ const d=pick.double(); if(!d||!L.pendDouble(R,d.src,d.replace,rng).ok) break; }
   else if(p.k==='aurum'){ if(!L.pendAurum(R,rng).ok) break; pick.open(R.pack.kind); if(R.pack) L.packSkip(R); }
+  else if(p.k==='free'){ if(!L.pendFree(R,rng).ok) break; pick.open(R.pack.kind); if(R.pack) L.packSkip(R); }
   else { const kind=pick.grant(); if(!L.pendGrant(R,kind,rng).ok) break; pick.open(kind); if(R.pack) L.packSkip(R); } } }
 const bestCrew=keys=>keys.slice().sort((a,b)=>rarityRank(L.baseId(b))-rarityRank(L.baseId(a)))[0];
 function botPend(R,rng,stat){ pendPicks(R,rng,{ level:bestCrew, grant:()=>stat.techPacks<=stat.planetPacks?'tech':'planet', open:kind=>pickPack(R,kind,rng,stat),
@@ -281,11 +319,12 @@ function pickPack(R,kind,rng,stat){
     pickCard(R,id,rng,stat);
   } else if(kind==='planet'){
     stat.planetPacks++; stat.packs++;
-    const lv=L.planetLvs(R); let best=R.pack.opts[0],bv=-1; for(const i2 of R.pack.opts){ const v=lv[i2]+(R.pack.low===i2?2:0)+rng()*0.9; if(v>bv){bv=v;best=i2;} }   // the rare +2 option is worth a little more
+    const lv=L.planetLvs(R); let best=R.pack.opts[0],bv=-1e9; for(const i2 of R.pack.opts){ const v=planetScore(lv,i2)+(R.pack.low===i2?2:0)+rng()*0.9; if(v>bv){bv=v;best=i2;} }   // the rare +2 option is worth a little more
     L.packPick(R,best,rng);
   } else if(kind==='recruit'){
     stat.packs++; stat.recruitPacks++; const wv=id=>{const i=CUR.wish.indexOf(id);return i>=0?10-i*0.5:0;}; const id=R.pack.opts.slice().sort((a,b)=>wv(b)-wv(a)+rarityRank(b)-rarityRank(a)+(rng()-.5))[0]; L.packPick(R,id,rng); stat.crewBought++;
-  } else { stat.packs++; stat.chartPacks++; const id=pickBy(R.pack.opts,DISC_PRI,rng); L.packPick(R,id,rng); freePlanet(R,rng); }
+  } else { stat.packs++; stat.chartPacks++; const id=pickBy(R.pack.opts,DISC_PRI,rng);
+    if(weakDisc(id)&&L.packPickAlt(R,freeKind(stat),rng).ok) pickPack(R,R.pack.kind,rng,stat); else { L.packPick(R,id,rng); freePlanet(R,rng); } }
 }
 
 /* ============================ one run ============================ */
@@ -324,7 +363,7 @@ function runOne(seed,opt){
     if(r.win&&r.last){ res.won=true; res.cleared=V.n; if(!opt.infinite) break; L.continueInfinite(R,rng); }
     if(r.win&&R.infinite) res.cleared=Math.max(res.cleared,V.n);
     if(r.over){ if(!res.won) res.over=true; break; }
-    if(r.win&&(R.discoveryOffers||[]).length){ const id=pickBy(R.discoveryOffers,DISC_PRI,rng); L.pickDiscovery(R,id); }
+    if(r.win&&(R.discoveryOffers||[]).length){ const id=pickBy(R.discoveryOffers,DISC_PRI,rng); if(weakDisc(id)) L.pickDiscoveryAlt(R,freeKind(stat)); else L.pickDiscovery(R,id); }
     BI.botShop(R,rng,pol,stat);
   }
   res.hullEnd=R.hull;
@@ -389,7 +428,7 @@ function clearedReport(cl){
   return 'Infinite: '+n+' winning runs, highest mission cleared: median '+q(.5)+', 75th '+q(.75)+', 90th '+q(.9)+', 99th '+q(.99)+', max '+ks[ks.length-1]+'\n  '+Object.entries(bands).map(([b,c])=>b+': '+(100*c/n).toFixed(1)+'%').join(', ');
 }
 
-module.exports={pendPicks,botClone,BOT,L,runOne,aggregate,merge,report,mulberry,playMission,botShop,newStat,unseenCounts,pickBy,DISC_PRI,freePlanet,slotsOf,counterValue};   // before the CLI block: smart10.js requires this module lazily
+module.exports={pendPicks,botClone,BOT,L,runOne,aggregate,merge,report,mulberry,playMission,botShop,newStat,unseenCounts,pickBy,DISC_PRI,freePlanet,slotsOf,counterValue,rowValue,weakDisc,freeKind,planetScore};   // before the CLI block: smart10.js requires this module lazily
 /* ============================ CLI ============================ */
 function parseArgs(){ const a=process.argv.slice(2),o={}; for(let i=0;i<a.length;i++){ if(a[i].startsWith('--')){ const k=a[i].slice(2); const nx=a[i+1]; if(nx==null||nx.startsWith('--')) o[k]=true; else { o[k]=nx; i++; } } } if(!o.mode) o.mode='turbo'; return o; }   // v0.10.19: Turbo rules are the default (--mode standard still works)
 function applyOverrides(o){
