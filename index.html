@@ -6372,7 +6372,7 @@ async function lbPosted(box,run,name){
 }
 
 /* cloud run: persist() stays the synchronous local save; this uploads the same string at the sync points and when the page is hidden */
-function cloudSync(delay){ if(!CL.acct||CL.blocked||tutPlaying())return; clearTimeout(CL.t); CL.t=setTimeout(()=>cloudUpload(false),delay==null?1200:delay); }
+function cloudSync(delay){ if(!CL.acct||CL.blocked||(tutPlaying()&&!titleShowing()))return; clearTimeout(CL.t); CL.t=setTimeout(()=>cloudUpload(false),delay==null?1200:delay); }
 async function cloudUpload(keepalive){
   const a=CL.acct; if(!a||CL.asking||CL.up||CL.blocked||typeof a.rev!=='number')return;
   const data=lsGet(), sig=sigOf(data); if(sig===a.sig)return;
@@ -6408,7 +6408,7 @@ function cloudAsk(local,cloud){
   };
 }
 function afterAdopt(){   // the run on this device was replaced: stop playing the old one
-  if(tutPlaying()) return;   // a tutorial is open: the real save changed underneath, the tutorial is untouched
+  if(tutPlaying()&&!titleShowing()) return;   // a tutorial is open: the real save changed underneath, the tutorial is untouched
   if(G.active||!titleShowing()){ G.dead=true; G.active=false; G.busy=false; try{ hideTip(); }catch(e){} $('#banner').style.display='none'; }
   showStart();
 }
@@ -7201,7 +7201,7 @@ function warpStreaks(x,y,mult,D){
 async function startScoring(){
   if(G.dead)return;
   app.classList.add('scr');killFloat();G.scoring=true;G.busy=true;G.phase='scoring';clearSel();G.pick=null;G.zoom=null;clearTargets();
-  $('#handwrap').style.display='none';$('#deck').style.visibility='hidden';$('#scorepanel').style.display='flex';$('#speedhint').style.display=ST.alwaysFast?'none':'';$('#result').style.display='none';
+  $('#handwrap').style.display='none';$('#deck').style.visibility='hidden';$('#scorepanel').style.display='flex';$('#speedhint').style.display=ST.alwaysFast||(tutOn(G.run)&&G.V.n===1)?'none':'';$('#result').style.display='none';
   $('#projlbl').textContent='SCORE';$('#projsub').textContent='';$('#infobox').classList.add('sc');$('#proj').textContent='0';$('#proj')._o={v:0};$('#proj').className='';
   G.fired=[false,false,false,false];
   layoutMetrics(); renderColumns(); renderPile();
