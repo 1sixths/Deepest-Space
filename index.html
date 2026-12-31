@@ -2537,7 +2537,7 @@ function abilityState(R,V,id,sel,inMission=true){
     if(sel&&canLow(sel)) return 'pulse';
     return V.hand.some(canLow)||pileReach(V,pids).some(c=>!pileFaceDown(V)&&canLow(c))?'ready':null;
   }
-  if(id==='secondwind') return secondWindAvailable(V,pids)&&V.cols.some(isStarted)?'ready':null;
+  if(id==='secondwind') return secondWindAvailable(V,pids)&&V.cols.some(c=>isStarted(c))?'ready':null;
   return null;
 }
 
@@ -7964,6 +7964,7 @@ function tutPileTip(){
 // no hand or pile card fits a started route, and a new route can't pay off (under 3 days, or no empty route the hand can put 3 cards on)
 function tutStuck(){
   const V=G.V, P=PIDS(), fits=c=>legalCols(V,P,c).some(ci=>isStarted(V.cols[ci]));
+  if(!V.cols.some(c=>isStarted(c))) return false;   // an empty board is a fresh start, not a dead end
   if(V.hand.some(fits)||(!pileFaceDown(V)&&pileReach(V,P).some(fits))) return false;
   return !(V.days>=3&&[0,1,2,3].some(ci=>!isStarted(V.cols[ci])&&V.hand.filter(c=>legalCols(V,P,c).includes(ci)).length>=3));
 }
@@ -7972,7 +7973,7 @@ function tutStuckTip(){
   let k, text, t;
   if(canRefill(V)){ k=1; text='Nothing here fits your routes. Tap the deck to refill your hand for free.'; t=['#deck']; }
   else if(V.free>0&&V.draw.length&&V.hand.length){ k=2; text='Nothing fits your routes. Discard a card you don\'t need (your first 3 each mission are free), then tap the deck for a new one.'; t=['#hand','#pilezone']; }
-  else if(endOk()){ k=3; text='Nothing fits, and a new route would lose Points now. Tap END MISSION to finish early. Unused days cost nothing.'; t=['#endm']; }
+  else if(V.days<3&&endOk()){ k=3; text='Nothing fits, and a new route would lose Points now. Tap END MISSION to finish early. Unused days cost nothing.'; t=['#endm']; }
   else return null;
   const tp=R.tut.tips, key=V.n+':stuck'+k, sig=[V.days,V.free,V.pile.length,V.stats.plays,V.hand.map(c=>c.id).sort((a,b)=>a-b).join('.')].join('|');
   if(tp[key]===undefined){ tp[key]=sig; persist(); }
@@ -8339,7 +8340,7 @@ $('#pilezone').addEventListener('pointerup',e=>endPz(e,false));
 $('#pilezone').addEventListener('pointercancel',e=>endPz(e,true));
 // Second Wind: tapping its badge while it is ready lights the routes that have a card; tap one to send its top card back to the pile
 function secondWindTap(b){
-  if(b.dataset.pat!=='secondwind'||!G.V||G.where!=='voyage'||!G.active||!swUsable()||!G.V.cols.some(isStarted))return false;
+  if(b.dataset.pat!=='secondwind'||!G.V||G.where!=='voyage'||!G.active||!swUsable()||!G.V.cols.some(c=>isStarted(c)))return false;
   if(G.pick){killFloat();G.pick=null;}
   G.swPick=!G.swPick; if(G.swPick)clearSel(); sfx.select(); applyLit(); updateHints(); return true;
 }
