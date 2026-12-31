@@ -3691,7 +3691,7 @@ const tid=k=>{ const c=CLET.indexOf(k[0]); return k[1]==='B'?c*11+(k[2]==='2'?1:
 const TUT_MISSIONS={
   1:{days:10, hand:'C2 C4 C7 C9 G3 G5 V8', draws:'G6 G8 C10 A4'},
   2:{days:14, hand:'VB V5 V8 V3 A9 G2 C6', draws:'A4 V9 V10 A10 G7 G4 G9 C7 A6 VB2'},
-  3:{days:18, hand:'C4 G4 V4 C7 G5 V6', draws:'VB C8 G7 V8 C2 G2 C9 G9 V9 C10 G10 V10'}
+  3:{days:18, hand:'C4 G4 V4 A4 C7 G5', draws:'V6 VB C8 G7 V8 C2 G2 C9 G9 V9 C10 G10 V10'}
 };
 const TUT_TECH=['overcharged','gilded','beacon','echo'], TUT_TECH_CARDS=['C7','G5','V6','C8','G7'], TUT_PLANETS=[2,1], TUT_DISCS=['longvoyage','deeppockets','berth'];
 const tutOn=R=>!!(R&&R.tut&&!R.tut.off);
@@ -3933,6 +3933,9 @@ function parseSave(str,rng=Math.random){
       if(R.sp) R.sp.crew.forEach((t,i)=>{ if(t.k==='up'&&!t.sold&&t.kind==='tech'&&UP_BY_ID[t.tech].retired) R.sp.crew[i]=rollUpTile(R,rng,t.sale); });
       R.rv=14;
     }
+    // v0.16.0: Crossbeam is retired: an unbought tile or a Tech Crate choice of it is replaced (cards that hold it keep it)
+    if(R.sp) R.sp.crew.forEach((t,i)=>{ if(t.k==='up'&&!t.sold&&t.kind==='tech'&&UP_BY_ID[t.tech].retired) R.sp.crew[i]=rollUpTile(R,rng,t.sale); });
+    { const pk=R.pack; if(pk&&pk.kind==='tech'&&pk.stage===1){ const o=pk.opts.filter(id=>id!=='crossbeam'); if(o.length) pk.opts=o; } }
     // v0.11.11 Point Pilot: an old save with no plays yet uses the new rule, one mid-mission keeps the old one (firstNum undefined)
     if(V.firstNum===undefined&&!(V.stats.plays>0)&&!V.cols.some(col=>col.some(c=>!c.w&&!c.tmp))) V.firstNum=null;
     if(V.firstNum!==null&&typeof V.firstNum!=='number') delete V.firstNum;
@@ -6886,6 +6889,7 @@ let DETB=null;   // the build being shown (its planets and crew values feed the 
 function csOf(b,id){
   const c=b&&b.cs&&typeof b.cs==='object'&&!Array.isArray(b.cs)?b.cs:null; id=idOf(id); if(!c||!CS_KEYS.includes(baseId(id))||!Object.prototype.hasOwnProperty.call(c,id)) return null;
   if(baseId(id)==='conductor'&&/^0\.(\d|1[0-2])\./.test(String(b.gv||''))) return null;   // before 0.13.0 the value was added Mult
+  if(baseId(id)==='choreographer'&&/^0\.(\d|1[0-5])\./.test(String(b.gv||''))) return null;   // before 0.16.0 it was a row match ×
   const v=c[id]; if(baseId(id)==='demolition') return Array.isArray(v)&&v.length===4&&v.every(x=>Number.isFinite(+x))?v.map(x=>+x):null;
   return typeof v==='number'&&Number.isFinite(v)?v:null;
 }
@@ -7143,6 +7147,13 @@ async function askVia(card,ci,opt){   // returns the opt to play with, or null w
   G.busy=true; const v=await pickVia(card,ci); G.busy=false;
   return v?Object.assign({},opt||{},{via:v}):null;
 }
+// v0.16.0 The Broadcaster: his copies land one after another, flying out of the Booster that was played (no motion under reduced motion)
+function landCopies(V,cid0,id){
+  const got=V.cols.flat().filter(c=>c.bc&&c.id>cid0); if(!got.length) return;
+  toast('The Broadcaster: copies to '+(got.length===1?'1 route':got.length+' routes'));
+  const src=cardEl(id), from=src?src.getBoundingClientRect():null; if(RM||!from||!from.width) return;
+  got.forEach((c,i)=>flyIn(cardEl(c.id),from,{delay:.3+i*.12,dur:.35,sound:i===got.length-1}));
+}
 function launchToast(V,r){ const col=V.cols[r.ci]||[], i=col.indexOf(r.card); if(i>0&&col[i-1].lc) toast('Launch Chief: a free Booster slides under it'); }
 async function doPlay(id,ci,from){
   const V=G.V; if(id==null||G.busy)return;
@@ -7152,7 +7163,7 @@ async function doPlay(id,ci,from){
   if(c0&&hasUp(c0,'shifter')&&!c0.hid){ G.busy=true; const d=await pickShift(c0,ci); G.busy=false; if(d==null){killFloat();G.pick=null;clearTargets();render();return;} opt={sh:d}; }
   { const o2=await askVia(c0,ci,opt); if(o2==null){killFloat();G.pick=null;clearTargets();render();return;} opt=o2; }
   G.popBef=liveSnap(V,PIDS()); G.popBef.fr=fullRows(V.cols);
-  const r=playCard(V,PIDS(),id,ci,opt);
+  const cid0=V.cid||5000, r=playCard(V,PIDS(),id,ci,opt);
   if(!r.ok){
     sfx.err();
     if(r.revealed){ killFloat();G.pick=null;clearTargets();clearSel();persist('voyage');render();toastTop(r.reason); }   // a hidden Nebula card was tried and revealed: no day spent
@@ -7163,7 +7174,7 @@ async function doPlay(id,ci,from){
   const tbo=isTurbo(V);   // Turbo: input is never locked while the animations run (the rules state is already settled)
   clearSel();G.busy=!tbo;G.phase=V.phase;
   persist('voyage');
-  render(); const fp=flyIn(cardEl(id),from); if(!tbo) await fp;
+  render(); const fp=flyIn(cardEl(id),from); landCopies(V,cid0,id); if(!tbo) await fp;
   popPlayed(r.card,r.ci);
   if(V.over){G.busy=true;render();await wait(.6);startScoring();return;} // last day (or empty deck): no draw
   if(!tbo){G.busy=false;render();}
@@ -7181,11 +7192,11 @@ async function doPilePlay(id,ci,from){
   if(c0&&hasUp(c0,'shifter')){ G.busy=true; const d=await pickShift(c0,ci==null?c0.c:ci); G.busy=false; if(d==null){killFloat();G.pick=null;clearTargets();render();return;} opt={sh:d}; }
   { const o2=await askVia(c0,ci==null?(c0?c0.c:0):ci,opt); if(o2==null){killFloat();G.pick=null;clearTargets();render();return;} opt=o2; }
   G.popBef=liveSnap(V,PIDS()); G.popBef.fr=fullRows(V.cols);
-  const r=playFromPile(V,PIDS(),id,ci,opt);
+  const cid0=V.cid||5000, r=playFromPile(V,PIDS(),id,ci,opt);
   if(!r.ok){sfx.err();setHint(r.reason,true);return;}
   killFloat();G.pick=null;clearTargets();clearSel();const tbo=isTurbo(V);G.busy=!tbo;G.phase=V.phase;
   persist('voyage');
-  render(); const fp=flyIn(cardEl(id),from); if(!tbo) await fp;
+  render(); const fp=flyIn(cardEl(id),from); landCopies(V,cid0,id); if(!tbo) await fp;
   popPlayed(r.card,r.ci);
   if(V.over){G.busy=true;render();await wait(.6);startScoring();return;}
   if(!tbo){G.busy=false;render();}
@@ -7997,7 +8008,9 @@ const TUT_SCRIPT={
       {play:'C4', text:'Play Cinder 4.'},
       {play:'G4', text:'Now Glacia 4.'},
       {play:'V4', text:'And Verdant 4.'},
-      {info:'m3r', text:'Row match! The same number in the same row on 3 routes gives each card +10 Points.', t:[0,1,2].map(i=>'.col[data-ci="'+i+'"] .cards .card')},
+      {play:'A4', text:'And Aurum 4.'},
+      {info:'m3r', text:'A full row! That\'s a card on all 4 routes. From the 4th full row on, each one gives every route +4 Points.', t:[0,1,2,3].map(i=>'.col[data-ci="'+i+'"] .cards .card')},
+      {info:'m3d', text:'Or go deep: 7 cards on one route gives it +15 Points.', t:[]},
       {info:'m3go', text:'The rest is yours. Good luck!', t:[]} ]
 };
 // the first Starport: a short tour (NEXT) before the first buy
