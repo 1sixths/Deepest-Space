@@ -14,6 +14,6 @@
 4. Commit and push (`git -c push.negotiate=true push`).
 5. Publish with the artifact `publish_files` tool from the file on disk (as: index.html, path: /home/claude/deepest-space/index.html), not by pasting HTML.
 
-Status (v0.15.0): tutorial (3 fixed missions, `R.tut={v,ack,tips,off,done}`, own keys `expeditions.tut.v1` / `expeditions.tutseen.v1`; script `TUT_SCRIPT`/`tutStep`, one input guard `tutAllow`; never touches the real save, best score, scores, run logs or cloud) and a crew score recap on every result (`crewRecap` = total minus the re-score without that crew; effects that only act in the Starport show 0). Browser tests set the seen flag so PLAY skips the first-launch offer. `R.rv=14`, `R.tut` is optional.
+Status (v0.15.1): tap a route's cards = all four routes expand in place (`G.xr`, `#board.xr` is the one scroller, everything stays playable; the `#xp` view is gone); press and hold a route card for details. Tutorial (`R.tut={v,ack,tips,off,done}`): Starport tour (`TUT_SHOP1`, `s2i`), "nothing fits" tips (`tutStuckTip`, free play, missions 1-3). Unplayable buried pile cards are dimmed (`.bur`). No balance or save-format change.
 
 Older versions, server and data details, bot results: `NOTES.md` (grep it, don't read it whole). Never rename the PBKDF2 salt `deepest-space|`, localStorage keys, D1 names or SCORE_SEASON. After each release, keep only the current version here and move the previous status to NOTES.md.

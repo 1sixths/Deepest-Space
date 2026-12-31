@@ -421,7 +421,7 @@ try {
     // board: cols = per route a list of numbers ('B' = Booster) or [number, [tech]]
     const board = (o) => q.evaluate(o => { const V = G.V; let id = 70000; const mkc = (c, x) => { const [v, ups] = Array.isArray(x) ? x : [x, []]; return { id: id++, c, v: v === 'B' ? 0 : v, w: v === 'B', ups: ups.slice(), hist: [] }; };
       V.cols = o.cols.map((col, i) => col.map(x => mkc(i, x))); V.hand = (o.hand || []).map(h => mkc(h[0], [h[1], h[2] || []])); V.pile = []; V.clone = null; V.phase = 'play'; G.phase = 'play'; V.over = false; V.undo = null; V.tb.streak = 0; V.days = o.days || 12; if (o.lv) V.lv = o.lv; if (o.target) V.target = o.target; G.busy = false; G.pick = null; clearSel(); clearTargets(); render(); return V.hand.map(c => c.id); }, o);
-    const tapStack = async ci => { const bx = await q.locator('.col[data-ci="' + ci + '"] .stack').boundingBox(); await q.touchscreen.tap(bx.x + bx.width / 2, bx.y + bx.height * .8); };
+    const tapStack = async ci => { const bx = await q.locator('.col[data-ci="' + ci + '"] .stack').boundingBox(); const v = await q.evaluate(() => xrView()), y = v ? Math.max(bx.y, v.t) + (Math.min(bx.y + bx.height, v.b) - Math.max(bx.y, v.t)) * .8 : bx.y + bx.height * .8; await q.touchscreen.tap(bx.x + bx.width / 2, y); };   // expanded: the stack is taller than the board
     const tapHand = async id => { await q.waitForTimeout(450); await q.locator('#hand .card[data-cid="' + id + '"]').tap({ force: true }); await q.waitForTimeout(150); };
     await q.goto('http://localhost:' + srv.address().port); await start();
     const long = { cols: [[2], [2, 3, 4, 5], [2, 3, 'B', 5, 6, [6, ['gilded']], 7, 8, [9, ['echo', 'twin']]], Array.from({ length: 20 }, (_, i) => Math.min(10, 2 + (i >> 1)))], hand: [[0, 5], [1, 'B'], [2, 10, ['gilded']]] };
@@ -440,30 +440,59 @@ try {
     for (const [w, h] of [[390, 844], [360, 640]]) { await q.setViewportSize({ width: w, height: h }); await q.waitForTimeout(400);
       for (const t of ['+133.02M', '+999.99T', '−999.99T', '+999,999', '−50 to start', '+5']) { const f = await q.evaluate(async t => { const e = document.querySelector('.col .fs'); e.textContent = t; await new Promise(r => setTimeout(r, 30)); return [e.scrollWidth, e.clientWidth, parseFloat(getComputedStyle(e).fontSize)]; }, t); ok(f[0] <= f[1] && f[2] >= 8, `"${t}" fits (${w}): ${f}`); } }
     await q.setViewportSize({ width: 390, height: 844 }); await q.waitForTimeout(400);
-    // expanded view
-    await board(long); await tapStack(1); await q.waitForTimeout(250);
-    ok(await q.locator('#xp').isVisible(), 'tapping a route with nothing selected opens the expanded view');
-    { const r = await q.evaluate(() => [...document.querySelectorAll('#xp .xr.row')].map(row => [...row.querySelectorAll('.card')].map(e => Math.round(e.getBoundingClientRect().top))));
-      ok(r.length === 20 && r.every(x => x.every(t => t === x[0])), 'expanded: 20 aligned rows'); }
-    ok(await q.evaluate(() => document.querySelectorAll('#xp .xb .card').length === G.V.cols.flat().length && document.querySelectorAll('#xp .xhand .card').length === 3 && !/total|score/i.test(document.querySelector('#xp').innerText)), 'every card and the hand, no score total');
-    ok(await q.evaluate(() => document.querySelector('#xp .xub svg').getBoundingClientRect().width >= 12), 'Tech icons are readable');
-    await snap('expanded');
-    await q.locator('#xp .xb .xub').first().tap(); await q.waitForTimeout(450); ok(await q.locator('#cardinfo').isVisible() && /Gilded|Echo|TECH/i.test(await q.locator('#cardinfo').innerText()), 'a card opens its details above the view');
-    await q.mouse.click(8, 8); await q.waitForTimeout(250); ok(await q.locator('#cardinfo').isHidden() && await q.locator('#xp').isVisible(), 'closing the details keeps the view');
-    await q.locator('#xp .xhand .card').first().tap(); await q.waitForTimeout(450); ok(await q.locator('#cardinfo').isVisible(), 'a hand card shows its details'); await q.mouse.click(8, 8); await q.waitForTimeout(250);
-    ok(await q.evaluate(() => backAction() === 'closed') && await q.locator('#xp').isHidden(), 'Back closes the view');
-    await tapStack(0); await q.waitForTimeout(150); await q.locator('#xpx').tap(); ok(await q.locator('#xp').isHidden(), 'CLOSE closes it');
-    await tapStack(0); await q.waitForTimeout(150); { const bx = await q.locator('#xp .xb .xr.row .xn').first().boundingBox(); await q.touchscreen.tap(bx.x + 4, bx.y + 4); } ok(await q.locator('#xp').isHidden(), 'a tap on empty space closes it');
-    // with a card selected a tap plays (or deselects), it never opens the view
-    { const ids = await board({ cols: [[2], [], [], []], hand: [[0, 5]] }); await tapHand(ids[0]); await tapStack(2); await q.waitForTimeout(300); ok(await q.locator('#xp').isHidden() && await q.evaluate(() => G.sel == null), 'a tap on a route that does not take the card only deselects');
-      await tapHand(ids[0]); await tapStack(0); await q.waitForTimeout(700); ok(await q.locator('#xp').isHidden() && await q.evaluate(() => G.V.cols[0].length === 2), 'with a card selected a tap plays it'); }
+    // v0.15.1: routes expand in place
+    { const xr = () => q.evaluate(() => G.xr === true && document.querySelector('#board').classList.contains('xr'));
+      const centre = async sel => { const b = await q.locator(sel).boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
+      const mid = () => q.evaluate(() => { const b = document.querySelector('#board'), v = xrView(); return { top: b.scrollTop, max: b.scrollHeight - b.clientHeight, t: v.t, b: v.b }; });
+      const touch = await cx.newCDPSession(q);
+      const swipe = async (x, y0, y1) => { await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: y0 }] }); for (let i = 1; i <= 8; i++) { await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y0 + (y1 - y0) * i / 8 }] }); await q.waitForTimeout(16); } await q.waitForTimeout(120); await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await q.waitForTimeout(400); };
+      const hold = async (x, y, ms = 650) => { await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }); await q.waitForTimeout(ms); await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await q.waitForTimeout(450); };
+      // hold in the condensed view: the card under the finger, no toggle
+      await board(long); { const id = await q.evaluate(() => G.V.cols[2][0].id), bx = await q.locator(`#board .card[data-cid="${id}"]`).boundingBox(); await hold(bx.x + bx.width / 2, bx.y + 6);
+        ok(await q.locator('#cardinfo').isVisible() && /Verdant 2/i.test(await q.locator('#cardinfo').innerText()) && !(await xr()), 'condensed: hold opens the card under the finger, the release does not toggle'); await q.mouse.click(8, 8); await q.waitForTimeout(450); }
+      await tapStack(1); await q.waitForTimeout(350);
+      ok(await xr(), 'tapping a route with nothing selected expands the routes in place');
+      ok(await q.evaluate(() => ['#top', '#hand', '#deck', '#pilezone', '#endm'].every(s => document.querySelector(s).getBoundingClientRect().height > 0) && [...document.querySelectorAll('.chead,.foot')].every(e => { const r = e.getBoundingClientRect(), b = document.querySelector('#board').getBoundingClientRect(); return r.top >= b.top - 1 && r.bottom <= b.bottom + 1; })), 'header, hand, deck, pile, End Mission and every route header and score box stay on screen');
+      { const r = await q.evaluate(() => [...document.querySelectorAll('.col')].map(c => [...c.querySelectorAll('.card.mini.xc')].map(e => e.getBoundingClientRect()).map(a => [Math.round(a.top), Math.round(a.bottom), a.width, a.height])));
+        ok(r.map(c => c.length).join() === '1,4,9,20' && r.every(c => c.every((a, i) => a[0] === r[3][i][0] && (!i || a[0] >= c[i - 1][1]) && a[3] / a[2] >= 1.04 && a[3] / a[2] <= 1.16)), 'all four expand: rows level, no overlap, shorter cards ' + JSON.stringify(r[3].slice(0, 2))); }
+      { const m = await mid(); ok(m.max > 100 && Math.abs(m.top - m.max) < 2 && (m.b - m.t) / (await q.evaluate(() => document.querySelector('.card.xc').getBoundingClientRect().height + 3)) >= 4, 'opens at the bottom with 4+ rows in view ' + JSON.stringify(m)); }
+      ok(await q.evaluate(() => [...document.querySelectorAll('.card.xc')].every(e => e.querySelector('.rw') && getComputedStyle(e.querySelector('.rw')).display !== 'none') && document.querySelector('.card.xc .xub svg').getBoundingClientRect().width >= 12 && document.querySelectorAll('.card.xc .bl.ibon').length === 1 && !/total|score/i.test(document.querySelector('#board').innerText) && document.querySelector('#board').classList.contains('up')), 'row numbers, readable Tech icons, Booster value, fade cue, no score total');
+      await snap('expanded');
+      { const m = await mid(), x = (await centre('.col[data-ci="3"] .stack')).x; await swipe(x, m.t + 30, m.b - 30); const m2 = await mid(); ok(m2.top < m.top - 60 && await xr(), 'a swipe scrolls and never toggles ' + [m.top, m2.top]);
+        ok(await q.evaluate(() => { const t = i => [...document.querySelectorAll('.col')[i].querySelectorAll('.card')].map(e => Math.round(e.getBoundingClientRect().top)); return [0, 1, 2].every(i => t(i).every((v, n) => v === t(3)[n])) && document.querySelector('#board').classList.contains('dn'); }), 'the four columns scroll together; cue below');
+        await q.evaluate(() => render()); await q.waitForTimeout(100); ok(Math.abs((await mid()).top - m2.top) < 2, 'a render keeps the scroll position'); }
+      // hold while expanded
+      { const m = await mid(), pos = await q.evaluate(([t, b]) => { const e = [...document.querySelectorAll('.col[data-ci="3"] .card.xc')].find(e => { const r = e.getBoundingClientRect(); return r.top > t && r.bottom < b; }), r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, [m.t, m.b]);
+        await hold(pos[0], pos[1]); ok(await q.locator('#cardinfo').isVisible() && await xr(), 'expanded: hold opens the card details without toggling'); await q.mouse.click(8, 8); await q.waitForTimeout(450); ok(await q.locator('#cardinfo').isHidden() && await xr(), 'closing the details keeps the routes expanded'); }
+      ok(await q.evaluate(() => backAction() === 'closed') && !(await xr()), 'Back condenses first');
+      await tapStack(0); await q.waitForTimeout(150); await tapStack(3); await q.waitForTimeout(250); ok(!(await xr()) && await q.evaluate(() => !document.querySelector('.cards').style.height && document.querySelector('#board').scrollTop === 0), 'a second tap condenses');
+      // with a card selected a tap plays (or deselects), it never toggles
+      { const ids = await board({ cols: [[2], [], [], []], hand: [[0, 5]] }); await tapHand(ids[0]); await tapStack(2); await q.waitForTimeout(300); ok(!(await xr()) && await q.evaluate(() => G.sel == null), 'a tap on a route that does not take the card only deselects');
+        await tapHand(ids[0]); await tapStack(0); await q.waitForTimeout(700); ok(!(await xr()) && await q.evaluate(() => G.V.cols[0].length === 2), 'with a card selected a tap plays it'); }
+      // play by tap and by drag while expanded, then a pile play: it stays expanded and the new card is in view
+      { const ids = await board({ cols: [[2, 3, 3, 4, 4, 5, 5, 6, 6], [2], [], []], hand: [[0, 7], [0, 8], [1, 5]] });
+        await tapStack(1); await q.waitForTimeout(250); await q.evaluate(() => { document.querySelector('#board').scrollTop = 0; });
+        const seen = id => q.evaluate(id => { const v = xrView(), r = document.querySelector(`#board .card[data-cid="${id}"]`).getBoundingClientRect(); return r.top >= v.t - 1 && r.bottom <= v.b + 1; }, id);
+        await tapHand(ids[0]); await tapStack(0); await q.waitForTimeout(900); { const d = await q.evaluate(id => { const v = xrView(), r = document.querySelector(`#board .card[data-cid="${id}"]`); return [G.xr, G.V.cols[0].length, document.querySelector('#board').scrollTop, v && [v.t, v.b], r && [r.getBoundingClientRect().top, r.getBoundingClientRect().bottom], G.sel]; }, ids[0]); ok(d[0] && d[1] === 10 && await seen(ids[0]), 'tap play while expanded: stays expanded, new card scrolled into view ' + JSON.stringify(d)); }
+        await q.evaluate(() => { document.querySelector('#board').scrollTop = 0; }); await q.waitForTimeout(100);
+        const a = await centre(`#hand [data-cid="${ids[1]}"]`), to = { x: (await centre('.col[data-ci="0"] .stack')).x, y: (await mid()).t + 60 };
+        await q.mouse.move(a.x, a.y); await q.mouse.down(); await q.mouse.move(a.x, a.y - 60, { steps: 4 }); await q.mouse.move(to.x, to.y, { steps: 6 }); await q.mouse.up(); await q.waitForTimeout(900);
+        ok(await xr() && await q.evaluate(() => G.V.cols[0].length === 11) && await seen(ids[1]), 'drag play while expanded');
+        ok(await q.evaluate(() => { const r = document.querySelector('#hand').getBoundingClientRect(); setSel(G.V.hand[0].id, 'hand'); const z = hitZone(r.left + r.width * .6, r.top + 40); clearSel(); applyLit(); return !z; }), 'an expanded column does not catch drops below the board');
+        await q.locator('#undo').tap(); await q.waitForTimeout(500); ok(await xr() && await q.evaluate(() => G.V.cols[0].length === 10), 'undo keeps it expanded');
+        await q.evaluate(() => { G.V.pile = [{ id: 71111, c: 1, v: 6, w: false, ups: [], hist: [] }]; render(); }); await q.locator('#pilezone .card[data-pz="play"]').tap(); await q.waitForTimeout(450); await tapStack(1); await q.waitForTimeout(900);
+        ok(await xr() && await q.evaluate(() => G.V.cols[1].length === 2), 'pile play while expanded');
+        await q.evaluate(() => { askEnd(); }); await q.click('#dlgyes'); await q.waitForFunction(() => G.scoring, null, { timeout: 10000 }); ok(!(await xr()), 'collapses before the scoring show');
+        await q.waitForFunction(() => G.phase === 'result' && !G.busy && document.querySelector('#result .big'), null, { timeout: 90000 }); await q.waitForTimeout(500);
+        await tapStack(0); await q.waitForTimeout(250); ok(await xr(), 'on the result screen a tap expands'); await snap('result_expanded'); await tapStack(0); await q.waitForTimeout(250); ok(!(await xr()), 'and condenses');
+        await start(); } }
     // row match: 3 pops +10, the 4th pops all four +15, pairs nothing, no replay on render
     { await start(); const ids = await board({ cols: [[3], [3], [], []], hand: [[2, 3], [3, 3], [0, 9]] });
       const pops = () => q.evaluate(() => [...document.querySelectorAll('.float.rmf')].map(e => e.textContent));
       await tapHand(ids[0]); await tapStack(2); await q.waitForTimeout(330); let t = await pops(); ok(t.length === 3 && t.every(x => x === '+10'), '3-match pops +10 three times: ' + t); await snap('rowmatch'); await q.waitForTimeout(1400);
       await q.evaluate(() => render()); await q.waitForTimeout(300); ok((await pops()).length === 0, 'no replay on re-render');
       await tapHand(ids[1]); await tapStack(3); await q.waitForTimeout(420); t = await pops(); ok(t.length === 4 && t.every(x => x === '+15'), '4-match pops +15 four times: ' + t); await q.waitForTimeout(1400);
-      await tapStack(1); await q.waitForTimeout(200); ok(await q.locator('#xp .xc.rm').count() === 4 && (await q.locator('#xp .xrm').first().innerText()) === '+15', 'the match is highlighted in the expanded view'); await snap('expanded_match'); await q.evaluate(() => closeRoutes()); }
+      await tapStack(1); await q.waitForTimeout(300); ok(await q.locator('#board .card.xc.rm').count() === 4 && (await q.locator('#board .xrm').first().innerText()) === '+15', 'the match is highlighted in the expanded view'); await snap('expanded_match'); await q.evaluate(() => setXr(false)); }
     // System level: chip, header, tooltips, pick note (v0.13.1)
     await board({ cols: [[2], [], [], []], lv: [5, 3, 4, 4] });
     ok((await q.locator('.col[data-ci="0"] .cmk').innerText()).trim() === 'Lv 5', 'header shows only the own level');
@@ -512,7 +541,7 @@ try {
     await q.evaluate(() => { window.__sv = scoreVoyage; scoreVoyage = (V, P, o) => { const r = window.__sv(V, P, o); if (!o) { r.cols.forEach((c, i) => c.score = [999999999, 133020000, -999999999, 0][i]); r.total = 999999999; } return r; }; G.phase = 'result'; G.scoring = true; G.where = 'result'; app.classList.add('res'); $('#handwrap').style.display = 'none'; $('#scorepanel').style.display = 'flex'; $('#bigtotal').textContent = fmtBig(999999999); G.run.res = { win: true, total: 999999999 }; showResultPanel(); G.scoring = false; render(); G.scoring = true; }); await q.waitForTimeout(900);
     ok(/B/.test(await q.locator('.col[data-ci="0"] .fs').innerText()) && /M/.test(await q.locator('.col[data-ci="1"] .fs').innerText()), 'the board shows the 9-digit scores');
     ok(await q.evaluate(() => [...document.querySelectorAll('.col .fs')].every(e => e.scrollWidth <= e.clientWidth)), '9-digit route scores fit'); await snap('result');
-    await tapStack(0); await q.waitForTimeout(250); ok(await q.locator('#xp').isVisible() && await q.locator('#xp .xhand').count() === 0, 'the expanded view opens on the result screen'); await q.evaluate(() => { closeRoutes(); scoreVoyage = window.__sv; });
+    await tapStack(0); await q.waitForTimeout(250); ok(await q.evaluate(() => G.xr && document.querySelector('#board').classList.contains('xr') && /B/.test(document.querySelector('.col[data-ci="0"] .fs').textContent)), 'the routes expand on the result screen'); await q.evaluate(() => { setXr(false); scoreVoyage = window.__sv; });
     // LAG (v0.13.0): a tween killed by property before its first tick stayed in gsap forever and was retried every frame
     await start(); { const left = await q.evaluate(async () => { for (let i = 0; i < 200; i++) { bump(document.querySelector('.col .fs'), .3); bump(document.querySelector('.col .fs'), .3); bump(document.querySelector('.col .fm'), .2); shake(3); shake(3); } await new Promise(r => setTimeout(r, 2000)); return gsap.globalTimeline.getChildren(true, true, true).filter(t => !(t.repeat && t.repeat() === -1)).length; });
       ok(left <= 5, 'no tweens pile up after many score bumps: ' + left); }

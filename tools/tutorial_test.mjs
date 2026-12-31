@@ -44,6 +44,11 @@ const SAVE = 'expeditions.save.v1', TUT = 'expeditions.tut.v1', BEST = 'expediti
 const seedReal = async p => { await p.evaluate(() => { localStorage.setItem('expeditions.tutseen.v1', '1'); }); await tap(p, '[data-act="mode"]'); await idle(p); await p.evaluate(() => { persist('voyage'); localStorage.setItem('expeditions.best.v1', '7'); });
   await p.reload(); await p.waitForSelector('[data-act="tut"]'); return ls(p, SAVE); };
 const resume = async p => { await p.reload(); await p.waitForSelector('[data-act="tut"]'); ok((await p.textContent('[data-act="tut"]')) === 'CONTINUE TUTORIAL', 'title offers CONTINUE TUTORIAL'); await tap(p, '[data-act="tut"]'); await tap(p, '#tutaskgo'); };
+// the Starport tour: NEXT through the given info steps
+const tour = async (p, keys) => { for (const k of keys) { await waitStep(p, k); await next(p); } };
+const TOUR1 = ['s1i1', 's1i2', 's1i3', 's1i4'];
+// every ringed target is on screen and the bubble is clear of it
+const clear = p => p.evaluate(() => { const c = document.querySelector('#coach').getBoundingClientRect(), r = [...document.querySelectorAll('#tdim .tring')].map(e => e.getBoundingClientRect()); return { n: r.length, on: r.every(x => x.top >= -6 && x.bottom <= innerHeight + 6), over: r.some(x => Math.min(x.right, c.right) - Math.max(x.left, c.left) > 1 && Math.min(x.bottom, c.bottom) - Math.max(x.top, c.top) > 1), bubble: c.top >= 0 && c.bottom <= innerHeight }; });
 // forced openings
 const m1Open = async p => { await waitStep(p, 'm1i'); await next(p); for (const k of ['C2', 'C4', 'C7', 'C9']) { await waitStep(p, 'p' + k); await play(p, k, 0); } await waitStep(p, 'rf'); await tap(p, '#deck'); await waitStep(p, 'm1go'); await next(p); };
 
@@ -115,7 +120,12 @@ try {
     await result(p); ok(await p.evaluate(() => G.run.res.win && G.run.hull === 3), 'mission 1 cleared');
     await resume(p); await result(p); ok(true, 'reload at a result');
     // Starport 1
-    await tap(p, '#result [data-act="shop"]'); await waitStep(p, 's1b');
+    await tap(p, '#result [data-act="shop"]'); await waitStep(p, 's1i1');
+    ok(/This is the Starport\. You'll visit it after each mission attempt/.test(await p.textContent('#coachtxt')) && await p.locator('#tdim .tring').count() === 0, 'Starport intro, no target');
+    await next(p); await waitStep(p, 's1i2'); await p.waitForTimeout(300); ok((await clear(p)).n === 1, 'credits ringed');
+    await tap(p, '[data-act="continue"]'); await tap(p, '.tile[data-zone="crew"]'); await tap(p, '#sheet [data-sheet="buy"]'); await p.waitForTimeout(300); ok(await p.evaluate(() => !G.run.sp.crew[0].sold && G.where === 'shop'), 'launch and buy blocked during the tour'); await p.evaluate(() => hideSheet());
+    await next(p); await waitStep(p, 's1i3'); await resume(p); await waitStep(p, 's1i3'); ok(true, 'reload resumes the tour');
+    await next(p); await waitStep(p, 's1i4'); ok(/up to 5/.test(await p.textContent('#coachtxt')), 'crew row'); await next(p); await waitStep(p, 's1b');
     const shop = await p.evaluate(() => [...document.querySelectorAll('#overlay .tile[data-zone="crew"], #overlay .tile[data-zone="supply"], #overlay .rrb')].length); ok(shop === 1, 'shop 1: one tile, no reroll');
     await p.screenshot({ path: OUT + '/tut_shop1.png' });
     await tap(p, '[data-act="continue"]'); ok(await step(p) === 's1b', 'launch blocked before buying');
@@ -129,7 +139,9 @@ try {
     await freePlay(p); await result(p); await waitStep(p, 'recap'); ok(await p.locator('#recap .rc').count() === 1 && /\+\d/.test(await p.textContent('#recap')), 'recap shows Cargo Master');
     await p.screenshot({ path: OUT + '/tut_recap1.png' }); await next(p); await tap(p, '#recap .rc'); ok(/Cargo Master/.test(await p.textContent('#tipl .tb2')), 'recap icon opens its details'); await p.evaluate(() => hideTip());
     // Starport 2
-    await tap(p, '#result [data-act="shop"]'); await waitStep(p, 's2a');
+    await tap(p, '#result [data-act="shop"]'); await waitStep(p, 's2i');
+    ok(/^Research:/.test(await p.textContent('#coachtxt')), 'Research step'); await tap(p, '.tile[data-zone="supply"][data-i="0"]'); await tap(p, '#sheet [data-sheet="buy"]'); ok(await p.evaluate(() => !G.run.sp.supply[0].sold), 'buy blocked during the Research step'); await p.evaluate(() => hideSheet());
+    await next(p); await waitStep(p, 's2a');
     ok(await p.evaluate(() => document.querySelectorAll('#overlay .tile[data-zone="supply"]').length === 2 && !document.querySelector('#overlay .tile[data-zone="crew"], #overlay .rrb')), 'shop 2: two tiles, no reroll');
     await p.screenshot({ path: OUT + '/tut_shop2.png' });
     await tap(p, '.tile[data-zone="supply"][data-i="0"]'); await tap(p, '#sheet [data-sheet="buy"]'); await waitStep(p, 's2p');
@@ -174,9 +186,52 @@ try {
     ok(!(await ls(p, TUT)) && (await ls(p, SAVE)) === real && (await ls(p, BEST)) === '7', 'skip: only the tutorial save goes');
     await tap(p, '[data-act="loadsave"]'); await idle(p); ok(await p.evaluate(() => !G.run.tut), 'the real CONTINUE still works'); await ctx.close(); }
 
+  /* ---------- 4b. the Starport tour fits small screens; an old save that already bought Cargo Master skips it ---------- */
+  for (const [w, h] of [[390, 844], [360, 640]]) { const { ctx, p } = await mk(w, h); await tap(p, '[data-act="mode"]'); await tap(p, '#tutaskgo'); await waitStep(p, 'm1i');
+    await p.evaluate(() => { G.V.over = true; G.run.voyage = 1; hideScreen(); enterShop(); });
+    for (const k of TOUR1) { await waitStep(p, k); await p.waitForTimeout(500); const c = await clear(p); ok(c.bubble && c.on && !c.over, `${k} at ${w}x${h}: ${JSON.stringify(c)}`); await p.screenshot({ path: OUT + '/tour_' + k + '_' + w + '.png' }); await next(p); }
+    await waitStep(p, 's1b'); await p.evaluate(() => { G.run.voyage = 2; G.run.tut.ack = {}; enterShop(); }); await waitStep(p, 's2i'); await p.waitForTimeout(500); { const c = await clear(p); ok(c.n === 1 && c.bubble && c.on && !c.over, `s2i at ${w}x${h}: ${JSON.stringify(c)}`); } await p.screenshot({ path: OUT + '/tour_s2i_' + w + '.png' });
+    await p.evaluate(() => { G.run.voyage = 1; G.run.tut.ack = {}; enterShop(); G.run.sp.crew[0].sold = true; G.run.patrons = ['heavycargo']; showShop(); }); await waitStep(p, 's1r'); ok(true, 'bought already: no tour'); await ctx.close(); }
+
+  /* ---------- 4c. nothing fits (free play, missions 1-3) ---------- */
+  for (const [w, h] of [[390, 844], [360, 640]]) { const { ctx, p } = await mk(w, h); await tap(p, '[data-act="mode"]'); await tap(p, '#tutaskgo'); await m1Open(p);
+    // the reported board: Cinder 2 4 7 9 10, Glacia 3 5 6 8, a hand of green and yellow, 1 day left
+    const sam = (o = {}) => p.evaluate(o => { const V = G.V; let id = 80000; const mk = (c, v) => ({ id: id++, c, v, w: false, ups: [], hist: [] });
+      V.cols = [[2, 4, 7, 9, 10].map(v => mk(0, v)), [3, 5, 6, 8].map(v => mk(1, v)), [], []]; V.hand = [[2, 2], [2, 3], [2, 6], [2, 9], [3, 2], [3, 5], [3, 8]].slice(0, o.hand || 7).map(x => mk(x[0], x[1])); V.pile = [mk(0, 3), mk(1, 2), mk(2, 4)];
+      V.days = o.days || 1; V.free = o.free || 0; V.phase = G.phase = 'play'; V.over = false; V.undo = null; G.busy = false; clearSel(); render(); }, o);
+    const tip = async (k, re, rings) => { await p.waitForFunction(k => tutCur() && tutCur().key === k && document.querySelector('#coach.on'), k, { timeout: 8000 }); await p.waitForTimeout(250); const t = await p.textContent('#coachtxt'); ok(re.test(t) && !/score|target|total/i.test(t) && (await p.textContent('#coachnext')) === 'GOT IT', k + ': ' + t); const c = await clear(p); ok(c.n === rings && c.bubble && c.on && !c.over, k + ' rings ' + JSON.stringify(c)); };
+    const none = () => p.waitForTimeout(350).then(() => p.evaluate(() => !tutStuckTip()));
+    await sam(); await tip('stuck3', /Tap END MISSION to finish early\. Unused days cost nothing\./, 1);
+    ok(await p.evaluate(() => document.querySelector('#endm').classList.contains('tutglow') && getComputedStyle(document.querySelector('#endm')).backgroundColor === 'rgb(255, 211, 90)'), 'End Mission lit while ringed');
+    await p.screenshot({ path: OUT + '/stuck3_' + w + '.png' });
+    // it goes when the situation changes, and never comes back
+    await sam({ days: 9, hand: 7 }); ok(await none() && await p.evaluate(() => !/Nothing/.test(document.querySelector('#coach.on')?.textContent || '') && !document.querySelector('#endm.tutglow')), 'a payable new route: no tip');
+    await sam({ days: 2 }); ok(await none(), 'once per mission');
+    await p.evaluate(() => { G.run.tut.tips = {}; }); await sam({ hand: 6 }); await tip('stuck1', /Tap the deck to refill your hand for free\./, 1);
+    await next(p); ok(await none(), 'GOT IT dismisses tip 1');
+    await sam({ free: 2 }); await tip('stuck2', /first 3 each mission are free/, 2); await p.screenshot({ path: OUT + '/stuck2_' + w + '.png' });
+    // never blocks input: discard with the tip up
+    await discard(p, 'C2').catch(() => {}); await p.evaluate(() => doDiscard(G.V.hand[0].id)); await idle(p); ok(await p.evaluate(() => G.V.free === 1 && G.V.hand.length === 6), 'the tip never blocks input');
+    // a playable pile top on a started route = not stuck
+    await p.evaluate(() => { G.run.tut.tips = {}; }); await sam(); await p.evaluate(() => { G.V.pile.push({ id: 80999, c: 1, v: 9, w: false, ups: [], hist: [] }); render(); }); ok(await none(), 'a playable pile card: not stuck');
+    // the dialog for a late route says there are other ways out
+    await sam(); await p.evaluate(() => { G.run.tut.tips = {}; doPlay(G.V.hand[0].id, 2); }); ok(/You can also discard, or end the mission early\./.test(await p.textContent('#dlgtxt')), 'route tip text'); await tap(p, '#dlgno');
+    // retry clears the tips
+    ok(await p.evaluate(() => { G.run.tut.tips = { '1:stuck3': -1, '1:stuck1': 'x', '2:stuck3': -1 }; G.run.res = { tutMiss: true }; tutRetry(); return Object.keys(G.run.tut.tips).join(); }) === '2:stuck3', 'TRY AGAIN clears that mission\'s tips'); await ctx.close(); }
+
+  /* ---------- 4d. a buried pile card never looks more playable than the top card ---------- */
+  { const { ctx, p } = await mk(); await tap(p, '[data-act="mode"]'); await tap(p, '#tutaskgo'); await m1Open(p);
+    const bright = () => p.evaluate(() => [...document.querySelectorAll('#pilezone .card')].map(e => { const m = /brightness\(([\d.]+)\)/.exec(getComputedStyle(e).filter); return { pz: e.dataset.pz, b: m ? +m[1] : 1, can: e.classList.contains('can'), stk: e.classList.contains('stk') }; }));
+    const set = (top, n = 4, tz = false) => p.evaluate(([top, n, tz]) => { let id = 81000; const mk = (c, v, ups = []) => ({ id: id++, c, v, w: false, ups, hist: [] }); G.V.cols = [[mk(0, 7)], [], [], []]; G.V.pile = Array.from({ length: n }, (_, i) => mk(0, i === 0 && tz ? 9 : 2, i === 0 && tz ? ['tractor'] : [])).concat(mk(0, top)); G.busy = false; clearSel(); render(); }, [top, n, tz]);
+    await set(3); await p.waitForTimeout(300); let r = await bright(); const top = a => a.find(x => x.pz === 'play' && x === a.at(-1)); ok(r.length === 5 && !top(r).can && top(r).b < 1 && r.slice(0, -1).every(x => x.b < 1 && x.b <= top(r).b), 'dead top: buried dimmer ' + JSON.stringify(r));
+    await p.screenshot({ path: OUT + '/pile_dead.png' });
+    await set(9); await p.waitForTimeout(300); r = await bright(); ok(top(r).can && top(r).b === 1 && r.slice(0, -1).every(x => x.b < .6), 'playable top bright, buried dimmed ' + JSON.stringify(r));
+    await set(3, 4, true); await p.waitForTimeout(300); r = await bright(); ok(r[0].b === 1 && r.slice(1).every(x => x.b < 1), 'a playable Recyclable stays bright ' + JSON.stringify(r));
+    await set(3, 40); await p.waitForTimeout(300); r = await bright(); ok(r.some(x => x.stk) && r.filter(x => x.stk).every(x => x.b < .6), 'the collapsed stack is dimmed ' + JSON.stringify(r)); await ctx.close(); }
+
   /* ---------- 5. free-play tips; the planet note and The Terraformer ---------- */
   { const { ctx, p } = await mk(); await tap(p, '[data-act="mode"]'); await tap(p, '#tutaskgo'); await m1Open(p);
-    await p.evaluate(() => { G.V.days = 2; render(); doPlay(tid('G3'), 1); }); ok(/A new route needs 3 cards.*2 days left/.test(await p.textContent('#dlgtxt')), 'tip: late new route'); await tap(p, '#dlgno'); ok(await p.evaluate(() => G.V.days === 2 && !G.V.cols[1].length), 'CANCEL: nothing played');
+    await p.evaluate(() => { G.V.days = 2; render(); doPlay(tid('G3'), 1); }); ok(/A new route needs 3 cards.*2 days left\..*discard, or end the mission early/.test(await p.textContent('#dlgtxt')), 'tip: late new route'); await tap(p, '#dlgno'); ok(await p.evaluate(() => G.V.days === 2 && !G.V.cols[1].length), 'CANCEL: nothing played');
     await p.evaluate(() => doPlay(tid('G3'), 1)); await idle(p); ok(await p.evaluate(() => G.V.cols[1].length === 1), 'the tip shows once');
     await p.evaluate(() => { const V = G.V; V.days = 6; V.hand = [{ id: tid('CB'), c: 0, w: true, v: 0, ups: [], hist: [] }]; render(); doPlay(tid('CB'), 0); }); ok(/Boosters only help/.test(await p.textContent('#dlgtxt')), 'tip: late Booster'); await tap(p, '#dlgno');
     await p.evaluate(() => { G.V.hand = [{ id: tid('C3'), c: 0, w: false, v: 3, ups: [], hist: [] }]; render(); }); await p.waitForTimeout(300); ok(await p.evaluate(() => document.querySelector('#deck').classList.contains('tutglow')), 'no playable card: the deck glows');

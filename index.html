@@ -251,6 +251,8 @@ button{font:inherit;color:inherit}
 @keyframes tkp{50%{box-shadow:0 0 0 2px #fff,0 0 18px 5px var(--c1)}}
 .card.fan{position:absolute;top:6px;--u:var(--cw);width:var(--cw);cursor:pointer}
 .card.pc.stk{box-shadow:-4px 0 0 rgb(var(--cr)),-4px 0 8px rgba(var(--cr),.6),0 2px 6px rgba(0,0,0,.6)}
+/* v0.15.1: a buried pile card that can't be played from the pile is always dimmer than an unplayable top card */
+#pilezone .card.fan.bur,#pilezone .card.pc.stk.bur{filter:grayscale(.35) brightness(.55)}
 .card.fan .ix b{font-size:10.5px}.card.fan .ix i{font-size:9px}.card.fan .cv,.card.fan .art,.card.fan .chev,.card.fan .bl{display:none}
 .card.dl{--u:60px;width:100%}
 .card.dl .cv{top:58%}
@@ -562,8 +564,9 @@ html,body{background:#02040c}
 .card .mkd{position:absolute;right:calc(var(--u)*.06);bottom:calc(var(--u)*.05);font-size:max(8px,calc(var(--u)*.2));line-height:1;color:#ffd35a;z-index:4;text-shadow:0 0 4px #000,0 0 2px #000}
 .card.mini .bl.core{left:auto;right:calc(var(--u)*.05);bottom:calc(var(--u)*.05);font-size:max(8px,calc(var(--fs,12px)*.85));letter-spacing:0;color:#fff3b0}
 .card.shf .ix b{color:#9dffb6}
-#endm{display:none;flex:none;margin-left:8px;height:22px;padding:0 7px;border:1px solid rgba(150,175,225,.4);border-radius:11px;background:none;color:#9fb4d8;font-family:var(--disp);font-size:8.5px;font-weight:800;letter-spacing:.06em;cursor:pointer}
+#endm{display:none;flex:none;margin-left:8px;height:22px;padding:0 7px;border:1px solid rgba(175,205,255,.85);border-radius:11px;background:rgba(70,100,180,.4);color:#eaf1ff;font-family:var(--disp);font-size:8.5px;font-weight:800;letter-spacing:.06em;cursor:pointer}
 #endm.on{display:block}
+#endm.tutglow{border-color:#fff;background:#ffd35a;color:#1a1200;box-shadow:0 0 0 2px #ffd35a,0 0 16px 5px rgba(255,211,90,.8)}
 #viap{display:none;top:0;bottom:0;background:rgba(2,6,24,.78)}
 #viap .box{position:absolute;left:14px;right:14px;top:30%;background:#0a1238;border:2px solid #7ad8ff;border-radius:14px;padding:14px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.8)}
 #viap h3{margin:0 0 4px;color:#9fe6ff;font-size:17px;letter-spacing:.08em}
@@ -1051,30 +1054,33 @@ body{background-color:#03060d;background-image:radial-gradient(1.5px 1.5px at 23
 .alt .ab{display:flex;gap:8px}
 .alt .ab button{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:6px;font-size:13px}
 .alt .ab .ins{width:26px;height:26px;flex:none}
-#xp{display:none;position:absolute;inset:0;z-index:540;flex-direction:column;background:#040a1c}
-#xp.on{display:flex}
-#xp .xh{display:flex;align-items:center;justify-content:space-between;padding:calc(6px + env(safe-area-inset-top)) 10px 4px;flex:none}
-#xp .xh b{font-family:var(--disp);letter-spacing:.14em;font-size:14px;color:#bff4ff}
-#xp .xr{display:grid;grid-template-columns:18px repeat(4,minmax(0,1fr));column-gap:6px;padding:0 8px}
-#xp .xpl{flex:none;padding-bottom:4px;border-bottom:1px solid rgba(150,175,225,.3)}
-#xp .xph{display:flex;flex-direction:column;align-items:center;min-width:0;cursor:pointer;font-size:11px;font-weight:800;line-height:14px;white-space:nowrap}
-#xp .xph .plimg{width:28px;height:28px}
-#xp .xb{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 0 10px}
-#xp .xr.row{margin-bottom:6px;align-items:start}
-#xp .xn{font-size:11px;font-weight:800;color:#8fa0c8;text-align:center;align-self:center}
-#xp .xc{position:relative;min-width:0;display:flex;justify-content:center}
-#xp .xc .card{flex:none}
-#xp .card .ubs{display:none}
-#xp .card .bl.ibon{font-size:calc(var(--u)*.17)}
-#xp .xub{position:absolute;left:0;right:0;bottom:3px;display:flex;justify-content:center;flex-wrap:wrap;gap:2px;z-index:5;--ubz:19px}
-#xp .card.xt .cv{top:47%}
-#xp .card.xt .otag,#xp .card.xt .bl.core{bottom:25px}
-#xp .card.xt.meteor::before{bottom:25px}
-#xp .xr.hit{background:rgba(255,211,90,.09)}
-#xp .xc.rm .card{box-shadow:0 0 0 2px #ffd35a,0 0 10px 3px rgba(255,211,90,.55)}
-#xp .xrm{position:absolute;right:-2px;top:-5px;z-index:8;background:#ffd35a;color:#2a1700;border-radius:8px;padding:0 4px;font-size:10px;font-weight:900;line-height:14px;font-family:var(--disp)}
-#xp .xhand{flex:none;border-top:1px solid rgba(150,175,225,.3);padding:6px 6px calc(8px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:2px;overflow-x:auto}
-#xp .xhand .card{flex:none;--u:var(--hw);width:var(--hw)}
+/* v0.15.1: routes expanded in place. The board is the one scroller, so the four columns move together; route headers and score boxes stick */
+#board.xr{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;grid-auto-rows:minmax(max-content,1fr);padding-top:0;padding-bottom:0;scrollbar-width:none;transition:none}
+#board.xr::-webkit-scrollbar{display:none}
+#board.xr .col,#board.xr .stack,#board.xr .chead,#board.xr .foot{touch-action:pan-y}
+#board.xr .stack{flex:1 0 auto}
+#board.xr .stack .cards{position:relative;inset:auto}
+#board.xr .chead{position:sticky;top:0;z-index:60;background:linear-gradient(180deg,var(--cA),rgba(4,8,28,.6)),#050b20}
+#board.xr .foot{position:sticky;bottom:0;z-index:60;overflow:visible;background-color:#050b20}
+#board.xr .col[data-heat=neg] .foot{background:#3b0d18}
+#board.xr .col[data-heat=fire] .foot{background:linear-gradient(0deg,rgba(255,90,0,.45),rgba(0,0,0,.35)),#050b20}
+#board.xr .col.legal .chead,#board.xr .col.legal .foot{box-shadow:0 0 0 2px #fff,0 0 10px 2px var(--c)}
+#board.xr .col.legal .zlbl{top:calc(var(--xst,0px) + 46px*var(--k,1));z-index:70}
+#board.xr.up .chead::after,#board.xr.dn .foot::before{content:"";position:absolute;left:-1px;right:-1px;height:18px;pointer-events:none}
+#board.xr.up .chead::after{top:100%;background:linear-gradient(180deg,rgba(2,5,18,.95),rgba(2,5,18,0))}
+#board.xr.dn .foot::before{bottom:100%;background:linear-gradient(0deg,rgba(2,5,18,.95),rgba(2,5,18,0))}
+/* an expanded card: nothing overlaps. Row number top centre, row-match chip top right, every Tech in a strip at the bottom */
+.card.mini.xc{-webkit-touch-callout:none}
+.card.mini.xc .ix{flex-direction:column;align-items:center;gap:0}
+.card.mini.xc .ubs{display:none}
+.card.mini.xc .rw,.card.mini.xc.nosym .rw{display:block;font-size:max(9px,calc(var(--u)*.13));color:rgba(200,214,250,.75)}
+.card.mini.xc .xub{position:absolute;left:0;right:0;bottom:3px;display:flex;justify-content:center;flex-wrap:wrap;gap:2px;z-index:5;--ubz:min(19px,calc(var(--u)*.26))}
+.card.mini.xc.xt .cv{top:48%}
+.card.mini.xc.xt .otag,.card.mini.xc.xt .bl.core,.card.mini.xc.xt.meteor::before{bottom:calc(min(19px,var(--u)*.26) + 5px)}
+.card.mini.xc .bl.ibon{font-size:max(10px,calc(var(--u)*.17))}
+#board.xr .card.mini.xc.rm{box-shadow:0 0 0 2px #ffd35a,0 0 10px 3px rgba(255,211,90,.55)}
+.card.mini .xrm{position:absolute;right:2px;top:2px;z-index:8;background:#ffd35a;color:#2a1700;border-radius:8px;padding:0 4px;font-size:10px;font-weight:900;line-height:14px;font-family:var(--disp)}
+.card.mini.xc.rm .bl.ibon{top:18px}
 .float.rmf{font-size:18px;color:#ffe14d;font-family:var(--disp)}
 /* ===================== v0.15.0: tutorial + crew recap ===================== */
 .tutbar{display:flex;align-items:center;gap:6px}
@@ -1188,7 +1194,6 @@ body{background-color:#03060d;background-image:radial-gradient(1.5px 1.5px at 23
 <div class="layer" id="tutask"><div class="box"><h3 id="tutasktitle"></h3><p id="tutasktxt"></p><button class="big" id="tutaskgo"></button><button class="big sec" id="tutaskno"></button></div></div>
 <svg id="tdim" aria-hidden="true"></svg>
 <div id="coach" role="status"><p id="coachtxt"></p><button type="button" id="coachnext">NEXT</button></div>
-<div id="xp" role="dialog" aria-label="All routes"></div>
 <div class="layer" id="cardinfo"><div class="ci"></div></div>
 <div class="layer" id="toastl"><span id="toastt"></span></div>
 
@@ -1197,7 +1202,7 @@ body{background-color:#03060d;background-image:radial-gradient(1.5px 1.5px at 23
 <!-- ===================== PURE GAME LOGIC (no DOM) ===================== -->
 <script id="logic">
 'use strict';
-const VERSION='0.15.0';
+const VERSION='0.15.1';
 const SAVE_GV='0.9';
 const COLORS = [
   {id:'ember', name:'Cinder', hex:'#e4572e', glyph:'▲'},   // red giant
@@ -4778,7 +4783,7 @@ let POPRUN=0, POPSETTLE=null;
 function matchPops(bef,V,P){
   if(!bef||!bef.mm) return;
   const aft=matchMap(V.cols.map(liveCards),patObjs(P,V.clv)), ids=Object.keys(aft).filter(id=>aft[id]!==(bef.mm[id]||0)).slice(0,16);
-  ids.forEach((id,i)=>{ const el=cardEl(+id); if(!el) return; const r=el.getBoundingClientRect(); if(!r.width) return;
+  ids.forEach((id,i)=>{ const el=cardEl(+id); if(!el) return; const r=el.getBoundingClientRect(), v=xrView(); if(!r.width||(v&&el.closest('#board')&&(r.bottom<v.t||r.top>v.b))) return;
     floatText('+'+fmtMult(aft[id]),r.left+r.width/2,r.top+r.height*.35,'#7dffe0',13,RM?0:18,.5,{cls:'mt',in:RM?.01:.1,delay:RM?.3:.1+Math.min(.5,i*.04)}); });
 }
 // v0.13.0: a play that completes a row match (3 routes) or makes it 4 pops the matching cards left to right. Only called after a play, so it never replays on load or re-render
@@ -4806,7 +4811,7 @@ function popPlayed(card,ci){
   if(!list.length) return;
   if(POPSETTLE){ try{POPSETTLE();}catch(_){} }   // a new play first settles the previous card's remaining pops (nothing is dropped)
   const run=++POPRUN, V=G.V; let idx=0, timer=null, fast=false;
-  const anchor=pp=>{ const oc=pp&&pp.ci!=null?pp.ci:ci; const el=(oc===ci?cardEl(card.id):null)||document.querySelector(`.col[data-ci="${oc}"] .cards`); return el?el.getBoundingClientRect():null; };
+  const anchor=pp=>{ const oc=pp&&pp.ci!=null?pp.ci:ci; const el=(oc===ci?cardEl(card.id):null)||document.querySelector(`.col[data-ci="${oc}"] ${xrView()?'.foot':'.cards'}`); return el?el.getBoundingClientRect():null; };
   const fire=(pp,n)=>{
     const r=anchor(pp); if(!r) return;
     const col=document.querySelector(`.col[data-ci="${pp.ci!=null?pp.ci:ci}"]`);
@@ -5030,19 +5035,36 @@ function renderColumns(){
   applyZoom();
   const showRows=P.includes('fullrow')||P.includes('rowmatch')||[V.hand,...V.cols].some(a=>a.some(c=>hasUp(c,'crossbeam')));
   // v0.13.0: ONE stack layout for all four routes (same size, offset and top), from the longest route and the smallest room, so row n is level across the board
-  const els=[...document.querySelectorAll('.col')], RH=Math.min(...els.map(e=>e.querySelector('.cards').clientHeight)), RW=Math.min(...els.map(e=>colCardsW(+e.dataset.ci))), L=miniLayout(Math.max(0,...V.cols.map(c=>c.length)),RH,RW,false);
+  const els=[...document.querySelectorAll('.col')], b=$('#board'), most=Math.max(0,...V.cols.map(c=>c.length));
+  if(G.xr&&!final&&(G.scoring||V.over)) G.xr=false;   // the mission is over: condense before the scoring show
+  const xr=!!G.xr, was=b.classList.contains('xr'), keep=b.scrollTop;
+  b.classList.toggle('xr',xr);
+  if(!xr) els.forEach(e=>e.querySelector('.cards').style.height='');
+  const RW=Math.min(...els.map(e=>colCardsW(+e.dataset.ci)));
+  let L;
+  if(xr){   // no overlap: a slightly shorter card, at least 4 rows in view
+    const k=window.TABK||1, vis=b.clientHeight-els[0].querySelector('.chead').offsetHeight-els[0].querySelector('.foot').offsetHeight, gap=3;
+    let w=Math.max(24,Math.min(RW-4,100*k)), ch=Math.round(w*1.12); const fit=Math.floor((vis-2-3*gap)/4);
+    if(ch>fit){ ch=Math.max(56,fit); w=Math.min(w,ch/1.05); }
+    L={w,ch,off:ch+gap,zoom:false,fs:Math.max(10,Math.min(w*.23,19*k))};
+    els.forEach(e=>e.querySelector('.cards').style.height=(most?most*L.off+2:0).toFixed(1)+'px');
+  }else L=miniLayout(most,Math.min(...els.map(e=>e.querySelector('.cards').clientHeight)),RW,false);
+  const rows=xr?rowMatches(V.cols):[], matchPay=m=>rowPay(m.routes.length,Po,colOpts(V,0).cs);
   els.forEach(colEl=>{
     const ci=+colEl.dataset.ci, st=colEl.querySelector('.cards'), cards=V.cols[ci], n=cards.length, hasOff=cards.some(c=>c.off);
     const started=isStarted(cards), lv=(V.lv||[])[ci]||0, live=liveCards(cards), co=colOpts(V,ci);
     colEl.classList.toggle('hasoff',hasOff);
     const W=colCardsW(ci), left=Math.round((W+4-L.w)/2*10)/10;
     const firstNum=(V.boss&&V.boss.meteor)?(cards.find(c=>!c.w)||{}).id:null;   // Meteor Shower: this card loses the mission number in Points
-    st.innerHTML=cards.map((c,i)=>cardHTML(c,'mini',(i===n-1?'last ':'')+(L.zoom?'zm ':'')+(c.id===firstNum?'meteor':''),`left:${left}px;top:${(1+i*L.off).toFixed(1)}px;width:${L.w.toFixed(1)}px;height:${L.ch.toFixed(1)}px;z-index:${i+1};--u:${L.w.toFixed(1)}px;--fs:${L.fs.toFixed(1)}px;--ixt:2px${c.id===firstNum?`;--met:'−${V.n}'`:''}`)).join('');
-    if(showRows) st.querySelectorAll('.card').forEach((el,i)=>el.insertAdjacentHTML('beforeend','<span class="rw">'+(i+1)+'</span>'));   // rows (Formation Lead / Mirror Pilot / Crossbeam): the nth card of each route
+    st.innerHTML=cards.map((c,i)=>cardHTML(c,'mini',(i===n-1||xr?'last ':'')+(L.zoom?'zm ':'')+(xr?'xc '+(upsOf(c).some(u=>UP_BY_ID[u])?'xt ':''):'')+(c.id===firstNum?'meteor':''),`left:${left}px;top:${(1+i*L.off).toFixed(1)}px;width:${L.w.toFixed(1)}px;height:${L.ch.toFixed(1)}px;z-index:${i+1};--u:${L.w.toFixed(1)}px;--fs:${L.fs.toFixed(1)}px;--ixt:2px${c.id===firstNum?`;--met:'−${V.n}'`:''}`)).join('');
+    if(showRows||xr) st.querySelectorAll('.card').forEach((el,i)=>el.insertAdjacentHTML('beforeend','<span class="rw">'+(i+1)+'</span>'));   // rows (Formation Lead / Mirror Pilot / Crossbeam): the nth card of each route
     // each Booster shows its current Mult bonus (number cards placed after it) in place of the BOOST tag
     const kc=lr.cols[ci];
     (kc.invs||[]).forEach(v=>{const ce=st.querySelector(`.card[data-cid="${v.id}"] .bl`);
       if(ce){ce.textContent=v.strong?'×'+fmtMult(v.factor):(v.bonus<0?'−'+fmtMult(-v.bonus):'+'+fmtMult(v.bonus));if(!v.core)ce.classList.add('ibon');if(!v.bonus)ce.classList.add('zero');}});
+    if(xr) st.querySelectorAll('.card').forEach((el,i)=>{ const c=cards[i], ups=upsOf(c).filter(u=>UP_BY_ID[u]), m=rows.find(m=>m.row===i&&m.routes.includes(ci));
+      if(ups.length) el.insertAdjacentHTML('beforeend','<span class="xub">'+ups.map(u=>`<span class="ub u-${u}">${techSvg(u)}</span>`).join('')+'</span>');
+      if(m){ el.classList.add('rm'); el.insertAdjacentHTML('beforeend','<b class="xrm">+'+fmtBig(matchPay(m))+'</b>'); } });
     fitMinis(st);
     // planet header: level + moons (+ direction arrow under Reverse Course)
     setMoons(colEl.querySelector('.pl'),lv);
@@ -5072,6 +5094,13 @@ function renderColumns(){
       }
     }
   });
+  if(xr){   // opens at the bottom (newest cards of the longest route); a render keeps the place, a new card is scrolled into view
+    const ids=V.cols.flat().map(c=>c.id);
+    if(!was) b.scrollTop=b.scrollHeight;
+    else{ b.scrollTop=keep; ids.filter(i=>!(G.xrIds&&G.xrIds.has(i))).forEach(xrShow); }
+    G.xrIds=new Set(ids);
+  }else if(was) b.scrollTop=0;
+  xrCue();
   return pr;
 }
 
@@ -5107,14 +5136,15 @@ function renderPile(){
     else if(draw) cls=take.has(c.id)?'tk':'dead';
     if(G.selSrc==='pile'&&G.sel===c.id) cls+=' sel';
     return cls; };
+  const bur=c=>!fd&&!G.scoring&&G.phase!=='result'&&!/(^| )(can|tk)( |$)/.test(stateCls(c))?' bur':'';
   const faceOf=(c,kind,cls,sx,attrs)=>fd?backHTML(kind+' '+cls,sx,attrs+` data-cid="${c.id}"`):cardHTML(c,kind,cls,sx,attrs);
   let h='';
   if(!V.pile.length) h+=`<div class="pz-empty" style="left:${g.W-g.cw}px">DISCARD</div>`;
   if(g.m){
     if(fan){
-      g.rest.forEach((c,i)=>{ const tz=g.tz[i]; h+=faceOf(c,'fan',tz?'tz '+stateCls(c):'',`left:${g.rx[i].toFixed(1)}px;z-index:${i+1}`,tz?'data-pz="play"':'data-pz="stack"'); });
+      g.rest.forEach((c,i)=>{ const tz=g.tz[i]; h+=faceOf(c,'fan',(tz?'tz '+stateCls(c):'')+(tz?bur(c):(!fd&&!G.scoring&&G.phase!=='result'?' bur':'')),`left:${g.rx[i].toFixed(1)}px;z-index:${i+1}`,tz?'data-pz="play"':'data-pz="stack"'); });
     }else{
-      for(let d=Math.min(2,g.m-1);d>=0;d--){ const c=g.rest[g.m-1-d]; h+=faceOf(c,'pc','stk',`left:${g.x0-d*7}px;z-index:${3-d};top:${6+d}px`,'data-pz="stack"'); }
+      for(let d=Math.min(2,g.m-1);d>=0;d--){ const c=g.rest[g.m-1-d]; h+=faceOf(c,'pc','stk'+(!fd&&!G.scoring&&G.phase!=='result'?' bur':''),`left:${g.x0-d*7}px;z-index:${3-d};top:${6+d}px`,'data-pz="stack"'); }
       const nt=g.tz.filter(Boolean).length; if(nt) h+=`<div class="tkt" style="left:${Math.max(0,g.x0-4)}px">${insignia('tractor','tech','uncommon')} ${nt}</div>`;
     }
   }
@@ -5483,7 +5513,7 @@ function updateHints(){
 }
 
 /* ---------- screens ---------- */
-function screen(html,cls){fxClear();closeRoutes();gsap.globalTimeline.timeScale(1);const o=$('#overlay'), again=cls==='port'&&o.classList.contains('port')&&o.style.display==='flex';o.classList.toggle('port',cls==='port');o.classList.remove('ttl');o.innerHTML=`<div class="sc${cls?' '+cls:''}">${tutBarHTML()}${html}</div>`;o.style.display='flex';app.classList.add('ov');o.scrollTop=0;if(!again)gsap.fromTo(o,{opacity:0},{opacity:1,duration:.3});}
+function screen(html,cls){fxClear();gsap.globalTimeline.timeScale(1);const o=$('#overlay'), again=cls==='port'&&o.classList.contains('port')&&o.style.display==='flex';o.classList.toggle('port',cls==='port');o.classList.remove('ttl');o.innerHTML=`<div class="sc${cls?' '+cls:''}">${tutBarHTML()}${html}</div>`;o.style.display='flex';app.classList.add('ov');o.scrollTop=0;if(!again)gsap.fromTo(o,{opacity:0},{opacity:1,duration:.3});}
 function hideScreen(){fxClear();const o=$('#overlay');o.style.display='none';o.classList.remove('port');app.classList.remove('ov');hideSheet();hideSold();}
 /* one 44-wide period of surface features per planet (shared by the home-screen hero and the route planets); copies tile it so a horizontal scroll loops with no jump */
 function texOne(ci){
@@ -5708,7 +5738,7 @@ function howtoHTML(){
   <p class="gl"><b>Crew</b>: Characters you hire with credits. Each has its own bonus.</p>
   <p class="gl"><b>Tech</b>: Upgrades you put on a card in your deck. ${TECH_RULE}</p>
   <p class="gl"><b>Discoveries</b>: Permanent rule changes you earn by beating hazards.</p>
-  <p style="opacity:.7;font-size:13px">Tap a route's score to see what's in it. Tap a route's cards to see all routes up close.</p>
+  <p style="opacity:.7;font-size:13px">Tap a route's score to see what's in it. Tap a route's cards to spread all routes out (tap again to close). Press and hold a card for its details.</p>
   <p class="legalnote">Game logs are saved to help improve the game.</p>
   <p style="margin-top:14px"><button class="big sec" style="width:100%;min-height:44px" data-act="browse">BROWSE CREW, DISCOVERIES &amp; TECH</button></p>`);
 }
@@ -6048,40 +6078,43 @@ $('#tipl').addEventListener('click',e=>{
   for(const el of under){ if(el.closest&&el.closest('#tipl'))continue; const t=tipTarget(el); if(t){ if(t.key!==G.tipKey){sfx.select();t.open();return;} break; } }
   hideTip();
 });
-/* ---- v0.13.0 expanded route view: tap a route's cards with nothing selected. View only; never a score total ---- */
-function openRoutes(){
-  const V=G.V; if(!V||!G.run) return;
-  const x=$('#xp'), P=PIDS(), Po=patObjs(P,V.clv), res=scoreVoyage(V,P,G.phase==='result'?undefined:{live:true});
-  x.classList.add('on');
-  const W=Math.min(app.clientWidth,640), cw=Math.max(40,Math.min(96,Math.floor((W-16-18-24)/4))), ch=Math.round(cw*1.3), fs=Math.round(cw*.23);
-  const rows=rowMatches(V.cols), pay=m=>rowPay(m.routes.length,Po,colOpts(V,0).cs), n=Math.max(0,...V.cols.map(c=>c.length));
-  const head=COLORS.map((k,ci)=>`<div class="xph" data-xplanet="${ci}" style="color:${k.light}">${planetSVG(ci)}<span>${k.name}</span><span class="lvl">Lv ${(V.lv||[])[ci]||0}</span></div>`).join('');
-  const firstNum=V.cols.map(col=>(V.boss&&V.boss.meteor)?(col.find(c=>!c.w)||{}).id:null);
-  let body='';
-  for(let row=0;row<n;row++){
-    const ms=rows.filter(m=>m.row===row);
-    body+=`<div class="xr row${ms.length?' hit':''}"><span class="xn">${row+1}</span>`+[0,1,2,3].map(ci=>{
-      const c=V.cols[ci][row]; if(!c) return '<span class="xc"></span>';
-      const m=ms.find(m=>m.routes.includes(ci)), ups=upsOf(c).filter(u=>UP_BY_ID[u]), met=c.id===firstNum[ci];
-      return `<span class="xc${m?' rm':''}">${cardHTML(c,'mini','last'+(ups.length?' xt':'')+(met?' meteor':''),`position:relative;width:${cw}px;height:${ch}px;--u:${cw}px;--fs:${fs}px;--ixt:3px${met?`;--met:'−${V.n}'`:''}`)}${ups.length?`<span class="xub" data-cid2="${c.id}">${ups.map(u=>`<span class="ub u-${u}">${techSvg(u)}</span>`).join('')}</span>`:''}${m?`<b class="xrm">+${fmtBig(pay(m))}</b>`:''}</span>`;
-    }).join('')+'</div>';
-  }
-  const hand=sortHand(V.hand), hw=Math.max(30,Math.min(52,Math.floor((W-14)/Math.max(1,hand.length))-2));
-  x.innerHTML=`<div class="xh"><b>ROUTES</b><button class="xbtn" id="xpx" type="button">CLOSE</button></div><div class="xr xpl"><span></span>${head}</div><div class="xb">${body||'<div class="stat">No cards on any route yet.</div>'}</div>`
-    +(hand.length&&G.phase!=='result'?`<div class="xhand" style="--hw:${hw}px">${hand.map(c=>cardHTML(c,'hand','xh2')).join('')}</div>`:'');
-  // each Booster shows its current Mult bonus, as on the board
-  res.cols.forEach(kc=>(kc.invs||[]).forEach(v=>{ const ce=x.querySelector(`.xb .card[data-cid="${v.id}"] .bl`);
-    if(ce){ ce.textContent=v.strong?'×'+fmtMult(v.factor):(v.bonus<0?'−'+fmtMult(-v.bonus):'+'+fmtMult(v.bonus)); if(!v.core)ce.classList.add('ibon'); if(!v.bonus)ce.classList.add('zero'); } }));
-  x.querySelectorAll('.xb .card').forEach(el=>el.style.visibility='');
+/* ---- v0.15.1 routes expanded in place: a tap on a route's cards with nothing selected spreads all four out (G.xr); tap again to condense. Everything stays playable; never a score total ---- */
+function setXr(on){ G.xr=!!on; renderColumns(); applyLit(); }
+// the part of the expanded board where cards can be seen (between the stuck headers and score boxes); null when condensed
+function xrView(){
+  const b=$('#board'); if(!b.classList.contains('xr')) return null;
+  const r=b.getBoundingClientRect(), h=b.querySelector('.chead').offsetHeight, f=b.querySelector('.foot').offsetHeight;
+  return {top:r.top,bottom:r.bottom,t:r.top+h,b:r.bottom-f};
 }
-function closeRoutes(){ const x=$('#xp'); x.classList.remove('on'); x.innerHTML=''; }
-$('#xp').addEventListener('click',e=>{
-  const V=G.V; if(e.target.closest('#xpx')){ closeRoutes(); return; }
-  const pl=e.target.closest('[data-xplanet]'); if(pl){ sfx.select(); showPlanetTip(pl,+pl.dataset.xplanet); $('#tipl').classList.add('top'); return; }
-  const el=e.target.closest('.card[data-cid],.xub');
-  if(el&&V){ const id=+(el.dataset.cid||el.dataset.cid2), c=[].concat(V.hand,...V.cols).find(k=>k.id===id); if(c){ sfx.select(); G.infoTs=0; showCardInfo(c); } return; }
-  closeRoutes();
+function xrCue(){
+  const b=$('#board'), x=b.classList.contains('xr');
+  b.classList.toggle('up',x&&b.scrollTop>2); b.classList.toggle('dn',x&&b.scrollTop<b.scrollHeight-b.clientHeight-2);
+  b.style.setProperty('--xst',(x?b.scrollTop:0)+'px');
+}
+function xrShow(id){   // scroll just enough to see that route card
+  const b=$('#board'), el=b.querySelector('.card[data-cid="'+id+'"]'), v=xrView(); if(!el||!v) return;
+  const y=el.parentNode.getBoundingClientRect().top+el.offsetTop, r={top:y,bottom:y+el.offsetHeight};   // layout box, not a mid-animation one
+  if(r.bottom>v.b-3) b.scrollTop+=Math.ceil(r.bottom-v.b+3);
+  else if(r.top<v.t+3) b.scrollTop-=Math.ceil(v.t+3-r.top);
+}
+$('#board').addEventListener('scroll',()=>{ G.xsTs=performance.now(); xrCue(); },{passive:true});
+/* press and hold a route card (either view) = its details; the release after it never counts as a tap */
+const BH={t:null,x:0,y:0,sw:0};
+$('#board').addEventListener('pointerdown',e=>{
+  clearTimeout(BH.t);
+  const el=e.target.closest('.stack .card.mini'); if(!el||e.button>0||!G.V||!G.active) return;
+  BH.x=e.clientX; BH.y=e.clientY; const id=+el.dataset.cid;
+  BH.t=setTimeout(()=>{
+    if(!G.V||!G.active||(G.phase!=='result'&&(G.scoring||G.phase==='scoring'))) return;
+    const c=[].concat(...G.V.cols).find(k=>k.id===id); if(!c) return;
+    BH.sw=1; try{if(navigator.vibrate)navigator.vibrate(12);}catch(_){} sfx.select(); showCardInfo(c);
+  },HAND_HOLD_MS);
 });
+$('#board').addEventListener('contextmenu',e=>e.preventDefault());
+document.addEventListener('pointerdown',()=>{ BH.sw=0; },true);
+document.addEventListener('pointermove',e=>{ if(Math.hypot(e.clientX-BH.x,e.clientY-BH.y)>10) clearTimeout(BH.t); },true);
+['pointerup','pointercancel'].forEach(ev=>document.addEventListener(ev,()=>{ clearTimeout(BH.t); if(BH.sw===1) BH.sw=performance.now(); },true));
+document.addEventListener('click',e=>{ if(BH.sw&&(BH.sw===1||performance.now()-BH.sw<400)){ BH.sw=0; e.stopPropagation(); e.preventDefault(); } },true);
 /* ---- card info popup (deck / pile viewer tap) ---- */
 function findCardById(id){
   const V=G.V,R=G.run; let c=null;
@@ -6816,7 +6849,7 @@ function startRun(mode){
   G.run=newRun(Math.random,CFG.standardEnabled?mode:'turbo'); G.run.voyage=0; G.dead=false; G.active=true; hideScreen(); nextVoyage();
 }
 function prepVoyageUI(){
-  closeRoutes();
+  G.xr=false;
   app.classList.remove('res');app.classList.remove('scr');killFloat();clearSel();G.pick=null;G.swPick=false;G.zoom=null;applyZoom();G.scoring=false;G.quietMeters=false;G.fired=[false,false,false,false];$('#deck').style.visibility='';
   document.querySelectorAll('.col').forEach(c=>{c.classList.remove('active','legal','tgt','bad');gsap.set(c,{clearProps:'transform'});const f=c.querySelector('.fs');f.textContent='';f._o=null;});
   document.querySelectorAll('.col').forEach(c=>setMeter(+c.dataset.ci,0,{instant:true,quiet:true}));
@@ -7452,9 +7485,9 @@ function showShop(msg){
   screen(`<div class="ph"><div class="ph1"><b class="ptitle">STARPORT</b><span class="pgold">&#9672; <b>${R.gold}</b></span></div>
      <div class="ph2"><button class="phull" data-act="hulltip" aria-label="Hull">${hullHTML(R.hull,false,hullMax(R))}</button><span>${nm>CFG.voyages?'Infinite &middot; next: Mission '+nm:'Sector '+sectorOf(nm)+' &middot; next: Mission '+nm+'/'+CFG.voyages} &middot; target ${fmtBig(targetFor(R.mode,nm,bossFor(R.bossPlan,nm)))}</span></div>${bossLine}${pendChips(R)}</div>
    ${shipHTML(R,'tap for details &middot; swipe a crew down to sell')}
-   ${tut&&!sp.crew.length?'':`<div class="psec"><div class="phd">CREW <small>swipe up to buy &middot; tap for details</small>${tut?'':`<button class="rrb${R.gold<rp?' poor':''}" data-act="reroll"${unsold&&!pkL?'':' disabled'}>&#8635; reroll ${rp?rp+' &#9672;':'FREE'}</button>`}</div>
+   ${tut&&!sp.crew.length?'':`<div class="psec" data-sec="crew"><div class="phd">CREW <small>swipe up to buy &middot; tap for details</small>${tut?'':`<button class="rrb${R.gold<rp?' poor':''}" data-act="reroll"${unsold&&!pkL?'':' disabled'}>&#8635; reroll ${rp?rp+' &#9672;':'FREE'}</button>`}</div>
      <div class="tiles${sp.crew.length>3?' four':''}">${sp.crew.map((t,i)=>tileHTML('crew',i,t)).join('')}</div></div>`}
-   ${tut&&!sp.supply.length?'':`<div class="psec"><div class="phd">RESEARCH <small>swipe up to buy &middot; tap for details</small>${R.patrons.includes('dispatcher')?`<button class="rrb rrs${R.gold<rp?' poor':''}" data-act="rerollsup"${sp.supply.some(t=>canRerollTile(t,rs))&&!pkL?'':' disabled'}>&#8635; reroll ${rp?rp+' &#9672;':'FREE'}</button>`:''}</div>
+   ${tut&&!sp.supply.length?'':`<div class="psec" data-sec="supply"><div class="phd">RESEARCH <small>swipe up to buy &middot; tap for details</small>${R.patrons.includes('dispatcher')?`<button class="rrb rrs${R.gold<rp?' poor':''}" data-act="rerollsup"${sp.supply.some(t=>canRerollTile(t,rs))&&!pkL?'':' disabled'}>&#8635; reroll ${rp?rp+' &#9672;':'FREE'}</button>`:''}</div>
      <div class="tiles${sp.supply.length>4?' five':(sp.supply.length>3?' four':'')}">${sp.supply.map((t,i)=>tileHTML('supply',i,t)).join('')}</div></div>`}
    ${pkL?`<button class="big launch ret" data-act="packreturn">RETURN TO ${packName(R.pack.kind,R.pack.plus).toUpperCase()}</button>`:`<button class="big launch" data-act="continue">LAUNCH: Mission ${nm}${R.replay?' · REPLAY':''}</button>`}`,'port');
   if(pkL) document.querySelector('#overlay .sc').classList.add('pmin');
@@ -7796,7 +7829,7 @@ function skipTutorial(){
     if(!G.run||!G.run.tut) return;
     lsDel(TUT_KEY); const rev=G.tutRev; G.tutRev=null; G.dead=true; G.active=false; G.busy=false; G.scoring=false; G.pbusy=false; G.packMin=null;
     if(rev) rev.done();
-    hideTip(); hideSheet(); closeRoutes(); hideCardInfo(); closeDeck(); $('#banner').style.display='none'; showStart(); tutSync();
+    hideTip(); hideSheet(); hideCardInfo(); closeDeck(); $('#banner').style.display='none'; showStart(); tutSync();
   });
 }
 const tutBarHTML=()=>tutPlaying()&&tutOn(G.run)&&!G.run.tut.done?'<div class="tutbar"><b>TUTORIAL</b><button data-tutskip aria-label="Skip tutorial">SKIP</button></div>':'';
@@ -7840,6 +7873,11 @@ const TUT_SCRIPT={
       {info:'m3r', text:'Row match! The same number in the same row on 3 routes gives each card +10 Points.', t:[0,1,2].map(i=>'.col[data-ci="'+i+'"] .cards .card')},
       {info:'m3go', text:'The rest is yours. Good luck!', t:[]} ]
 };
+// the first Starport: a short tour (NEXT) before the first buy
+const TUT_SHOP1=[ {info:'s1i1', text:'This is the Starport. You\'ll visit it after each mission attempt to improve your chances at beating the next one.', t:[]},
+  {info:'s1i2', text:'Credits buy everything here. You earn them each mission, and more if you beat the target.', t:['#overlay .pgold']},
+  {info:'s1i3', text:'Your ship: your crew, Discoveries and planet levels. They last the whole run.', t:['#overlay .psec.ship']},
+  {info:'s1i4', text:'Crew: each one gives a bonus every mission. You can have up to 5.', t:['#overlay [data-sec="crew"]']} ];
 function tutStep(){
   if(G.tutRev) return G.tutRev;
   const R=G.run, V=G.V; if(!tutPlaying()||!tutOn(R)||R.tut.done||!V) return null;
@@ -7860,6 +7898,7 @@ function tutStep(){
     if(R.voyage>2||!R.sp) return null;
     if(R.voyage===1){
       const t=R.sp.crew[0]; if(!t) return null;
+      if(!t.sold) for(const d of TUT_SHOP1) if(!ack[d.info]) return {key:d.info, text:d.text, t:d.t, next:()=>{ ack[d.info]=1; }};
       if(!t.sold) return {key:'s1b', text:'Buy Cargo Master: swipe it up, or tap it and press BUY.', a:'buy', zone:'crew', i:0, t:['.tile[data-zone="crew"][data-i="0"]']};
       if(!ack.read) return {key:'s1r', text:'Tap your new crew\'s icon to read what it does.', a:'read', t:['.tile.slot[data-i="0"]']};
       return {key:'s1l', text:'Ready? Launch the next mission.', a:'launch', t:['[data-act="continue"]']};
@@ -7870,6 +7909,7 @@ function tutStep(){
       if(pk.stage===1) return {key:'s2t', text:'Pick a Tech.', a:'pick', t:['[data-act="packpick"]']};
       return {key:'s2c', text:'Tap the card that gets it.', a:'card', t:['[data-act="packcard"]']};
     }
+    if(sp[0]&&!sp[0].sold&&!ack.s2i) return {key:'s2i', text:'Research: upgrades for your planets and cards. They also last the whole run.', t:['#overlay [data-sec="supply"]'], next:()=>{ ack.s2i=1; }};
     if(sp[0]&&!sp[0].sold) return {key:'s2a', text:'Buy the Planet Survey. A planet level makes its whole route stronger, for the rest of the run.', a:'buy', zone:'supply', i:0, t:['.tile[data-zone="supply"][data-i="0"]']};
     if(sp[1]&&!sp[1].sold) return {key:'s2b', text:'Now the Tech Crate. Tech upgrades one card for the rest of the run.', a:'buy', zone:'supply', i:1, t:['.tile[data-zone="supply"][data-i="1"]']};
     return {key:'s2l', text:'Ready? Launch the next mission.', a:'launch', t:['[data-act="continue"]']};
@@ -7907,7 +7947,7 @@ function tutTip(id,ci,card,go){
   if(ci==null) ci=card.c;
   const col=V.cols[ci]; let key=null, text='';
   if(card.w&&(V.days<=2||col.filter(c=>!c.w).length>=3)){ key=V.n+':boost'; text='Boosters only help cards played after them.'; }
-  else if(!isStarted(col)&&V.days<3){ key=V.n+':route'; text='A new route needs 3 cards to pay off its Fuel. You have '+V.days+' day'+(V.days===1?'':'s')+' left.'; }
+  else if(!isStarted(col)&&V.days<3){ key=V.n+':route'; text='A new route needs 3 cards to pay off its Fuel. You have '+V.days+' day'+(V.days===1?'':'s')+' left. You can also discard, or end the mission early.'; }
   if(!key||R.tut.tips[key]) return false;
   R.tut.tips[key]=1; persist(); killFloat(); G.pick=null; clearTargets(); render();
   confirmDlg(text,'PLAY ANYWAY',go); return true;
@@ -7920,6 +7960,26 @@ function tutPileTip(){
   if(tp.pile!==acts) return null;
   return {key:'tip', text:'You can destroy the pile\'s top card to reach the one under it. It costs 1 day and ends your streak.', ok:true, next:()=>{ tp.pile=-1; }, t:['#pilezone']};
 }
+/* ---- v0.15.1: nothing fits (missions 1-3, free play). One tip at a time, each once per mission; never says anything about the score ---- */
+// no hand or pile card fits a started route, and a new route can't pay off (under 3 days, or no empty route the hand can put 3 cards on)
+function tutStuck(){
+  const V=G.V, P=PIDS(), fits=c=>legalCols(V,P,c).some(ci=>isStarted(V.cols[ci]));
+  if(V.hand.some(fits)||(!pileFaceDown(V)&&pileReach(V,P).some(fits))) return false;
+  return !(V.days>=3&&[0,1,2,3].some(ci=>!isStarted(V.cols[ci])&&V.hand.filter(c=>legalCols(V,P,c).includes(ci)).length>=3));
+}
+function tutStuckTip(){
+  const R=G.run, V=G.V; if(!tutPlaying()||!tutOn(R)||R.tut.done||G.where!=='voyage'||!V||V.n>3||V.over||G.phase!=='play'||G.busy||G.scoring||tutStep()||!tutStuck()) return null;
+  let k, text, t;
+  if(canRefill(V)){ k=1; text='Nothing here fits your routes. Tap the deck to refill your hand for free.'; t=['#deck']; }
+  else if(V.free>0&&V.draw.length&&V.hand.length){ k=2; text='Nothing fits your routes. Discard a card you don\'t need (your first 3 each mission are free), then tap the deck for a new one.'; t=['#hand','#pilezone']; }
+  else if(endOk()){ k=3; text='Nothing fits, and a new route would lose Points now. Tap END MISSION to finish early. Unused days cost nothing.'; t=['#endm']; }
+  else return null;
+  const tp=R.tut.tips, key=V.n+':stuck'+k, sig=[V.days,V.free,V.pile.length,V.stats.plays,V.hand.map(c=>c.id).sort((a,b)=>a-b).join('.')].join('|');
+  if(tp[key]===undefined){ tp[key]=sig; persist(); }
+  if(tp[key]!==sig) return null;
+  return {key:'stuck'+k, text, ok:true, next:()=>{ tp[key]=-1; }, t};
+}
+const tutCur=()=>tutStep()||tutStuckTip()||tutPileTip();
 /* ---- the mission 1 reveal: slow, one caption at a time ---- */
 async function tutReveal(){
   const V=G.V, R=G.run, res=scoreVoyage(V,allPids(R));
@@ -7952,8 +8012,8 @@ async function tutReveal(){
 }
 /* ---- drawing the coach ---- */
 let TUTSIG='';
-const tutBlocked=()=>['dlg','help','setp','tipl','sheet','cardinfo','dv','xp','logp','sendp','tutask','shiftp','viap','cfp','stuckp','acctp','lbp','detp'].some(id=>{ const e=document.getElementById(id); return e&&getComputedStyle(e).display!=='none'; });
-function tutHide(){ $('#coach').classList.remove('on'); $('#tdim').classList.remove('on'); TUTSIG=''; }
+const tutBlocked=()=>['dlg','help','setp','tipl','sheet','cardinfo','dv','logp','sendp','tutask','shiftp','viap','cfp','stuckp','acctp','lbp','detp'].some(id=>{ const e=document.getElementById(id); return e&&getComputedStyle(e).display!=='none'; });
+function tutHide(){ $('#endm').classList.remove('tutglow'); $('#coach').classList.remove('on'); $('#tdim').classList.remove('on'); TUTSIG=''; }
 function tutSync(){
   const on=tutPlaying()&&tutOn(G.run)&&!G.run.tut.done;
   const bar=$('#tbar'); if(bar.classList.contains('on')!==on){ bar.classList.toggle('on',on); $('#vname').style.display=on?'none':''; }
@@ -7963,10 +8023,15 @@ function tutSync(){
   if(!on){ if(TUTSIG) tutHide(); return; }
   const rev=!!G.tutRev;
   if(tutBlocked()||$('#banner').style.display==='flex'||(!rev&&(G.busy||(G.scoring&&G.phase!=='result')||G.pbusy))){ tutHide(); return; }
-  const st=tutStep()||tutPileTip(); if(!st){ tutHide(); return; }
+  const st=tutCur(); if(!st){ tutHide(); return; }
+  $('#endm').classList.toggle('tutglow',st.key==='stuck3');
   const shopish=G.where==='shop', ov=$('#overlay').style.display==='flex';
   if(!rev&&shopish!==ov){ tutHide(); return; }
-  const rects=[]; for(const q of (st.t||[])) for(const e of document.querySelectorAll(q)){ const r=e.getBoundingClientRect(); if(r.width&&r.height) rects.push({x:r.left-4,y:r.top-4,w:r.width+8,h:r.height+8}); }
+  const rects=[], v=xrView(); for(const q of (st.t||[])) for(const e of document.querySelectorAll(q)){
+    if(shopish&&st.next){ const r=e.getBoundingClientRect(); if(r.top<4||r.bottom>innerHeight-4) e.scrollIntoView({block:'center'}); }
+    const r=e.getBoundingClientRect(); let y0=r.top, y1=r.bottom;
+    if(v&&e.closest('#board')){ const inCards=!!e.closest('.cards'); y0=Math.max(y0,inCards?v.t:v.top); y1=Math.min(y1,inCards?v.b:v.bottom); }
+    if(r.width&&y1>y0) rects.push({x:r.left-4,y:y0-4,w:r.width+8,h:y1-y0+8}); }
   const W=innerWidth, H=innerHeight, sig=st.key+'|'+W+'x'+H+'|'+rects.map(r=>[r.x,r.y,r.w,r.h].map(Math.round).join(',')).join(';');
   if(sig===TUTSIG) return; TUTSIG=sig;
   const box=r=>`<rect x="${r.x.toFixed(1)}" y="${r.y.toFixed(1)}" width="${r.w.toFixed(1)}" height="${r.h.toFixed(1)}" rx="10"`;
@@ -7989,7 +8054,7 @@ function tutSync(){
 }
 setInterval(tutSync,100);
 function tutNext(){
-  const st=tutStep()||tutPileTip(); if(!st||!st.next) return;
+  const st=tutCur(); if(!st||!st.next) return;
   sfx.select(); st.next(); tutHide(); if(!G.tutRev&&tutPlaying()) persist();
   tutSync();
 }
@@ -8015,7 +8080,7 @@ document.addEventListener('pointerdown',()=>{G.gesture=true;ac();if(G.music)musi
 // Hit-test the lit zones with the finger position (the dragged card itself sits under the finger)
 function hitZone(x,y){
   const inR=(el,pad=0)=>{const r=el.getBoundingClientRect();return x>=r.left-pad&&x<=r.right+pad&&y>=r.top-pad&&y<=r.bottom+pad;};
-  for(const c of document.querySelectorAll('.col.legal')) if(inR(c)) return {t:'col',ci:+c.dataset.ci,el:c};
+  const v=xrView(); if(!v||(y>=v.top&&y<=v.bottom)) for(const c of document.querySelectorAll('.col.legal')) if(inR(c)) return {t:'col',ci:+c.dataset.ci,el:c};
   const dzn=$('#dzone'); if(dzn.classList.contains('on')&&inR(dzn,10)) return {t:'destroy',el:dzn};
   const pz=$('#pilezone'); if(pz.classList.contains('dz')&&inR(pz,6)) return {t:'pile',el:pz};
   const hd=$('#hand'); if(hd.classList.contains('tz')&&inR(hd,6)) return {t:'hand',el:hd};
@@ -8119,9 +8184,9 @@ $('#board').addEventListener('click',e=>{
   if(hd&&col&&!G.pick&&G.sel==null&&!G.scoring&&G.phase!=='scoring'&&G.phase!=='result'&&G.active){ sfx.select(); showPlanetTip(hd,+col.dataset.ci); return; }
   { const ft=e.target.closest('.foot');   // v0.10.19: tap a started route's score box = what's in it (a legal target still plays the selected card)
     if(ft&&col&&!G.pick&&G.V&&G.active&&G.phase!=='scoring'&&isStarted(G.V.cols[+col.dataset.ci])&&!(G.sel!=null&&G.phase==='play'&&col.classList.contains('legal'))){ sfx.select(); showRouteTip(ft,+col.dataset.ci); return; } }
-  // v0.13.0: a route's cards with nothing selected (and not just deselected by this same tap) = the expanded view
+  // v0.15.1: a route's cards with nothing selected (and not just deselected by this same tap) = expand / condense
   if(col&&e.target.closest('.stack')&&!G.pick&&G.sel==null&&G.V&&G.active&&performance.now()-(G.cancelTs||-1e9)>400
-     &&(G.phase==='result'||(!G.scoring&&(G.phase==='play'||G.phase==='draw')))){ sfx.select(); openRoutes(); return; }
+     &&performance.now()-(G.xsTs||-1e9)>60&&(G.phase==='result'||(!G.scoring&&(G.phase==='play'||G.phase==='draw')))){ sfx.select(); setXr(!G.xr); return; }
   if(G.pick){ // column-pick mode: a tap picks the column (or cancels)
     if(col&&G.pick.cols.includes(+col.dataset.ci)){
       const pk=G.pick,ci=+col.dataset.ci,from=pk.fl?pk.fl.getBoundingClientRect():null;
@@ -8140,6 +8205,7 @@ $('#board').addEventListener('click',e=>{
 // a press on empty space cancels the selection (the lit zones and the cards themselves are exempt)
 document.addEventListener('pointerdown',e=>{
   if(G.sel==null||G.busy||G.pick)return;
+  if(G.xr&&G.phase==='play'&&e.target.closest('#board .stack'))return;   // expanded: this may be a scroll; a real tap deselects in the board's click
   if(e.target.closest('#hand,#pilezone,#dzone.tap,.col.legal,#undo,#skip,#tipl,#help,#dv,#dlg,#overlay,#cardinfo,#logp,#coach'))return;
   setSel(null);
 },true);
@@ -8477,7 +8543,7 @@ const BK={armed:false};
 function backArm(){ if(BK.armed) return; try{ history.pushState({dsGuard:1},'',location.href); BK.armed=true; }catch(e){} }
 function backTop(){   // the topmost open layer: {el,close} | {forced:true} | null
   const L=[['tutask',closeTutAsk],['help',closeHelp],['dlg',()=>$('#dlgno').click()],['tipl',hideTip],['shiftp',()=>$('#shiftno').click()],['viap',()=>$('#viano').click()],['dv',closeDeck],['sendp',()=>$('#sendno').click()],['acctp',()=>$('#acctx').click()],['lbp',()=>$('#lbx').click()],
-    ['detp',()=>$('#detx').click()],['stuckp',()=>$('#stuckx').click()],['cfp',null],['logp',()=>$('#logclose').click()],['sheet',hideSheet],['xp',closeRoutes],['cardinfo',hideCardInfo],['setp',closeSettings]];   // lowest first: equal z-index = later in this list wins
+    ['detp',()=>$('#detx').click()],['stuckp',()=>$('#stuckx').click()],['cfp',null],['logp',()=>$('#logclose').click()],['sheet',hideSheet],['cardinfo',hideCardInfo],['setp',closeSettings]];   // lowest first: equal z-index = later in this list wins
   let best=null,bz=-1e9,bi=-1;
   L.forEach(([id,fn],i)=>{ const el=document.getElementById(id); if(!el) return; const cs=getComputedStyle(el); if(cs.display==='none') return;
     const z=parseInt(cs.zIndex,10)||0; if(z>bz||(z===bz&&i>bi)){ best={el,close:fn}; bz=z; bi=i; } });
@@ -8487,6 +8553,7 @@ function backTop(){   // the topmost open layer: {el,close} | {forced:true} | nu
 function backAction(){
   const t=backTop();
   if(t){ if(t.forced) return 'stay'; try{ t.close(); }catch(e){} return 'closed'; }
+  if(G.xr&&G.V&&G.active&&$('#overlay').style.display!=='flex'){ setXr(false); return 'closed'; }
   if(tutPlaying()&&tutOn(G.run)&&!G.busy&&!G.scoring&&!G.pbusy){ showStart(); return 'closed'; }   // the tutorial can be left for the title (it is saved)
   const o=document.getElementById('overlay'); if(o&&o.style.display==='flex'&&o.classList.contains('ttl')) return 'leave';
   return 'stay';
