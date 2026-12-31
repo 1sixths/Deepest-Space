@@ -14,6 +14,6 @@
 4. Commit and push (`git -c push.negotiate=true push`).
 5. Publish with the artifact `publish_files` tool from the file on disk (as: index.html, path: /home/claude/deepest-space/index.html), not by pasting HTML.
 
-Status (v0.15.2): tutorial fixes. Streak wording; a Fuel step right after mission 1's first card (`m1f`); a "nothing fits" tip names a colour when a new route is possible; a retried mission (`R.tut.retry`) skips info steps and the mission 1 reveal, then hints the next play (`tutMove` pure, `tutSuggest`); free-play tips are placed off the hand and deck (`tutHintSpot`). No balance, rules or save-format change.
+Status (v0.15.3): tutorial tips. GOT IT tips sit just above the route totals (`tutTipSpot`), name End Mission under 3 days left, and the "Play anyway" popup keeps END MISSION lit and tappable through a hole in the dimming (`confirmDlg(..., spotEnd)`, `#dlgspot`). No balance, rules or save-format change.
 
 Older versions, server and data details, bot results: `NOTES.md` (grep it, don't read it whole). Never rename the PBKDF2 salt `deepest-space|`, localStorage keys, D1 names or SCORE_SEASON. After each release, keep only the current version here and move the previous status to NOTES.md.

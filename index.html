@@ -363,6 +363,10 @@ button{font:inherit;color:inherit}
 #help .x{min-width:44px;min-height:44px;border:none;border-radius:12px;font-weight:900;font-size:16px;background:linear-gradient(#cdd8f5,#8a9bc9);color:#10193a;padding:0 14px;cursor:pointer}
 #dlg{align-items:center;justify-content:center;padding:24px;background:rgba(3,6,13,.88)}
 #dlg .box{width:100%;max-width:340px;background:#12254a;border:2px solid #cbb8ff;border-radius:16px;padding:18px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.7)}
+#dlgspot{display:none;position:absolute;padding:0;border:none;border-radius:16px;background:transparent;box-shadow:0 0 0 3000px rgba(3,6,13,.88);cursor:pointer}
+#dlg.spot{background:transparent;overflow:hidden}
+#dlg.spot #dlgspot{display:block}
+#dlg.spot .box{position:relative}
 #dlg p{margin:0 0 14px;font-size:15px;line-height:1.4;white-space:pre-line}
 .dlgopt{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 8px;padding:7px 10px;min-height:48px;text-align:left;font:inherit;color:inherit;background:rgba(6,76,80,.5);border:1.5px solid #4fe0d0;border-radius:12px;cursor:pointer}
 .dlgopt .ins{width:32px;height:32px;flex:none}.dlgopt b{display:block;font-size:14px}.dlgopt small{display:block;font-size:12px;color:#ffd35a}
@@ -566,7 +570,7 @@ html,body{background:#02040c}
 .card.shf .ix b{color:#9dffb6}
 #endm{display:none;flex:none;margin-left:8px;height:22px;padding:0 7px;border:1px solid rgba(175,205,255,.85);border-radius:11px;background:rgba(70,100,180,.4);color:#eaf1ff;font-family:var(--disp);font-size:8.5px;font-weight:800;letter-spacing:.06em;cursor:pointer}
 #endm.on{display:block}
-#endm.tutglow{border-color:#fff;background:#ffd35a;color:#1a1200;box-shadow:0 0 0 2px #ffd35a,0 0 16px 5px rgba(255,211,90,.8)}
+#endm.tutglow,#endm.dlgglow{border-color:#fff;background:#ffd35a;color:#1a1200;box-shadow:0 0 0 2px #ffd35a,0 0 16px 5px rgba(255,211,90,.8)}
 #viap{display:none;top:0;bottom:0;background:rgba(2,6,24,.78)}
 #viap .box{position:absolute;left:14px;right:14px;top:30%;background:#0a1238;border:2px solid #7ad8ff;border-radius:14px;padding:14px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.8)}
 #viap h3{margin:0 0 4px;color:#9fe6ff;font-size:17px;letter-spacing:.08em}
@@ -1164,7 +1168,7 @@ body{background-color:#03060d;background-image:radial-gradient(1.5px 1.5px at 23
   <canvas id="homefg" aria-hidden="true"></canvas>
   <button id="updnote" type="button" hidden>New version, tap to refresh</button>
   <div id="help"><div class="hh"><b>HOW TO PLAY</b><button class="x" id="helpclose">CLOSE</button></div><div class="hb" id="helpbody"></div></div>
-  <div id="dlg"><div class="box"><p id="dlgtxt"></p><div id="dlglist"></div><div class="row"><button class="big sec" id="dlgno">CANCEL</button><button class="big" id="dlgyes">OK</button></div></div></div>
+  <div id="dlg"><button type="button" id="dlgspot" aria-label="End the mission now"></button><div class="box"><p id="dlgtxt"></p><div id="dlglist"></div><div class="row"><button class="big sec" id="dlgno">CANCEL</button><button class="big" id="dlgyes">OK</button></div></div></div>
 </div>
 
 <div id="turnp" role="alert"><svg viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="#5ee7ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="21" y="10" width="22" height="44" rx="4"/><path d="M29 47h6M8 40a26 26 0 0 0 7 11M8 51v-11M56 24a26 26 0 0 0-7-11M56 13v11"/></svg><b>Turn your phone upright</b><span>Your game is right where you left it.</span></div>
@@ -1204,7 +1208,7 @@ body{background-color:#03060d;background-image:radial-gradient(1.5px 1.5px at 23
 <!-- ===================== PURE GAME LOGIC (no DOM) ===================== -->
 <script id="logic">
 'use strict';
-const VERSION='0.15.2';
+const VERSION='0.15.3';
 const SAVE_GV='0.9';
 const COLORS = [
   {id:'ember', name:'Cinder', hex:'#e4572e', glyph:'▲'},   // red giant
@@ -5981,11 +5985,18 @@ function askReplace(cid,r){
   $('#dlglist').innerHTML=r.out.map(x=>{ const t=grownText(card,x); return `<button class="dlgopt" data-out="${x}">${UP_BY_ID[x].icon}<span><b>${nm(x)}</b>${t?'<small>'+amtText(t)+'</small>':''}</span></button>`; }).join('');
   $('#dlglist').querySelectorAll('button').forEach(b=>{ b.onclick=()=>{ $('#dlgno').onclick(); done(b.dataset.out); }; });
 }
-function confirmDlg(text,okLabel,cb){
+// spotEnd (v0.15.3): the END MISSION button stays bright through a hole in the dimming, and works
+function confirmDlg(text,okLabel,cb,spotEnd){
+  $('#dlgspot').onclick=null; $('#dlg').classList.remove('spot'); $('#endm').classList.remove('dlgglow');
   $('#dlglist').innerHTML=''; $('#dlgyes').style.display='';
   $('#dlgtxt').textContent=text;$('#dlgyes').textContent=okLabel;$('#dlg').style.display='flex';
-  const close=()=>{$('#dlg').style.display='none';$('#dlgyes').onclick=$('#dlgno').onclick=null;};
+  const close=()=>{$('#dlg').style.display='none';$('#dlg').classList.remove('spot');$('#endm').classList.remove('dlgglow');$('#dlgyes').onclick=$('#dlgno').onclick=$('#dlgspot').onclick=null;};
   $('#dlgno').onclick=close; $('#dlgyes').onclick=()=>{close();cb();};
+  if(spotEnd){
+    syncEnd(); const e=$('#endm').getBoundingClientRect(), d=$('#dlg').getBoundingClientRect(), h=$('#dlgspot');
+    if(e.width&&e.height){ h.style.left=(e.left-d.left-5)+'px'; h.style.top=(e.top-d.top-5)+'px'; h.style.width=(e.width+10)+'px'; h.style.height=(e.height+10)+'px';
+      $('#dlg').classList.add('spot'); $('#endm').classList.add('dlgglow'); h.onclick=()=>{ close(); askEnd(); }; }
+  }
 }
 
 /* ---------- help ---------- */
@@ -7997,10 +8008,10 @@ function tutTip(id,ci,card,go){
   if(ci==null) ci=card.c;
   const col=V.cols[ci]; let key=null, text='';
   if(card.w&&(V.days<=2||col.filter(c=>!c.w).length>=3)){ key=V.n+':boost'; text='Boosters only help cards played after them.'; }
-  else if(!isStarted(col)&&V.days<3){ key=V.n+':route'; text='A new route needs 3 cards to pay off its Fuel. You have '+V.days+' day'+(V.days===1?'':'s')+' left. You can also discard, or end the mission early.'; }
+  else if(!isStarted(col)&&V.days<3){ key=V.n+':route'; text='A new route needs 3 cards to pay off its Fuel. You have '+V.days+' day'+(V.days===1?'':'s')+' left. You can also discard, or tap END MISSION to finish early.'; }
   if(!key||R.tut.tips[key]) return false;
   R.tut.tips[key]=1; persist(); killFloat(); G.pick=null; clearTargets(); render();
-  confirmDlg(text,'PLAY ANYWAY',go); return true;
+  confirmDlg(text,'PLAY ANYWAY',go,key.endsWith(':route')); return true;
 }
 // the one passing tip about destroying the pile's top card
 function tutPileTip(){
@@ -8030,10 +8041,11 @@ function tutStuckTip(){
   else if(V.free>0&&V.draw.length&&V.hand.length){ k=2; t=['#hand','#pilezone']; text=fresh?could+'a new route needs about 3 cards to pay off its Fuel. Or discard a card you don\'t need for free, then tap the deck for a new one.':'Nothing fits your routes. Discard a card you don\'t need (your first 3 each mission are free), then tap the deck for a new one.'; }
   else if(V.days<3&&endOk()){ k=3; t=['#endm']; text=fresh?could+'there aren\'t enough days left to pay off its Fuel. Tap END MISSION to finish early. Unused days cost nothing.':'Nothing fits. Tap END MISSION to finish early. Unused days cost nothing.'; }
   else return null;
+  const end=k!==3&&V.days<3&&endOk(); if(end){ text+=' With '+V.days+' day'+(V.days===1?'':'s')+' left, you can also tap END MISSION to finish early.'; t=t.concat('#endm'); }   // v0.15.3
   const tp=R.tut.tips, key=V.n+':stuck'+k, sig=[V.days,V.free,V.pile.length,V.stats.plays,V.hand.map(c=>c.id).sort((a,b)=>a-b).join('.')].join('|');
   if(tp[key]===undefined){ tp[key]=sig; persist(); }
   if(tp[key]!==sig) return null;
-  return {key:'stuck'+k, text, ok:true, next:()=>{ tp[key]=-1; }, t};
+  return {key:'stuck'+k, text, ok:true, end:end||k===3, next:()=>{ tp[key]=-1; }, t};
 }
 /* ---- v0.15.2: a retried mission suggests the next play (tutMove). A hint only: nothing is forced, dimmed or blocked ---- */
 function tutSuggest(){
@@ -8053,6 +8065,13 @@ function tutHintSpot(x,bw,bh,rects){
   let best=4, bo=Infinity;
   for(let y=4;y<=innerHeight-bh-4;y+=4){ const o=obs.reduce((s,r)=>s+r.k*Math.max(0,Math.min(y+bh,r.y+r.h)-Math.max(y,r.y))*Math.max(0,Math.min(x+bw,r.x+r.w)-Math.max(x,r.x)),0); if(o<=bo){ bo=o; best=y; } }
   return best;
+}
+// v0.15.3: a GOT IT tip sits low on the routes, just above their totals, so it is next to the hand it talks about (it used to go to the top edge, over the target)
+function tutTipSpot(x,bw,bh,rects){
+  const foot=Math.min(...[...document.querySelectorAll('.col .foot')].map(e=>e.getBoundingClientRect().top).filter(v=>v>0)), y=Math.round(foot-bh-6);
+  if(!isFinite(foot)||y<4) return tutHintSpot(x,bw,bh,rects);
+  const hits=rects.some(r=>x<r.x+r.w&&x+bw>r.x&&y<r.y+r.h&&y+bh>r.y);
+  return hits?tutHintSpot(x,bw,bh,rects):y;
 }
 /* ---- the mission 1 reveal: slow, one caption at a time ---- */
 async function tutReveal(){
@@ -8098,7 +8117,7 @@ function tutSync(){
   const rev=!!G.tutRev;
   if(tutBlocked()||$('#banner').style.display==='flex'||(!rev&&(G.busy||(G.scoring&&G.phase!=='result')||G.pbusy))){ tutHide(); return; }
   const st=tutCur(); if(!st||(st.hint&&(G.fly.size||tutDragging()||G.pick))){ tutHide(); return; }
-  $('#endm').classList.toggle('tutglow',st.key==='stuck3'||st.key==='sugend');
+  $('#endm').classList.toggle('tutglow',!!st.end||st.key==='sugend');
   const shopish=G.where==='shop', ov=$('#overlay').style.display==='flex';
   if(!rev&&shopish!==ov){ tutHide(); return; }
   const rects=[], v=xrView(); for(const q of (st.t||[])) for(const e of document.querySelectorAll(q)){
@@ -8119,7 +8138,7 @@ function tutSync(){
   c.classList.add('on');
   // placement: never over a glowing target. Beside the target block when there is room, else the top or bottom edge, else wherever it overlaps least
   const bw=c.offsetWidth, bh=c.offsetHeight, x=Math.round((W-bw)/2), top=rects.length?Math.min(...rects.map(r=>r.y)):0, bot=rects.length?Math.max(...rects.map(r=>r.y+r.h)):0;
-  if(st.hint||st.ok){ c.style.left=x+'px'; c.style.top=Math.round(tutHintSpot(x,bw,bh,rects))+'px'; return; }
+  if(st.hint||st.ok){ c.style.left=x+'px'; c.style.top=Math.round(st.ok&&!st.hint?tutTipSpot(x,bw,bh,rects):tutHintSpot(x,bw,bh,rects))+'px'; return; }
   const over=y=>rects.reduce((s,r)=>s+Math.max(0,Math.min(y+bh,r.y+r.h)-Math.max(y,r.y))*Math.max(0,Math.min(x+bw,r.x+r.w)-Math.max(x,r.x)),0);
   const cands=rects.length?[top-bh-8, bot+8, 40, H-bh-6]:[Math.round(H*.36)];
   for(let y=40;y<H-bh;y+=12) if(rects.length) cands.push(y);

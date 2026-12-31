@@ -1,5 +1,8 @@
 # Technical notes (read only when a task needs them; grep, don't read whole)
 
+## v0.15.2 status
+Status (v0.15.2): tutorial fixes. Streak wording; a Fuel step right after mission 1's first card (`m1f`); a "nothing fits" tip names a colour when a new route is possible; a retried mission (`R.tut.retry`) skips info steps and the mission 1 reveal, then hints the next play (`tutMove` pure, `tutSuggest`); free-play tips are placed off the hand and deck (`tutHintSpot`). No balance, rules or save-format change.
+
 ## v0.14.0 bot results (one pass, no tuning)
 - Generalist (`sim10.js --runs 600 --procs 2`): 15.8% (v0.13.1: 19.5%).
 - `force10.js 500 wide --bot smart`: base 46.6%, Conductor forced 57.6% (v0.13.1: 35.8% / about 67%).
