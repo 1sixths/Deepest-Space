@@ -14,6 +14,10 @@
 - `force10.js 500 generalist --bot smart` (from mission 4; win-rate points against base 36.2%): The Astronomer +7.2, The Space Hog +3.4 (the bot never sells it).
 - `force10.js 500 wide --bot smart`, base 35.8%: The Conductor (growth 0.1) +31.0.
 
+## Previous status (v0.15.1)
+
+tap a route's cards = all four routes expand in place (`G.xr`, `#board.xr` is the one scroller, everything stays playable; the `#xp` view is gone); press and hold a route card for details. Tutorial (`R.tut={v,ack,tips,off,done}`): Starport tour (`TUT_SHOP1`, `s2i`), "nothing fits" tips (`tutStuckTip`, free play, missions 1-3). Unplayable buried pile cards are dimmed (`.bur`). No balance or save-format change.
+
 ## Previous status (v0.15.0)
 tutorial (3 fixed missions, `R.tut={v,ack,tips,off,done}`, own keys `expeditions.tut.v1` / `expeditions.tutseen.v1`; script `TUT_SCRIPT`/`tutStep`, one input guard `tutAllow`; never touches the real save, best score, scores, run logs or cloud) and a crew score recap on every result (`crewRecap` = total minus the re-score without that crew; effects that only act in the Starport show 0). Browser tests set the seen flag so PLAY skips the first-launch offer. `R.rv=14`, `R.tut` is optional.
 

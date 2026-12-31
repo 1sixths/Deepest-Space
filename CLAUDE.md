@@ -14,6 +14,6 @@
 4. Commit and push (`git -c push.negotiate=true push`).
 5. Publish with the artifact `publish_files` tool from the file on disk (as: index.html, path: /home/claude/deepest-space/index.html), not by pasting HTML.
 
-Status (v0.15.1): tap a route's cards = all four routes expand in place (`G.xr`, `#board.xr` is the one scroller, everything stays playable; the `#xp` view is gone); press and hold a route card for details. Tutorial (`R.tut={v,ack,tips,off,done}`): Starport tour (`TUT_SHOP1`, `s2i`), "nothing fits" tips (`tutStuckTip`, free play, missions 1-3). Unplayable buried pile cards are dimmed (`.bur`). No balance or save-format change.
+Status (v0.15.2): tutorial fixes. Streak wording; a Fuel step right after mission 1's first card (`m1f`); a "nothing fits" tip names a colour when a new route is possible; a retried mission (`R.tut.retry`) skips info steps and the mission 1 reveal, then hints the next play (`tutMove` pure, `tutSuggest`); free-play tips are placed off the hand and deck (`tutHintSpot`). No balance, rules or save-format change.
 
 Older versions, server and data details, bot results: `NOTES.md` (grep it, don't read it whole). Never rename the PBKDF2 salt `deepest-space|`, localStorage keys, D1 names or SCORE_SEASON. After each release, keep only the current version here and move the previous status to NOTES.md.

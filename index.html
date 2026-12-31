@@ -1098,6 +1098,8 @@ body{background-color:#03060d;background-image:radial-gradient(1.5px 1.5px at 23
 #coach p{margin:0;font-size:14px;line-height:1.35;color:#fff}
 #coachnext{margin-top:7px;min-height:44px;min-width:120px;border:none;border-radius:12px;font-weight:900;font-size:15px;letter-spacing:.08em;background:#ffd35a;color:#1a1200;cursor:pointer}
 #coach.nudge{animation:tnudge .4s}
+#coach.hint{pointer-events:none;width:max-content;max-width:min(260px,calc(100% - 20px));padding:4px 9px;border-radius:10px;background:rgba(13,26,69,.94)}
+#coach.hint p{font-size:12.5px;line-height:1.3;text-wrap:balance}
 @keyframes tnudge{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
 #deck.tutglow{box-shadow:0 0 0 3px #ffd35a,0 0 18px 6px rgba(255,211,90,.8);animation:pulse2 .9s ease-in-out infinite}
 #tutask{display:none;top:0;bottom:0;z-index:600;align-items:center;justify-content:center;padding:16px;background:rgba(3,6,13,.88)}
@@ -1202,7 +1204,7 @@ body{background-color:#03060d;background-image:radial-gradient(1.5px 1.5px at 23
 <!-- ===================== PURE GAME LOGIC (no DOM) ===================== -->
 <script id="logic">
 'use strict';
-const VERSION='0.15.1';
+const VERSION='0.15.2';
 const SAVE_GV='0.9';
 const COLORS = [
   {id:'ember', name:'Cinder', hex:'#e4572e', glyph:'▲'},   // red giant
@@ -3664,6 +3666,49 @@ function tutPackFix(R){
   else if(pk.kind==='tech'){ pk.opts=TUT_TECH.slice(); pk.dealt={}; for(const id of TUT_TECH) pk.dealt[id]=TUT_TECH_CARDS.map(tid); }
   const rec=packRec(R); if(rec) rec.options=packNames(R,pk);
 }
+/* v0.15.2: the suggested next play on a retried mission. Pure and deterministic: no RNG, no mutation, never the deck order.
+   Returns a legal move {t:'play'|'pile'|'refill'|'discard'|'end', id, ci, text}, or null. It only hints: nothing is forced. */
+function tutMove(V,pids){
+  if(!V||V.over||V.phase!=='play') return null;
+  const days=V.days, nm=ci=>COLORS[ci].name, card=c=>c.w?'the '+nm(c.c)+' Booster':nm(c.c)+' '+c.v;
+  const started=ci=>isStarted(V.cols[ci]), legal=new Map();
+  const on=c=>{ if(!legal.has(c.id)) legal.set(c.id,legalCols(V,pids,c)); return legal.get(c.id); };
+  const nums=ci=>V.hand.filter(c=>!c.w&&on(c).includes(ci)).sort((a,b)=>a.v-b.v||a.id-b.id);
+  const boosterOk=(c,ci)=>c.w&&days>2&&V.cols[ci].filter(x=>!x.w).length<3&&on(c).includes(ci);   // the same limits as the late-Booster tip
+  // 1. a Booster goes first on a started route that still has 2+ numbers coming
+  if(days>=3) for(const c of V.hand) if(c.w) for(const ci of on(c)) if(started(ci)&&boosterOk(c,ci)&&nums(ci).length>=2)
+    return {t:'play',id:c.id,ci,text:'Play the '+nm(c.c)+' Booster before your other '+nm(ci)+' cards.'};
+  // 2. a card that climbs a started route: the smallest gap first, the hand before the pile
+  const fit=[];
+  const add=(c,from)=>{ if(!c.w) for(const ci of on(c)) if(started(ci)) fit.push({c,ci,from,gap:Math.abs(c.v-colTop(V.cols[ci]))}); };
+  V.hand.forEach(c=>add(c,0)); if(!pileFaceDown(V)) pileReach(V,pids).forEach(c=>add(c,1));
+  fit.sort((a,b)=>a.gap-b.gap||a.from-b.from||a.c.id-b.c.id);
+  const best=fit[0], refill={t:'refill',text:'Refill your hand: it\'s free.'};
+  if(best){
+    if(best.gap>=4&&days>=7&&V.hand.length<=V.hs-2&&canRefill(V)) return refill;   // plenty of days: look for a closer card first
+    return {t:best.from?'pile':'play',id:best.c.id,ci:best.ci,text:'Play '+card(best.c)+(best.from?' from the pile':'')+': it climbs '+nm(best.ci)+'.'};
+  }
+  // 3. start a route with 3+ numbers of its colour (Booster first, then the lowest)
+  if(days>=3){
+    let go=null;
+    for(let ci=0;ci<4;ci++){ if(started(ci)) continue; const n=nums(ci); if(n.length>=3&&(!go||n.length>go.n.length)) go={ci,n}; }
+    if(go){ const b=V.hand.find(c=>boosterOk(c,go.ci)), c=b||go.n[0]; return {t:'play',id:c.id,ci:go.ci,text:'Start '+nm(go.ci)+': you have '+go.n.length+' '+nm(go.ci)+' cards.'}; }
+  }
+  // is more drawing worth it? Judged from WHICH cards are left (a player can see that), never their order
+  const useful=V.draw.some(c=>on(c).some(started))||(days>=3&&[0,1,2,3].some(ci=>!started(ci)&&V.hand.concat(V.draw).filter(c=>!c.w&&on(c).includes(ci)).length>=3));
+  // 4. refill
+  if(useful&&canRefill(V)) return refill;
+  // 5. a discard (free, or paid while there are days to use what it brings)
+  if(useful&&V.draw.length&&V.hand.length&&(V.free>0||days>=4)){
+    const count=c=>V.hand.filter(x=>!x.w&&x.c===c.c).length;
+    const rank=c=>!on(c).length?0:c.w?([0,1,2,3].some(ci=>boosterOk(c,ci))?3:1):2;
+    const c=V.hand.slice().sort((a,b)=>rank(a)-rank(b)||count(a)-count(b)||b.v-a.v||a.id-b.id)[0];
+    const why=rank(c)===0?'it doesn\'t fit':'you need it least';
+    return {t:'discard',id:c.id,text:'Discard '+card(c)+': '+why+(V.free>0||hasUp(c,'tractor')?'.':'. It costs 1 day.')};
+  }
+  // 6. nothing left
+  return {t:'end',text:'Tap END MISSION: nothing left that helps.'};
+}
 /* Crew recap: what each crew added = the mission's total minus the same mission scored again without that crew (Mult included).
    Works on copies: V, R and the RNG are never touched. Cards that carry a crew's mark from play time are cleaned for the re-score:
    Launch Chief's free Booster (lc), The Showman's copy (ec), Demolitions Expert's card (dz), and a doubled Wanderer's shared bonus (wd). */
@@ -3734,7 +3779,7 @@ function parseSave(str,rng=Math.random){
     if(!s||s.ver!==1||!SAVE_WHERE.includes(s.where)||!s.run||!s.V) return null;
     if(s.gv!==SAVE_GV) return {legacy:true,where:s.where,mute:!!s.mute,music:s.music!==false,log:legacyLogText(s)};
     const R=s.run,V=s.V,notes=[];
-    if(R.tut!==undefined){ const t=R.tut; if(!t||typeof t!=='object') return null; if(!t.ack||typeof t.ack!=='object') t.ack={}; if(!t.tips||typeof t.tips!=='object') t.tips={}; t.off=!!t.off; t.done=!!t.done; }
+    if(R.tut!==undefined){ const t=R.tut; if(!t||typeof t!=='object') return null; if(!t.ack||typeof t.ack!=='object') t.ack={}; if(!t.tips||typeof t.tips!=='object') t.tips={}; t.off=!!t.off; t.done=!!t.done; if(t.retry!==undefined) t.retry=+t.retry||0; }
     if(!Array.isArray(R.deck)||!R.deck.every(validCard)||!Array.isArray(R.patrons)||typeof R.gold!=='number'||typeof R.voyage!=='number') return null;
     if(!R.log||!Array.isArray(R.log.voyages)) R.log={abandoned:false,legacy:true,voyages:[]};
     else{ R.log.abandoned=!!R.log.abandoned; R.log.legacy=!!R.log.legacy; }
@@ -5722,7 +5767,7 @@ function howtoHTML(){
   <p><b>BUILD ROUTES</b> Play cards onto the route of their color. Each number must be equal to or higher than the last.</p>
   <p><b>DAYS</b> Playing a card costs a day. Play as many cards as you like, then tap the deck to refill your hand for free.</p>
   <p><b>DISCARDING</b> You can discard cards you don't want, or ones you won't use until later, just be careful not to bury them. Your first ${S.freeDiscards} discards each mission are free, then they cost a day each. You can play the top card of the discard pile as if it's in your hand. You can also destroy it, but that costs 1 day.</p>
-  <p><b>STREAKS</b> Playing multiple cards in a row builds up a streak, granting increasing bonus Points until you destroy a card or refill your hand. Discarding keeps your streak.</p>
+  <p><b>STREAKS</b> Cards you play on any combination of routes without refilling your hand build a streak. Each one scores 1 more Point than the last. Destroying a card also ends the streak. Discarding doesn't.</p>
   <p><b>BETWEEN MISSIONS</b> Spend credits on crew, card upgrades and planets.</p>
   <p><b>ACCOUNTS</b> Sign in on the title screen to keep your run on any device and post your best mission to the leaderboard.</p>
   <h3>GLOSSARY</h3>
@@ -7234,13 +7279,13 @@ function warpStreaks(x,y,mult,D){
 async function startScoring(){
   if(G.dead)return;
   app.classList.add('scr');killFloat();G.scoring=true;G.busy=true;G.phase='scoring';clearSel();G.pick=null;G.zoom=null;clearTargets();
-  $('#handwrap').style.display='none';$('#deck').style.visibility='hidden';$('#scorepanel').style.display='flex';$('#speedhint').style.display=ST.alwaysFast||(tutOn(G.run)&&G.V.n===1)?'none':'';$('#result').style.display='none';
+  $('#handwrap').style.display='none';$('#deck').style.visibility='hidden';$('#scorepanel').style.display='flex';$('#speedhint').style.display=ST.alwaysFast||(tutOn(G.run)&&G.V.n===1&&G.run.tut.retry!==1)?'none':'';$('#result').style.display='none';
   $('#projlbl').textContent='SCORE';$('#projsub').textContent='';$('#infobox').classList.add('sc');$('#proj').textContent='0';$('#proj')._o={v:0};$('#proj').className='';
   G.fired=[false,false,false,false];
   layoutMetrics(); renderColumns(); renderPile();
   document.querySelectorAll('.fm').forEach(e=>e.classList.remove('ign'));
   document.querySelectorAll('.col').forEach(c=>setMeter(+c.dataset.ci,0,{instant:true,quiet:true}));
-  if(tutOn(G.run)&&G.V.n===1){ await tutReveal(); return; }
+  if(tutOn(G.run)&&G.V.n===1&&G.run.tut.retry!==1){ await tutReveal(); return; }
   const fast=()=>gsap.globalTimeline.timeScale(fastScale());
   if(ST.alwaysFast)fast(); else gsap.globalTimeline.timeScale(normScale());
   document.addEventListener('pointerdown',fast);
@@ -7842,18 +7887,20 @@ function tutRetry(){
   const R=G.run; if(!tutOn(R)||!R.res||!R.res.tutMiss) return;
   const n=G.V.n; R.voyage=n-1; delete R.attempts[n]; R.res=null; R.cs=jclone((R.tut.pre&&R.tut.pre.cs)||{});
   for(const k of Object.keys(R.tut.ack)) if(k.startsWith('m'+n)) delete R.tut.ack[k];
-  for(const k of Object.keys(R.tut.tips)) if(k.startsWith(n+':')) delete R.tut.tips[k];
+  R.tut.retry=n;     // v0.15.2: no explanations again, short opening steps, then suggestions. One-time tips stay seen
   nextVoyage();
 }
+const tutRetrying=()=>tutPlaying()&&tutOn(G.run)&&!!G.V&&G.run.tut.retry===G.V.n;
 /* ---- the script ---- */
 const tutCard=k=>'#hand [data-cid="'+tid(k)+'"]';
 const tutCol=ci=>'.col[data-ci="'+ci+'"]';
 const TUT_SCRIPT={
   1:[ {info:'m1i', text:'Reach the target before your days run out.', t:['#top .stats']},
       {play:'C2', text:'Play Cinder 2 on its route. Every card is worth 10 Points and uses 1 day.'},
+      {info:'m1f', text:'Starting a route costs 25 Fuel, so Cinder is at −15. Keep adding cards to pay it off.', t:['.col[data-ci="0"] .foot'], when:V=>V.cols[0].length===1},
       {play:'C4', text:'Each number must be equal to or higher than the last.'},
-      {play:'C7', text:'Cards played in a row build a streak: +1, then +2, then +3 Points.'},
-      {play:'C9', text:'Starting a route costs 25 Fuel, so it needs at least 3 cards to pay off.'},
+      {play:'C7', text:'Cards you play on any combination of routes without refilling your hand build a streak. Each one scores 1 more Point than the last.'},
+      {play:'C9', text:'Cinder has paid off its Fuel. Keep the streak going.'},
       {refill:1, text:'Tap the deck to refill your hand. It\'s free, but it ends your streak.'},
       {info:'m1go', text:'Your turn. Finish the mission.', t:[]} ],
   2:[ {play:'VB', text:'This is a Booster. Play it early: every number card after it adds +0.2 Mult to the route.'},
@@ -7884,14 +7931,17 @@ function tutStep(){
   const ack=R.tut.ack;
   if(G.where==='voyage'){
     const list=TUT_SCRIPT[V.n]; if(!list||V.over||G.scoring||G.phase==='result'||ack['m'+V.n+'go']) return null;
+    const short=R.tut.retry===V.n;     // a retry: no info steps, and each forced step just names its card
+    const nm=k=>COLORS[CLET.indexOf(k[0])].name+(k[1]==='B'?' Booster':' '+k.slice(1)), said=(d,t)=>short?t:d.text;
     for(const d of list){
       const k=d.play||d.discard||d.pile, id=k?tid(k):null, inHand=k&&V.hand.some(c=>c.id===id);
-      if(d.info){ if(ack[d.info]) continue; return {key:d.info, text:d.text, next:()=>{ ack[d.info]=1; }, t:d.t}; }
-      if(d.play){ if(!inHand) continue; const ci=Math.floor(id/11); return {key:'p'+k, text:d.text, a:'play', id, ci, t:[tutCard(k),tutCol(ci)]}; }
-      if(d.discard){ if(!inHand) continue; return {key:'d'+k, text:d.text, a:'discard', id, t:[tutCard(k),'#pilezone']}; }
-      if(d.refill){ if(V.stats.drawDeck>0) continue; return {key:'rf', text:d.text, a:'refill', t:['#deck']}; }
-      if(d.pile){ if(!V.pile.some(c=>c.id===id)) continue; return {key:'pl'+k, text:d.text, a:'pile', id, ci:Math.floor(id/11), t:['#pilezone [data-cid="'+id+'"]',tutCol(Math.floor(id/11))]}; }
+      if(d.info){ if(short||ack[d.info]||(d.when&&!d.when(V))) continue; return {key:d.info, text:d.text, next:()=>{ ack[d.info]=1; }, t:d.t}; }
+      if(d.play){ if(!inHand) continue; const ci=Math.floor(id/11); return {key:'p'+k, text:said(d,'Play '+(d.play&&d.play[1]==='B'?'the ':'')+nm(k)+'.'), a:'play', id, ci, t:[tutCard(k),tutCol(ci)]}; }
+      if(d.discard){ if(!inHand) continue; return {key:'d'+k, text:said(d,'Discard '+nm(k)+'.'), a:'discard', id, t:[tutCard(k),'#pilezone']}; }
+      if(d.refill){ if(V.stats.drawDeck>0) continue; return {key:'rf', text:said(d,'Refill your hand.'), a:'refill', t:['#deck']}; }
+      if(d.pile){ if(!V.pile.some(c=>c.id===id)) continue; return {key:'pl'+k, text:said(d,'Play '+nm(k)+' from the pile.'), a:'pile', id, ci:Math.floor(id/11), t:['#pilezone [data-cid="'+id+'"]',tutCol(Math.floor(id/11))]}; }
     }
+    if(short) ack['m'+V.n+'go']=1;     // the opening is done: the script never comes back
     return null;
   }
   if(G.where==='shop'){
@@ -7970,17 +8020,40 @@ function tutStuck(){
 }
 function tutStuckTip(){
   const R=G.run, V=G.V; if(!tutPlaying()||!tutOn(R)||R.tut.done||G.where!=='voyage'||!V||V.n>3||V.over||G.phase!=='play'||G.busy||G.scoring||tutStep()||!tutStuck()) return null;
+  // v0.15.2: never say nothing fits while a hand or pile card could start a new route
+  const P=PIDS(), cards=V.hand.concat(pileFaceDown(V)?[]:pileReach(V,P)), on=(c,ci)=>legalCols(V,P,c).includes(ci);
+  let fresh=null, most=-1;
+  for(let ci=0;ci<4;ci++){ if(isStarted(V.cols[ci])||!cards.some(c=>on(c,ci))) continue; const n=V.hand.filter(c=>on(c,ci)).length; if(n>most){ most=n; fresh=COLORS[ci].name; } }
+  const could=fresh&&'You could start '+fresh+', but ';
   let k, text, t;
-  if(canRefill(V)){ k=1; text='Nothing here fits your routes. Tap the deck to refill your hand for free.'; t=['#deck']; }
-  else if(V.free>0&&V.draw.length&&V.hand.length){ k=2; text='Nothing fits your routes. Discard a card you don\'t need (your first 3 each mission are free), then tap the deck for a new one.'; t=['#hand','#pilezone']; }
-  else if(V.days<3&&endOk()){ k=3; text='Nothing fits, and a new route would lose Points now. Tap END MISSION to finish early. Unused days cost nothing.'; t=['#endm']; }
+  if(canRefill(V)){ k=1; t=['#deck']; text=fresh?could+'a new route needs about 3 cards to pay off its Fuel. Tap the deck to refill for free and look for a better play.':'Nothing here fits your routes. Tap the deck to refill your hand for free.'; }
+  else if(V.free>0&&V.draw.length&&V.hand.length){ k=2; t=['#hand','#pilezone']; text=fresh?could+'a new route needs about 3 cards to pay off its Fuel. Or discard a card you don\'t need for free, then tap the deck for a new one.':'Nothing fits your routes. Discard a card you don\'t need (your first 3 each mission are free), then tap the deck for a new one.'; }
+  else if(V.days<3&&endOk()){ k=3; t=['#endm']; text=fresh?could+'there aren\'t enough days left to pay off its Fuel. Tap END MISSION to finish early. Unused days cost nothing.':'Nothing fits. Tap END MISSION to finish early. Unused days cost nothing.'; }
   else return null;
   const tp=R.tut.tips, key=V.n+':stuck'+k, sig=[V.days,V.free,V.pile.length,V.stats.plays,V.hand.map(c=>c.id).sort((a,b)=>a-b).join('.')].join('|');
   if(tp[key]===undefined){ tp[key]=sig; persist(); }
   if(tp[key]!==sig) return null;
   return {key:'stuck'+k, text, ok:true, next:()=>{ tp[key]=-1; }, t};
 }
-const tutCur=()=>tutStep()||tutStuckTip()||tutPileTip();
+/* ---- v0.15.2: a retried mission suggests the next play (tutMove). A hint only: nothing is forced, dimmed or blocked ---- */
+function tutSuggest(){
+  if(!tutRetrying()||G.run.tut.done||G.where!=='voyage'||G.V.over||G.phase!=='play'||G.busy||G.scoring||tutStep()) return null;
+  const V=G.V, m=tutMove(V,PIDS()); if(!m) return null;
+  const hand='#hand [data-cid="'+m.id+'"]';
+  const t=m.t==='play'?[hand,tutCol(m.ci)]:m.t==='pile'?['#pilezone [data-cid="'+m.id+'"]',tutCol(m.ci)]:m.t==='discard'?[hand,'#pilezone']:m.t==='refill'?['#deck']:['#endm'];
+  return {key:'sug'+m.t+(m.id===undefined?'':m.id), text:m.text, ok:true, hint:true, move:m, t};
+}
+const tutCur=()=>tutStep()||tutSuggest()||tutStuckTip()||tutPileTip();
+const tutDragging=()=>(HD.id!=null&&HD.dragging)||(PZ.on&&!!PZ.drag);
+/* the suggestion bubble stays up all mission, and the passing tips sit over free play: both go where they cover the least, never the hand, deck or pile if there is any other spot */
+function tutHintSpot(x,bw,bh,rects){
+  const obs=[]; const add=(q,w)=>{ for(const e of document.querySelectorAll(q)){ const r=e.getBoundingClientRect(); if(r.width&&r.height) obs.push({x:r.left,y:r.top,w:r.width,h:r.height,k:w}); } };
+  add('#hand .card,#deck,#pilezone .card,#endm,#undo',1000); add('.qmb',20); add('.col .cards .card',40); add('.col .foot',8); add('.col .chead',4); add('#top',2);
+  for(const r of rects) obs.push({x:r.x,y:r.y,w:r.w,h:r.h,k:1000});
+  let best=4, bo=Infinity;
+  for(let y=4;y<=innerHeight-bh-4;y+=4){ const o=obs.reduce((s,r)=>s+r.k*Math.max(0,Math.min(y+bh,r.y+r.h)-Math.max(y,r.y))*Math.max(0,Math.min(x+bw,r.x+r.w)-Math.max(x,r.x)),0); if(o<=bo){ bo=o; best=y; } }
+  return best;
+}
 /* ---- the mission 1 reveal: slow, one caption at a time ---- */
 async function tutReveal(){
   const V=G.V, R=G.run, res=scoreVoyage(V,allPids(R));
@@ -8024,8 +8097,8 @@ function tutSync(){
   if(!on){ if(TUTSIG) tutHide(); return; }
   const rev=!!G.tutRev;
   if(tutBlocked()||$('#banner').style.display==='flex'||(!rev&&(G.busy||(G.scoring&&G.phase!=='result')||G.pbusy))){ tutHide(); return; }
-  const st=tutCur(); if(!st){ tutHide(); return; }
-  $('#endm').classList.toggle('tutglow',st.key==='stuck3');
+  const st=tutCur(); if(!st||(st.hint&&(G.fly.size||tutDragging()||G.pick))){ tutHide(); return; }
+  $('#endm').classList.toggle('tutglow',st.key==='stuck3'||st.key==='sugend');
   const shopish=G.where==='shop', ov=$('#overlay').style.display==='flex';
   if(!rev&&shopish!==ov){ tutHide(); return; }
   const rects=[], v=xrView(); for(const q of (st.t||[])) for(const e of document.querySelectorAll(q)){
@@ -8033,7 +8106,7 @@ function tutSync(){
     const r=e.getBoundingClientRect(); let y0=r.top, y1=r.bottom;
     if(v&&e.closest('#board')){ const inCards=!!e.closest('.cards'); y0=Math.max(y0,inCards?v.t:v.top); y1=Math.min(y1,inCards?v.b:v.bottom); }
     if(r.width&&y1>y0) rects.push({x:r.left-4,y:y0-4,w:r.width+8,h:y1-y0+8}); }
-  const W=innerWidth, H=innerHeight, sig=st.key+'|'+W+'x'+H+'|'+rects.map(r=>[r.x,r.y,r.w,r.h].map(Math.round).join(',')).join(';');
+  const W=innerWidth, H=innerHeight, sig=st.key+'|'+W+'x'+H+'|'+rects.map(r=>[r.x,r.y,r.w,r.h].map(Math.round).join(',')).join(';')+(st.hint||st.ok?'|'+[...document.querySelectorAll('#hand .card,#pilezone .card,.col .cards .card')].map(e=>{ const r=e.getBoundingClientRect(); return Math.round(r.left)+'.'+Math.round(r.top); }).join():'');
   if(sig===TUTSIG) return; TUTSIG=sig;
   const box=r=>`<rect x="${r.x.toFixed(1)}" y="${r.y.toFixed(1)}" width="${r.w.toFixed(1)}" height="${r.h.toFixed(1)}" rx="10"`;
   const dim=$('#tdim');
@@ -8042,10 +8115,11 @@ function tutSync(){
     dim.classList.add('on');
   }else{ dim.innerHTML=rects.map(r=>box(r)+' class="tring"/>').join(''); dim.classList.toggle('on',!!rects.length); }
   const c=$('#coach'), nx=$('#coachnext');
-  $('#coachtxt').textContent=st.text; nx.style.display=st.next?'':'none'; nx.textContent=st.ok?'GOT IT':'NEXT';
+  $('#coachtxt').textContent=st.text; c.classList.toggle('hint',!!st.hint); nx.style.display=st.next?'':'none'; nx.textContent=st.ok?'GOT IT':'NEXT';
   c.classList.add('on');
   // placement: never over a glowing target. Beside the target block when there is room, else the top or bottom edge, else wherever it overlaps least
   const bw=c.offsetWidth, bh=c.offsetHeight, x=Math.round((W-bw)/2), top=rects.length?Math.min(...rects.map(r=>r.y)):0, bot=rects.length?Math.max(...rects.map(r=>r.y+r.h)):0;
+  if(st.hint||st.ok){ c.style.left=x+'px'; c.style.top=Math.round(tutHintSpot(x,bw,bh,rects))+'px'; return; }
   const over=y=>rects.reduce((s,r)=>s+Math.max(0,Math.min(y+bh,r.y+r.h)-Math.max(y,r.y))*Math.max(0,Math.min(x+bw,r.x+r.w)-Math.max(x,r.x)),0);
   const cands=rects.length?[top-bh-8, bot+8, 40, H-bh-6]:[Math.round(H*.36)];
   for(let y=40;y<H-bh;y+=12) if(rects.length) cands.push(y);

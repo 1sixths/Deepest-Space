@@ -19,7 +19,7 @@ v0.12.1: the last block plays the new Starport at 360x640 and 390x844 (4 + 4 til
 v0.12.0: a block runs at 390x844 and 360x640 (win screen Continue / End Run and reload, pending picks and their chips, Body Double with full crew, Training, Research Grant, Infinite labels, the mission 24 double hazard, short big numbers, the Infinite board with a mocked API, sideways fit) and writes the combined sheet `v012.png` to SHOTS.
 
 ## tutorial_test.mjs
-`node tutorial_test.mjs`: v0.15.0 checks in Chrome (same setup as ux_test). The whole tutorial into mission 4, forced steps blocking other input, miss and retry, reloads, the real save / best score / network kept untouched, the first-launch offer, a simple player clearing the three fixed deals, and the crew recap.
+`node tutorial_test.mjs`: v0.15.0 checks in Chrome (same setup as ux_test). v0.15.2 adds the Fuel step, the new-route tip and retried missions (suggestions followed to a clear, random states). The whole tutorial into mission 4, forced steps blocking other input, miss and retry, reloads, the real save / best score / network kept untouched, the first-launch offer, a simple player clearing the three fixed deals, and the crew recap.
 
 ## tablet_test.mjs
 `node tablet_test.mjs`: v0.11.10 checks in Chrome (same setup as ux_test). Tablet layout (min-width 600 and min-height 700): column width, hand card size, no horizontal overflow, hand / deck / discard on screen at 744x1133, 810x1080, 1024x1366 and rotated, 390x844 unchanged; every Starport popup and mission tooltip fully on screen with the caret on the tapped tile; a hand-to-route drag at 810x1080; rotating mid-game; title, How to Play, card browser, pack opening and result fit.
