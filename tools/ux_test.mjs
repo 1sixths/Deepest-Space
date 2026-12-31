@@ -17,7 +17,7 @@ const srv = http.createServer((q, r) => {
 await new Promise(r => srv.listen(0, r)); const URL0 = 'http://localhost:' + srv.address().port + '/';
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
 let n = 0; const ok = (c, m) => { n++; assert(c, m); };
-const mk = async (w = 390, h = 844, extra = {}) => { const ctx = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, ...extra }); await ctx.addInitScript('window.__skipTap=1');
+const mk = async (w = 390, h = 844, extra = {}) => { const ctx = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true, ...extra }); await ctx.addInitScript('window.__skipTap=1;try{localStorage.setItem("expeditions.tutseen.v1","1")}catch(e){}');
   await ctx.route('**/cdnjs.cloudflare.com/**', r => r.fulfill({ contentType: 'application/javascript', body: GSAP })); await ctx.route('**/fonts.googleapis.com/**', r => r.abort());
   const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message + ' @' + (e.stack || '').split('\n').slice(1, 3).join(';'))); return { ctx, p }; };
 const reset = () => Object.assign(S, { old: false, oldAlways: false, vj: 'ok', loads: 0, vhits: 0 });
@@ -75,7 +75,7 @@ try {
     await p.waitForSelector('#overlay.ttl .big.main'); await p.waitForTimeout(400);
     const L = await p.evaluate(() => [...document.querySelectorAll('#overlay.ttl .big')].filter(e => !e.hidden && e.offsetParent).map(e => { const r = e.getBoundingClientRect(); return { a: e.dataset.act, x: r.left, y: r.top, w: r.width, h: r.height, r: r.right, b: r.bottom, fs: parseFloat(getComputedStyle(e).fontSize) }; }));
     const main = L.find(x => x.a === (withRun ? 'loadsave' : 'mode')), rest = L.filter(x => x !== main);
-    ok(main && rest.length >= 2 && (!withRun || rest.length === 3), `${w}x${h} title buttons: ${L.map(x => x.a).join(',')}`);
+    ok(main && rest.length >= 2 && (!withRun || rest.length === 4), `${w}x${h} title buttons: ${L.map(x => x.a).join(',')}`);
     ok(rest.every(x => main.w >= x.w * 1.4 && main.h >= x.h * 1.6 && main.fs >= x.fs * 2), `${w}x${h}${withRun ? ' (run)' : ''}: the main button is clearly the biggest`);
     ok(Math.abs((main.x + main.w / 2) - w / 2) < 2, 'main button centred');
     ok(L.every(x => x.x >= 8 && x.r <= w - 8 && x.b <= h), `${w}x${h}: everything inside the screen ` + JSON.stringify(L.map(x => [x.a, Math.round(x.x), Math.round(x.r), Math.round(x.b)])));

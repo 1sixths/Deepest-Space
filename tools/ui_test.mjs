@@ -5,7 +5,7 @@ const { chromium } = createRequire(PW + '/')('playwright-core'); fs.mkdirSync(OU
 const HTML = fs.readFileSync(process.env.EXPEDITIONS_HTML || path.join(here, '..', 'index.html'), 'utf8'), GSAP = fs.readFileSync(PW + '/node_modules/gsap/dist/gsap.min.js', 'utf8');
 const srv = http.createServer((q, r) => { if (q.url.startsWith('/api/')) { r.writeHead(503); r.end('{}'); } else { r.writeHead(200, { 'Content-Type': 'text/html' }); r.end(HTML); } }); await new Promise(r => srv.listen(0, '127.0.0.1', r));
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
-const ctx = await b.newContext({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true }); await ctx.addInitScript('window.__skipTap=1');
+const ctx = await b.newContext({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true }); await ctx.addInitScript('window.__skipTap=1;try{localStorage.setItem("expeditions.tutseen.v1","1")}catch(e){}');
 await ctx.route('**/cdnjs.cloudflare.com/**', r => r.fulfill({ contentType: 'application/javascript', body: GSAP })); await ctx.route('**/fonts.googleapis.com/**', r => r.abort());
 const p = await ctx.newPage(), errs = []; p.on('pageerror', e => errs.push(e.message)); let n = 0; const ok = (c, m) => { n++; assert(c, m); };
 try {
@@ -315,7 +315,7 @@ try {
   await p.setViewportSize({ width: 390, height: 780 });
   // ---------- v0.12.0: Infinite, pending picks, levels, Body Double, Training, big numbers, the Infinite board (at both phone sizes) ----------
   for (const [W, H] of [[390, 844], [360, 640]]) {
-    const cx = await b.newContext({ viewport: { width: W, height: H }, hasTouch: true, isMobile: true }); await cx.addInitScript('window.__skipTap=1');
+    const cx = await b.newContext({ viewport: { width: W, height: H }, hasTouch: true, isMobile: true }); await cx.addInitScript('window.__skipTap=1;try{localStorage.setItem("expeditions.tutseen.v1","1")}catch(e){}');
     await cx.route('**/cdnjs.cloudflare.com/**', r => r.fulfill({ contentType: 'application/javascript', body: GSAP })); await cx.route('**/fonts.googleapis.com/**', r => r.abort());
     await cx.route('**/api/infinite/board*', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ rows: [{ rank: 1, name: 'Starlight Voyager', mission: 33, score: 48765432100000 }, { rank: 2, name: 'Comet', mission: 24, score: 4700000 }, { rank: 3, name: 'Nova', mission: 13, score: 2500 }], me: null }) }));
     const q = await cx.newPage(), qe = []; q.on('pageerror', e => qe.push(e.message));
@@ -367,7 +367,7 @@ try {
   // ---------- v0.12.1: 3 crew + 1 upgrade over 4 research tiles, Training+, the Aurum pick, the Restock card (both phone sizes) -> v0121.png ----------
   { const shots = [];
     for (const [W, H] of [[360, 640], [390, 844]]) {
-      const cx = await b.newContext({ viewport: { width: W, height: H }, hasTouch: true, isMobile: true }); await cx.addInitScript('window.__skipTap=1');
+      const cx = await b.newContext({ viewport: { width: W, height: H }, hasTouch: true, isMobile: true }); await cx.addInitScript('window.__skipTap=1;try{localStorage.setItem("expeditions.tutseen.v1","1")}catch(e){}');
       await cx.route('**/cdnjs.cloudflare.com/**', r => r.fulfill({ contentType: 'application/javascript', body: GSAP })); await cx.route('**/fonts.googleapis.com/**', r => r.abort());
       const q = await cx.newPage(), qe = []; q.on('pageerror', e => qe.push(e.message)); const at = m => W + 'x' + H + ': ' + m;
       await q.goto('http://localhost:' + srv.address().port); await q.click('[data-act="mode"]'); await q.waitForFunction(() => G.V && G.active && !G.busy, null, { timeout: 20000 });
@@ -413,7 +413,7 @@ try {
     await pg.setContent('<body style="margin:0;display:grid;grid-template-columns:repeat(4,390px);gap:10px;background:#f0f;align-items:start">' + shots.map(x => '<img width=' + x.W + ' height=' + x.H + ' src="data:image/png;base64,' + x.data.toString('base64') + '">').join('')); await pg.waitForTimeout(500);
     await pg.screenshot({ path: OUT + '/v0121.png', fullPage: true }); await pg.close(); }
   // ---------- v0.13.0: aligned rows, expanded view, row match pops, System bonus, Clone skip, free pick, fitting, lag, title clear ----------
-  { const cx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }); await cx.addInitScript('window.__skipTap=1');
+  { const cx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }); await cx.addInitScript('window.__skipTap=1;try{localStorage.setItem("expeditions.tutseen.v1","1")}catch(e){}');
     await cx.route('**/cdnjs.cloudflare.com/**', r => r.fulfill({ contentType: 'application/javascript', body: GSAP })); await cx.route('**/fonts.googleapis.com/**', r => r.abort());
     const q = await cx.newPage(), qe = []; q.on('pageerror', e => qe.push(e.message)); const shots = [];
     const snap = async (name) => shots.push({ name, data: await q.screenshot({ path: OUT + '/v013_' + name + '.png' }) });
@@ -527,7 +527,7 @@ try {
     await pg.setContent('<body style="margin:0;display:grid;grid-template-columns:repeat(5,390px);gap:10px;background:#f0f;align-items:start">' + pick.map(x => '<img width=390 src="data:image/png;base64,' + x.data.toString('base64') + '">').join('')); await pg.waitForTimeout(300);
     await pg.screenshot({ path: OUT + '/combined.png', fullPage: true, scale: 'css' }); await cx.close(); }
   // v0.14.0 Tech overhaul at 360x740: crate steps, Test Lab rerolls, replace prompts, grown tooltip, The Terraformer's pick, free reroll
-  { const cx = await b.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true }); await cx.addInitScript('window.__skipTap=1');
+  { const cx = await b.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true }); await cx.addInitScript('window.__skipTap=1;try{localStorage.setItem("expeditions.tutseen.v1","1")}catch(e){}');
     await cx.route('**/cdnjs.cloudflare.com/**', r => r.fulfill({ contentType: 'application/javascript', body: GSAP })); await cx.route('**/fonts.googleapis.com/**', r => r.abort());
     const q = await cx.newPage(), qe = []; q.on('pageerror', e => qe.push(e.message)); const shots = [], snap = async () => { await q.waitForTimeout(500); shots.push(await q.screenshot()); };
     await q.goto('http://localhost:' + srv.address().port); await q.click('[data-act="mode"]'); await q.waitForFunction(() => G.V && G.active && !G.busy, null, { timeout: 20000 });

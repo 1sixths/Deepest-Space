@@ -34,7 +34,7 @@ const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome'
 let checks = 0;
 const ok = (c, m) => { checks++; assert(c, m); };
 async function newCtx(w, h) {
-  const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: true, isMobile: true }); await ctx.addInitScript('window.__skipTap=1');
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: true, isMobile: true }); await ctx.addInitScript('window.__skipTap=1;try{localStorage.setItem("expeditions.tutseen.v1","1")}catch(e){}');
   await ctx.route('**/cdnjs.cloudflare.com/**', r => r.fulfill({ contentType: 'application/javascript', body: GSAP }));
   await ctx.route('**/fonts.googleapis.com/**', r => r.abort());
   await ctx.route('**/api/**', r => apiDown ? r.abort() : r.continue());
@@ -206,7 +206,7 @@ async function scenario(W, H, sheet) {
 async function scenario2(W, H) {
   const tag = W + 'x' + H; apiDown = false; const shots = {};
   env.DB.raw.exec('DELETE FROM run_logs; DELETE FROM mission_builds; DELETE FROM score_builds; DELETE FROM scores; DELETE FROM counters');
-  const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, hasTouch: true, isMobile: true, acceptDownloads: true }); await ctx.addInitScript('window.__skipTap=1');
+  const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, hasTouch: true, isMobile: true, acceptDownloads: true }); await ctx.addInitScript('window.__skipTap=1;try{localStorage.setItem("expeditions.tutseen.v1","1")}catch(e){}');
   await ctx.route('**/cdnjs.cloudflare.com/**', r => r.fulfill({ contentType: 'application/javascript', body: GSAP })); await ctx.route('**/fonts.googleapis.com/**', r => r.abort());
   await ctx.route('**/api/**', r => apiDown ? r.abort() : r.continue());
   const A = await newPage(ctx); const snap = async n => { shots[n] = await A.screenshot(); };

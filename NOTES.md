@@ -14,6 +14,9 @@
 - `force10.js 500 generalist --bot smart` (from mission 4; win-rate points against base 36.2%): The Astronomer +7.2, The Space Hog +3.4 (the bot never sells it).
 - `force10.js 500 wide --bot smart`, base 35.8%: The Conductor (growth 0.1) +31.0.
 
+## Previous status (v0.14.1)
+growing Tech (`card.gr={techId:count}`, value = base + step x count; `techAmt`, `commitGrowth`; copies use the start value, Echo grows twice); `TECH_GROUPS` (one per group), max 4 Tech, replace flow (`techResult`, `packApply(R,id,out)`); Supernova `retired`, Wild rare; Tech Crates show 4 / 5. Discovery `testlab` (one reroll of the Tech choices and of the cards). Crew `terraformer` (free planet pick, `R.pend` `{k:'terra'}`) and `governor` (+`CN.governor` 50% of the highest planet's own level bonus, whole Points; v0.14.0 doubled it). Restock: first reroll free (`rerollPrice`). `conductorGrow` 0.05. `R.rv=14`. Build records carry optional card `g` (needs the worker deployed).
+
 ## Previous status (v0.13.1)
 System level = the lowest planet's level (`sysLv`; each gives every route +`CFG.sysChips` 1 Point per number card and +`CFG.sysWarp` 0.1 Mult, `sysGain` / `planetGain`; The Astronomer multiplies it, `astroF`; Deep Space and milestones use own level); chip `.syschip` in `#drow`, fifth Starport tile, `SYS_ICON`. Crossbeam: its card is wild for row matches (`rowGroups`; at most one base match per row; Mirror Pilot counts it for one number), no Mult. `conductorGrow` 0.1. New crew `astronomer`, `spacehog` (sell value in `R.cs.spacehog`; every sale goes through `sellOf`, a rehire resets via `hogReset`). Hidden tab: `audioHide` / `audioShow` (fade `OUT`, drop voices, suspend). Infinite board rows open `GET /api/infbuild?id=<rowid>` (worker, no schema change).
 

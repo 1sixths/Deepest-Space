@@ -8,7 +8,7 @@ const srv = http.createServer((q, r) => { if (q.url.startsWith('/api/') || q.url
 await new Promise(r => srv.listen(0, r)); const URL0 = 'http://localhost:' + srv.address().port + '/';
 const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 let n = 0; const ok = (c, m) => { n++; assert(c, m); };
-const mk = async (w, h) => { const ctx = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true }); await ctx.addInitScript('window.__skipTap=1');
+const mk = async (w, h) => { const ctx = await b.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true }); await ctx.addInitScript('window.__skipTap=1;try{localStorage.setItem("expeditions.tutseen.v1","1")}catch(e){}');
   await ctx.route('**/cdnjs.cloudflare.com/**', r => r.fulfill({ contentType: 'application/javascript', body: GSAP })); await ctx.route('**/fonts.googleapis.com/**', r => r.abort());
   const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); return { ctx, p }; };
 const inRun = p => p.waitForFunction(() => typeof G !== 'undefined' && G.V && G.active && !G.busy, null, { timeout: 20000 });
@@ -48,7 +48,7 @@ try {
     ok(p.errs.length === 0, `${tag}: ${p.errs.join('|')}`); await ctx.close(); }
 
   // v0.11.12: short PC windows scale the whole column down (nothing overlaps, everything on screen); a phone on its side gets the "turn upright" note and the game is untouched
-  for (const [w, h] of [[1920, 950], [1366, 650], [1280, 560]]) { const tag = `PC ${w}x${h}`; const ctx = await b.newContext({ viewport: { width: w, height: h } }); await ctx.addInitScript('window.__skipTap=1');
+  for (const [w, h] of [[1920, 950], [1366, 650], [1280, 560]]) { const tag = `PC ${w}x${h}`; const ctx = await b.newContext({ viewport: { width: w, height: h } }); await ctx.addInitScript('window.__skipTap=1;try{localStorage.setItem("expeditions.tutseen.v1","1")}catch(e){}');
     await ctx.route('**/cdnjs.cloudflare.com/**', r => r.fulfill({ contentType: 'application/javascript', body: GSAP })); await ctx.route('**/fonts.googleapis.com/**', r => r.abort()); const p = await ctx.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message));
     await p.goto(URL0); await p.click('[data-act="mode"]'); await inRun(p); await p.waitForTimeout(400);
     const m = await p.evaluate(() => { const r = q => document.querySelector(q).getBoundingClientRect(); return { k: TABK, stack: r('.col .cards').height, hand: [r('#hand').top, r('#hand').bottom], board: r('#board').bottom, deck: [r('#deck').top, r('#deck').bottom], left: r('#app').left, right: innerWidth - r('#app').right, note: getComputedStyle(document.querySelector('#turnp')).display }; });
