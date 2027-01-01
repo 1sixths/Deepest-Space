@@ -62,5 +62,15 @@ for(let i=0;i<Math.ceil(RUNS/2);i++){
 }
 console.log('infinite fuzz: '+inf+' runs continued, deepest mission cleared '+deepest+', missions with a double '+dbl+', with levels '+lvl);
 if(!inf||!dbl||!lvl||deepest<24){ bad++; if(!first) first='the Infinite runs did not reach what they should'; }
+// v0.16.0: the new crew (with their Body Doubles) and Cinder Lv 3, so the free Booster is in every mission
+const V16=['loadmaster','parade','deepranger','banker','relayop','drifter','recruiter','broadcaster','fullrow','choreographer','drummer','marathon','oneofakind','highroller','saboteur'];
+let free=0, copies=0, grew=0;
+{ const start=L.startMission; L.startMission=function(R){ R.planets[0]=Math.max(3,R.planets[0]||0); const V=start.apply(this,arguments); if(V.hand.some(c=>c.fr)) free++; return V; };
+  const settle=L.settleVoyage; L.settleVoyage=function(R,V){ if(V.cols.some(col=>col.some(c=>c.bc))) copies++; const r=settle.apply(this,arguments); if(['parade','deepranger','recruiter','drummer','choreographer'].some(k=>R.cs&&R.cs[k]!=null)) grew++; return r; };
+  for(let i=0;i<RUNS;i++){ const crew=[V16[i%V16.length],V16[(i+5)%V16.length],V16[(i+10)%V16.length]]; if(i%4===0) crew.push('broadcaster','broadcaster_2');
+    S.runOne(12000+i,{mode:'turbo',force:{crew:[...new Set(crew)],disc:i%3===0?['secondwind','openinv']:['secondwind'],tech:i%2?['twin','clone']:[]}}); }
+  L.startMission=start; L.settleVoyage=settle; }
+console.log('v0.16.0 fuzz: '+free+' missions with the free Booster, '+copies+' with Broadcaster copies, '+grew+' with grown new counters');
+if(!free||!copies||!grew){ bad++; if(!first) first='the v0.16.0 runs did not reach what they should'; }
 console.log('save fuzz: '+RUNS+' runs, '+checks+' save+parse checks, '+bad+' failures'+(first?' (first: '+first+')':''));
 process.exit(bad?1:0);

@@ -31,7 +31,8 @@ function routeEst(V,pids,ci,cards,top,excl,ctx){
   let base=per*(nums+A)+deep-V.supply-((V.boss&&V.boss.perCard)||0)*cF-(pids.includes('completionist')?(L.CFG.cn.completeFuel||0)*(V.n||0):0)-(V.boss&&V.boss.meteor&&nums+A>0?V.n:0);
   if(pids.includes('oddfleet')&&cF%2===1) base+=CNn.odd;                        // The Oddball: the bot aims for an odd card count
   const rate=ctx.rate;
-  const bw=rate*(sumAfter+B*A);
+  let bw=rate*(sumAfter+B*A);
+  if(pids.includes('highroller')){ let before=0, sumBefore=0; for(const c of cards){ if(L.isBoost(c)) sumBefore+=before; if(!c.w) before++; } bw=L.CFG.cn.hrBefore*sumBefore; }   // High Roller: Boosters count the cards before them
   let warp=base>=0?(1+pg.mult+bw):Math.max(0.3,1+bw);
   if(pids.includes('evenfleet')&&cF>0&&cF%2===0) warp+=CNn.even;               // The Even-Keel: +1 Warp on an even card count
   if(pids.includes('completionist')&&base<0) warp=1+pg.mult+bw;           // Warp applies to negative routes too
@@ -52,25 +53,16 @@ function botClone(V,pids){
   if(best==null||(V.days<=0&&bv<L.scoreVoyage(V,pids).total)) return L.skipClone(V,pids);
   return L.placeClone(V,pids,best);
 }
-// v0.13.0 ROW MATCH: `now` = Points this placement wins at once (a match of 3 or 4), `pull` = a small value for setting one up with the cards in hand (also by padding a short route)
-function rowValue(V,pids,P,card,ci,val){
-  const col=V.cols[ci], row=col.length;
-  const numAt=(i,r)=>{ const c=V.cols[i][r]; return c&&L.hasVal(c)?L.ev(c):null; };
-  const mult=(1+L.planetGain(V.lv,ci,L.patObjs(pids,V.clv)).mult)*(pids.includes('conductor')||pids.includes('choreographer')?1.4:1);
-  const pay=n=>L.rowPay(n,P,V.cs), others=[0,1,2,3].filter(i=>i!==ci);
-  // hand cards (not this one) that could still fill row r of route i with number v
-  const fits=(i,r,v)=>V.cols[i].length<=r&&V.hand.some(h=>h!==card&&!h.hid&&L.hasVal(h)&&h.v===v&&(h.c===i||L.hasUp(h,'wild'))&&v>=L.colTop(V.cols[i]));
-  let now=0, pull=0;
-  if(val!=null){
-    const have=others.filter(i=>numAt(i,row)===val).length;
-    if(have===2) now=3*pay(3); else if(have===3) now=4*pay(4)-3*pay(3);
-    if(have<3){ const can=others.filter(i=>fits(i,row,val)).length;
-      if(have+can>=2) pull+=(have===2?0.3:have===1?0.4:0.15)*pay(3)*Math.min(2,can);
-      else if(have===1&&others.some(i=>V.cols[i].length<=row)) pull+=0.1*pay(3); }
-  }
-  // padding: this card moves route ci's next row to row+1; is there a match waiting there for a card in hand?
-  for(const h of V.hand){ if(h===card||h.hid||!L.hasVal(h)||h.c!==ci||(val!=null&&h.v<val)) continue; if(others.filter(i=>numAt(i,row+1)===h.v).length>=2){ pull+=0.5*pay(3); break; } }
-  return {now:now*mult,pull:pull*mult};
+// v0.16.0 FULL ROWS: `now` = Points this placement wins at once (it completes a row that pays), `pull` = a small value for growing the shortest route
+function rowValue(V,pids,P,card,ci){
+  const len=V.cols.map(c=>c.length), min=Math.min(...len);
+  if(len[ci]!==min) return {now:0,pull:0};
+  const short=len.filter(n=>n===min).length, pays=min+1>=L.CFG.fullRowFrom?4*L.CFG.fullRowPts:0;
+  const load=pids.includes('loadmaster')?3*L.CFG.cn.load:0;                                  // about 3 number cards in the row
+  const grow=pids.includes('parade')&&pays?4*L.CFG.cn.paradeGrow:0;
+  const gate=pids.includes('conductor')&&min<L.CFG.cn.condRows?6:0;                           // The Conductor wants 4 full rows
+  const all=pays+load+grow+gate;
+  return short===1?{now:all,pull:0}:{now:0,pull:(all||4)*0.3/short};
 }
 function playValue(V,pids,P,card,ci,ctx,shiftV){
   const col=V.cols[ci], started=L.isStarted(col), top=L.colTop(col);
@@ -81,7 +73,7 @@ function playValue(V,pids,P,card,ci,ctx,shiftV){
   else { const v=shiftV!=null?shiftV:card.v; after=routeEst(V,pids,ci,col.concat([{w:false,v,ups:L.upsOf(card).slice(),c:ci}]),Math.max(top,v),card,ctx); }
   let val=after-before;
   if(L.upsOf(card).length&&!card.w) val+=L.upsOf(card).length;                          // upgrades want to be scored
-  { const rv=rowValue(V,pids,P,card,ci,(card.w||L.hasUp(card,'numberless'))?null:(shiftV!=null?shiftV:card.v)); val+=rv.now+rv.pull; }
+  { const rv=rowValue(V,pids,P,card,ci); val+=rv.now+rv.pull; }
   if(pids.includes('repeater')&&!card.w&&V.repV!=null&&!L.hasUp(card,'numberless')&&(shiftV!=null?shiftV:card.v)===V.repV) val+=L.CFG.cn.repeat*((V.repN||0)+1);
   if(!started) val-=BOT.startPen;
   if(pids.includes('wanderer')&&V.tb&&V.tb.wlast>=0){ const wn=V.tb.wn||0; val+=ci!==V.tb.wlast?(wn+L.CFG.cn.wander):-wn*0.5; }   // The Wanderer: alternate routes (the bonus grows)
@@ -119,17 +111,17 @@ function botTurnPlay(V,R,pids,P,ctx){
   }
   // worst card to discard (lowest keep value)
   let worst=null;
-  for(const card of V.hand){ if(card.hid) continue; const b=bestPlacement(V,pids,P,card,ctx); const keep=b?Math.max(0,b.val):0; if(!worst||keep<worst.keep) worst={card,keep}; }
+  for(const card of V.hand){ if(card.hid||card.fr) continue; const b=bestPlacement(V,pids,P,card,ctx); const keep=b?Math.max(0,b.val):0; if(!worst||keep<worst.keep) worst={card,keep}; }
   const free=V.free>0;
   if(worst&&free&&worst.keep<adv*0.9) return {kind:'discard',card:worst.card};          // a free discard: swap a poor card for a fresh one at no day
   if(worst&&(best.kind==='none'||best.val< -worst.keep)) return {kind:'discard',card:worst.card};   // nothing worth playing: paid discard
-  if(best.kind==='none'){ const h=V.hand.find(c=>c.hid); if(h) return {kind:'tryhid',card:h}; return {kind:'discard',card:V.hand[0]}; }
+  if(best.kind==='none'){ const h=V.hand.find(c=>c.hid); if(h) return {kind:'tryhid',card:h}; return {kind:'discard',card:V.hand.find(c=>!c.fr)}; }
   return best;
 }
 function playMission(R,V,rng,stats){
   if(V.mode==='turbo') return playMissionTurbo(R,V,rng,stats);
   const pids=L.allPids(R), P=L.patObjs(pids); let guard=0;
-  const rate=pids.includes('highroller')?0.28:L.CFG.invMult;
+  const rate=L.CFG.invMult;
   while(!V.over&&guard++<200){
     if(V.phase==='clone'){ if(!botClone(V,pids).ok) break; continue; }
     const ctx={unseen:unseenCounts(V),rate,open:V.cols.filter(L.isStarted).length,capK:BOT.capK,pDraw:BOT.pDraw}; let advC=null; ctx.adv=()=>{ if(advC==null){ ctx.inAdv=true; advC=avgDrawValue(V,pids,P,ctx); ctx.inAdv=false; } return advC; };
@@ -140,7 +132,7 @@ function playMission(R,V,rng,stats){
       else if(a.kind==='pile') r=L.playFromPile(V,pids,a.card.id,a.ci,{sh:a.sh});
       else if(a.kind==='tryhid'){ r=L.playCard(V,pids,a.card.id); if(!r.ok){ r=L.discardCard(V,a.card.id,pids); } }
       else r=L.discardCard(V,a.card.id,pids);
-      if(!r.ok){ const c=V.hand.find(x=>!x.hid)||V.hand[0]; r=L.discardCard(V,c.id,pids); if(!r.ok) break; }
+      if(!r.ok){ const c=V.hand.find(x=>!x.hid&&!x.fr)||V.hand.find(c=>!c.fr); if(!c) break; r=L.discardCard(V,c.id,pids); if(!r.ok) break; }
     } else if(V.phase==='draw'){
       let took=false; const tk=L.pileTakeable(V,pids);
       if(tk.length&&!L.pileFaceDown(V)){
@@ -160,7 +152,7 @@ function playMission(R,V,rng,stats){
 function turboBonus(V,pids,P,card,ci,ctx){
   const t=V.tb, ch=pids.includes('chainreaction')?L.CFG.cn.chainreaction:1;
   let b=L.CFG.turboStreak*t.streak*ch*(1+ctx.avgLvWarp);        // this play is streak position t.streak+1: +turboStreak*t.streak
-  if(pids.includes('marathon')){ const n=(t.plays+1)%L.CFG.cn.marathonEvery; if(n===0) b+=L.CFG.cn.marathon*ctx.total*0.6; else b+=L.CFG.cn.marathon*ctx.total*0.6*0.15*n; }
+  if(pids.includes('marathon')){ const n=(t.plays+1)%L.CFG.cn.marathonEvery; if(n===0) b+=L.CFG.cn.marathon*ctx.total*0.25; else b+=L.CFG.cn.marathon*ctx.total*0.25*0.15*n; }
   if(pids.includes('grandtour')&&!t.cycDone){ const missing=t.cyc.map((x,i)=>x?0:i).filter(i=>!t.cyc[i]); const started=V.cols.filter(L.isStarted).length+(L.isStarted(V.cols[ci])?0:1);
     if(missing.length===1&&missing[0]===ci) b+=L.CFG.cn.grandtour*started; else if(!t.cyc[ci]) b+=L.CFG.cn.grandtour*started*0.2*(1+(4-missing.length)/3); }
   return b;
@@ -173,17 +165,19 @@ function turboEval(V,pids,P,ctx){
   return best;
 }
 function botTurboAction(V,R,pids,P,ctx){
+  // v0.16.0: the free Cinder Booster costs no day, so it goes down as soon as it is worth anything
+  { const fr=V.hand.find(c=>c.fr); if(fr){ const b=bestPlacement(V,pids,P,fr,ctx); if(b&&b.val>0) return {kind:'play',card:fr,ci:b.ci,val:b.val}; } }
   const best=turboEval(V,pids,P,ctx), adv=ctx.adv(), t=V.tb;
   const can=L.canRefill(V);
-  let worst=null; for(const card of V.hand){ if(card.hid) continue; const b=bestPlacement(V,pids,P,card,ctx); const keep=b?Math.max(0,b.val):0; if(!worst||keep<worst.keep) worst={card,keep}; }
+  let worst=null; for(const card of V.hand){ if(card.hid||card.fr) continue; const b=bestPlacement(V,pids,P,card,ctx); const keep=b?Math.max(0,b.val):0; if(!worst||keep<worst.keep) worst={card,keep}; }
   const good=best&&best.val>(t.streak>=1?Math.max(0.5,adv*0.4):Math.max(1.5,adv*0.8));   // v0.10.4: a running streak lowers the bar (keep chaining before refilling)       // a worthwhile play
-  if(good&&!(can&&t.streak===0&&V.hand.length<=V.hs-2&&best.val<adv*1.2)) return best;   // chain on; with a gutted hand and only a so-so play, refill first (free)
-  if(can&&V.hand.length<V.hs&&(!best||best.val<=0||t.streak===0||!good)) return {kind:'refill'};
+  if(good&&!(can&&t.streak===0&&L.heldN(V)<=V.hs-2&&best.val<adv*1.2)) return best;   // chain on; with a gutted hand and only a so-so play, refill first (free)
+  if(can&&L.heldN(V)<V.hs&&(!best||best.val<=0||t.streak===0||!good)) return {kind:'refill'};
   if(!process.env.NODESTROY&&L.demoCol&&V.days>2){ const to=L.demoCol(V,pids); if(to!=null){ const top=V.pile[V.pile.length-1], col=V.cols[to], n=col.filter(c=>!c.w).length;
       if((L.isBoost(top)&&n>=2)||(L.isStarted(col)&&(!best||best.val<adv*0.5))) return {kind:'destroy'}; } }   // Demolitions Expert: send a useful card to the bottom of its route
   if(worst&&V.free>0&&worst.keep<adv*0.9) return {kind:'discard',card:worst.card};
   if(best&&(best.val>-(worst?worst.keep:0))) return best;
-  if(worst&&V.hand.length) return {kind:'discard',card:worst.card};
+  if(worst) return {kind:'discard',card:worst.card};
   if(can) return {kind:'refill'};
   if(V.pile.length) return {kind:'destroy'};
   const h=V.hand.find(c=>c.hid); if(h) return {kind:'tryhid',card:h};
@@ -191,7 +185,7 @@ function botTurboAction(V,R,pids,P,ctx){
 }
 function playMissionTurbo(R,V,rng,stats){
   const pids=L.allPids(R), P=L.patObjs(pids); let guard=0;
-  const rate=pids.includes('highroller')?0.28:L.CFG.invMult;
+  const rate=L.CFG.invMult;
   while(!V.over&&guard++<600){
     if(V.phase==='clone'){ const r0=botClone(V,pids); if(!r0.ok) break; continue; }
     const ctx={unseen:unseenCounts(V),rate,open:V.cols.filter(L.isStarted).length,capK:BOT.capK,pDraw:BOT.pDraw}; let advC=null; ctx.adv=()=>{ if(advC==null){ ctx.inAdv=true; advC=avgDrawValue(V,pids,P,ctx); ctx.inAdv=false; } return advC; };
@@ -205,7 +199,7 @@ function playMissionTurbo(R,V,rng,stats){
     else if(a.kind==='discard') r=L.discardCard(V,a.card.id,pids);
     else if(a.kind==='tryhid'){ r=L.playCard(V,pids,a.card.id); if(!r.ok) r=L.discardCard(V,a.card.id,pids); }
     else break;
-    if(!r.ok){ if(L.canRefill(V)) r=L.refillHand(V,pids); else if(V.hand.length) r=L.discardCard(V,V.hand[0].id,pids); else if(V.pile.length) r=L.destroyTop(V,pids); if(!r.ok) break; }
+    if(!r.ok){ if(L.canRefill(V)) r=L.refillHand(V,pids); else if(V.hand.some(c=>!c.fr)) r=L.discardCard(V,V.hand.find(c=>!c.fr).id,pids); else if(V.pile.length) r=L.destroyTop(V,pids); if(!r.ok) break; }
   }
   if(!V.over){ V.over=true; }
 }
@@ -213,17 +207,17 @@ function playMissionTurbo(R,V,rng,stats){
 /* ============================ archetypes ============================ */
 const ARCH={
   generalist:{wish:[],route:'none'},
-  deep:{wish:['longhaul','pathfinder','surveyor','trophycase','unbroken'],route:'deep',maxR:2,sup:'planet'},
-  wide:{wish:['conductor','choreographer','caravan','portfolio','tightship','commonground','formation'],route:'wide'},
-  balanced:{wish:['formation','matched','oneofakind','odometer'],route:'balanced'},
+  deep:{wish:['longhaul','deepranger','pathfinder','surveyor','trophycase','unbroken','daredevil'],route:'deep',maxR:2,sup:'planet'},
+  wide:{wish:['conductor','parade','loadmaster','banker','choreographer','caravan','broadcaster','relayop','tightship','formation'],route:'wide'},
+  balanced:{wish:['formation','matched','oneofakind','fullrow'],route:'balanced'},
   planet:{wish:[],route:'none',sup:'planet'},
   tech:{wish:['techlover'],route:'none',sup:'tech'},
-  booster:{wish:['compound','capstone','loneboost','escort','highroller'],route:'none'},
+  booster:{wish:['compound','capstone','loneboost','broadcaster','highroller'],route:'none'},
   economy:{wish:['contractor','tightship','dividend','financier'],route:'none',saveUntil:3}
 };
 let CUR=ARCH.generalist;
 /* ============================ shop / rewards ============================ */
-const TECH_PRI=['crossbeam','supernova','gilded','twin','clone','slipstream','overcharged','supplyline','boostercore','beacon','echo','shifter','numberless','wild','tractor'];
+const TECH_PRI=['supernova','gilded','twin','clone','slipstream','overcharged','supplyline','boostercore','beacon','echo','shifter','numberless','wild','tractor'];
 // v0.14.0: how a card takes a Tech: the new ups / growth, and what to replace (a group clash, or the 5th Tech: the weakest one, grown ones last). Older pages have no techResult.
 const grownSum=c=>Object.values((c&&c.gr)||{}).reduce((a,b)=>a+b,0);
 function withTech(card,id){ const u=L.UP_BY_ID[id]; if(!L.techResult) return {ups:L.upsOf(card).concat(id),gr:card.gr,drop:[]};

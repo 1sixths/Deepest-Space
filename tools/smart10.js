@@ -23,14 +23,13 @@ const endOf=(R,n)=>R&&R.infinite?n+6:CFG.voyages;   // Infinite: value things ov
         pileB: Boosters in the discard pile at mission end (not destroyed), negN: routes scoring negative, n8: routes of 8+ cards, f6: share of score on 6+ card routes,
         hits: scored 2s/10s, started: routes started, p: chance to clear, cs: counters}                                                                                                     */
 const GROW={
-  conductor:    c=>CN.conductorGrow*(c.rm3+2*c.rm4)*c.S/(CN.conductor+(c.cs.conductor||0)),   // row matches on the final board
-  choreographer:c=>CN.choreoGrow*(c.rm3+c.rm4)*(3*CFG.rowMatch3*c.rm3+4*CFG.rowMatch4*c.rm4)*c.chipV,
+  choreographer:c=>CN.choreoGrow*Math.min(c.rows,3)*c.wv,                       // laps played (about one per full row)
+  drummer:   c=>CN.drumGrow*c.drums*2*c.chipV,                                 // every 5th card in a row
+  parade:    c=>CN.paradeGrow*Math.max(0,c.rows-CFG.fullRowFrom+1)*4*c.chipV,   // full rows past the 3rd
+  deepranger:c=>CN.rangerGrow*c.deep*c.wv/4,                                   // routes of 7+ cards
   investor:  c=>CN.investGrow*c.pileB*c.wv*c.clean/4,                           // Boosters in the pile whose route is positive with no Booster on it (share of colors)
   saboteur:  c=>(CN.saboGrow!=null?CN.saboGrow:CN.sabo)*c.negN*c.wv,                                      // routes that score negative
   trophycase:c=>CN.trophyGrow*c.n7*c.chipV,                               // routes of CN.trophyFrom+ cards
-  longhaul:  c=>CN.lhGrow*c.n8*c.f6/(CN.longhaul+(c.cs.longhaul||0))*c.S, // routes of 8+ cards (it multiplies the 6+ card routes' score)
-  daredevil: c=>c.started<=2?CN.dareGrow*c.p/(CN.dare+(c.cs.daredevil||0))*c.S   // a clear with 2 or fewer routes ...
-                            :-(c.cs0.daredevil||0)/(CN.dare+(c.cs0.daredevil||0))*c.S, // ... and a 3rd route throws the stored bonus away
   odometer:  c=>CN.odoGrow*c.clean*c.wv,                                  // positive routes with no Booster
   burnout:   c=>-Math.min(c.hits*CN.burnLoss,c.cs.burnout!=null?c.cs.burnout:CN.burn)*c.wv   // protect: each scored 2 or 10 costs Warp for good
 };
@@ -44,8 +43,8 @@ function growth(M,res,pileB,p,cs,cs0,Sx,soft){
   for(const c of res.cols){ if(c.count>0){ if(c.score>0&&!(c.invs&&c.invs.length)) clean++; if(soft) n7+=PARAM.gN8/(1+Math.exp(-(c.count-(PARAM.n8mid-1))/PARAM.n8w)); else if(c.count>=(CN.trophyFrom||8)) n7++; } }
   for(const c of res.cols){ if(c.count<=0) continue; started++; if(c.base>0) sb+=c.base; if(c.score>0) sp+=c.score; if(c.score<0) neg++; if(soft){ n8+=PARAM.gN8/(1+Math.exp(-(c.count-PARAM.n8mid)/PARAM.n8w)); } else if(c.count>=8) n8++; if(c.count>=6&&c.score>0) n6+=c.score; }
   const Mp=sb>0?clamp(sp/sb,1,8):1.5;
-  const rm=L.rowMatches((M?M.PV.cols:Sx.cols)||[]), rm4=rm.filter(x=>x.routes.length>=4).length, rm3=rm.length-rm4;
-  const c={rm3,rm4,S:Sx.S,left:Sx.left,wv:Sx.S/Mp,chipV:Mp*Sx.left,pileB,negN:neg,n8,n7,clean,f6:sp>0?n6/sp:0,hits:res.hits,started,p,cs,cs0};
+  const cols=(M?M.PV.cols:Sx.cols)||[], rows=cols.length?L.fullRows(cols):0, deep=res.cols.filter(c=>c.count>=CN.rangerFrom).length, drums=Math.floor((Math.max(0,...cols.map(x=>x.length))*2)/CN.drumEvery);
+  const c={rows,deep,drums,S:Sx.S,left:Sx.left,wv:Sx.S/Mp,chipV:Mp*Sx.left,pileB,negN:neg,n8,n7,clean,hits:res.hits,started,p,cs,cs0};
   let g=0; for(const id in Sx.own) if(GROW[id]) g+=GROW[id](c);
   return g*PARAM.gDisc;
 }
@@ -64,7 +63,7 @@ function mkState(M){
   if(!L.pileFaceDown(V)) for(const c of L.pileReach(V,M.pids)) if(L.canPlayFromPile(V,M.pids,c.id)){ hand.push(c); pileSet.add(c); }
   const destroyed=L.discardsDestroyed(V);
   let pileB=0; if(!destroyed) for(const c of V.pile) if(L.isBoost(c)&&!c.tmp) pileB++;
-  return {hand,pileSet,days:V.days,streak:V.tb.streak,free:V.free,pileB,destroyed,hsz:V.hand.length,hs:V.hs};
+  return {hand,pileSet,days:V.days,streak:V.tb.streak,free:V.free,pileB,destroyed,hsz:L.heldN(V),hs:V.hs};
 }
 // the future cards of every route in `plan`: hand cards that fit + an expected share of the unseen deck, trimmed to the days left
 function buildFuture(M,cols,st,plan,dumpCi){
@@ -93,12 +92,12 @@ function buildFuture(M,cols,st,plan,dumpCi){
   // Open Boosters (Discovery): a hand Booster whose colour is not in the plan goes onto the best planned route for 2 days (a long-route owner uses the longest route, else the highest planet)
   let offN=0;
   if(L.hasOpenInv(M.P)&&plan.length){
-    let tg=-1,tb=-1; for(const ci of plan){ const own=M.own.trophycase||M.own.longhaul; const sc=own?cols[ci].length+fut[ci].length:V.lv[ci]*10+cols[ci].length; if(sc>tb){ tb=sc; tg=ci; } }
+    let tg=-1,tb=-1; for(const ci of plan){ const own=M.own.trophycase||M.own.longhaul||M.own.deepranger; const sc=own?cols[ci].length+fut[ci].length:V.lv[ci]*10+cols[ci].length; if(sc>tb){ tb=sc; tg=ci; } }
     for(const c of st.hand){ if(!c.w||c.hid||plan.includes(c.c)) continue; const k=Object.assign({},c,{offc:1,pc:tg}); fut[tg].unshift(k); offN++; }
   }
   // days: only so many plays are left; drop the cheapest cards first (late synthetic numbers of the weakest route)
-  let tot=offN; for(const f of fut) tot+=f.length; const cap=Math.max(0,st.days-Math.ceil(PARAM.reserve*st.days));
-  let lr=-1; if((M.own.trophycase||M.own.longhaul)&&M.left){ let lb=-1; for(const ci of plan){ const n=cols[ci].length+fut[ci].length; if(n>lb){ lb=n; lr=ci; } } }   // long-route owners keep the longest route's cards when days run short
+  let tot=offN; for(const f of fut) tot+=f.filter(c=>!c.fr).length; const cap=Math.max(0,st.days-Math.ceil(PARAM.reserve*st.days));
+  let lr=-1; if((M.own.trophycase||M.own.longhaul||M.own.deepranger)&&M.left){ let lb=-1; for(const ci of plan){ const n=cols[ci].length+fut[ci].length; if(n>lb){ lb=n; lr=ci; } } }   // long-route owners keep the longest route's cards when days run short
   while(tot>cap){ let bi=-1,bw=1e9,bj=-1;
     for(const ci of plan){ const f=fut[ci]; for(let j=f.length-1;j>=0;j--){ if(!f[j].w){ const w=(10+3*V.lv[ci])*(1+0.2*V.lv[ci])+(f[j].syn?0:5)+(ci===lr?PARAM.lKeep:0); if(w<bw){ bw=w; bi=ci; bj=j; } break; } } }
     if(bi<0){ for(const ci of plan){ if(fut[ci].length){ bi=ci; bj=fut[ci].length-1; break; } } if(bi<0) break; }
@@ -115,7 +114,7 @@ function projectScore(M,cols,st,fut,extraStarted){
   const cols2=cols.map((col,ci)=>{ const f=fut[ci]; if(!f||!f.length) return col; if(!L.isStarted(col)) f[0].pd=st.days; return col.concat(f); });
   let started=0, first=V.firstCol; cols2.forEach((c,i)=>{ if(L.isStarted(c)){ started++; if(first==null) first=i; } });
   const PV=M.PV; PV.cols=cols2; PV.firstCol=first; PV.firstNums=L.firstNumsFrom(cols2,V.firstNum,V.firstNums);
-  PV.cs=(M.own.daredevil&&started>=3&&(V.cs.daredevil||0)>0)?Object.assign({},V.cs,{daredevil:0}):V.cs;
+  PV.cs=V.cs;
   M.evals++;
   return L.scoreVoyage(PV,M.pids);
 }
@@ -123,7 +122,7 @@ function valueJ(M,res,pileB){
   const T=M.V.target, total=res.total*PARAM.bias, sig=PARAM.sig*T+PARAM.sigAdd, p=1/(1+Math.exp(-(total-T)/sig));
   const g=growth(M,res,pileB,p,M.V.cs,M.cs0,M,true);
   let lb=0;   // long-route owners: a pull towards one long route (smooth, from the first card), so it commits to it and keeps low numbers in order
-  if((M.own.trophycase||M.own.longhaul)&&M.left){ let mx=0; for(const c of res.cols) if(c.count>mx) mx=c.count; lb=PARAM.lLin*T*Math.min(mx,PARAM.lCap); }
+  if((M.own.trophycase||M.own.longhaul||M.own.deepranger)&&M.left){ let mx=0; for(const c of res.cols) if(c.count>mx) mx=c.count; lb=PARAM.lLin*T*Math.min(mx,PARAM.lCap); }
   return PARAM.W*T*p+PARAM.kS*total+g+lb;
 }
 function evalPlan(M,cols,st,plan,dumpCi){
@@ -185,7 +184,7 @@ function decide(M){
       const ds=hasUp(card,'shifter')&&!card.w?L.shiftOptions(V,pids,card,ci).filter(s=>s.ok).map(s=>s.d):[null];
       for(const d of ds){
         const cols2=hypoPlay(M,cols,card,ci,d,st0);
-        const st1=Object.assign({},st0,{hand:st0.hand.filter(c=>c!==card),days:st0.days-L.playDays(card,ci,M.P),streak:st0.streak+1,hsz:fromPile?st0.hsz:st0.hsz-1});
+        const st1=Object.assign({},st0,{hand:st0.hand.filter(c=>c!==card),days:st0.days-L.playDays(card,ci,M.P),streak:st0.streak+1,hsz:(fromPile||card.fr)?st0.hsz:st0.hsz-1});
         if(fromPile&&L.isBoost(card)&&!card.tmp&&!st0.destroyed) st1.pileB--;
         let j=-1e18; const pl=bp.plan.includes(ci)?[bp.plan]:[bp.plan,bp.plan.concat([ci]).sort()];
         for(const p of pl){ j=Math.max(j,evalPlan(M,cols2,st1,p)); }
@@ -197,7 +196,7 @@ function decide(M){
   }
   // discards: the cards the plan does not want (worst first), then the cheapest wanted card
   const useful=c=>{ if(c.hid) return 0; if(!bp.plan.includes(c.c)&&!hasUp(c,'wild')) return 0; if(c.w) return 2; if(hasUp(c,'wild')||hasUp(c,'numberless')) return 3; return ev(c)>=L.colTop(cols[c.c])?2+c.v/100:0; };
-  const hd=V.hand.map(c=>({c,u:c.hid?5:useful(c)})).sort((a,b)=>a.u-b.u||a.c.v-b.c.v);
+  const hd=V.hand.filter(c=>!c.fr).map(c=>({c,u:c.hid?5:useful(c)})).sort((a,b)=>a.u-b.u||a.c.v-b.c.v);
   const dseen=new Set(); let nd=0;
   const lazy=best.J>=J0+PARAM.bPlay-1e-9&&!M.own.investor;   // a play that costs nothing beats any discard or refill (speed)
   for(const x of hd){ if(nd>=2||lazy) break; const k=x.c.c+':'+(x.c.w?'B':x.c.v); if(dseen.has(k)) continue; dseen.add(k); nd++;
@@ -207,7 +206,7 @@ function decide(M){
     consider({kind:'discard',card:x.c,J:j}); }
   if(!lazy&&L.canRefill(V)){
     const st1=Object.assign({},st0,{streak:0});
-    const j=evalPlan(M,cols,st1,bp.plan,bp.dump)-refillCost(M)+PARAM.bRefill+0.05*(V.hs-V.hand.length);
+    const j=evalPlan(M,cols,st1,bp.plan,bp.dump)-refillCost(M)+PARAM.bRefill+0.05*(V.hs-L.heldN(V));
     consider({kind:'refill',J:j});
   }
   best.J0=J0r;
@@ -234,7 +233,7 @@ function playMission(R,V,rng,stats){
       const h=V.hand.find(c=>c.hid);
       if(L.canRefill(V)) r=L.refillHand(V,pids);
       else if(h){ r=L.playCard(V,pids,h.id); if(!r.ok) r=L.discardCard(V,h.id,pids); }
-      else if(V.hand.length) r=L.discardCard(V,V.hand[0].id,pids);
+      else if(V.hand.some(c=>!c.fr)) r=L.discardCard(V,V.hand.find(c=>!c.fr).id,pids);
       else if(V.pile.length) r=L.destroyTop(V,pids);
       if(!r.ok) break; }
   }
