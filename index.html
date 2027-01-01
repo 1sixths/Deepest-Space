@@ -1215,7 +1215,7 @@ body{background-color:#03060d;background-image:radial-gradient(1.5px 1.5px at 23
 <!-- ===================== PURE GAME LOGIC (no DOM) ===================== -->
 <script id="logic">
 'use strict';
-const VERSION='0.16.1';
+const VERSION='0.16.2';
 // v0.16.0: the "Big changes" note on the title screen (localStorage zr_news = last opened id) and the NEW / CHANGED pills in the crew browser
 const NEWS={id:'0.16.0', title:'BIG CHANGES',
   items:[
@@ -3969,8 +3969,8 @@ const NAME_B=["Aardvark","Acrobat","Albatross","Alligator","Alpaca","Anchor","An
 const NAME_SKIP=[69];
 /* ---------- v0.10.21: accounts, cloud run and leaderboard helpers (pure; the network code lives in the ui script) ---------- */
 // Raise SCORE_SEASON here AND in worker/season.js only when Sam says an update is big enough to reset the "Latest patch only" board.
-const SCORE_SEASON=3;
-const SCORE_SEASON_FROM='0.11.15';
+const SCORE_SEASON=4;
+const SCORE_SEASON_FROM='0.16.2';
 const API_PROD='https://zenosreach.sixths.workers.dev';
 const NAME_NUMS=Array.from({length:100},(_,i)=>i).filter(n=>!NAME_SKIP.includes(n)).map(n=>String(n).padStart(2,'0'));
 const LETTERS='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
