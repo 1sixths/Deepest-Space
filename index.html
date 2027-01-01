@@ -1867,7 +1867,7 @@ PATRONS.forEach(p=>{ p.noLevel=(!!p.disabled&&!RETIRED16.includes(p.id))||NO_LEV
   const src=Object.values(Object.getOwnPropertyDescriptors(p)).map(d=>String(d.get||(typeof d.value==='function'&&d.value)||'')).join(' ');
   p.nums=[...new Set((src.match(/this\.v\('\w+'\)/g)||[]).map(m=>m.slice(8,-2)))]; });
 /* v0.11.11 echo: `echoable` = this effect repeats when the card is echoed (logic_test compares it with real scoring); `makesEcho` = it causes echoes */
-['heavycargo','loadmaster','drifter','escort','sprinter','formation','cinderrelay','glaciarelay','verdantrelay','aurumrelay','stash','techlover','chainreaction','matchmaker','bullseye','wanderer','drummer','burnout','surveyor','capstone','unbroken','commonground','repeater'].forEach(id=>{ PATRONS.find(p=>p.id===id).echoable=true; });
+['heavycargo','loadmaster','drifter','relayop','escort','sprinter','formation','cinderrelay','glaciarelay','verdantrelay','aurumrelay','stash','techlover','chainreaction','matchmaker','bullseye','wanderer','drummer','burnout','surveyor','capstone','unbroken','commonground','repeater'].forEach(id=>{ PATRONS.find(p=>p.id===id).echoable=true; });
 ['gilded','overcharged','beacon','supernova','slipstream','supplyline'].forEach(id=>{ UP_BY_ID[id].echoable=true; });
 UP_BY_ID.echo.makesEcho=true; PATRONS.filter(p=>p.id==='luckynumber'||p.id==='pointpilot'||p.id==='amplifier'||p.id==='oneofakind'||p.id==='fullrow').forEach(p=>{ p.makesEcho=true; });
 /* v0.11.16 crew tags: one word shown as a pill wherever crew text shows (crew not listed have none) */
@@ -2870,7 +2870,7 @@ function livePops(bef,V,pids,card,ci){
   const order=[ci].concat([0,1,2,3].filter(k=>k!==ci));
   for(const k of order){
     const A=aft.cols[k], B=bef.cols[k], sA=aft.started[k], sB=bef.started[k], sBp=sB||!!(B&&B.paid);   // sBp: The Completionist already paid this route's Fuel before it started
-    if(!sA||(k!==ci&&!sB)) continue;
+    if(!sA||(k!==ci&&!sB&&!V.cols[k].some(x=>x.bc&&!bef.ids[k].includes(x.id)))) continue;   // a Broadcaster copy can start a route
     const old=new Set(bef.ids[k]); let acct=0; const push=o=>{ o.ci=k; out.push(o); };
     if(!sBp){ push({k:'fuel',amt:-A.supply}); acct-=A.supply; }
     else if(A.supply!==B.supply){ const df=A.supply-B.supply; push({k:'fuel',amt:-df}); acct-=df; }   // Tax Collector: Fuel grows as cards land
