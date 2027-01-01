@@ -1,5 +1,11 @@
 # Technical notes (read only when a task needs them; grep, don't read whole)
 
+## v0.15.3 status
+Status (v0.15.3): tutorial tips. GOT IT tips sit just above the route totals (`tutTipSpot`), name End Mission under 3 days left, and the "Play anyway" popup keeps END MISSION lit and tappable through a hole in the dimming (`confirmDlg(..., spotEnd)`, `#dlgspot`). No balance, rules or save-format change.
+
+## v0.16.0 bot results (one pass, no tuning)
+- `sim10.js --runs 300`: 17.3% (v0.15.3 game with its own sim10: 13.0%). Smart bot, 100 runs: 40.0% (no v0.15.3 comparison).
+
 ## v0.15.2 status
 Status (v0.15.2): tutorial fixes. Streak wording; a Fuel step right after mission 1's first card (`m1f`); a "nothing fits" tip names a colour when a new route is possible; a retried mission (`R.tut.retry`) skips info steps and the mission 1 reveal, then hints the next play (`tutMove` pure, `tutSuggest`); free-play tips are placed off the hand and deck (`tutHintSpot`). No balance, rules or save-format change.
 

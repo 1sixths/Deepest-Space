@@ -14,6 +14,6 @@
 4. Commit and push (`git -c push.negotiate=true push`).
 5. Publish with the artifact `publish_files` tool from the file on disk (as: index.html, path: /home/claude/deepest-space/index.html), not by pasting HTML.
 
-Status (v0.15.3): tutorial tips. GOT IT tips sit just above the route totals (`tutTipSpot`), name End Mission under 3 days left, and the "Play anyway" popup keeps END MISSION lit and tappable through a hole in the dimming (`confirmDlg(..., spotEnd)`, `#dlgspot`). No balance, rules or save-format change.
+Status (v0.16.0, built, not released): rules and crew overhaul. Full rows replace row match (from the 4th full row, +4 Points per route each); planet and System levels give Points only (4 / 2); Cinder Lv 3 deals a free Booster (`.card .frm` mark); 7 new crew, 15 disabled, Crossbeam retired (replaced on load); tutorial mission 3 updated; "Big changes" banner and panel (`NEWS`, `zr_news`), NEW/CHANGED pills. worker/index.js `CS_IDS` has the 4 new grown counters (a worker deploy is needed to record them). Mission targets and season unchanged.
 
 Older versions, server and data details, bot results: `NOTES.md` (grep it, don't read it whole). Never rename the PBKDF2 salt `deepest-space|`, localStorage keys, D1 names or SCORE_SEASON. After each release, keep only the current version here and move the previous status to NOTES.md.

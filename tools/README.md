@@ -18,6 +18,9 @@ v0.12.1: the last block plays the new Starport at 360x640 and 390x844 (4 + 4 til
 
 v0.12.0: a block runs at 390x844 and 360x640 (win screen Continue / End Run and reload, pending picks and their chips, Body Double with full crew, Training, Research Grant, Infinite labels, the mission 24 double hazard, short big numbers, the Infinite board with a mocked API, sideways fit) and writes the combined sheet `v012.png` to SHOTS.
 
+## news_test.mjs
+`node news_test.mjs`: v0.16.0 checks in Chrome (same setup as ux_test): the "Big changes" banner, button and panel, `zr_news` for new and returning players, NEW/CHANGED pills.
+
 ## tutorial_test.mjs
 `node tutorial_test.mjs`: v0.15.0 checks in Chrome (same setup as ux_test). v0.15.2 adds the Fuel step, the new-route tip and retried missions (suggestions followed to a clear, random states). The whole tutorial into mission 4, forced steps blocking other input, miss and retry, reloads, the real save / best score / network kept untouched, the first-launch offer, a simple player clearing the three fixed deals, and the crew recap.
 
@@ -103,7 +106,8 @@ Tuning knobs: env `SMART='{"q":0.75,"gDisc":0.5,...}'` (see `PARAM`). Cost about
 Trial script idea: `--runs 500 --procs 2 --x --bot smart --force crew:ID --forceAt 4 --cfg ...`. Note: the game itself still uses Math.random in a few places (Planetary Alignment, Wild/Dark choices), so runs repeat exactly only with a seeded Math.random (`node -r seedrand.js`); the old bot's default output is byte-identical with it.
 
 ## v0.11.8 notes
-- v0.11.9: matching and row match are crew-only (The Matchmaker, `CN.matchmaker` 3 Distance per route; Mirror Pilot id `rowmatch`, `CN.rowmatch` 0.15 Warp per matching route in a row). There is no `CFG.match` / `CFG.rowMatch` any more; try values with `--cn '{"matchmaker":4}'`.
+- v0.16.0: row match is gone (full rows are a base rule, the bots' `rowValue` counts them); the bots play the free Booster and never discard it.
+- v0.11.9 (superseded by v0.16.0 for row match): matching and row match are crew-only (The Matchmaker, `CN.matchmaker` 3 Distance per route; Mirror Pilot id `rowmatch`, `CN.rowmatch` 0.15 Warp per matching route in a row). There is no `CFG.match` / `CFG.rowMatch` any more; try values with `--cn '{"matchmaker":4}'`.
 - The bots handle Clone's pending placement (`botClone` in sim10.js: the copy goes where the finished board scores most) and never use End Mission. The smart bot's look-ahead does not model Clone's copy (it only sees the real result after the copy is placed).
 - `ui_test.mjs` ends with the v0.11.8 checks (End Mission confirm, Dark Star prompt, Clone choice incl. reload and undo, match popups) and writes four 390x844 shots plus the combined `/tmp/shots/partA.png`. `SKIPMUSIC=1` skips the 14 s music check.
 - `CFG.targetsTurbo` is [40,60,80,130,180,200,385,500,570,975,1275,1310] since v0.11.9 (deliberately harder from mission 4; the old list [58,88,85,...] gave the generalist bot about 40% without the baseline bonuses).
@@ -115,4 +119,4 @@ Trial script idea: `--runs 500 --procs 2 --x --bot smart --force crew:ID --force
 ```
 node release.js 0.11.10 [--season] [--no-bump] [--sim]
 ```
-Refuses a bad or non-increasing version before changing anything. Otherwise it copies `index.html` to `tools/old/index.v<current>.html`, sets `VERSION` in `index.html` and `version.json`, and with `--season` raises `SEASON` (worker/season.js), `SCORE_SEASON` and sets `SCORE_SEASON_FROM` to the new version (the tests read the season values from the files, nothing to hand-edit). Then it runs logic_test, worker_test, log_summary_test, fuzz_saves and (if playwright-core and gsap are in /tmp/pw, or `PW_DIR`) ui_test, ux_test, browser_test and title_test, printing one line per passing suite and only the failing lines for a failure; exit code 1 if anything failed. `--no-bump` only runs the tests; `--sim` adds one sim10 win-rate line (300 runs). It never commits, pushes or publishes.
+Refuses a bad or non-increasing version before changing anything. Otherwise it copies `index.html` to `tools/old/index.v<current>.html`, sets `VERSION` in `index.html` and `version.json`, and with `--season` raises `SEASON` (worker/season.js), `SCORE_SEASON` and sets `SCORE_SEASON_FROM` to the new version (the tests read the season values from the files, nothing to hand-edit). Then it runs logic_test, worker_test, log_summary_test, fuzz_saves and (if playwright-core and gsap are in /tmp/pw, or `PW_DIR`) ui_test, ux_test, browser_test, title_test and news_test, printing one line per passing suite and only the failing lines for a failure; exit code 1 if anything failed. `--no-bump` only runs the tests; `--sim` adds one sim10 win-rate line (300 runs). It never commits, pushes or publishes.
