@@ -1,5 +1,12 @@
 # Technical notes (read only when a task needs them; grep, don't read whole)
 
+## v0.16.0 bot results
+- Generalist (`sim10.js --runs 600`): 13.7% (v0.15.3: 14.5%); missions 1-3 first try 94 / 90 / 78% (was 93 / 90 / 77%), so targets were left alone. Smart bot (2 x 400 runs): 41% (v0.15.3: 44.7%).
+- `force10.js 300 generalist --bot smart`, before tuning (base 43%): Drummer +25 (30 Points, +3), Broadcaster +21.7 (v0.15.3 version -0.3), Purist +20.7 (v0.15.3 version +2.7), Daredevil +16 (v0.15.3 +11.3), Choreographer +15, Completionist +11, Governor +10.3, Formation Lead +9.7, Recruiter +9.7, Collector +8.7, Drifter +6, Banker +5.7, Saboteur +5, Endurance +3.3, Long-Hauler +2.7, Loadmaster +2.7, Terraformer +2, Astronomer +2, Deep Ranger 0, Conductor -1, Safety Officer -1.7, Parade Marshal -5, High Roller -17.7 (-14.7 at 0.15; bots still play Boosters early).
+- Tuned: The Drummer 20 Points, +2 (+9.7; 30 and +2 gave +17.3). The Purist is uncommon, 7 credits (at common the smart bot's base win rate leaned on it: 30% when it only echoed the highest single number). Choreographer at 0.15 growth: +5.3 (not shipped). Point Pilot is +29.7 (v0.15.3: +27.7), not changed.
+- Forced from mission 4 (400 runs): wide with Parade Marshal + Choreographer + Conductor 50.5%, wide + Broadcaster 65.3%, deep + Daredevil 57%, no planets 45.5%, no planets + Drifter 48.8% (base about 45%).
+- `release.js` runs the suites side by side (`--serial`, `--only=a,b`).
+
 ## v0.15.3 status
 Status (v0.15.3): tutorial tips. GOT IT tips sit just above the route totals (`tutTipSpot`), name End Mission under 3 days left, and the "Play anyway" popup keeps END MISSION lit and tappable through a hole in the dimming (`confirmDlg(..., spotEnd)`, `#dlgspot`). No balance, rules or save-format change.
 

@@ -1273,7 +1273,7 @@ const CFG = {
   cn:{divAmt:1, hrBefore:0.1, path:0.5, low:0.8, lowMax:7, lowMin:4, caravan:0.1, fleetUp:6, fleetDown:5, late:3, lateDay:7, odo:0.1, odoGrow:0.05, contractor:2, tight:6,
       sprintFrom:8, sprintDist:2, portfolio:1.15, formation:5, oak:10, heavy:4, heavyFrom:8, survey:3, surveyFrom:6, capstone:6, escort:7, common:0.3, commonMin:3, comet:3, cometMax:4, relay:0.1, stash:3, sabo:0.2, saboGrow:0.1, sabo2:0.25, invest:0.2, investGrow:0.1,
       trophyStart:6, trophy:10, trophyGrow:10, trophyFrom:7, techLover:0.3, fleetCmd:0.1, wolf:3.2, wolfLoss:0.7, reserve:40, reserveLoss:2, finance:2, compound:1.5, burn:1.2, burnLoss:0.1, stand:0.5, divPer:2,
-      odd:20, even:1, bull:30, fullrow:0.15, pointTimes:2, wander:1, drumEvery:5, drum:30, drumGrow:3, ration:2, rationLoss:0.05, complete:1.4, completeFuel:1, bosun:2, research:2, geo:2,
+      odd:20, even:1, bull:30, fullrow:0.15, pointTimes:2, wander:1, drumEvery:5, drum:20, drumGrow:2, ration:2, rationLoss:0.05, complete:1.4, completeFuel:1, bosun:2, research:2, geo:2,
       longhaul:2, longFrom:8, matched:1.5, dare:1.6, dareMax:2,
       // v0.10.4 Turbo-only crews (placeholders for the bot tuning): chainreaction = streak bonus multiplier, marathon = Mult per 5 plays, grandtour/demolition = Points
       chainreaction:2, marathon:0.6, marathonEvery:5, grandtour:7, demolition:10,
@@ -1632,7 +1632,7 @@ const PATRONS = [
   {id:'surveyor', when:'end', name:'The Surveyor', icon:'', rarity:'common', price:5,
    get desc(){ return 'Each number card on a route with '+CN.surveyFrom+'+ cards gets +'+this.v('survey')+' Points.'; },
    routeDist(cards,X){ if(cards.length<CN.surveyFrom) return null; const m=this.v('survey')*firesOf(cards.filter(c=>!c.w),X); return m?{chips:m,label:'The Surveyor',txt:'The Surveyor +'+m}:null; }},
-  {id:'oneofakind', when:'end', name:'The Purist', icon:'', rarity:'common', price:5, rtLabel:'THE PURIST',
+  {id:'oneofakind', when:'end', name:'The Purist', icon:'', rarity:'uncommon', price:7, rtLabel:'THE PURIST',
    desc:'Each number card that exists only once among all routes gets +1 Echo.',
    retriggers(c,X){ if(!hasVal(c)) return 0; const v=ev(c); return (X.cols||[]).some(col=>col.some(o=>o!==c&&hasVal(o)&&ev(o)===v))?0:1; }},
   {id:'capstone', when:'end', name:'The Closer', icon:'', rarity:'common', price:5,
@@ -1872,8 +1872,8 @@ PATRONS.forEach(p=>{ p.noLevel=(!!p.disabled&&!RETIRED16.includes(p.id))||NO_LEV
 UP_BY_ID.echo.makesEcho=true; PATRONS.filter(p=>p.id==='luckynumber'||p.id==='pointpilot'||p.id==='amplifier'||p.id==='oneofakind'||p.id==='fullrow').forEach(p=>{ p.makesEcho=true; });
 /* v0.11.16 crew tags: one word shown as a pill wherever crew text shows (crew not listed have none) */
 const CREW_TAGS={
-  Wide:['caravan','commonground','cinderrelay','glaciarelay','verdantrelay','aurumrelay','portfolio','contractor','tightship','formation','grandtour','rowmatch','completionist','matchmaker','conductor','broadcaster','wingcommander','choreographer','astronomer','fullrow','loadmaster','parade','banker','relayop'],
-  Deep:['unbroken','financier','compound','afterburn','longhaul','daredevil','governor','trophycase','pathfinder','surveyor','capstone','saboteur','deepranger'],
+  Wide:['caravan','commonground','cinderrelay','glaciarelay','verdantrelay','aurumrelay','portfolio','tightship','formation','grandtour','rowmatch','completionist','matchmaker','conductor','broadcaster','wingcommander','choreographer','astronomer','fullrow','loadmaster','parade','banker','relayop'],
+  Deep:['contractor','unbroken','financier','compound','afterburn','longhaul','daredevil','governor','trophycase','pathfinder','surveyor','capstone','saboteur','deepranger'],
   Economy:['dividend','dispatcher','importer','spacehog'],
   Scaling:['odometer','investor'],
   Tech:['techlover','researcher','amplifier']

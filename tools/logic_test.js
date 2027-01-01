@@ -1662,7 +1662,7 @@ t('Blocked-card hints name the reason: low number, direction, Asteroid Field, So
   const nb=mkv('nebula',[]); nb.cols[0]=[mk(0,8)]; const h=mk(0,3); h.hid=true; nb.hand=[h]; const r=L.playCard(nb,[],h.id,0); assert(!r.ok&&r.revealed&&r.reason==='It was a 3 — Needs 8 or higher on Cinder');
 });
 t('Per-card crew prices (v0.9.1): each crew carries its own price; v0.10: the within-visit escalation is gone',()=>{
-  const want={contractor:3,tightship:3,heavycargo:4,latestart:4,luckynumber:5,highroller:5,pathfinder:5,lowceiling:5,caravan:5,oddfleet:5,evenfleet:5,odometer:5,surveyor:5,oneofakind:5,capstone:5,escort:5,loneboost:5,
+  const want={contractor:3,tightship:3,heavycargo:4,latestart:4,luckynumber:5,highroller:5,pathfinder:5,lowceiling:5,caravan:5,oddfleet:5,evenfleet:5,odometer:5,surveyor:5,oneofakind:7,capstone:5,escort:5,loneboost:5,
     dividend:4,financier:5,reservetank:5,investor:5,salvager:5,fleetcmd:8,laststand:8,saboteur:8,longhaul:11,compound:10,portfolio:10,matched:10,daredevil:10};
   Object.assign(want,{lowceiling:7}); for(const id in want) assert.strictEqual(L.PATRON_BY_ID[id].price,want[id],id);
   const odd=['dividend','financier','reservetank','investor','salvager','fleetcmd','laststand','saboteur','contractor','tightship','heavycargo','latestart','longhaul','grandtour','researcher','geologist','demolition','importer','launchchief','repeater','spacehog'];
@@ -2227,11 +2227,11 @@ T2('The Wanderer: a card on a different route than the last gets a growing bonus
   assert(L.scoreVoyage(V,[],{live:true}).cols[1].steps[0].parts.every(p=>p.label!=='THE WANDERER'),'without the crew the mark does nothing');
   } finally { L.CFG.cn.wander=W0; }
 });
-T2('The Drummer: no normal streak bonus; every 5th card in a streak gets +30 (doubled by The Firestarter)',()=>{
+T2('The Drummer: no normal streak bonus; every 5th card in a streak gets +20 (doubled by The Firestarter)',()=>{
   const P=['drummer'], V=TV(P); V.days=40; V.days0=40; const cards=[]; for(let i=0;i<6;i++){ const c=mk(0,2+i); V.hand=[c]; assert(L.playCard(V,P,c.id,0).ok); cards.push(c); }
-  assert.deepStrictEqual(cards.map(c=>L.streakChips(c,L.patObjs(P))),[0,0,0,0,30,0]); const r=L.scoreColumn(V.cols[0],P,25,{ci:0}); assert.strictEqual(r.chips,60+30); assert.strictEqual(r.streakChips,0); assert.strictEqual(r.drumChips,30);
-  assert.strictEqual(L.streakChips(cards[4],L.patObjs(['drummer','chainreaction'])),60,'Firestarter doubles it'); assert.strictEqual(L.streakChips(cards[4],L.patObjs([])),4,'no crew: the normal bonus');
-  const bd=L.routeBreakdown(r,V.cols[0],{fuel:25}); assert(bd.dist.play.some(x=>/Drummer/.test(x.txt)&&x.amt===40));
+  assert.deepStrictEqual(cards.map(c=>L.streakChips(c,L.patObjs(P))),[0,0,0,0,20,0]); const r=L.scoreColumn(V.cols[0],P,25,{ci:0}); assert.strictEqual(r.chips,60+20); assert.strictEqual(r.streakChips,0); assert.strictEqual(r.drumChips,20);
+  assert.strictEqual(L.streakChips(cards[4],L.patObjs(['drummer','chainreaction'])),40,'Firestarter doubles it'); assert.strictEqual(L.streakChips(cards[4],L.patObjs([])),4,'no crew: the normal bonus');
+  const bd=L.routeBreakdown(r,V.cols[0],{fuel:25}); assert(bd.dist.play.some(x=>/Drummer/.test(x.txt)&&x.amt===30));
 });
 T2('The Rationer: +N Mult on every route; loses 0.05 permanently per refill that draws a card',()=>{
   assert.strictEqual(sc(numsOf(0,[2,3]),['rationer'],0,{cs:{}}).mult,1+L.CFG.cn.ration); assert.strictEqual(sc(numsOf(0,[2,3]),['rationer'],0,{cs:{rationer:0.5}}).mult,1.5);
@@ -3004,7 +3004,7 @@ T('new crew data, echo texts and tags',()=>{
   assert.deepStrictEqual(d('afterburn'),['rare',10,'play','Boosters give double their normal Mult but each costs Fuel equal to 2x the mission number.','Deep',false]);
   assert.deepStrictEqual(d('wingcommander'),['uncommon',7,'end',"Every route that has a Booster and 2+ number cards after it gives all routes +0.2 Mult.",'Wide',false]);
   assert.strictEqual(L.PATRON_BY_ID.amplifier.desc,"Any card that Echoes does it 1 more time."); assert(L.PATRON_BY_ID.amplifier.makesEcho);
-  const n={}; L.PATRONS.forEach(p=>{ if(p.tag) n[p.tag]=(n[p.tag]||0)+1; }); assert.deepStrictEqual(n,{Wide:24,Deep:13,Economy:4,Scaling:2,Tech:3}); assert(!L.PATRON_BY_ID.lonewolf.tag);
+  const n={}; L.PATRONS.forEach(p=>{ if(p.tag) n[p.tag]=(n[p.tag]||0)+1; }); assert.deepStrictEqual(n,{Wide:23,Deep:14,Economy:4,Scaling:2,Tech:3}); assert(!L.PATRON_BY_ID.lonewolf.tag);
 });
 const colS=(cards,pids)=>L.scoreColumn(cards,pids,0,{});
 T('v0.11.17 Reverse Course: equal numbers leave the direction open; the first different one sets it',()=>{
@@ -3582,7 +3582,7 @@ T16('scaling crew: Drummer, Choreographer, Parade Marshal and Deep Ranger grow o
     const pids=['drummer','choreographer','parade','deepranger']; const R=L.newRun(seed(2),'turbo'); R.patrons=pids.slice(); R.cs={};
     const V=mk(four(5).map((c,i)=>i===0?seq(0,[2,3,4,5,6,7,8]):c),pids,{cs:R.cs}); V.cs=R.cs; V.tb.drums=2; V.tb.grand=1; V.over=true; V.target=win?0:1e9;
     const before=JSON.stringify(R.cs), res=sc(V,pids); sc(V,pids); assert.strictEqual(JSON.stringify(R.cs),before,'scoring never grows'); L.settleVoyage(R,V,res,seed(9));
-    assert.strictEqual(L.crewNow(P('drummer'),R.cs),36); assert.strictEqual(L.crewNow(P('choreographer'),R.cs),0.4); assert.strictEqual(L.crewNow(P('parade'),R.cs),3+2*3,'5 full rows: 2 past the 3rd'); assert.strictEqual(L.crewNow(P('deepranger'),R.cs),1.2,'one route of 7+');
+    assert.strictEqual(L.crewNow(P('drummer'),R.cs),24); assert.strictEqual(L.crewNow(P('choreographer'),R.cs),0.4); assert.strictEqual(L.crewNow(P('parade'),R.cs),3+2*3,'5 full rows: 2 past the 3rd'); assert.strictEqual(L.crewNow(P('deepranger'),R.cs),1.2,'one route of 7+');
     const q=L.parseSave(L.serializeSave(R,V,'shop',false)); assert.strictEqual(q.run.cs.parade,R.cs.parade);
   }
   const D=L.newRun(seed(2),'turbo'); D.patrons=['parade','parade_2']; D.cs={}; const V=mk(four(4),D.patrons,{cs:D.cs}); V.cs=D.cs; L.updateCounters(D,V,sc(V,D.patrons),true); assert(D.cs.parade===3&&D.cs.parade_2===3);

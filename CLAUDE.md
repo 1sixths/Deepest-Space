@@ -10,7 +10,7 @@
 ## Build workflow (cheap: no file contents through chat context)
 1. `git clone --depth 1` this repo to /home/claude/deepest-space (don't pull the game from the artifact).
 2. Edit `index.html`; back it up first (`cp index.html /tmp/index.bak.html`).
-3. `node tools/release.js <new version> [--season] [--sim]` bumps VERSION and version.json (and the season numbers with `--season`, only when Sam says), saves the old index.html to tools/old and runs every test (one line per suite; `--no-bump` just tests). Or run `node tools/logic_test.js` and `node tools/sim10.js --runs 500 --procs 2` by hand.
+3. `node tools/release.js <new version> [--season] [--sim] [--only=ui_test,tutorial_test]` (suites run side by side; use `--only` for small fixes) bumps VERSION and version.json (and the season numbers with `--season`, only when Sam says), saves the old index.html to tools/old and runs every test (one line per suite; `--no-bump` just tests). Or run `node tools/logic_test.js` and `node tools/sim10.js --runs 500 --procs 2` by hand.
 4. Commit and push (`git -c push.negotiate=true push`).
 5. Publish with the artifact `publish_files` tool from the file on disk (as: index.html, path: /home/claude/deepest-space/index.html), not by pasting HTML.
 
