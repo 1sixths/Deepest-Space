@@ -60,7 +60,7 @@ try {
       const mul = s => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
       const finish = (R, V) => { const P = allPids(R); for (let i = 0; i < 90 && !V.over; i++) { const m = tutPick(V, P); if (!m) break; if (m.t === 'play') playCard(V, P, m.id, m.ci); else if (m.t === 'refill') refillHand(V, P); else discardCard(V, m.id, P); } return scoreVoyage(V, P).total; };
       const force = (R, V, list) => { const P = allPids(R); for (const [a, k] of list) { let r; if (a === 'p') r = playCard(V, P, tid(k), Math.floor(tid(k) / 11)); else if (a === 'd') r = discardCard(V, tid(k), P); else if (a === 'r') r = refillHand(V, P); else r = playFromPile(V, P, tid(k), Math.floor(tid(k) / 11)); if (!r.ok) throw new Error('forced ' + a + k + ': ' + r.reason); } };
-      const opening = { 1: [['p', 'C2'], ['p', 'C4'], ['p', 'C7'], ['p', 'C9'], ['r']], 2: [['p', 'VB'], ['p', 'V5'], ['p', 'V8'], ['d', 'V3'], ['d', 'A9'], ['r'], ['p', 'A4'], ['x', 'A9']], 3: [['p', 'C4'], ['p', 'G4'], ['p', 'V4']] };
+      const opening = { 1: [['p', 'C2'], ['p', 'C4'], ['p', 'C7'], ['p', 'C9'], ['r']], 2: [['p', 'VB'], ['p', 'V5'], ['p', 'V8'], ['d', 'V3'], ['d', 'A9'], ['r'], ['p', 'A4'], ['x', 'A9']], 3: [['p', 'C4'], ['p', 'G4'], ['p', 'V4'], ['p', 'A4']] };
       const out = {};
       for (const m of [1, 2, 3]) for (const forced of [true, false]) {
         const R = tutRun(mul(5)); R.voyage = m - 1; if (m > 1) R.patrons = ['heavycargo'];
@@ -162,8 +162,8 @@ try {
     await resume(p); await waitStep(p, 's2c'); await tap(p, '[data-act="packcard"]'); await waitStep(p, 's2l'); await tap(p, '[data-act="continue"]');
     // mission 3
     await waitStep(p, 'm3i'); ok(await p.evaluate(() => G.V.hand.length === 6 && G.V.bossId === 'gravity'), 'Gravity Well, 6 cards'); await p.screenshot({ path: OUT + '/tut_m3_step.png' }); await next(p);
-    for (const [k, ci] of [['C4', 0], ['G4', 1], ['V4', 2]]) { await waitStep(p, 'p' + k); await play(p, k, ci); }
-    await waitStep(p, 'm3r'); await next(p); await waitStep(p, 'm3go'); await next(p);
+    for (const [k, ci] of [['C4', 0], ['G4', 1], ['V4', 2], ['A4', 3]]) { await waitStep(p, 'p' + k); await play(p, k, ci); }
+    await waitStep(p, 'm3r'); ok(/A full row! That's a card on all 4 routes\. From the 4th full row on, each one gives every route \+4 Points\./.test(await p.textContent('#coachtxt')), 'full row step'); await next(p); await waitStep(p, 'm3d'); ok((await p.textContent('#coachtxt')) === 'Or go deep: 7 cards on one route gives it +15 Points.', 'deep step'); await next(p); await waitStep(p, 'm3go'); await next(p);
     await freePlay(p); await result(p); ok(await p.evaluate(() => G.run.res.win), 'mission 3 cleared');
     await tap(p, '#result [data-act="shop"]'); await p.waitForSelector('[data-act="takedisc"]');
     ok(await p.evaluate(() => [...document.querySelectorAll('[data-act="takedisc"]')].map(e => e.dataset.id).join() === 'longvoyage,deeppockets,berth' && !document.querySelector('[data-act="takediscalt"]') && /Discoveries change the rules/.test(document.querySelector('#overlay').textContent)), 'fixed hazard reward');
@@ -265,7 +265,7 @@ try {
       const dlg = await doMove(p, s.move); if (s.move.t === 'end') { ok(/End the mission now/.test(dlg), 'end confirm'); await tap(p, '#dlgyes'); return; } ok(!dlg, 'following "' + s.text + '" opens no tip dialog: ' + dlg); await p.waitForTimeout(120); } };
   const retryOpen = async (p, m) => { const list = { 1: [['pC2', 'Play Cinder 2.'], ['pC4', 'Play Cinder 4.'], ['pC7', 'Play Cinder 7.'], ['pC9', 'Play Cinder 9.'], ['rf', 'Refill your hand.']],
       2: [['pVB', 'Play the Verdant Booster.'], ['pV5', 'Play Verdant 5.'], ['pV8', 'Play Verdant 8.'], ['dV3', 'Discard Verdant 3.'], ['dA9', 'Discard Aurum 9.'], ['rf', 'Refill your hand.'], ['pA4', 'Play Aurum 4.'], ['plA9', 'Play Aurum 9 from the pile.']],
-      3: [['pC4', 'Play Cinder 4.'], ['pG4', 'Play Glacia 4.'], ['pV4', 'Play Verdant 4.']] }[m];
+      3: [['pC4', 'Play Cinder 4.'], ['pG4', 'Play Glacia 4.'], ['pV4', 'Play Verdant 4.'], ['pA4', 'Play Aurum 4.']] }[m];
     for (const [key, text] of list) { await waitStep(p, key); await p.waitForTimeout(150); ok((await p.textContent('#coachtxt')) === text && !(await p.locator('#coachnext').isVisible()), 'retry step ' + key + ': ' + text);
       const k = key.replace(/^(pl|p|d)/, '');
       if (key === 'rf') await tap(p, '#deck'); else if (key.startsWith('pl')) { await tap(p, `#pilezone [data-cid="${await cid(p, k)}"]`); await tap(p, '.col[data-ci="3"]'); } else if (key.startsWith('d')) await discard(p, k); else await play(p, k, await p.evaluate(k => Math.floor(tid(k) / 11), k)); } };
@@ -333,7 +333,7 @@ try {
     await p.evaluate(() => doPlay(tid('G3'), 1)); await idle(p); ok(await p.evaluate(() => G.V.cols[1].length === 1), 'the tip shows once');
     await p.evaluate(() => { const V = G.V; V.days = 6; V.hand = [{ id: tid('CB'), c: 0, w: true, v: 0, ups: [], hist: [] }]; render(); doPlay(tid('CB'), 0); }); ok(/Boosters only help/.test(await p.textContent('#dlgtxt')), 'tip: late Booster'); await tap(p, '#dlgno');
     await p.evaluate(() => { G.V.hand = [{ id: tid('C3'), c: 0, w: false, v: 3, ups: [], hist: [] }]; render(); }); await p.waitForTimeout(300); ok(await p.evaluate(() => document.querySelector('#deck').classList.contains('tutglow')), 'no playable card: the deck glows');
-    await p.evaluate(() => { showStart(); G.run = newRun(Math.random, 'turbo'); G.dead = false; G.active = true; G.run.patrons = ['terraformer']; G.run.gold = 50; G.run.cs = { terraformer: 1 }; hideScreen(); enterShop(); G.run.sp.crew[3] = { k: 'up', kind: 'planet', planet: 0, sale: false, sold: false, base: 7, price: 7 }; showShop(); });
+    await p.evaluate(() => { showStart(); G.run = newRun(Math.random, 'turbo'); G.dead = false; G.active = true; G.run.patrons = ['terraformer']; G.run.gold = 50; G.run.cs = { terraformer: 2 }; hideScreen(); enterShop(); G.run.sp.crew[3] = { k: 'up', kind: 'planet', planet: 0, sale: false, sold: false, base: 7, price: 7 }; showShop(); });
     await p.evaluate(() => doBuyTile('crew', 3, document.querySelector('.tile[data-zone="crew"][data-i="3"]'))); await p.waitForSelector('[data-act="packpick"]');
     ok(await p.evaluate(() => getComputedStyle(document.querySelector('#toastl')).display === 'none' && /is now Lv 1/.test(document.querySelector('#overlay .tnote').textContent)), 'the planet note moves under the Terraformer title'); await ctx.close(); }
 

@@ -300,7 +300,7 @@ try {
     ok(!bad.length, 'crew tiles that do not fit at ' + w + 'x' + h + ': ' + bad.join()); }
   await p.evaluate(() => { G.run.sp.crew = ['conductor', 'compound', 'afterburn'].map(id => crewTile(id)); G.run.sp.crew[2].sale = true; setTilePrice(G.run.sp.crew[2]); showShop(); }); await p.waitForTimeout(400); await shot('v16_port');
   await p.evaluate(() => openSheet('crew', 0)); await p.waitForTimeout(500);
-  { const t = await p.locator('#sheet').innerText(); ok(/wide/i.test(t) && /Clash: The Conductor needs 3 or more routes, but Daredevil resets at 3\./.test(t), 'clash line in the buy popup: ' + t); }
+  { const t = await p.locator('#sheet').innerText(); ok(/wide/i.test(t) && /Clash: The Conductor needs all 4 routes, but Daredevil needs 2 or fewer\./.test(t), 'clash line in the buy popup: ' + t); }
   await shot('v16_sheet');
   await p.evaluate(() => { hideSheet(); const R = G.run; startPack(R, 'recruit', false, 0); R.pack.opts = ['compound', 'caravan', 'wingcommander']; showPack(); }); await p.waitForTimeout(600);
   { const t = await p.locator('#overlay').innerText(); ok(await p.locator('.dcard.cr .ctag').count() === 3 && /Clash: The Accountant needs 2 Boosters on a route, but Solo Engineer needs exactly 1\./.test(t) && await p.locator('.dcard.cr .clash').count() === 1, 'tags and one clash line in the Recruit Call: ' + t); }
@@ -486,25 +486,24 @@ try {
         await q.waitForFunction(() => G.phase === 'result' && !G.busy && document.querySelector('#result .big'), null, { timeout: 90000 }); await q.waitForTimeout(500);
         await tapStack(0); await q.waitForTimeout(250); ok(await xr(), 'on the result screen a tap expands'); await snap('result_expanded'); await tapStack(0); await q.waitForTimeout(250); ok(!(await xr()), 'and condenses');
         await start(); } }
-    // row match: 3 pops +10, the 4th pops all four +15, pairs nothing, no replay on render
-    { await start(); const ids = await board({ cols: [[3], [3], [], []], hand: [[2, 3], [3, 3], [0, 9]] });
+    // full rows (v0.16.0): the 4th full row pops +4 on its four cards, no replay on render
+    { await start(); const ids = await board({ cols: [[2, 3, 4, 5], [2, 3, 4, 5], [2, 3, 4, 5], [2, 3, 4]], hand: [[3, 6], [0, 9]] });
       const pops = () => q.evaluate(() => [...document.querySelectorAll('.float.rmf')].map(e => e.textContent));
-      await tapHand(ids[0]); await tapStack(2); await q.waitForTimeout(330); let t = await pops(); ok(t.length === 3 && t.every(x => x === '+10'), '3-match pops +10 three times: ' + t); await snap('rowmatch'); await q.waitForTimeout(1400);
+      await tapHand(ids[0]); await tapStack(3); await q.waitForTimeout(330); let t = await pops(); ok(t.length === 4 && t.every(x => x === '+4'), 'a paying full row pops +4 four times: ' + t); await snap('fullrow'); await q.waitForTimeout(1400);
       await q.evaluate(() => render()); await q.waitForTimeout(300); ok((await pops()).length === 0, 'no replay on re-render');
-      await tapHand(ids[1]); await tapStack(3); await q.waitForTimeout(420); t = await pops(); ok(t.length === 4 && t.every(x => x === '+15'), '4-match pops +15 four times: ' + t); await q.waitForTimeout(1400);
-      await tapStack(1); await q.waitForTimeout(300); ok(await q.locator('#board .card.xc.rm').count() === 4 && (await q.locator('#board .xrm').first().innerText()) === '+15', 'the match is highlighted in the expanded view'); await snap('expanded_match'); await q.evaluate(() => setXr(false)); }
+      await tapStack(1); await q.waitForTimeout(300); ok(await q.locator('#board .card.xc.rm').count() === 4 && (await q.locator('#board .xrm').first().innerText()) === '+4', 'the full row is highlighted in the expanded view'); await snap('expanded_fullrow'); await q.evaluate(() => setXr(false)); }
     // System level: chip, header, tooltips, pick note (v0.13.1)
     await board({ cols: [[2], [], [], []], lv: [5, 3, 4, 4] });
     ok((await q.locator('.col[data-ci="0"] .cmk').innerText()).trim() === 'Lv 5', 'header shows only the own level');
     await q.locator('.col[data-ci="0"] .chead').tap(); await q.waitForTimeout(300);
-    { const t = await q.locator('#tipl').innerText(); ok(t.includes('Cinder Lv 5: +15 Points per number card and +1 Mult on this route.') && /At Lv 3|Milestone/.test(t) && !/System/.test(t), 'planet popup: ' + t.replace(/\n/g, ' | ')); }
+    { const t = await q.locator('#tipl').innerText(); ok(t.includes('Cinder Lv 5: +20 Points per number card on this route.') && /At Lv 3|Milestone/.test(t) && !/System/.test(t), 'planet popup: ' + t.replace(/\n/g, ' | ')); }
     await snap('planet'); await q.mouse.click(5, 800); await q.waitForTimeout(250);
     await q.evaluate(() => { G.run.planets = [5, 3, 4, 4]; renderPatrons(); });
     ok((await q.locator('#drow .syschip').innerText()).trim() === 'Lv 3', 'System chip with no Discoveries');
     await q.locator('#drow .syschip').tap(); await q.waitForTimeout(300);
-    ok((await q.locator('#tipl').innerText()).includes('System Lv 3 (your lowest planet): every route gets +3 Points per number card and +0.3 Mult.'), 'System popup'); await q.mouse.click(5, 800); await q.waitForTimeout(250);
+    ok((await q.locator('#tipl').innerText()).includes('System Lv 3 (your lowest planet): every route gets +6 Points per number card.'), 'System popup'); await q.mouse.click(5, 800); await q.waitForTimeout(250);
     ok(await q.evaluate(() => sysLine([0, 1, 1, 5]) === 'System Lv 0: raise all four planets to Lv 1 to start it.' && sysNote([2, 2, 2, 1], 3, 1).includes('Also raises your System level') && sysNote([2, 2, 2, 2], 0, 1) === '' && sysNote([1, 1, 0, 0], 3, 1) === ''), 'System level texts');
-    ok(await q.evaluate(() => sysLine([1, 1, 1, 1], patObjs(['astronomer'])).includes('+2 Points per number card and +0.2 Mult')), 'the Astronomer shows in the popup');
+    ok(await q.evaluate(() => sysLine([1, 1, 1, 1], patObjs(['astronomer'])).includes('+4 Points per number card.')), 'the Astronomer shows in the popup');
     // 8+ Discoveries and the chip fit the row
     for (const [w, h] of [[390, 844], [360, 640]]) { await q.setViewportSize({ width: w, height: h }); await q.waitForTimeout(300);
       for (const n of [5, 9, 14]) { const r = await q.evaluate(n => { G.run.discoveries = DISCOVERIES.filter(d => !d.retired).slice(0, n).map(d => d.id); renderPatrons(); const d = document.querySelector('#drow'), c = d.querySelector('.syschip').getBoundingClientRect(), b = [...d.querySelectorAll('.badge.disc')].map(e => e.getBoundingClientRect()); return { n: b.length, sw: d.scrollWidth, cw: d.clientWidth, right: c.right, vw: innerWidth, over: b.filter(x => x.right > c.left + 1).length, min: Math.min(...b.map(x => x.width)) }; }, n);
@@ -580,13 +579,13 @@ try {
     await q.evaluate(() => { const c = G.run.deck.find(c => c.id === window.__c[0]); c.ups = ['gilded', 'echo']; showTechHold(c); }); ok(/Now \+1\.15 Mult \(grown 3 times\)\./.test(await q.locator('#cardinfo').innerText()), 'grown tooltip'); await snap();
     await q.evaluate(() => { document.querySelector('#cardinfo').style.display = 'none'; });
     // The Terraformer: buying a planet level with 1/2 counted opens the free pick at once
-    await q.evaluate(() => { const R = G.run; R.gold = 50; R.cs.terraformer = 1; R.pack = null; R.pend = []; enterShop(); Object.assign(R.sp.crew[3], { k: 'up', kind: 'planet', planet: 1, price: 7, base: 7, sold: false, sale: false }); showShop(); openSheet('crew', 3); });
+    await q.evaluate(() => { const R = G.run; R.gold = 50; R.cs.terraformer = 2; R.pack = null; R.pend = []; enterShop(); Object.assign(R.sp.crew[3], { k: 'up', kind: 'planet', planet: 1, price: 7, base: 7, sold: false, sale: false }); showShop(); openSheet('crew', 3); });
     await q.waitForTimeout(500); await q.locator('[data-sheet="buy"]').tap(); await q.waitForFunction(() => G.run.pack && G.run.pack.terra, null, { timeout: 8000 });
     await q.waitForTimeout(400); ok(/THE TERRAFORMER: FREE LEVEL/.test(await q.locator('#overlay').innerText()) && await q.locator('#overlay [data-act="packpick"]').count() === 2, 'Terraformer pick'); await snap();
     await q.locator('#overlay [data-act="packpick"]').first().tap(); await q.waitForTimeout(600); ok(await q.evaluate(() => !G.run.pack && !G.run.pend), 'picked');
     // free first reroll with Restock
     await q.evaluate(() => { const R = G.run; R.discoveries = ['testlab', 'restock']; R.gold = 30; enterShop(); }); await q.waitForTimeout(600);
-    ok(/FREE/.test(await q.locator('[data-act="reroll"]').innerText()), 'free reroll'); ok(/0\/2|1\/2/.test(await q.locator('.tile.slot .tfm').first().innerText()), 'Terraformer progress'); await snap();
+    ok(/FREE/.test(await q.locator('[data-act="reroll"]').innerText()), 'free reroll'); ok(/0\/3|1\/3|2\/3/.test(await q.locator('.tile.slot .tfm').first().innerText()), 'Terraformer progress'); await snap();
     await q.locator('[data-act="reroll"]').tap(); await q.waitForTimeout(400); ok(await q.evaluate(() => G.run.gold === 30) && /2/.test(await q.locator('[data-act="reroll"]').innerText()), 'then 2');
     ok(!qe.length, 'v0.14.0 page errors: ' + qe.join('|'));
     const pg = await cx.newPage(); await pg.setViewportSize({ width: 1470, height: 1490 });
