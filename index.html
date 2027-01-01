@@ -1215,7 +1215,7 @@ body{background-color:#03060d;background-image:radial-gradient(1.5px 1.5px at 23
 <!-- ===================== PURE GAME LOGIC (no DOM) ===================== -->
 <script id="logic">
 'use strict';
-const VERSION='0.16.0';
+const VERSION='0.16.1';
 // v0.16.0: the "Big changes" note on the title screen (localStorage zr_news = last opened id) and the NEW / CHANGED pills in the crew browser
 const NEWS={id:'0.16.0', title:'BIG CHANGES',
   items:[
@@ -3707,7 +3707,7 @@ const tid=k=>{ const c=CLET.indexOf(k[0]); return k[1]==='B'?c*11+(k[2]==='2'?1:
 const TUT_MISSIONS={
   1:{days:10, hand:'C2 C4 C7 C9 G3 G5 V8', draws:'G6 G8 C10 A4'},
   2:{days:14, hand:'VB V5 V8 V3 A9 G2 C6', draws:'A4 V9 V10 A10 G7 G4 G9 C7 A6 VB2'},
-  3:{days:18, hand:'C4 G4 V4 A4 C7 G5', draws:'V6 VB C8 G7 V8 C2 G2 C9 G9 V9 C10 G10 V10'}
+  3:{days:18, hand:'C4 G3 V2 A5 C7 G5', draws:'V6 VB C8 G7 V8 C2 G2 C9 G9 V9 C10 G10 V10'}
 };
 const TUT_TECH=['overcharged','gilded','beacon','echo'], TUT_TECH_CARDS=['C7','G5','V6','C8','G7'], TUT_PLANETS=[2,1], TUT_DISCS=['longvoyage','deeppockets','berth'];
 const tutOn=R=>!!(R&&R.tut&&!R.tut.off);
@@ -8042,10 +8042,10 @@ const TUT_SCRIPT={
       {info:'m2go', text:'Finish the mission.', t:[]} ],
   3:[ {info:'m3i', text:'Every third mission is a hazard with its own rule. Gravity Well: your hand holds 1 card fewer.', t:['#boss','#hand']},
       {play:'C4', text:'Play Cinder 4.'},
-      {play:'G4', text:'Now Glacia 4.'},
-      {play:'V4', text:'And Verdant 4.'},
-      {play:'A4', text:'And Aurum 4.'},
-      {info:'m3r', text:'A full row! That\'s a card on all 4 routes. From the 4th full row on, each one gives every route +4 Points.', t:[0,1,2,3].map(i=>'.col[data-ci="'+i+'"] .cards .card')},
+      {play:'G3', text:'Now Glacia 3.'},
+      {play:'V2', text:'And Verdant 2.'},
+      {play:'A5', text:'And Aurum 5.'},
+      {info:'m3r', text:'A full row! That\'s a card on all 4 routes. The numbers don\'t need to match. From the 4th full row on, each one gives every route +4 Points.', t:[0,1,2,3].map(i=>'.col[data-ci="'+i+'"] .cards .card')},
       {info:'m3d', text:'Or go deep: 7 cards on one route gives it +15 Points.', t:[]},
       {info:'m3go', text:'The rest is yours. Good luck!', t:[]} ]
 };
