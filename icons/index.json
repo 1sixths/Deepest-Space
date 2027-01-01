@@ -450,6 +450,48 @@
   "file": "The Space Hog.png"
  },
  {
+  "name": "The Loadmaster",
+  "cat": "crew",
+  "id": "loadmaster",
+  "file": "The Loadmaster.png"
+ },
+ {
+  "name": "Parade Marshal",
+  "cat": "crew",
+  "id": "parade",
+  "file": "Parade Marshal.png"
+ },
+ {
+  "name": "Deep Ranger",
+  "cat": "crew",
+  "id": "deepranger",
+  "file": "Deep Ranger.png"
+ },
+ {
+  "name": "The Banker",
+  "cat": "crew",
+  "id": "banker",
+  "file": "The Banker.png"
+ },
+ {
+  "name": "Relay Operator",
+  "cat": "crew",
+  "id": "relayop",
+  "file": "Relay Operator.png"
+ },
+ {
+  "name": "The Drifter",
+  "cat": "crew",
+  "id": "drifter",
+  "file": "The Drifter.png"
+ },
+ {
+  "name": "The Recruiter",
+  "cat": "crew",
+  "id": "recruiter",
+  "file": "The Recruiter.png"
+ },
+ {
   "name": "Reverse Course",
   "cat": "discovery",
   "id": "reverse",
