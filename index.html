@@ -221,7 +221,7 @@ button{font:inherit;color:inherit}
 .otag{position:absolute;left:50%;bottom:calc(var(--u)*.06);transform:translateX(-50%);font-size:max(7px,calc(var(--u)*.11));line-height:1.3;letter-spacing:.02em;font-weight:900;padding:0 3px;border-radius:3px;background:rgba(0,0,0,.75);color:#ffb98a;z-index:6;white-space:nowrap;font-family:system-ui,sans-serif}
 /* sizes */
 .card.hand{--u:var(--cw);width:var(--cw);flex:none;cursor:pointer;transition:transform .15s,box-shadow .15s,filter .2s;touch-action:none}
-.card .frm{position:absolute;left:2px;bottom:2px;z-index:6;font:900 9px/1 var(--disp);letter-spacing:.04em;color:#1a1200;background:#ffd35a;border-radius:4px;padding:2px 3px;pointer-events:none}
+.card .frm{position:absolute;left:1px;right:1px;bottom:1px;z-index:6;font:900 10px/1 var(--disp);letter-spacing:.06em;text-align:center;color:#1a1200;background:#ffd35a;border-radius:5px;padding:2px 0 3px;pointer-events:none}
 .card .fle{position:absolute;right:1px;bottom:1px;z-index:6;width:14px;height:14px;pointer-events:none}.card .fle svg{width:100%;height:100%}
 .card.hand.dead{filter:grayscale(.25) brightness(.72);box-shadow:0 2px 4px rgba(0,0,0,.5)}
 .card.hand.ghost{opacity:.22;animation:none}
@@ -759,6 +759,11 @@ html,body{background:#02040c}
 .hero .hti{z-index:3;pointer-events:none}
 .hero .htt{font-family:var(--disp);font-weight:900;font-size:40px;letter-spacing:4px}
 #overlay.ttl{background:none;--tg:94,231,255;--tgl:1}
+.newsbanner{flex:none;width:100%;max-width:380px;min-height:44px;padding:6px 10px;border:1px solid #fff1b8;border-radius:14px;background:linear-gradient(#ffe38a,#e9b23a);color:#2a1a02;font-family:var(--disp);font-weight:900;font-size:15px;letter-spacing:.06em;cursor:pointer;box-shadow:0 0 14px rgba(255,211,90,.45)}
+.newsbanner span{font-family:inherit;font-weight:700;white-space:nowrap}
+.newslnk{margin-left:8px;min-height:32px}
+.npill{display:inline-block;font-size:9px;font-weight:900;letter-spacing:.08em;padding:1px 5px;border-radius:7px;vertical-align:1px}
+.npill.new{background:#ffd35a;color:#2a1a02}.npill.chg{background:#5ee7ff;color:#04202b}
 #homefg{position:absolute;inset:0;width:100%;height:100%;z-index:52;display:none;pointer-events:none}
 #homebg{position:absolute;inset:0;width:100%;height:100%;z-index:49;display:none;pointer-events:none;background:#02040e}
 /* v0.11.0: tap screen (art + wordmark + pulsing prompt), then the menu fades in */
@@ -1211,6 +1216,17 @@ body{background-color:#03060d;background-image:radial-gradient(1.5px 1.5px at 23
 <script id="logic">
 'use strict';
 const VERSION='0.16.0';
+// v0.16.0: the "Big changes" note on the title screen (localStorage zr_news = last opened id) and the NEW / CHANGED pills in the crew browser
+const NEWS={id:'0.16.0', title:'BIG CHANGES',
+  items:[
+    {h:'Crew overhaul', t:'7 new crew, many reworked, and some retired. Long routes and spreading out are now both real plans.', crew:true},
+    {h:'Planets', t:'Planet levels now give only Points: +4 per number card on that route.'},
+    {h:'Full rows', t:'These replace row match. From the 4th full row (a card on all 4 routes) on, each one gives every route +4 Points.'},
+    {h:'Cinder Lv 3', t:'You now get a free Booster in your hand each mission, and choose when to play it.'},
+    {t:'Runs in progress keep their crew and switch to the new rules.'}],
+  newCrew:['loadmaster','parade','deepranger','banker','relayop','drifter','recruiter'],
+  changedCrew:['capstone','oneofakind','formation','grandtour','chainreaction','highroller','latestart','lowceiling','drummer','choreographer','fullrow','marathon','saboteur','dividend','techlover','terraformer','longhaul','conductor','daredevil','broadcaster','afterburn']};
+const NEWS_KEY='zr_news';
 const SAVE_GV='0.9';
 const COLORS = [
   {id:'ember', name:'Cinder', hex:'#e4572e', glyph:'▲'},   // red giant
@@ -5863,6 +5879,7 @@ function howtoHTML(){
   <p style="margin-top:14px"><button class="big sec" style="width:100%;min-height:44px" data-act="browse">BROWSE CREW, DISCOVERIES &amp; TECH</button></p>`);
 }
 function openHowto(){
+  $('#help .hh b').textContent='HOW TO PLAY';
   const b=$('#helpbody');b.innerHTML=howtoHTML().replace('<h3>HOW TO PLAY</h3>','');b.scrollTop=0;$('#help').style.display='flex';
 }
 /* ---------- v0.11.0: home screen art (title + menu share one canvas #homebg). Static layers are drawn once to offscreen canvases; each frame only moves them. ~30 fps, stops when hidden. ---------- */
@@ -6037,8 +6054,24 @@ function showStart(){
     notice=`<div class="replay" style="max-width:380px"><b>Welcome back, Commander!</b> Zeno's Reach v${VERSION} changed the run structure (12 missions in 4 sectors, hazard replays, a new Starport, planet levels), so the run you had in progress on v0.8 can't continue. Your sound settings are kept. Copy its log first if you want to keep it, then start a fresh run.</div>`;
     btns=`<button class="big sec" data-act="copyold">COPY OLD RUN LOG</button><button class="big" data-act="startfresh">START NEW RUN</button><div class="brow2 one">${tb}</div>`;
   }else btns=`<button class="big main" data-act="mode">PLAY</button>`+how+`<div class="brow2 one">${tb}</div>`;
-  screen(`${heroHTML()}${notice}${btns}${acctLineHTML()}<button class="big sec sendlogbtn" data-act="sendlog" style="max-width:260px"${stuckCount()?'':' hidden'}>SEND LOG</button><div class="ver">v${VERSION}</div>${TAPPED?'':'<div id="taptxt">TAP TO BEGIN</div>'}`);
+  // a brand new player has nothing to compare with: count the note as read, so it never greets them later
+  if(tutFirst()) lsSet(NEWS.id,NEWS_KEY);
+  const news=lsGet(NEWS_KEY)!==NEWS.id;
+  const banner=news?`<button class="newsbanner" data-act="news">${NEWS.title}! <span>See what's new</span></button>`:'';
+  screen(`${heroHTML()}${banner}${notice}${btns}${acctLineHTML()}<button class="big sec sendlogbtn" data-act="sendlog" style="max-width:260px"${stuckCount()?'':' hidden'}>SEND LOG</button><div class="ver">v${VERSION}${news?'':NEWS_BTN}</div>${TAPPED?'':'<div id="taptxt">TAP TO BEGIN</div>'}`);
   $('#overlay').classList.add('ttl'); $('#overlay').classList.toggle('tapmode',!TAPPED); homeSync(); startHero();titleTasks();
+}
+const NEWS_BTN=` <button class="lnk newslnk" data-act="news">WHAT'S NEW</button>`;
+function newsHTML(){
+  return NEWS.items.map(x=>`${x.h?`<h3>${x.h.toUpperCase()}</h3>`:''}<p${x.h?'':' style="margin-top:16px"'}>${x.t}</p>`
+    +(x.crew?`<p><button class="big sec" style="width:100%;min-height:44px" data-act="newscrew">SEE ALL CREW</button></p>`:'')).join('');
+}
+function openNews(){
+  lsSet(NEWS.id,NEWS_KEY);
+  const bn=document.querySelector('#overlay .newsbanner');
+  if(bn){ bn.remove(); const v=document.querySelector('#overlay .ver'); if(v&&!v.querySelector('.newslnk')) v.insertAdjacentHTML('beforeend',NEWS_BTN); }
+  $('#help .hh b').textContent=NEWS.title;
+  $('#helpbody').innerHTML=newsHTML(); $('#helpbody').scrollTop=0; $('#help').style.display='flex';
 }
 function celebrateSmall(){ if(!RM)setTimeout(()=>spaceBurst(innerWidth*.5,innerHeight*.35,{size:'small'}),40); }   // deferred: the showShop() that follows clears the effects layer first
 function toast(t){floatText(t,innerWidth/2,innerHeight*.4,'#fff',20,40,1.1);}
@@ -6076,7 +6109,7 @@ function helpHTML(){
   const runBtns=G.run?`<h3>RUN</h3><div style="display:flex;gap:8px"><button class="big" style="flex:1;padding:10px 6px;font-size:13px" data-act="copyfull">COPY FULL LOG</button><button class="big" style="flex:1;padding:10px 6px;font-size:13px" data-act="report">REPORT A PROBLEM</button></div>${sb}${G.active?'<div style="margin-top:8px"><button class="big sec" style="width:100%;padding:10px 6px;font-size:13px" data-act="abandon">ABANDON RUN</button></div>':''}`:`<div style="margin-top:8px"><button class="big sec sendlogbtn" style="width:100%;padding:10px 6px;font-size:13px" data-act="sendlog"${stuckCount()?'':' hidden'}>SEND LOG</button></div>`;
   return runBtns+howtoHTML();
 }
-function openHelp(){$('#helpbody').innerHTML=helpHTML();$('#helpbody').scrollTop=0;$('#help').style.display='flex';}
+function openHelp(){$('#help .hh b').textContent='HOW TO PLAY';$('#helpbody').innerHTML=helpHTML();$('#helpbody').scrollTop=0;$('#help').style.display='flex';}
 function closeHelp(){$('#help').style.display='none';}
 
 /* ---------- top-level layers: patron tip, deck viewer, run log, toast ---------- */
@@ -6351,6 +6384,7 @@ const DV_TABS=[['deck','Deck'],['crew','Crew'],['disc','Discoveries'],['tech','T
 function browseItem(badge,name,tags,desc,owned){
   return `<div class="bi${owned?' own':''}"><div class="bb">${badge}</div><div class="bt"><b>${name}</b>${tags}${owned?' <span class="ownd">OWNED</span>':''}<br>${desc}</div></div>`;
 }
+const newsPill=id=>NEWS.newCrew.includes(id)?' <span class="npill new">NEW</span>':NEWS.changedCrew.includes(id)?' <span class="npill chg">CHANGED</span>':'';
 function browseHTML(tab){
   const R=G.run, rar=p=>`<span class="rar ${p.rarity}">${RARITY[p.rarity].label}</span>`;
   const group=(items,fn)=>{   // owned first, then by rarity
@@ -6362,7 +6396,7 @@ function browseHTML(tab){
   if(tab==='crew'){
     const owned=(R&&R.patrons)||[];
     const items=PATRONS.filter(p=>!p.disabled||owned.includes(p.id)).map(p=>({p,own:owned.includes(p.id)}));
-    return group(items,x=>browseItem(`<div class="badge r-${x.p.rarity}">${x.p.icon}</div>`,x.p.name,' '+rar(x.p)+tagHTML(x.p)+` <span class="px">${x.p.price} ◈</span>`,descHTML(x.p),x.own));
+    return group(items,x=>browseItem(`<div class="badge r-${x.p.rarity}">${x.p.icon}</div>`,x.p.name,newsPill(x.p.id)+' '+rar(x.p)+tagHTML(x.p)+` <span class="px">${x.p.price} ◈</span>`,descHTML(x.p),x.own));
   }
   if(tab==='disc'){
     const owned=(R&&R.discoveries)||[], own=DISCOVERIES.filter(p=>owned.includes(p.id)), rest=DISCOVERIES.filter(p=>!p.retired&&!owned.includes(p.id));
@@ -8571,6 +8605,8 @@ function onAct(e){
     else showModePick();
   }
   else if(a==='howto'){openHowto();}
+  else if(a==='news'){ openNews(); }
+  else if(a==='newscrew'){ openDeck('crew'); }
   else if(a==='tut'){ if(readTut()) askTut(false); else startTutorial(); }
   else if(a==='tutretry'){ tutRetry(); }
   else if(a==='tutkeep'){ R.tut.off=true; enterShop(); }
