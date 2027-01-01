@@ -3796,6 +3796,7 @@ function crewRecap(R,V,res){
     if(id==='launchchief') drop('lc');
     if(id==='encore') drop('ec');
     if(id==='demolition') drop('dz');
+    if(id==='broadcaster') V2.cols=V2.cols.map(col=>col.filter(c=>!(c.bc&&(same<2||c.bc===2))));   // without this crew its copied Boosters would not be there
     if(id==='wanderer'&&same>1){ const all=crewSum(P,'wanderer','wander'), mine=P[i]?P[i].v('wander'):0; V2.cols.forEach(col=>col.forEach(c=>{ if(c.wd) c.wd=Math.round(c.wd*(all-mine)/all); })); }
     const alt=scoreVoyage(V2,less);
     return {k, pts:res.total-alt.total, cred:credOf(res)-credOf(alt)};
@@ -5866,6 +5867,7 @@ function howtoHTML(){
   <p class="gl"><b>Fuel</b>: The cost of starting a route: ${S.baseSupply} Points.</p>
   <p class="gl"><b>Mult</b>: Multiplier. At the end of a mission, each route's Points, after Fuel, are multiplied by its Mult.</p>
   <p class="gl"><b>Booster</b>: Cards marked with a "B" and upward arrows. Each one adds +${fmtMult(S.invMult)} Mult to its route for every number card played after it.</p>
+  <p class="gl"><b>Free Booster</b>: From Cinder Lv ${S.milestoneLv} you start each mission with a free Booster in hand. It costs no day, takes no hand space and can't be discarded. Play it when you like.</p>
   <p class="gl"><b>Deep Space</b>: A bonus of +${S.longBonus} Points for a route with ${S.longLen} or more cards, Boosters included.</p>
   <p class="gl"><b>Planet levels</b>: Each color's planet can be upgraded again and again. Every level gives its route +${S.lvChips} Points per number card${S.lvWarp?' and +'+fmtMult(S.lvWarp)+' Mult':''}. Level ${S.milestoneLv} also unlocks a special bonus.</p>
   <p class="gl"><b>System level</b>: Your lowest planet's level. Each one gives every route +${S.sysChips} Points per number card${S.sysWarp?' and +'+fmtMult(S.sysWarp)+' Mult':''}.</p>
@@ -7839,7 +7841,7 @@ function doSell(i,el){
     breakFx(rc,cl.cloneNode(true)); gsap.to(cl,{opacity:0,scale:.85,duration:.3,onComplete:()=>cl.remove()});
     floatText('+'+r.value+' ◈',rc.left+rc.width/2,rc.top,'#ffd35a',20,46,.9);
   }
-  showShop(); showSold(id,r.at,r.lv);
+  showShop(); showSold(id,r.at,r.lv,r.grew);
 }
 // a clone of the tile flies to a target (a crew slot) or up and away (a supply tile opening its pack)
 function flyClone(el,toRect){
