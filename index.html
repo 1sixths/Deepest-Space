@@ -825,7 +825,7 @@ html,body{background:#02040c}
 .big.main small{font-size:13px;letter-spacing:.05em;margin-top:2px}
 .big.tsm,.brow2 .big.tsm{min-height:40px;padding:8px 6px;font-size:11.5px;letter-spacing:.06em;border-radius:11px;box-shadow:0 3px 0 #42558a}
 .big.tsm:active{transform:translateY(2px);box-shadow:0 1px 0 #42558a}
-.brow2.one .big{flex:none;width:50%}.brow2.one{justify-content:center}
+.brow2.three{gap:7px}.brow2.three .big.tsm{letter-spacing:.01em;padding:8px 2px}.brow2.one .big{flex:none;width:50%}.brow2.one{justify-content:center}
 .acct{margin-top:8px;font-size:12px;letter-spacing:.04em;opacity:.9;text-align:center;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;min-height:40px}
 .acct b{color:#ffd35a;font-size:13px}
 .lnk{background:none;border:none;color:var(--cy);font:inherit;font-weight:800;letter-spacing:.08em;text-decoration:underline;text-underline-offset:3px;min-height:40px;padding:0 10px;cursor:pointer}
@@ -1193,7 +1193,7 @@ body{background-color:#03060d;background-image:radial-gradient(1.5px 1.5px at 23
 <div class="layer" id="sold"><span id="soldtx"></span><button id="undosold">UNDO</button></div>
 <div class="layer" id="tipl"><div class="bd"></div><div class="tb2"></div></div>
 <div class="layer" id="dv"><div class="hh"><b id="dvtitle">DECK</b><button class="xbtn" id="dvclose">CLOSE</button></div><div class="hb" id="dvbody"></div></div>
-<div class="layer" id="sendp"><div class="hh"><b>REPORT A PROBLEM</b></div><div class="lb"><div class="rl">FUN (1-5)</div><div class="rr" id="sendfun"></div><div class="rl">DIFFICULTY (1-5)</div><div class="rr" id="senddif"></div><div class="rl">COMMENTS (OPTIONAL)</div><textarea id="sendcm" maxlength="1500" placeholder="Comments (bugs, suggestions)"></textarea><div class="hint" id="sendhint"></div><button class="big" id="sendgo">SEND</button><button class="big sec" id="sendno">CANCEL</button></div></div>
+<div class="layer" id="sendp"><div class="hh"><b>SEND FEEDBACK</b></div><div class="lb"><div class="rl">FUN (1-5)</div><div class="rr" id="sendfun"></div><div class="rl">DIFFICULTY (1-5)</div><div class="rr" id="senddif"></div><div class="rl">COMMENTS (OPTIONAL)</div><textarea id="sendcm" maxlength="1500" placeholder="Ideas, bugs, anything confusing"></textarea><div class="hint" id="sendhint"></div><button class="big" id="sendgo">SEND</button><button class="big sec" id="sendno">CANCEL</button></div></div>
 <div class="layer" id="acctp"><div class="hh"><b id="acctt">ACCOUNT</b><button class="xbtn" id="acctx">CLOSE</button></div><div class="lb" id="acctb"></div></div>
 <div class="layer" id="lbp"><div class="hh"><b>LEADERBOARD</b><button class="xbtn" id="lbx">CLOSE</button></div><div class="lbsub" id="lbsub">Best single mission</div>
  <div class="lbtabs" id="lbmode"><button data-m="main" class="on">MISSIONS 1-12</button><button data-m="inf">INFINITE</button></div>
@@ -1215,7 +1215,7 @@ body{background-color:#03060d;background-image:radial-gradient(1.5px 1.5px at 23
 <!-- ===================== PURE GAME LOGIC (no DOM) ===================== -->
 <script id="logic">
 'use strict';
-const VERSION='0.16.2';
+const VERSION='0.16.3';
 // v0.16.0: the "Big changes" note on the title screen (localStorage zr_news = last opened id) and the NEW / CHANGED pills in the crew browser
 const NEWS={id:'0.16.0', title:'BIG CHANGES',
   items:[
@@ -6048,14 +6048,15 @@ function showStart(){
   const sv=readSave(), old=sv?null:readLegacy(), tb=`<button class="big sec tsm" data-act="tut">${readTut()?'CONTINUE TUTORIAL':'TUTORIAL'}</button>`;
   let btns,notice='';
   const how=`<div class="brow2"><button class="big sec tsm" data-act="howto">HOW TO PLAY</button><button class="big sec tsm" data-act="lb">LEADERBOARD</button></div>`;
+  const fb=`<button class="big sec tsm" data-act="report">SEND FEEDBACK</button>`;
   if(sv){
     const n=sv.where==='shop'?nextMissionNo(sv.run):sv.run.voyage;
     btns=`<button class="big main" data-act="loadsave">CONTINUE<small>${missionLabel(shownMission(sv.run,n))} · ${sv.run.gold} ◈${sv.where==='shop'?' · Starport':''}</small></button>
-          <div class="brow2"><button class="big sec tsm" data-act="modenew">NEW RUN</button>${tb}</div>${how}`;
+          <div class="brow2"><button class="big sec tsm" data-act="modenew">NEW RUN</button>${tb}</div>${how.replace('class="brow2"','class="brow2 three"').replace('</div>',fb.replace('SEND ','')+'</div>')}`;   // three across, so the title still fits a 360x640 phone
   }else if(old){
     notice=`<div class="replay" style="max-width:380px"><b>Welcome back, Commander!</b> Zeno's Reach v${VERSION} changed the run structure (12 missions in 4 sectors, hazard replays, a new Starport, planet levels), so the run you had in progress on v0.8 can't continue. Your sound settings are kept. Copy its log first if you want to keep it, then start a fresh run.</div>`;
-    btns=`<button class="big sec" data-act="copyold">COPY OLD RUN LOG</button><button class="big" data-act="startfresh">START NEW RUN</button><div class="brow2 one">${tb}</div>`;
-  }else btns=`<button class="big main" data-act="mode">PLAY</button>`+how+`<div class="brow2 one">${tb}</div>`;
+    btns=`<button class="big sec" data-act="copyold">COPY OLD RUN LOG</button><button class="big" data-act="startfresh">START NEW RUN</button><div class="brow2">${tb}${fb}</div>`;
+  }else btns=`<button class="big main" data-act="mode">PLAY</button>`+how+`<div class="brow2">${tb}${fb}</div>`;
   // a brand new player has nothing to compare with: count the note as read, so it never greets them later
   if(tutFirst()) lsSet(NEWS.id,NEWS_KEY);
   const news=lsGet(NEWS_KEY)!==NEWS.id;
@@ -6108,11 +6109,26 @@ function confirmDlg(text,okLabel,cb,spotEnd){
 /* ---------- help ---------- */
 function helpHTML(){
   const sb=`<div style="margin-top:8px"><button class="big sec sendlogbtn" style="width:100%;padding:10px 6px;font-size:13px" data-act="sendlog"${stuckCount()?'':' hidden'}>SEND LOG</button></div>`;
-  const runBtns=G.run?`<h3>RUN</h3><div style="display:flex;gap:8px"><button class="big" style="flex:1;padding:10px 6px;font-size:13px" data-act="copyfull">COPY FULL LOG</button><button class="big" style="flex:1;padding:10px 6px;font-size:13px" data-act="report">REPORT A PROBLEM</button></div>${sb}${G.active?'<div style="margin-top:8px"><button class="big sec" style="width:100%;padding:10px 6px;font-size:13px" data-act="abandon">ABANDON RUN</button></div>':''}`:`<div style="margin-top:8px"><button class="big sec sendlogbtn" style="width:100%;padding:10px 6px;font-size:13px" data-act="sendlog"${stuckCount()?'':' hidden'}>SEND LOG</button></div>`;
+  const runBtns=G.run?`<h3>RUN</h3><div style="display:flex;gap:8px"><button class="big" style="flex:1;padding:10px 6px;font-size:13px" data-act="copyfull">COPY FULL LOG</button><button class="big" style="flex:1;padding:10px 6px;font-size:13px" data-act="report">SEND FEEDBACK</button></div>${sb}${G.active?'<div style="margin-top:8px"><button class="big sec" style="width:100%;padding:10px 6px;font-size:13px" data-act="tomenu">RETURN TO MENU</button></div><div style="margin-top:8px"><button class="big sec" style="width:100%;padding:10px 6px;font-size:13px" data-act="abandon">ABANDON RUN</button></div>':''}`:`<div style="margin-top:8px"><button class="big sec sendlogbtn" style="width:100%;padding:10px 6px;font-size:13px" data-act="sendlog"${stuckCount()?'':' hidden'}>SEND LOG</button></div>`;
   return runBtns+howtoHTML();
 }
 function openHelp(){$('#help .hh b').textContent='HOW TO PLAY';$('#helpbody').innerHTML=helpHTML();$('#helpbody').scrollTop=0;$('#help').style.display='flex';}
 function closeHelp(){$('#help').style.display='none';}
+// v0.16.3: leave a live run for the title screen. The run stays saved and CONTINUE returns to the same spot.
+// A move, purchase or score count that is still running finishes first, so nothing is lost or paid twice.
+let TOMENU=0;
+function returnToMenu(){
+  closeHelp(); clearInterval(TOMENU); const R=G.run; if(!R||!G.active) return;
+  const still=()=>G.run===R&&G.active&&!G.dead, busy=()=>G.busy||G.pbusy||(G.scoring&&G.phase!=='result');
+  const leave=()=>{
+    persist(); hideTip(); hideSheet(); hideSold(); clearSel(); G.pick=null; G.swPick=false;
+    G.dead=true; G.active=false; G.busy=false; G.scoring=false; G.packMin=null; $('#banner').style.display='none'; $('#result').style.display='none';
+    showStart(); if(!R.tut) cloudSync(0);
+  };
+  if(!busy()){ leave(); return; }
+  toastTop('Going to the menu when this finishes');
+  TOMENU=setInterval(()=>{ if(!still()){ clearInterval(TOMENU); return; } if(!busy()){ clearInterval(TOMENU); leave(); } },120);
+}
 
 /* ---------- top-level layers: patron tip, deck viewer, run log, toast ---------- */
 function hideTip(){$('#tipl').style.display='none';$('#tipl').classList.remove('top');G.tipKey=null;}
@@ -6455,8 +6471,9 @@ function copyLog(btn,full){
   copyText(btn,logText(full));
 }
 let SEND={fun:0,dif:0,busy:false};
+// v0.16.3: what the feedback is about: the saved run on the title screen, else the run in memory (just ended or being played), else nothing
+function feedbackRun(){ const sv=titleShowing()?readSave():null; return sv?{R:sv.run,V:sv.V}:G.run&&!(titleShowing()&&G.run.tut)?{R:G.run,V:G.V}:{R:null,V:null}; }
 function openSendLog(){
-  if(!G.run)return;
   SEND={fun:0,dif:0,busy:false};
   const mk=(id,k)=>{ const row=$(id); row.innerHTML=[1,2,3,4,5].map(n=>`<button data-n="${n}">${n}</button>`).join('');
     row.onclick=e=>{ const b=e.target.closest('button'); if(!b)return; SEND[k]=+b.dataset.n; row.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); }; };
@@ -6466,14 +6483,14 @@ function openSendLog(){
 }
 function closeSendLog(){ $('#sendp').style.display='none'; }
 async function doSendLog(){
-  if(SEND.busy||!G.run)return;
-  const btn=$('#sendgo'), cm=$('#sendcm').value.trim().slice(0,1500);
-  const mode=((G.V&&G.V.mode)||(G.run&&G.run.mode)||'standard')==='turbo'?'':'old rules';
-  const head='**Zeno\'s Reach v'+VERSION+'** · '+(mode?mode+' · ':'')+'Fun '+(SEND.fun||'–')+'/5 · Difficulty '+(SEND.dif||'–')+'/5';
+  if(SEND.busy)return;
+  const {R,V}=feedbackRun(), btn=$('#sendgo'), cm=$('#sendcm').value.trim().slice(0,1500);
+  const mode=!R||((V&&V.mode)||R.mode||'standard')==='turbo'?'':'old rules';
+  const head='**Zeno\'s Reach v'+VERSION+'** · '+(mode?mode+' · ':'')+'Fun '+(SEND.fun||'–')+'/5 · Difficulty '+(SEND.dif||'–')+'/5'+(R?'':' · from the main menu, no run');
   const content=head+(cm?'\n'+cm:'');
-  let log=''; try{ log=logText(true); }catch(e){ log='(log unavailable: '+e.message+')'; }
+  let log=''; try{ log=R?buildFullLogText(R,V,new Date().toISOString().slice(0,16).replace('T',' ')+' UTC'):'(no run)'; }catch(e){ log='(log unavailable: '+e.message+')'; }
   const cmFull=$('#sendcm').value.trim();
-  try{ runLogUpload(G.run,G.V,G.run.endSt||'active',null,{rep:{note:cm,fun:SEND.fun,dif:SEND.dif}}); }catch(e){}   // v0.10.24: the same report also marks this run's saved log
+  try{ if(R) runLogUpload(R,V,R.endSt||'active',null,{rep:{note:cm,fun:SEND.fun,dif:SEND.dif}}); }catch(e){}   // v0.10.24: the same report also marks this run's saved log
   log='ZENO\'S REACH PLAYTEST REPORT\nVersion: v'+VERSION+(mode?'\nRules: '+mode:'')+'\nSent: '+new Date().toString()+'\nFun: '+(SEND.fun||'-')+'/5\nDifficulty: '+(SEND.dif||'-')+'/5\nComments:\n'+(cmFull||'(none)')+'\n\n========== FULL LOG ==========\n\n'+log;
   SEND.busy=true; btn.disabled=true; btn.textContent='Sending…'; $('#sendhint').textContent='';
   try{
@@ -6486,7 +6503,7 @@ async function doSendLog(){
     toastTop('Sent! Thanks'); closeSendLog();
   }catch(err){
     copyText(null,log);
-    $('#sendhint').textContent="Couldn't send from here. The log is copied — paste it in the Discord channel.";
+    $('#sendhint').textContent="Couldn't send from here. Your feedback is copied — paste it in the Discord channel.";
     btn.textContent='SEND'; btn.disabled=false; $('#sendno').textContent='CLOSE';
   }finally{ SEND.busy=false; }
 }
@@ -7945,7 +7962,7 @@ function showGameOver(abandoned){
    <div class="stat" style="font-size:16px">${R.log.abandoned?`Abandoned during ${missionLabel(Math.max(1,R.voyage))}`:`Reached ${missionLabel(V.n)}${V.boss?' &middot; '+V.boss.name:''}<br>Final score <b>${fmtBig(R.lastTotal)}</b> / ${fmtBig(V.target)}<br>${hullHTML(R.hull,true,hullMax(R))}`}<br>Best route <b>${fmtBig(R.bestCol)}</b><br>Planets: ${planetsText(planetLvs(R))}<br>Crew &amp; discoveries: ${names}<br>Deck: ${R.deck.length} cards</div>
    <div id="lbprompt" class="lbend" hidden></div>
    <button class="big sec" data-act="copyfull">COPY FULL LOG</button>
-   <button class="big sec" data-act="report">REPORT A PROBLEM</button>
+   <button class="big sec" data-act="report">SEND FEEDBACK</button>
    <button class="big sec sendlogbtn" data-act="sendlog"${stuckCount()?'':' hidden'}>SEND LOG</button>
    <button class="big" data-act="${R.log.abandoned?'menu':'start'}">${R.log.abandoned?'MAIN MENU':inf?'PLAY AGAIN':'TRY AGAIN'}</button>${R.log.abandoned?'':'\n   <button class="big sec" data-act="menu">MAIN MENU</button>'}`);
   lbPrompt();
@@ -7969,7 +7986,7 @@ function endWonRun(){
   screen(`<h1>VICTORY!</h1><div class="stat" style="font-size:16px">All ${CFG.voyages} missions complete, all ${sectorCount()} sectors cleared.<br>Best route <b>${fmtBig(R.bestCol)}</b><br>Planets: ${planetsText(planetLvs(R))}<br>Crew &amp; discoveries: ${pats.length?countNames(pats.map(id=>PATRON_BY_ID[id].name)).join(', '):'none'}<br>Deck: ${R.deck.length} cards &middot; Credits ${R.gold} ◈</div>
    <div id="lbprompt" class="lbend" hidden></div>
    <button class="big sec" data-act="copyfull">COPY FULL LOG</button>
-   <button class="big sec" data-act="report">REPORT A PROBLEM</button>
+   <button class="big sec" data-act="report">SEND FEEDBACK</button>
    <button class="big sec sendlogbtn" data-act="sendlog"${stuckCount()?'':' hidden'}>SEND LOG</button>
    <button class="big" data-act="start">PLAY AGAIN</button>
    <button class="big sec" data-act="menu">MAIN MENU</button>`);
@@ -8115,7 +8132,7 @@ function tutAllowBuy(zone,i){ const st=tutStep(); if(!st||(st.a==='buy'&&st.zone
 // overlay / result buttons during a forced step
 function tutAct(a,t){
   const st=tutStep(); if(!st) return true;
-  if(['planettip','systip','bosssheet','hulltip','copyfull','report','sendlog','abandon','howto','menu'].includes(a)) return true;
+  if(['planettip','systip','bosssheet','hulltip','copyfull','report','sendlog','abandon','howto','menu','tomenu'].includes(a)) return true;
   if((st.a==='pick'&&(a==='packpick'||a==='packback'))||(st.a==='card'&&(a==='packcard'||a==='packback'))||(st.a==='launch'&&a==='continue')||a==='packreturn') return true;
   tutNudge(); return false;
 }
@@ -8631,6 +8648,7 @@ function onAct(e){
   else if(a==='copyfull')copyLog(t,true);
   else if(a==='sendlog')openStuck();
   else if(a==='report')openSendLog();
+  else if(a==='tomenu')returnToMenu();
   else if(a==='abandon')confirmDlg('Abandon this run? Your saved run is deleted and the run ends. You can still copy the run log afterwards.','ABANDON',()=>{closeHelp();showGameOver(true);});
   else if(a==='victory')showVictory();
   else if(a==='endrun')endWonRun();

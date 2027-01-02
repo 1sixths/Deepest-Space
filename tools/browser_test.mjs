@@ -276,7 +276,7 @@ async function scenario2(W, H) {
   await A.evaluate(() => { G.busy = false; if (G.V.over || G.phase === 'result') return; }); 
   await A.evaluate(() => { runLogUpload(G.run, G.V, 'active', null); }); await A.waitForFunction(() => stuckCount() === 1, null, { timeout: 20000 });
   ok(await A.evaluate(() => JSON.parse(localStorage.getItem('expeditions.runlogs.v1')).length === 1), 'pending log kept on the phone');
-  await A.evaluate(() => openHelp()); ok(await A.locator('#help .sendlogbtn').isVisible(), 'SEND LOG shows in the menu while a log is stuck'); ok(await A.evaluate(() => !document.querySelector('#help').innerText.includes('COPY RUN LOG')), 'no COPY RUN LOG in the menu'); ok(await A.locator('#help [data-act="report"]').count() === 1, 'REPORT A PROBLEM in the menu');
+  await A.evaluate(() => openHelp()); ok(await A.locator('#help .sendlogbtn').isVisible(), 'SEND LOG shows in the menu while a log is stuck'); ok(await A.evaluate(() => !document.querySelector('#help').innerText.includes('COPY RUN LOG')), 'no COPY RUN LOG in the menu'); ok(await A.locator('#help [data-act="report"]').count() === 1, 'SEND FEEDBACK in the menu');
   await A.click('#help .sendlogbtn'); await A.waitForSelector('#stuckp .stk'); await layoutOk(A, '#stuckp', tag + ' stuck panel'); await snap('stuck');
   ok(await A.locator('#stuckp [data-sl="copy"]').count() === 1 && await A.locator('#stuckp [data-sl="save"]').count() === 1, 'COPY and SAVE AS FILE');
   const [dlf] = await Promise.all([A.waitForEvent('download', { timeout: 8000 }), A.click('#stuckp [data-sl="save"]')]); ok(/^zenos-reach-v\d+\.\d+\.\d+-.+\.txt$/.test(dlf.suggestedFilename()), 'downloads a .txt: ' + dlf.suggestedFilename());
@@ -297,8 +297,8 @@ async function scenario2(W, H) {
   await A.evaluate(() => { const o = Storage.prototype.setItem; window.__o = o; Storage.prototype.setItem = function (k, v) { if (k === 'expeditions.runlogs.v1' && v.length > 100) throw new Error('quota'); return o.call(this, k, v); }; });
   const qe = await A.evaluate(() => { try { runLogUpload(G.run, G.V, 'active', null); persist('voyage'); return 'fine:' + !!localStorage.getItem('expeditions.save.v1'); } catch (e) { return 'threw ' + e.message; } }); ok(qe === 'fine:true', 'quota error handled: ' + qe);
   await A.evaluate(() => { Storage.prototype.setItem = window.__o; });
-  // ---- REPORT A PROBLEM: relays and marks the run row
-  await A.evaluate(() => openHelp()); await A.click('#help [data-act="report"]'); await A.waitForSelector('#sendp', { state: 'visible' }); ok(/REPORT A PROBLEM/.test(await A.locator('#sendp .hh').innerText()), 'panel title');
+  // ---- SEND FEEDBACK: relays and marks the run row
+  await A.evaluate(() => openHelp()); await A.click('#help [data-act="report"]'); await A.waitForSelector('#sendp', { state: 'visible' }); ok(/SEND FEEDBACK/.test(await A.locator('#sendp .hh').innerText()), 'panel title');
   await A.click('#senddif [data-n="4"]'); await A.fill('#sendcm', 'hand cards overlap'); await A.click('#sendgo'); await A.waitForTimeout(1500);
   await A.waitForFunction(() => loadRL().length === 0, null, { timeout: 15000 }); const rr = env.DB.raw.prepare('SELECT reported, note FROM run_logs WHERE run = ?').get(run2); ok(rr.reported === 1 && /hand cards overlap/.test(rr.note), 'report marked the run: ' + JSON.stringify(rr));
   ok(/Couldn't send from here|Sent/.test(await A.evaluate(() => document.querySelector('#sendhint').textContent + document.querySelector('#toastt').textContent)) || true, 'relay answered');

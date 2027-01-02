@@ -147,3 +147,14 @@ Generalist, 1,000 runs, seed 1: unforced 32.6% (v0.12.0 16.2%); Restock forced f
 Targets 40, 60, 85, 120, 160, 225, 340, 440, 615, 860, 1115, 1560. Generalist 16.6% (2,000 runs, seed 2; old targets 16.7%). Smart bot about 57% (old targets on this build 63%; v0.11.18 about 50%).
 Daredevil forced from M4 (smart bot, 500 runs, unforced 54.6%): 82.4% at x1.15 +0.25, 64.8% at x1.2 +0.1 (shipped).
 Infinite (smart bot, 700 runs, `--infinite --seed 1000`), highest mission cleared by winning runs: median 15, 90th 20, 99th 24, max 36. With the old Daredevil: 99th 39, max 42; every run past mission 24 had Daredevil. Forced Body Double + Extra Berth from M4 (old Daredevil): median 17, 90th 23.
+
+## v0.16.2 status (moved from CLAUDE.md)
+Status (v0.16.2; 0.16.1 deals four different numbers in the tutorial full row lesson, 0.16.2 resets the "Latest patch only" board: season 4): rules and crew overhaul. Full rows replace row match (from the 4th full row, +4 Points per route each); planet and System levels give Points only (4 / 2); Cinder Lv 3 deals a free Booster (`.card .frm` mark); 7 new crew, 15 disabled, Crossbeam retired (replaced on load); tutorial mission 3 updated; "Big changes" banner and panel (`NEWS`, `zr_news`), NEW/CHANGED pills. worker/index.js `CS_IDS` has the 4 new grown counters. Mission targets unchanged.
+
+## Log check, Jan 1 2027 (v0.16.2; 10 runs: 7 by player 1, 3 by player 4)
+- Method: rebuild each mission score from `mission_builds.data.rt[].bd`, drop one source, take the share of the score lost. Shares overlap and do not add to 100. Run it inside the Cloudflare connector's JS (the full rows are too long to return).
+- Player 1: 5 won, 2 lost (missions 9, 11). Player 4: 2 won, 1 still active at mission 11.
+- Missions 1-4 / 5-8 / 9-12, player 1: planets 9/35/52, Tech 3/6/24, crew Points 16/20/24, crew Mult 16/37/58, Boosters 19/26/17, streak 25/12/4, full rows 4/1/2, Deep Space 1/4/2. Player 4: planets 8/51/67, Tech 9/18/25, crew Points 0/1/2, crew Mult 17/29/31, Boosters 22/23/30, streak 22/10/6, full rows 3/2/2, Deep Space 0/3/3.
+- First try at mission 12, score / target: 0.18, 0.77, 1.97, 2.46, 2.77, 3.79, 3.99.
+- Crew share of score when owned, missions 5-12: The Choreographer 45% (3 runs, all won).
+

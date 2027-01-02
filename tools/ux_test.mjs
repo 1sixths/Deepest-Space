@@ -75,7 +75,7 @@ try {
     await p.waitForSelector('#overlay.ttl .big.main'); await p.waitForTimeout(400);
     const L = await p.evaluate(() => [...document.querySelectorAll('#overlay.ttl .big')].filter(e => !e.hidden && e.offsetParent).map(e => { const r = e.getBoundingClientRect(); return { a: e.dataset.act, x: r.left, y: r.top, w: r.width, h: r.height, r: r.right, b: r.bottom, fs: parseFloat(getComputedStyle(e).fontSize) }; }));
     const main = L.find(x => x.a === (withRun ? 'loadsave' : 'mode')), rest = L.filter(x => x !== main);
-    ok(main && rest.length >= 2 && (!withRun || rest.length === 4), `${w}x${h} title buttons: ${L.map(x => x.a).join(',')}`);
+    ok(main && rest.length >= 2 && (!withRun || rest.length === 5), `${w}x${h} title buttons: ${L.map(x => x.a).join(',')}`);
     ok(rest.every(x => main.w >= x.w * 1.4 && main.h >= x.h * 1.6 && main.fs >= x.fs * 2), `${w}x${h}${withRun ? ' (run)' : ''}: the main button is clearly the biggest`);
     ok(Math.abs((main.x + main.w / 2) - w / 2) < 2, 'main button centred');
     ok(L.every(x => x.x >= 8 && x.r <= w - 8 && x.b <= h), `${w}x${h}: everything inside the screen ` + JSON.stringify(L.map(x => [x.a, Math.round(x.x), Math.round(x.r), Math.round(x.b)])));
