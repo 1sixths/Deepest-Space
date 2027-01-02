@@ -158,3 +158,5 @@ Status (v0.16.2; 0.16.1 deals four different numbers in the tutorial full row le
 - First try at mission 12, score / target: 0.18, 0.77, 1.97, 2.46, 2.77, 3.79, 3.99.
 - Crew share of score when owned, missions 5-12: The Choreographer 45% (3 runs, all won).
 
+## v0.16.3 status (moved from CLAUDE.md)
+Status (v0.16.3): SEND FEEDBACK (was Report a problem) is also on the title screen and works with no run (`feedbackRun`: saved run on the title, else the run in memory, else none). RETURN TO MENU in the in-game How to Play menu (`returnToMenu`): waits for a running move or score count, then shows the title; the run stays saved. Test: `tools/menu_test.mjs`. No rules or balance changes; rules are v0.16.0's (see NOTES.md).

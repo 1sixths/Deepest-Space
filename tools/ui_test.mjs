@@ -561,7 +561,7 @@ try {
     await q.goto('http://localhost:' + srv.address().port); await q.click('[data-act="mode"]'); await q.waitForFunction(() => G.V && G.active && !G.busy, null, { timeout: 20000 });
     const inView = sel => q.evaluate(sel => [...document.querySelectorAll(sel)].every(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth; }), sel);
     await q.evaluate(() => { const R = G.run; R.gold = 50; R.discoveries = ['testlab']; R.patrons = ['terraformer', 'governor']; enterShop(); startPack(R, 'tech', true, 0); showPack(); }); await snap();
-    ok(await q.locator('#overlay [data-act="packpick"]').count() === 5, 'Tech Crate+ shows 5'); ok(await inView('#overlay [data-act="packpick"], #overlay [data-act="packreroll"], #overlay [data-act="packskip"]'), 'all 5 options and buttons fit 360x740');
+    ok(await q.locator('#overlay [data-act="packpick"]').count() === 4, 'Tech Crate+ shows 4'); ok(await inView('#overlay [data-act="packpick"], #overlay [data-act="packreroll"], #overlay [data-act="packskip"]'), 'all 4 options and buttons fit 360x740');
     { const was = await q.evaluate(() => G.run.pack.opts.join()); await q.locator('[data-act="packreroll"]').tap(); await q.waitForTimeout(300); ok(await q.evaluate(() => G.run.pack.opts.join()) !== was && await q.locator('[data-act="packreroll"]').isDisabled(), 'Tech reroll once'); }
     // card step: dealt cards with chosen Tech on them
     await q.evaluate(() => { const R = G.run, nums = R.deck.filter(c => !c.w); const a = nums[3], b = nums[12], c = nums[20], d = nums[25], e = nums[30];

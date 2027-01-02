@@ -1201,9 +1201,9 @@ t('v0.10 buying a crew tile: pays its price (sale applies), joins the crew, tile
   const F=L.newRun(); F.gold=99; ['luckynumber','highroller','pathfinder','longhaul','lowceiling'].forEach(id=>assert(BP(F,id).ok)); F.sp.crew[1]=L.crewTile('caravan'); assert(!L.buyTile(F,'crew',1).ok&&/slots full/i.test(L.canBuyTile(F,'crew',1).msg)&&F.patrons.length===5);
   const P=L.newRun(); P.gold=99; assert(OP(P,'tech',rng2(1)).ok); assert(!L.canBuyTile(P,'crew',0).ok&&/open pack/.test(L.canBuyTile(P,'crew',0).msg));
 });
-t('v0.10 supply tile: paid when bought, the tile is SOLD, the pack opens; Tech Crate 4 Tech, Plus 5 Tech',()=>{
+t('v0.10 supply tile: paid when bought, the tile is SOLD, the pack opens; Tech Crate 3 Tech, Plus 4 Tech',()=>{
   const R=L.newRun(); R.gold=20; R.voyage=2; L.enterTradingPost(R,rng2(3));
-  const o=OP(R,'tech',rng2(4)); assert(o.ok&&R.gold===14&&R.pack.kind==='tech'&&R.pack.plus===false&&R.pack.stage===1&&R.pack.opts.length===4&&R.sp.supply[0].sold); assert(new Set(R.pack.opts).size===4&&R.pack.opts.every(x=>L.UP_BY_ID[x]));
+  const o=OP(R,'tech',rng2(4)); assert(o.ok&&R.gold===14&&R.pack.kind==='tech'&&R.pack.plus===false&&R.pack.stage===1&&R.pack.opts.length===3&&R.sp.supply[0].sold); assert(new Set(R.pack.opts).size===3&&R.pack.opts.every(x=>L.UP_BY_ID[x]));
   assert(!OP(R,'planet',null,false,1).ok,'one pack at a time'); assert(!L.packPick(R,'nope').ok); assert(!L.packApply(R,R.deck[0].id).ok,'needs a Tech first');
   const id=R.pack.opts[1]; const r=L.packPick(R,id,rng2(5)); assert(r.ok&&r.stage===2&&R.pack.tech===id&&R.pack.cards.length===5&&new Set(R.pack.cards).size===5);
   const cards=L.packCards(R); assert(cards.length===5&&cards.every(c=>!c.w&&!c.ups.includes(id)));
@@ -1215,9 +1215,9 @@ t('v0.10 supply tile: paid when bought, the tile is SOLD, the pack opens; Tech C
   L.UPGRADES.push({id:'testtech',name:'T',icon:'x',mark:'T',rarity:'rare',desc:'d',needs:c=>c.v===10}); L.UP_BY_ID.testtech=L.UPGRADES[L.UPGRADES.length-1];
   assert(OP(R,'tech',rng2(1),false,2).ok); R.pack.opts=['testtech']; assert(L.packPick(R,'testtech',rng2(2)).ok&&L.packCards(R).every(c=>c.v===10)); L.UPGRADES.pop(); delete L.UP_BY_ID.testtech;
   // Plus: 4 choices, price 9, better odds
-  const Q=L.newRun(); Q.gold=40; L.enterTradingPost(Q,rng2(1)); const op=OP(Q,'tech',rng2(2),true); assert(op.ok&&op.price===9&&Q.gold===31&&Q.pack.plus===true&&Q.pack.opts.length===5&&new Set(Q.pack.opts).size===5);
+  const Q=L.newRun(); Q.gold=40; L.enterTradingPost(Q,rng2(1)); const op=OP(Q,'tech',rng2(2),true); assert(op.ok&&op.price===9&&Q.gold===31&&Q.pack.plus===true&&Q.pack.opts.length===4&&new Set(Q.pack.opts).size===4);
   const share=plus=>{ let hi=0,tot=0,rare=0; for(let s=1;s<=500;s++){ const Z=L.newRun(); Z.gold=99; OP(Z,'tech',rng2(s),plus); Z.pack.opts.forEach(x=>{ tot++; const ra=L.UP_BY_ID[x].rarity; if(ra!=='common')hi++; if(ra==='rare')rare++; }); } return {hi:hi/tot,rare:rare/tot}; };
-  const a1=share(false), b1=share(true); assert(b1.hi>a1.hi+.1&&b1.rare>a1.rare+.07,'Plus odds '+JSON.stringify(a1)+' -> '+JSON.stringify(b1));
+  const a1=share(false), b1=share(true); assert(b1.hi>a1.hi+.1&&b1.rare>a1.rare+.04,'Plus odds '+JSON.stringify(a1)+' -> '+JSON.stringify(b1));
 });
 t('Tech pack: rarity-weighted rolls from the data table (Part B adds rows); not enough credits / skip has no refund',()=>{
   const cnt={}; for(let s=1;s<=600;s++){ L.rollByRarity([{id:'a',rarity:'common'},{id:'b',rarity:'uncommon'},{id:'c',rarity:'rare'}],1,rng2(s)).forEach(x=>cnt[x]=(cnt[x]||0)+1); } assert(cnt.a>cnt.b&&cnt.b>cnt.c,JSON.stringify(cnt));
@@ -1379,7 +1379,7 @@ t('v0.11.17 no crew text says On play / Mission end; Tech descriptions use the v
   assert.strictEqual(L.PATRON_BY_ID.sprinter.desc.includes('+1 Mult'),false); assert(L.PATRON_BY_ID.sprinter.desc.includes('+'+SHIPPED_CN.sprintDist+' Points'));
   assert.deepStrictEqual(L.UPGRADES.map(u=>u.id).sort(),['beacon','boostercore','clone','crossbeam','echo','gilded','numberless','overcharged','shifter','slipstream','supernova','supplyline','tractor','twin','wild']);
   assert.deepStrictEqual(L.UPGRADES.map(u=>u.mark).sort(),['B+','Cl','E','G','O','R','S','Sl','Su','W','X','±','×2','∅','◈'].sort());
-  assert.deepStrictEqual(L.UPGRADES.filter(u=>u.rarity==='rare').map(u=>u.id).sort(),['clone','numberless','supernova','twin','wild']); assert.deepStrictEqual(L.techPool().map(u=>u.id).includes('supernova'),false);
+  assert.deepStrictEqual(L.UPGRADES.filter(u=>u.rarity==='rare').map(u=>u.id).sort(),['clone','numberless','supernova','twin']); assert.deepStrictEqual(L.techPool().map(u=>u.id).includes('supernova'),false);
 });
 // ---- Common ----
 t('Lucky Number: rolled 2-10 at mission start, shown (V.lucky); number cards of that value score twice; none without the crew',()=>{
@@ -2625,7 +2625,7 @@ t('v0.11.8 The Broker: 1.15 per other positive route',()=>{
 t('v0.11.8 Clone: Tech data (rare, number cards only), icon and log code',()=>{
   const u=L.UP_BY_ID.clone; assert(u&&u.rarity==='rare'&&u.when==='play'&&u.tl==='l'); assert(L.techEligible(u,N8(0,5))&&!L.techEligible(u,B8(0))&&!L.techEligible(u,N8(0,5,'clone')));
   assert.strictEqual(u.desc,'When you play this card choose a different valid route to play a temporary wild copy.');
-  assert.strictEqual(L.UPGRADES.filter(x=>x.rarity==='rare').length,5);
+  assert.strictEqual(L.UPGRADES.filter(x=>x.rarity==='rare').length,4);
 });
 t('v0.11.8 Clone: a free copy on a DIFFERENT route; blocks other actions until placed; copy flags; no day, no streak change',()=>{
   const V=mkT([[],[N8(1,4)],[N8(2,9)],[]],[]); V.days=10; const k=N8(0,5,['clone','gilded','twin']); V.hand=[k,N8(0,6)]; const day0=V.days;
@@ -3414,18 +3414,19 @@ T('Wild shares a card with Shifter or Numberless',()=>{
   V.phase='play'; const c=N(10,['wild','numberless','clone']); V.hand=[c]; const r=L.playCard(V,[],c.id,0); assert(r.ok&&r.clone==='pending'); assert(L.placeClone(V,[],L.cloneCols(V,[])[0]).ok);
 });
 T('crate slot odds, no duplicates, Supernova never offered',()=>{
-  const g=rng(7), by=x=>L.UP_BY_ID[x].rarity; let third=0,fourth=0,fifth=0; const n=4000;
-  for(let i=0;i<n;i++){ const plus=i%2===0, o=L.rollTechOpts(plus,g); assert.strictEqual(o.length,plus?5:4); assert.strictEqual(new Set(o).size,o.length); assert(!o.includes('supernova'));
-    assert(by(o[0])==='common'&&by(o[1])==='common'); assert(['common','uncommon'].includes(by(o[2]))); assert(['uncommon','rare'].includes(by(o[3]))); if(plus){ assert(['uncommon','rare'].includes(by(o[4]))); if(by(o[4])==='rare') fifth++; }
-    if(by(o[2])==='uncommon') third++; if(by(o[3])==='rare') fourth++; }
-  assert(Math.abs(third/n-.5)<.03,third); assert(Math.abs(fourth/n-.35)<.03,fourth); assert(Math.abs(fifth/(n/2)-.5)<.04,fifth);
+  const g=rng(7), by=x=>L.UP_BY_ID[x].rarity; let second=0,third=0,fourth=0; const n=6000;
+  for(let i=0;i<n;i++){ const plus=i%2===0, o=L.rollTechOpts(plus,g); assert.strictEqual(o.length,plus?4:3); assert.strictEqual(new Set(o).size,o.length); assert(!o.includes('supernova')&&!o.includes('shifter'));
+    assert(by(o[0])==='common'); assert(['common','uncommon'].includes(by(o[1]))); assert(['uncommon','rare'].includes(by(o[2]))); if(plus){ assert(['uncommon','rare'].includes(by(o[3]))); if(by(o[3])==='rare') fourth++; }
+    if(by(o[1])==='uncommon') second++; if(by(o[2])==='rare') third++; }
+  assert.strictEqual(by('wild'),'uncommon'); assert(Math.abs(second/n-.35)<.03,second); assert(Math.abs(third/n-.25)<.03,third); assert(Math.abs(fourth/(n/2)-.35)<.04,fourth);
+  { const R=run1(); R.gold=99; L.enterTradingPost(R,rng(3)); L.startPack(R,'tech',false,0,rng(4)); R.pack.opts=['shifter','gilded','echo']; const q=L.parseSave(L.serializeSave(R,L.startMission(R,rng(4)),'shop',false)); assert.deepStrictEqual(q.run.pack.opts,['gilded','echo'],'an open crate drops Shifter'); }
   const R=run1(); R.gold=999; for(let s=0;s<600;s++){ L.enterTradingPost(R,rng(s+1)); assert(!R.sp.crew.some(x=>x.tech==='supernova')); R.pack=null; L.startPack(R,'tech',s%2>0,0,rng(s+2)); assert(!R.pack.opts.includes('supernova')); R.pack=null; }
   const sn=L.scoreColumn([N(5,'supernova')],[],0,{}); assert.strictEqual(sn.mult,3,'owned copies still work');
 });
 T('Test Lab: each reroll once per pick, free, saved; not on a named Tech tile choice',()=>{
   const d=L.PATRON_BY_ID.testlab; assert(d.disc&&!d.stack); assert(L.rollDiscoveries([],rng(1),30).includes('testlab')&&!L.rollDiscoveries(['testlab'],rng(1),30).includes('testlab'));
   const R=run1(); R.gold=10; L.enterTradingPost(R,rng(1)); L.startPack(R,'tech',false,0,rng(2)); assert(!L.rerollPack(R,'tech').ok,'needs the Discovery');
-  R.discoveries=['testlab']; const a=R.pack.opts.slice(); assert(L.rerollPack(R,'tech',rng(3)).ok); assert.strictEqual(R.pack.opts.length,4); assert(R.pack.opts.filter(x=>a.includes(x)).length<=1,'fresh, unless a rarity pool runs out'); assert(!L.rerollPack(R,'tech').ok); assert.strictEqual(R.gold,10);
+  R.discoveries=['testlab']; const a=R.pack.opts.slice(); assert(L.rerollPack(R,'tech',rng(3)).ok); assert.strictEqual(R.pack.opts.length,3); assert(R.pack.opts.filter(x=>a.includes(x)).length<=1,'fresh, unless a rarity pool runs out'); assert(!L.rerollPack(R,'tech').ok); assert.strictEqual(R.gold,10);
   let V=L.startMission(R,rng(4)); let p=L.parseSave(L.serializeSave(R,V,'shop',false)); assert(p.run.pack.rr.tech&&!L.rerollPack(p.run,'tech').ok);
   assert(L.packPick(R,R.pack.opts[0],rng(5)).ok); const c=R.pack.cards.slice(); assert(L.rerollPack(R,'card',rng(6)).ok); assert.strictEqual(R.pack.cards.length,5); assert(!R.pack.cards.some(x=>c.includes(x)),'5 new cards'); assert(!L.rerollPack(R,'card').ok);
   p=L.parseSave(L.serializeSave(R,V,'shop',false)); assert(!L.canRerollPack(p.run,'card')); assert.deepStrictEqual(p.run.pack.cards,R.pack.cards);

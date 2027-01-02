@@ -1215,7 +1215,7 @@ body{background-color:#03060d;background-image:radial-gradient(1.5px 1.5px at 23
 <!-- ===================== PURE GAME LOGIC (no DOM) ===================== -->
 <script id="logic">
 'use strict';
-const VERSION='0.16.3';
+const VERSION='0.16.4';
 // v0.16.0: the "Big changes" note on the title screen (localStorage zr_news = last opened id) and the NEW / CHANGED pills in the crew browser
 const NEWS={id:'0.16.0', title:'BIG CHANGES',
   items:[
@@ -1296,7 +1296,7 @@ const CFG = {
   rerollCost:2, rerollStep:1,
   supplyPrice:{training:8, tech:6,planet:6,recruit:8}, plusExtra:3, plusChance:0.25, chartPrice:14, chartChance:0.12, saleChance:0.5, salePct:0.25,
   crewTiles:3, supplyTiles:4,
-  techChoices:4, techPlusChoices:5, techCards:5, techMax:4, techRare:0.35, planetChoices:2, recruitChoices:3,
+  techChoices:3, techPlusChoices:4, techCards:5, techMax:4, techUncommon:0.35, techRare:0.25, techPlusRare:0.35, planetChoices:2, recruitChoices:3,
   techWeights:{common:40,uncommon:38,rare:22},
   recruitWeights:{common:40,uncommon:45,rare:15}, recruitPlusWeights:{common:25,uncommon:50,rare:25},
   planetPlusChoices:3, recruitPlusChoices:4,
@@ -1401,8 +1401,8 @@ const UPGRADES = [
   {id:'echo',      name:'Echo',        icon:'', mark:'E',  tl:'e', when:'play', rarity:'uncommon', desc:'Card Echoes. (It scores points, mult, and any effects an extra time)'},
   {id:'overcharged',name:'Overcharged',icon:'', mark:'O',  tl:'o', when:'play', rarity:'common',   desc:'Card scores +'+CFG.overcharged+' Points. Increases by '+CFG.overchargedStep+' permanently each time it scores.'},
   {id:'beacon',    name:'Beacon',      icon:'', mark:'◈',  tl:'b', when:'end', rarity:'common',   desc:'Earn '+CFG.beacon+' credits each time this card scores.'},
-  {id:'wild',      name:'Wild',        icon:'', mark:'W',  tl:'w', when:'play', rarity:'rare', desc:'Card counts as every color.'},
-  {id:'shifter',   name:'Shifter',     icon:'', mark:'±',  tl:'h', when:'play', rarity:'common', desc:'Card can be played as its number, 1 number lower, or 1 number higher.',
+  {id:'wild',      name:'Wild',        icon:'', mark:'W',  tl:'w', when:'play', rarity:'uncommon', desc:'Card counts as every color.'},
+  {id:'shifter', retired:true,   name:'Shifter',     icon:'', mark:'±',  tl:'h', when:'play', rarity:'common', desc:'Card can be played as its number, 1 number lower, or 1 number higher.',
    needs:c=>c.v>=2&&c.v<=10},
   {id:'boostercore',name:'Booster Core',icon:'', mark:'B+', tl:'c', when:'play', rarity:'uncommon', desc:'Card counts as a Booster in addition to its other effects.'},
   {id:'supernova', retired:true, name:'Supernova',   icon:'', mark:'S',  tl:'s', when:'end', rarity:'rare',     desc:'Card scores +'+CFG.supernova+' Mult.'},
@@ -3359,10 +3359,10 @@ function packNames(R,pk){
   if(pk.kind==='planet') return pk.opts.map(i=>COLORS[i].name+' Lv '+planetLvs(R)[i]+'->'+(planetLvs(R)[i]+planetUp(pk,i)));
   return pk.opts.map(id=>PATRON_BY_ID[id].name+(id==='darkstar'&&pk.dark!=null?': '+darkRouteName(pk.dark):''));
 }
-// v0.14.0 Tech Crate slots: 2 Common, 1 Common or Uncommon, 1 Uncommon (maybe Rare); Plus adds 1 Uncommon or Rare. No Tech twice. avoid = the ones just shown (a reroll).
+// v0.16.4 Tech Crate slots: 1 Common, 1 Common (maybe Uncommon), 1 Uncommon (maybe Rare); Plus adds 1 more Uncommon with a higher chance of Rare. No Tech twice. avoid = the ones just shown (a reroll).
 function rollTechOpts(plus,rng=Math.random,avoid=[]){
-  const slots=[['common'],['common'],rng()<0.5?['common','uncommon']:['uncommon','common'],rng()<CFG.techRare?['rare','uncommon']:['uncommon','rare']];
-  if(plus) slots.push(rng()<0.5?['uncommon','rare']:['rare','uncommon']);
+  const slots=[['common'],rng()<CFG.techUncommon?['uncommon','common']:['common','uncommon'],rng()<CFG.techRare?['rare','uncommon']:['uncommon','rare']];
+  if(plus) slots.push(rng()<CFG.techPlusRare?['rare','uncommon']:['uncommon','rare']);
   const out=[], pool=techPool();
   for(const tiers of slots){
     const find=(rs,fresh)=>{ for(const r of rs){ const c=pool.filter(u=>u.rarity===r&&!out.includes(u.id)&&(!fresh||!avoid.includes(u.id))); if(c.length) return c; } return null; };
@@ -3709,7 +3709,7 @@ const TUT_MISSIONS={
   2:{days:14, hand:'VB V5 V8 V3 A9 G2 C6', draws:'A4 V9 V10 A10 G7 G4 G9 C7 A6 VB2'},
   3:{days:18, hand:'C4 G3 V2 A5 C7 G5', draws:'V6 VB C8 G7 V8 C2 G2 C9 G9 V9 C10 G10 V10'}
 };
-const TUT_TECH=['overcharged','gilded','beacon','echo'], TUT_TECH_CARDS=['C7','G5','V6','C8','G7'], TUT_PLANETS=[2,1], TUT_DISCS=['longvoyage','deeppockets','berth'];
+const TUT_TECH=['overcharged','gilded','echo'], TUT_TECH_CARDS=['C7','G5','V6','C8','G7'], TUT_PLANETS=[2,1], TUT_DISCS=['longvoyage','deeppockets','berth'];
 const tutOn=R=>!!(R&&R.tut&&!R.tut.off);
 function tutRun(rng=Math.random){
   const R=newRun(rng,'turbo'); R.tut={v:1,ack:{},tips:{},off:false,done:false};
@@ -3950,9 +3950,9 @@ function parseSave(str,rng=Math.random){
       if(R.sp) R.sp.crew.forEach((t,i)=>{ if(t.k==='up'&&!t.sold&&t.kind==='tech'&&UP_BY_ID[t.tech].retired) R.sp.crew[i]=rollUpTile(R,rng,t.sale); });
       R.rv=14;
     }
-    // v0.16.0: Crossbeam is retired: an unbought tile or a Tech Crate choice of it is replaced (cards that hold it keep it)
+    // v0.16.0 Crossbeam, v0.16.4 Shifter: retired. An unbought tile or a Tech Crate choice of one is replaced or dropped (cards that hold it keep it)
     if(R.sp) R.sp.crew.forEach((t,i)=>{ if(t.k==='up'&&!t.sold&&t.kind==='tech'&&UP_BY_ID[t.tech].retired) R.sp.crew[i]=rollUpTile(R,rng,t.sale); });
-    { const pk=R.pack; if(pk&&pk.kind==='tech'&&pk.stage===1){ const o=pk.opts.filter(id=>id!=='crossbeam'); if(o.length) pk.opts=o; } }
+    { const pk=R.pack; if(pk&&pk.kind==='tech'&&pk.stage===1){ const o=pk.opts.filter(id=>id!=='crossbeam'&&id!=='shifter'); if(o.length) pk.opts=o; } }
     // v0.11.11 Point Pilot: an old save with no plays yet uses the new rule, one mid-mission keeps the old one (firstNum undefined)
     if(V.firstNum===undefined&&!(V.stats.plays>0)&&!V.cols.some(col=>col.some(c=>!c.w&&!c.tmp))) V.firstNum=null;
     if(V.firstNum!==null&&typeof V.firstNum!=='number') delete V.firstNum;
@@ -5851,7 +5851,7 @@ function startHero(){
   };
   requestAnimationFrame(loop);
 }
-const TECH_RULE='A card can hold up to 4 Tech, and only one from each group: Shifter / Numberless, Echo / Twin / Clone, and Overcharged / Gilded / Supply Line / Slipstream.';
+const TECH_RULE='A card can hold up to 4 Tech, and only one from each group: Echo / Twin / Clone, and Overcharged / Gilded / Supply Line / Slipstream.';
 function howtoHTML(){
   const S=CFG;
   return amtHTML(`<h3>HOW TO PLAY</h3>

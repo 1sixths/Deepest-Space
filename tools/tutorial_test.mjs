@@ -157,7 +157,7 @@ try {
     ok(await p.evaluate(() => G.run.pack.opts.join() === '2,1'), 'fixed Survey: Verdant and Glacia');
     await resume(p); await waitStep(p, 's2p'); ok(true, 'reload in shop 2 with the Survey open');
     await tap(p, '[data-act="packpick"][data-id="2"]'); await waitStep(p, 's2b'); await tap(p, '.tile[data-zone="supply"][data-i="1"]'); await tap(p, '#sheet [data-sheet="buy"]'); await waitStep(p, 's2t');
-    ok(await p.evaluate(() => G.run.pack.opts.join() === 'overcharged,gilded,beacon,echo'), 'fixed Tech Crate');
+    ok(await p.evaluate(() => G.run.pack.opts.join() === 'overcharged,gilded,echo'), 'fixed Tech Crate');
     await tap(p, '[data-act="packpick"][data-id="gilded"]'); await waitStep(p, 's2c'); ok(await p.evaluate(() => G.run.pack.cards.join() === TUT_TECH_CARDS.map(tid).join()), 'card choices are early mission 3 cards');
     await resume(p); await waitStep(p, 's2c'); await tap(p, '[data-act="packcard"]'); await waitStep(p, 's2l'); await tap(p, '[data-act="continue"]');
     // mission 3
@@ -322,9 +322,9 @@ try {
           act(V, P, opts[Math.floor(rnd() * opts.length)]); } }
       return { out, states, random: states - before, bad: [...new Set(bad)].slice(0, 8) };
     });
-    const miss3 = L.out.filter(r => r.total < r.target); ok(L.out.length === 42 && !miss3.length, 'following suggestions clears all 3 missions with every Starport 2 pick: ' + JSON.stringify(miss3));
+    const miss3 = L.out.filter(r => r.total < r.target); ok(L.out.length === 32 && !miss3.length, 'following suggestions clears all 3 missions with every Starport 2 pick: ' + JSON.stringify(miss3));
     ok(L.random >= 200 && !L.bad.length, `every suggestion legal and pure (${L.random} random states): ` + L.bad.join(' | '));
-    console.log('suggestions: m1 ' + L.out[0].total + '/40, m2 ' + L.out[1].total + '/60, m3 ' + Math.min(...L.out.slice(2).map(r => r.total)) + '..' + Math.max(...L.out.slice(2).map(r => r.total)) + '/85 over 40 picks; ' + L.random + ' random states');
+    console.log('suggestions: m1 ' + L.out[0].total + '/40, m2 ' + L.out[1].total + '/60, m3 ' + Math.min(...L.out.slice(2).map(r => r.total)) + '..' + Math.max(...L.out.slice(2).map(r => r.total)) + '/85 over 30 picks; ' + L.random + ' random states');
     await ctx.close(); }
 
   /* ---------- 5. free-play tips; the planet note and The Terraformer ---------- */

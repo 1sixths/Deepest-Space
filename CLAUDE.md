@@ -14,6 +14,6 @@
 4. Commit and push (`git -c push.negotiate=true push`).
 5. Publish with the artifact `publish_files` tool from the file on disk (as: index.html, path: /home/claude/deepest-space/index.html), not by pasting HTML.
 
-Status (v0.16.3): SEND FEEDBACK (was Report a problem) is also on the title screen and works with no run (`feedbackRun`: saved run on the title, else the run in memory, else none). RETURN TO MENU in the in-game How to Play menu (`returnToMenu`): waits for a running move or score count, then shows the title; the run stays saved. Test: `tools/menu_test.mjs`. No rules or balance changes; rules are v0.16.0's (see NOTES.md).
+Status (v0.16.4): smaller Tech Crates (`rollTechOpts`): 3 choices (Common; Common, 35% Uncommon; Uncommon, 25% Rare), Plus 4 (one more Uncommon, 35% Rare). `CFG.techUncommon` / `techRare` / `techPlusRare`. Shifter retired (owned copies work; an unbought tile or open crate choice is replaced or dropped on load). Wild is Uncommon. Tutorial crate: Overcharged, Gilded, Echo. Other rules are v0.16.0's (see NOTES.md).
 
 Older versions, server and data details, bot results: `NOTES.md` (grep it, don't read it whole). Never rename the PBKDF2 salt `deepest-space|`, localStorage keys, D1 names or SCORE_SEASON. After each release, keep only the current version here and move the previous status to NOTES.md.
